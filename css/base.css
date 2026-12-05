@@ -1,0 +1,51 @@
+/* 原理圖鑑｜變數、版面、頁首選單 */
+:root {
+  /* 版面：首屏是 3D 機體檢視器（左大右窄的零件說明欄），下方接各主題入口 */
+  --bg: #ffffff;
+  --panel: #f5f6f8;
+  --line: #e1e4e9;
+  --ink: #17202b;
+  --muted: #5b6573;
+  --accent: #d9480f;
+  --accent-ink: #ffffff;
+  --ccw: #1f6fb2;
+  --cw: #c2410c;
+  --font-display: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+  --stage-bg: #ffffff;
+}
+:root[data-mode="dark"] {
+  --bg: #11151b; --panel: #1a2029; --line: #2c3541; --ink: #e8ecf1; --muted: #93a0af;
+  --accent: #ff8a3d; --accent-ink: #1a0d03; --ccw: #6cb8ec; --cw: #ff9a57; --stage-bg: #161b22;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: 1.65; }
+body { display: flex; flex-direction: column; }
+a { color: var(--accent); }
+button { font: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+main.views { flex: 1; min-height: 0; position: relative; }
+.view { position: absolute; inset: 0; }
+.view[hidden] { display: none !important; }
+a.brand { color: var(--ink); text-decoration: none; }
+nav.top { display: flex; align-items: center; gap: 4px; }
+nav.top a, .navdd summary { color: var(--muted); text-decoration: none; margin-left: 0; padding: 6px 10px; border-radius: 6px; font-size: .92rem; cursor: pointer; list-style: none; }
+.navdd summary::-webkit-details-marker { display: none; }
+.navdd summary::after { content: " ▾"; font-size: .7rem; }
+nav.top a[aria-current="page"] { color: var(--ink); background: var(--panel); font-weight: 700; }
+@media (max-width: 600px) {
+  header.top { padding: 12px clamp(12px, 3vw, 24px); gap: 8px; }
+  .brand { font-size: 1.05rem; }
+  .brand small { margin-left: 6px; }
+  .toc-btn { padding: 4px 8px; font-size: .82rem; }
+  nav.top a { padding: 4px 6px; font-size: .85rem; }
+}
+.navdd { position: relative; }
+.navdd .dd { position: absolute; right: 0; top: 36px; z-index: 20; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: 6px; display: grid; min-width: 150px; }
+.navdd .dd a { padding: 8px 10px; }
+.todo { overflow-y: auto; }
+.todo-in { max-width: 1080px; margin: 0 auto; padding: 40px clamp(16px, 4vw, 40px) 56px; }

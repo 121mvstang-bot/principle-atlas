@@ -1,0 +1,242 @@
+/* 原理圖鑑｜原理小節：步驟列、電磁圖、深入原理卡 */
+/* 系統頁 → 元件專題 */
+.topic-link { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 10px; padding: 3px 10px; background: none; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; font: inherit; font-size: .76rem; }
+.topic-link b { color: var(--accent); font-weight: 500; }
+.topic-link:hover { border-color: var(--accent); color: var(--ink); }
+/* 元件專題：循序漸進的步驟 */
+.stepper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 6px 0 12px; }
+.stepper button { display: flex; align-items: center; gap: 6px; text-align: left; font-size: .78rem; padding: 6px 8px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); border-radius: 3px; cursor: pointer; }
+.stepper.s4 { grid-template-columns: repeat(4, 1fr); }
+.stepper.s4 button { font-size: .72rem; padding: 5px 6px; gap: 4px; white-space: nowrap; }
+.stepper.s4 button span { width: 15px; height: 15px; font-size: .62rem; }
+.cmp td:first-child, .cmp th:first-child { white-space: nowrap; }
+.steps.six tr.on td { background: rgba(217,72,15,.12); font-weight: 700; }
+.step-body table.steps { margin: 6px 0 10px; }
+.stepper button span { font-family: var(--font-mono); font-size: .7rem; width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; border: 1px solid currentColor; flex: none; }
+.stepper button[aria-selected="true"] { color: var(--ink); border-color: var(--ink); font-weight: 700; }
+.stepper button[aria-selected="true"] span { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.step-body { padding: 16px 24px 8px; }
+.step-body > p { font-size: .92rem; line-height: 1.8; }
+.step-k { font-family: var(--font-mono); font-size: .7rem; letter-spacing: .14em; color: var(--muted); }
+.step-body h3 { font-family: "Noto Serif TC", serif; font-weight: 900; font-size: 1.25rem; margin: 2px 0 8px; }
+.step-body h3 .en { display: block; margin-top: 2px; font: 500 .74rem/1.3 "IBM Plex Mono", monospace; color: var(--muted); letter-spacing: .02em; }
+.step-nav { display: flex; justify-content: space-between; gap: 8px; padding: 12px 0 24px; border-top: 1px solid var(--line); margin: 8px 24px 0; }
+.tool-btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.tool-btn:disabled { opacity: .35; cursor: default; }
+.cN { color: #e03131; } .cS { color: #1971c2; }
+.mtypes small { font-family: var(--font-mono); font-size: .62rem; opacity: .6; margin-right: 4px; }
+/* 元件專題：電磁視覺化 */
+.mstage .stage-labels .slab { font-size: 11px; }
+.mlegend { position: absolute; top: 24px; right: 24px; z-index: 3; display: grid; gap: 4px; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 3px; font-size: .78rem; }
+.mlegend[hidden] { display: none; }
+.mlegend span { display: flex; align-items: center; gap: 8px; }
+.mlegend span::before { content: ""; width: 14px; height: 4px; border-radius: 2px; background: var(--c); outline: 1px solid rgba(23,32,43,.35); }
+/* 內頁標題與說明欄：與首頁一致的編輯式排版 */
+.stage-title h1, aside.info h2 { font-family: "Noto Serif TC", "Songti TC", serif; font-weight: 900; letter-spacing: .02em; }
+aside.info .eyebrow { display: flex; align-items: center; gap: 8px; color: var(--muted); letter-spacing: .14em; }
+aside.info .eyebrow::before { content: ""; width: 18px; height: 1px; background: var(--ink); }
+.stage-title .eyebrow { color: var(--muted); letter-spacing: .14em; }
+.stage-title.cover .h-k { font-family: var(--font-mono); font-size: .74rem; letter-spacing: .14em; color: var(--muted); display: flex; gap: 12px; align-items: center; }
+.stage-title.cover .h-k::before { content: ""; width: 28px; height: 1px; background: var(--ink); }
+.stage-title.cover h1 { font-family: "Noto Serif TC", "Songti TC", serif; font-weight: 900; font-size: clamp(2.4rem, 4.6vw, 4rem); line-height: 1.02; letter-spacing: .04em; margin: 10px 0 0; }
+.em-sec { width: 100%; height: 330px; display: block; margin: 2px 0 4px; }
+.em-dq { width: 100%; height: 180px; display: block; margin-top: 8px; }
+.em-wave { width: 100%; height: 260px; display: block; margin: 4px 0; }
+.em-eff { width: 100%; height: 280px; display: block; margin: 4px 0; }
+.ctl-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.ctl-row .seg { flex: 1; min-width: 180px; }
+.legend-row span.dash::before { background: repeating-linear-gradient(90deg, var(--c) 0 3px, transparent 3px 6px); }
+.bands { display: flex; flex-wrap: wrap; gap: 0; font-family: var(--font-mono); font-size: .66rem; color: var(--muted); margin-bottom: 8px; }
+.bands span { flex: 1; text-align: center; border-top: 8px solid var(--c); padding-top: 2px; min-width: 34px; }
+.from-sys { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .8rem; padding: 8px 10px; margin: -4px 0 12px; border-left: 3px solid var(--accent); background: var(--panel); }
+.linkish { background: none; border: 0; color: var(--accent); cursor: pointer; font: inherit; padding: 0; }
+.refs-h { font-size: .8rem; font-family: var(--font-mono); letter-spacing: .1em; color: var(--muted); margin: 18px 0 6px; font-weight: 500; }
+.refs { margin: 0; padding-left: 18px; font-size: .8rem; color: var(--muted); line-height: 1.7; }
+.up-link { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 10px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--muted); font-size: .76rem; cursor: pointer; }
+.up-link:hover { color: var(--ink); border-color: var(--ink); }
+
+/* 無刷剖面：圖層開關 */
+.lay-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin: .4rem 0 .2rem; font-size: .78rem; }
+.lay-chips > span { color: var(--muted); margin-right: .15rem; }
+.lay-chips button { font: inherit; padding: .15rem .55rem; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--muted); cursor: pointer; }
+.lay-chips button[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); background: var(--panel, #f3f4f6); font-weight: 600; }
+.sec-hint { margin: .2rem 0 .5rem; }
+
+/* 電池：種類卡 */
+.chem-card { margin: .5rem 0; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 8px; line-height: 1.6; }
+.chem-t tr.on td { background: rgba(217,72,15,.12); font-weight: 700; }
+/* 基礎／進階分層與先備小教室（js/core/prereq.js） */
+.lvl { display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 999px; font: 500 .66rem/1.6 var(--font-body); letter-spacing: .04em; vertical-align: 1px; border: 1px solid var(--line); color: var(--muted); }
+.lvl.a { border-color: var(--accent); color: var(--accent); }
+.adv-tg { margin-left: auto; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--muted); font: inherit; font-size: .74rem; cursor: pointer; }
+.adv-tg::before { content: "○ "; }
+.adv-tg[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
+.adv-tg[aria-pressed="true"]::before { content: "● "; }
+.step-kr { display: flex; align-items: center; gap: 8px; }
+details.adv { margin: 12px 0; border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line); }
+details.adv > summary { cursor: pointer; padding: 8px 0; font-size: .82rem; color: var(--muted); list-style: none; }
+details.adv > summary::-webkit-details-marker { display: none; }
+details.adv > summary::before { content: "＋ "; color: var(--accent); }
+details.adv[open] > summary::before { content: "－ "; }
+details.adv > summary:hover { color: var(--ink); }
+.adv-in { padding-bottom: 6px; }
+.pre-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 12px; }
+.pre-k { font-size: .7rem; color: var(--muted); letter-spacing: .08em; }
+button.pre { padding: 1px 9px; border: 1px dotted var(--muted); border-radius: 999px; background: none; color: var(--ink); font: inherit; font-size: .76rem; cursor: help; }
+button.pre:hover, button.pre[aria-expanded="true"] { border-style: solid; border-color: var(--accent); }
+.pre-card { position: fixed; z-index: 60; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.16); padding: 12px 14px 10px; font-size: .84rem; line-height: 1.65; max-height: 70vh; overflow: auto; }
+.pre-card.sheet { left: 0; right: 0; bottom: 0; border-radius: 12px 12px 0 0; max-height: 60vh; }
+.pre-card p { margin: 6px 0; }
+.pre-h { display: flex; align-items: baseline; gap: 8px; }
+.pre-h code { font-family: var(--font-mono); font-size: .74rem; color: var(--muted); }
+.pre-x { margin-left: auto; border: 0; background: none; color: var(--muted); font-size: 1.2rem; line-height: 1; cursor: pointer; }
+.pre-use { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); font-size: .74rem; color: var(--muted); }
+.easy { margin: 0 0 10px; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--panel); font-size: .88rem; }
+
+/* 表格第一欄（迴路名稱等短詞）不換行 */
+.step-body table.steps td:first-child, .step-body table.steps th:first-child { white-space: nowrap; }
+/* 原理頁左上標題：拉近時可能壓在深色模型上，加一圈底色光暈 */
+.mstage .stage-title h1, .mstage .stage-title .eyebrow { text-shadow: 0 0 6px var(--bg), 0 0 12px var(--bg), 0 0 18px var(--bg); }
+/* 手機版（放在檔尾，才能蓋過上面的基本規則） */
+@media (max-width: 860px) {
+  .mstage .stage-tools.mtools { bottom: auto; top: 8px; right: 8px; }
+  .mlegend { top: 48px; right: 8px; padding: 5px 7px; font-size: .68rem; gap: 2px; }
+  .mstage .stage-labels .slab { font-size: 10px; padding: 1px 4px; }
+  .mstage .stage-title { display: none; }
+  aside.info .ph { position: static; padding: 10px 16px 0; }
+  aside.info .ph .sub, aside.info .ph .from-sys { display: none; }
+  aside.info .ph h2 { font-size: 1.12rem; margin: 2px 0 8px; }
+  aside.info .ph .up-link { margin-bottom: 4px; }
+  .mlab, .hero, .hero.open { grid-template-columns: minmax(0, 1fr) !important; }
+  aside.info, aside.info .info-scroll, aside.info .ph, aside.info .step-body { min-width: 0; max-width: 100%; }
+  aside.info .stepper { display: flex !important; overflow-x: auto; gap: 4px; padding-bottom: 8px; scrollbar-width: thin; }
+  aside.info .stepper button { flex: 0 0 auto; white-space: nowrap; }
+  .step-body { padding-left: 16px; padding-right: 16px; }
+  .step-nav { margin-left: 16px; margin-right: 16px; }
+}
+/* 基礎模式隱藏結果卡下的公式小字（進階開關打開時顯示） */
+html:not(.adv-on) .res .how-f { display: none; }
+html:not(.adv-on) .adv-col { display: none; }
+.h-list .h-note { margin: 8px 0 0; font-size: .72rem; line-height: 1.6; color: var(--muted); }
+@media (max-width: 860px) {
+  /* 步驟列可左右滑：右側淡出提示還有內容 */
+  aside.info .stepper { -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); padding-right: 28px; }
+}
+/* 共用原理標記（js/core/concepts.js 的 sharedBadge）：放在節標題下方 */
+.shared-badge { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: -2px 0 10px; font-size: .8rem; color: var(--muted); }
+.shared-tag { font: 500 .66rem/1.6 var(--font-mono); letter-spacing: .08em; padding: 0 7px; border: 1px solid var(--accent); border-radius: 2px; color: var(--accent); }
+.shared-name { color: var(--ink); }
+.shared-also { flex-basis: 100%; }
+.shared-also a { text-decoration: none; border-bottom: 1px solid currentColor; }
+
+/* 曳引機各節專屬控制（tractor-lab.js 的 labBox、labSeg；前綴 .tr-ctl-） */
+.tr-ctl-lab { border: 1px solid var(--accent); border-left-width: 3px; border-radius: 6px; padding: 6px 12px 8px; margin: 10px 0 12px; }
+.tr-ctl-lab .tr-ctl-h { font: 600 .74rem/1.6 var(--font-mono); letter-spacing: .06em; color: var(--accent); margin-bottom: 2px; }
+.tr-ctl-lab .tr-ctl-h span { font: 400 .72rem/1.5 inherit; letter-spacing: 0; color: var(--muted); margin-left: 8px; }
+.tr-ctl-lab .seg { margin: 6px 0; }
+.tr-ctl-lab .viz-row { display: flex; gap: 8px; margin-top: 6px; }
+.tr-ctl-lab .tr-ctl-hold { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.tr-ctl-lab .tr-ctl-hold .tool-btn { touch-action: none; }
+.tr-ctl-lab .tr-ctl-hold .tool-btn.on { background: var(--accent); color: #fff; }
+.tr-ctl-src { margin: 8px 0 0; }
+/* 汽車台架節的檔位列：從說明欄頁首移進操作框（prereq.js 的 gearIntoLab） */
+.tr-ctl-lab .tr-gearbar { margin: 6px 0 2px; padding: 0; border: 0; border-radius: 0; background: none; }
+.tr-ctl-lab .tr-gearbar .viz-row { margin-top: 4px; }
+table.steps tr.tr-ctl-on td { font-weight: 600; color: var(--accent); }
+
+/* ---------- 陸上動力說明欄（曳引機、汽車）：比照無人機的層次（js/core/prereq.js 的 tidyTop／tidyEnd） ---------- */
+/* 首段 → 本節操作與結果 → 正文 → 收合（補充說明、進階、來源）；字級統一：首段 .95rem、正文 .9rem、註記 .8rem */
+/* 12/02 N2：這組規則原本寫成 .mpanel，連無人機原理頁（也是 .mpanel）的表格置中、字級、進階框都被改掉；限定在 .trlab */
+.trlab .mpanel .step-body > p { font-size: .9rem; line-height: 1.8; margin: 8px 0; }
+.trlab .mpanel .step-body > p.lead { font-size: .95rem; margin: 0 0 10px; }
+.trlab .mpanel .step-body > p.small { font-size: .8rem; line-height: 1.65; color: var(--muted); }
+.trlab .mpanel .step-body h4 { font-size: .82rem; font-family: var(--font-mono); letter-spacing: .08em; color: var(--muted); font-weight: 500; margin: 18px 0 6px; }
+.trlab .mpanel .step-body table.steps { font-size: .84rem; }
+.trlab .mpanel .step-body .res { margin: 8px 0 12px; }
+.trlab .mpanel .shared-badge { margin: -2px 0 8px; }
+/* 收合區：補充說明、進階、來源排成一組，虛線分隔 */
+.trlab .mpanel .step-body > details.adv, .trlab .mpanel .step-body > details.more { margin: 0; border-top: 1px dashed var(--line); border-bottom: 0; }
+.trlab .mpanel .step-body > details.more:first-of-type, .trlab .mpanel .step-body > details.adv:first-of-type { margin-top: 14px; }
+.trlab .mpanel .step-body > details:last-child { border-bottom: 1px dashed var(--line); margin-bottom: 4px; }
+details.more > summary { cursor: pointer; padding: 8px 0; font-size: .82rem; color: var(--muted); list-style: none; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::before { content: "＋ "; color: var(--accent); }
+details.more[open] > summary::before { content: "－ "; }
+details.more > summary:hover { color: var(--ink); }
+.more-in { padding-bottom: 8px; font-size: .84rem; }
+.more-in ul.simple { margin: 0 0 6px; font-size: .84rem; line-height: 1.7; }
+.more-src .tr-ctl-src { margin: 0 0 6px; color: var(--muted); font-size: .78rem; line-height: 1.7; }
+.more-src .refs-h { margin-top: 6px; }
+/* 1.1 的三條動力出路：兩欄、右欄是可點的章節連結 */
+table.steps.outs td:first-child { white-space: normal; width: 34%; }
+table.steps.outs td:first-child b { display: block; }
+table.steps.outs td:first-child small { color: var(--muted); font-size: .74rem; }
+table.steps.outs a[data-goto] { white-space: nowrap; margin-right: 8px; text-decoration: none; border-bottom: 1px solid currentColor; color: var(--accent); }
+table.steps.outs .go { display: block; margin-top: 2px; font-size: .78rem; }
+/* 規格表：兩欄 */
+table.steps.spec td:first-child { width: 30%; color: var(--muted); }
+/* 歷史時間軸 */
+ol.tl { list-style: none; margin: 4px 0 12px; padding: 0; border-left: 2px solid var(--line); }
+ol.tl li { position: relative; padding: 0 0 10px 14px; font-size: .86rem; line-height: 1.65; }
+ol.tl li::before { content: ""; position: absolute; left: -6px; top: .45em; width: 10px; height: 10px; border-radius: 50%; background: var(--bg); border: 2px solid var(--accent); }
+ol.tl li > b { display: block; font: 600 .78rem var(--font-mono); color: var(--accent); letter-spacing: .04em; }
+ol.tl .ph-thumb { margin-top: 6px; max-width: 220px; }
+/* 說明欄底部：來源與授權連結（全站 #credits） */
+.mpanel .panel-cred { margin: 0 24px 24px; font-size: .74rem; color: var(--muted); }
+.mpanel .panel-cred button { font: inherit; color: var(--muted); background: none; border: 0; padding: 0; border-bottom: 1px solid currentColor; cursor: pointer; }
+.mpanel .panel-cred button:hover { color: var(--ink); }
+@media (max-width: 860px) { .mpanel .panel-cred { margin: 0 16px 20px; } }
+/* 全站「來源與授權」（沿用目錄 .toc 的外框） */
+.credits .toc-in { width: min(760px, 100%); }
+/* 手機的全書目錄是單欄長清單（toc.js 會捲到目前主題）：標題列與關閉鈕固定在上方，不會被捲走 */
+@media (max-width: 860px) {
+  #toc .toc-h { position: sticky; top: -6vh; z-index: 2; background: inherit; margin: -20px -20px 14px; padding: 12px 20px 10px; }
+  #toc .toc-h h2 { font-size: 1.5rem; }
+  #toc .toc-in { background-clip: padding-box; }
+  #toc .toc-cols section { scroll-margin-top: 90px; }
+}
+.credits .toc-h h2 { font-size: 1.8rem; }
+.credits section { margin: 0 0 18px; }
+.credits h3 { font-size: .8rem; font-family: var(--font-mono); letter-spacing: .1em; color: var(--muted); font-weight: 500; margin: 0 0 6px; }
+.credits ul { margin: 0; padding-left: 18px; font-size: .86rem; line-height: 1.75; }
+.credits p { font-size: .84rem; line-height: 1.7; margin: 6px 0; }
+.settings .cred-link { font: inherit; font-size: .82rem; color: var(--muted); background: none; border: 0; border-top: 1px solid var(--line); padding: 10px 0 0; text-align: left; cursor: pointer; }
+.settings .cred-link:hover { color: var(--ink); }
+.h-foot button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin-left: 10px; border-bottom: 1px solid currentColor; cursor: pointer; }
+.trlab .mpanel .step-body table.steps th, .trlab .mpanel .step-body table.steps td { text-align: left; vertical-align: top; }
+.trlab .mpanel .step-body table.steps td a[data-goto] { white-space: nowrap; }
+.trlab .mpanel .shared-also { flex-basis: auto; margin-left: auto; }
+@media (max-width: 860px) {
+  /* 手機說明欄只有下半螢幕：英文副標與先備標籤字縮小，首段與本節操作早一點出現 */
+  .mpanel .step-body { padding-top: 10px; }
+  .mpanel .step-body h3 .en { display: none; }
+  .mpanel .step-body h3 { font-size: 1.12rem; margin-bottom: 6px; }
+  .mpanel .pre-row { margin-bottom: 8px; }
+  .trlab .mpanel .step-body > p.lead { font-size: .92rem; line-height: 1.75; margin-bottom: 8px; }
+  .mpanel .step-body h3 { margin-top: 0; }
+  .mpanel .tr-ctl-lab { margin: 6px 0 10px; }
+  /* 先備與共用原理標記在手機移到操作框之後（prereq.js），和上下文留一點距離 */
+  .mpanel .step-body > .tr-ctl-lab ~ .pre-row, .mpanel .step-body > .tr-ctl-lab ~ .shared-badge { margin-top: 4px; }
+  /* 「顯示設定」在手機移到正文之後 */
+  .trlab .info-scroll > .tr-disp { margin: 0 16px 8px; }
+}
+/* 手機下方面板（prereq.js 的 sheet()）推廣到無人機：原理頁（section.mlab）與整機頁（section.hero）。
+   把手樣式比照曳引機／汽車（tractor.css 的 .trlab 規則）；.msheet-on 表示面板正在作用 */
+@media (max-width: 860px) {
+  .view.msheet-on aside.info .msheet { display: flex; justify-content: center; align-items: center; flex: none; width: 100%; height: 22px; padding: 0; margin: 0; border: 0; background: var(--panel); cursor: grab; touch-action: none; }
+  .view.msheet-on aside.info .msheet:active { cursor: grabbing; }
+  .view.msheet-on aside.info .msheet i { width: 40px; height: 4px; border-radius: 2px; background: var(--line); box-shadow: inset 0 0 0 1px rgba(23,32,43,.12); }
+  .view.msheet-on aside.info .msheet:hover i, .view.msheet-on aside.info .msheet:focus-visible i { background: var(--muted); }
+  .view.msheet-on aside.info .msheet:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .view.msheet-on > aside.info { box-shadow: 0 -4px 14px rgba(0,0,0,.08); }
+  /* 面板作用時，收合改用把手（拉到最小 = peek）；3D 下緣的收合鈕不再和槳型切換列、標籤疊在一起 */
+  html:not(.pfold) .view.msheet-on .pfold-btn { display: none !important; }   /* panel.css 在本檔之後載入，同權重會蓋過 */
+  /* 放到最大時 3D 只剩一條：標籤、圖例收起（馬達種類切換列保留） */
+  .view.msheet-on[data-sheet="full"] .stage-labels, .view.msheet-on[data-sheet="full"] .mlegend { display: none; }
+  /* peek（只露出頁首）：無人機頁首的「回到無人機」與標題留著，規格列與深入原理連結收起，頁首不會太高 */
+  .view.msheet-on[data-sheet="peek"] aside.info .ph .spec-line, .view.msheet-on[data-sheet="peek"] aside.info .ph .topic-link { display: none; }
+  /* 無人機整機頁：說明欄打開時 3D 只剩上半，封面大標（無人機）會壓在機體上；說明欄頁首已有零件名稱，收起 */
+  .hero.msheet-on .stage-title.cover { display: none; }
+  /* 無人機整機頁的說明欄頁首：× 和把手之間留一點距離 */
+  .hero.msheet-on aside.info .ph .panel-close { margin-top: 2px; }
+}

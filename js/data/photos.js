@@ -1,0 +1,51 @@
+// 原理圖鑑｜實物照片（皆取自 Wikimedia Commons，公有領域或 CC 授權；說明欄標示作者與授權）
+// key: [標題, 說明, 作者, 授權, Commons 檔名]
+window.PHOTOS = {
+  'uav-multirotor': ['多旋翼：DJI Matrice 300 RTK', '工業級四旋翼，四支機臂可折疊，機身下方掛載相機雲台。常用於測繪、巡檢與搜救；能原地懸停、垂直起降，但續航通常只有數十分鐘。', 'Gaelle1106', 'CC BY-SA 4.0', 'DJI_Matrice_300_RTK_(cropped).jpg'],
+  'uav-fixedwing': ['固定翼：AeroVironment RQ-11 Raven', '小型固定翼無人機，以手拋起飛。主翼提供升力，螺旋槳只需提供前進推力，因此比多旋翼省電、航程較遠，但不能懸停，起降需要空間。', 'Sgt. 1st Class Michael Guillory（美國陸軍）', '公有領域', 'RQ-11_Raven_1.jpg'],
+  'uav-heli': ['直升機：Yamaha R-MAX', '無人直升機，一個主旋翼提供升力，尾槳抵銷主旋翼的反扭矩。主旋翼以變距（改變槳葉角度）控制姿態，機構較多旋翼複雜。R-MAX 在日本長期用於農藥噴灑。', 'Gtuav', 'CC BY-SA 3.0', 'YamahaRMax.jpg'],
+  'uav-vtol': ['垂直起降固定翼：Threod EOS C VTOL', '複合翼構型：兩根尾撐上各有前後兩顆升力旋翼，起降時像多旋翼；巡航時改由機頭的前拉槳與主翼飛行，升力旋翼停轉。兼具垂直起降與固定翼的航程。', 'Jaan Künnap', 'CC BY-SA 4.0', 'Droon_EOS_C_VTOL_(03).jpg'],
+  'motor-outrunner': ['外轉子無刷馬達', '模型飛機與無人機用的外轉子無刷馬達，從底部可看到：外殼內側一圈長方形永久磁鐵，中間是繞滿銅線的定子齒。轉動的是外殼與磁鐵，線圈固定不動，三條線接電子調速器。', '1sfoerster', 'CC BY-SA 3.0', 'Outrunner.jpg'],
+  'motor-coreless': ['微型四旋翼的空心杯有刷馬達', '玩具級微型四旋翼常用 7–8 mm 空心杯（coreless）有刷馬達：轉子沒有鐵芯、慣量小、反應快，飛控板直接以 MOSFET 調整電壓即可驅動，不需要電子調速器。', 'Armenak Margarian', 'CC BY-SA 4.0', 'Mini_Quadrotor_and_four_electic_Micro_DC_Motors.jpg'],
+  'motor-servo': ['伺服馬達內部', 'RC 伺服打開外殼：左下為小型有刷直流馬達，左上為多級減速齒輪，右側為輸出軸，其下方的圓形銅片即電位器（角度感測器）。與 3.3 伺服馬達的 3D 模型對應。', 'Jstapko', 'CC BY-SA 3.0', 'Inside_a_servo_motor.JPG'],
+  'motor-stepper': ['NEMA 17 步進馬達', '常見的 NEMA 17（法蘭 42 mm）混合式步進馬達，四條線分別接 A、B 兩相線圈。常用於 3D 列印機與 CNC，也用於無人機的可動機構與雲台實驗平台。', 'oomlout', 'CC BY-SA 2.0', 'Nema_17_Stepper_Motor.jpg'],
+  'esc-single': ['單顆電子調速器（35 A）', '粗線分別接電池（紅、黑）與馬達三相，細的三芯線（棕、紅、橘）為訊號線，接飛控或接收機。板上可見功率 MOSFET 與中央的微控制器。', 'Avsar Aras', 'CC BY-SA 3.0', 'ESC_35A.jpg'],
+  'esc-4in1': ['四合一電變（損壞實例）', 'Hobbywing XRotor 四合一電變：四組三相橋的 MOSFET 排成方陣，藍色為堆疊螺柱的減震墊圈。此板因焊接不良，有一顆 MOSFET 燒毀、輸入電容鼓脹，說明散熱與電源品質的重要。', 'TruenoCity', 'CC BY 4.0', 'Fried_ESC.jpg'],
+  'prop-sizes': ['不同尺寸的螺旋槳', '由上而下為 12×4.5、10×4.5、8×4.5 吋：前一個數字是槳徑 D，後一個是螺距 P（每轉理論前進距離）。三支螺距相同、槳徑不同。', 'Jromanch0088', 'CC BY-SA 3.0', '12x4.5_10x4.5_8x4.5_Propellers.jpg'],
+  // ---- 圖庫：同類型的更多例子（點類型卡後可左右切換） ----
+  'uav-multirotor-2': ['多旋翼：DJI Phantom 3', '消費級空拍四旋翼的代表機型：一體成型機身，腹部為三軸穩定雲台相機，起落架固定。', 'Jacek Halicki', 'CC BY-SA 4.0', '2015_Dron_DJI_Phantom_3_Advanced.JPG'],
+  'uav-multirotor-3': ['多旋翼：DJI Mavic Air 2', '可折疊的小型空拍機：四支機臂收起後約一瓶水大小，機頭兩側為前視避障相機。', 'C.Stadler/Bwag', 'CC BY-SA 4.0', 'DJI_-_Drohne_Mavic_Air_2_(b).JPG'],
+  'uav-multirotor-4': ['多旋翼：農業噴灑', '植保無人機在稻田上方低空噴灑。旋翼下洗氣流把藥液壓向作物，比傳統背負式噴灑省工，是無人機在農業最主要的用途之一。', 'Shreesha Sharma', 'CC BY-SA 4.0', 'Agricultural_drone_spraying_on_paddy_field.jpg'],
+  'uav-multirotor-5': ['多旋翼：FPV 競速機', '約 220 mm 軸距的競速四旋翼：碳纖維機架、外露的無刷馬達與三葉槳，機頭裝運動相機。推重比可達 10 以上，靠第一人稱影像（first-person view, FPV）操控。', 'Commanderbryce', 'CC BY-SA 4.0', 'Racing_Drone.jpg'],
+  'uav-multirotor-6': ['多旋翼：共軸八旋翼 OnyxStar XENA', '四支機臂上下各一顆槳（共軸 X8），共八顆馬達：在相同占地下增加推力，任一顆失效仍可降落。', 'ZullyC3P', 'CC BY-SA 4.0', 'OnyxStar_XENA-8F_coax_foldable_and_pliable_drone.jpg'],
+  'uav-fixedwing-2': ['固定翼：Zipline 彈射起飛', 'Zipline 醫療物資運送機在加州測試場以彈射架起飛；固定翼沒有跑道時常用彈射或手拋。', 'Roksenhorn', 'CC BY-SA 4.0', 'Zipline_Drone_Launch.jpg'],
+  'uav-fixedwing-3': ['固定翼：空投包裹', 'Zipline 飛行中以降落傘投下包裹，不必降落即可完成運送；固定翼航程長、速度快，適合長距離物流。', 'Roksenhorn', 'CC BY-SA 4.0', 'Zipline-package-drop.jpg'],
+  'uav-fixedwing-4': ['固定翼：ScanEagle 與氣動彈射架', 'ScanEagle 以氣動彈射架起飛，回收時用掛索勾住機翼；整套系統不需跑道，可在船上或野外運作。', 'Insitu Inc', 'CC BY-SA 4.0', 'Insitu_ScanEagle_Launch.jpg'],
+  'uav-heli-2': ['直升機：Schiebel Camcopter S-100', '小型無人直升機，單一主旋翼加尾槳，以汽油轉子引擎驅動；常用於海上巡邏與搜救。', 'Stahlkocher', 'CC BY-SA 3.0', 'Schiebel_CAMCOPTER_S-100.jpg'],
+  'uav-heli-3': ['直升機：MQ-8C Fire Scout', '由有人直升機（Bell 407）改裝的無人直升機，機頭下方為光電感測球；可見主旋翼與尾槳的傳統直升機構型。', '美國海軍', '公有領域', 'MQ-8C_Fire_Scout_flying_over_Webster_Field_Annex.jpg'],
+  'uav-vtol-2': ['垂直起降：Wingcopter（渲染圖）', '傾轉旋翼構型：四顆旋翼起降時朝上，像多旋翼；起飛後向前傾轉 90°，改當螺旋槳推進，由主翼產生升力。此為廠商渲染圖。', 'Akash 1997', 'CC BY-SA 4.0', 'Wingcopter_Forward_Flight_.jpg'],
+  'uav-vtol-3': ['垂直起降：傾轉過程（渲染圖）', 'Wingcopter 旋翼傾轉途中的姿態。與 EOS C 的複合翼（升力槳與推進槳分開）不同，傾轉旋翼由同一組馬達兼顧兩種飛行。此為廠商渲染圖。', 'Akash 1997', 'CC BY-SA 4.0', 'Wingcopter_Transition_.jpg'],
+  'motor-outrunner-2': ['小型外轉子馬達俯視', '從馬達頂端的開孔可看到內部繞好的銅線圈；外殼與軸一起轉，左下方為驅動它的小型電子調速器。', 'Ed Schipul', 'CC BY 2.0', 'Quadshot_drone_brushless_motors_(8107827099).jpg'],
+  // ---- 伺服、步進、電變圖庫 ----
+  'motor-servo-2': ['微型伺服 TowerPro SG90', '重 9 g 的微型伺服：透明外殼可隱約看到內部齒輪，白色擺臂套在輸出軸上。三芯線棕、紅、橘分別為地、電源（4.8–6 V）與 PWM 訊號，常用於小型機構與無人機的投放、雲台。', 'Suyash Dwivedi', 'CC BY-SA 4.0', 'Tower_Pro_SG90_micro_servo_motor.jpg'],
+  'motor-servo-3': ['標準伺服 Hitec HS-322HD', '標準尺寸 RC 伺服：兩側耳片用螺絲固定在機身，上方圓盤擺臂可接連桿。固定翼的舵面、直升機的十字盤都由這類伺服推動。', 'José Luis Gálvez (Digigalos)', 'CC BY-SA 2.5', 'Servomotor_01.jpg'],
+  'motor-servo-4': ['兩顆尺寸不同的伺服', '左為大扭力伺服，右為標準伺服；尺寸越大，通常內部馬達與齒輪越大、扭力越高，但反應速度相近。接頭都是三芯 PWM 標準介面。', 'Kborer', '公有領域', 'Two_hobby_servo_motors.jpg'],
+  'motor-stepper-2': ['步進馬達的轉子', '混合式步進馬達拆出的轉子：外圈一排排細齒是軟鐵齒，兩段齒彼此錯開半個齒距，中間夾著軸向充磁的永久磁鐵。齒數越多，每步角度越小（常見 1.8°／步）。', 'Dolly1010', 'CC BY 3.0', 'Stepper_motor_rotor.jpg'],
+  'motor-stepper-3': ['28BYJ-48 減速步進馬達與 ULN2003 驅動板', '五線單極步進馬達，內建約 1:64 減速齒輪，扭力大但轉速慢；右邊的 ULN2003 達靈頓陣列依序導通各相線圈。常見於教學與小型機構。', 'Kushagra Keshari', 'CC BY-SA 4.0', '28BYJ-48_unipolar_stepper_motor_with_ULN2003_driver.jpg'],
+  'motor-stepper-4': ['NEMA 17 與 CNC 驅動擴充板', '右為 NEMA 17 步進馬達；左下紅色擴充板插著三片紫色 DRV8825 驅動器（附散熱片），由上方的 Arduino 輸出 STEP、DIR 脈波控制。3D 列印機與 CNC 的典型組合。', 'DotEagle', 'CC BY-SA 4.0', 'Arduino_UNO_compatible_board,_CNC_shield_stepper_motor_controller,_and_a_NEMA_17_stepper_motor.jpg'],
+  'motor-stepper-5': ['光碟機的導螺桿步進馬達', '光碟機讀取頭的移動機構：微型兩相步進馬達直接驅動銅色導螺桿，把轉動變成直線移動，每步移動距離 = 螺距 ÷ 每轉步數。', 'Jacopo Werther', 'CC BY-SA 4.0', 'CD_drive_DC_5_V_2-phase_4-wire_Stepper_motor_with_Leadscrew.jpg'],
+  'esc-3': ['熱縮套管包覆的電變', '常見的單顆電變外觀：左側三條線接無刷馬達三相，右側粗紅黑線接電池，細的三芯線（訊號、電源、地）接飛控；內建 BEC 時紅線可對外供 5 V。照片上的英文為原作者標註。', '1sfoerster', 'CC BY-SA 3.0', 'Esc2.jpg'],
+  'esc-4': ['RC 車的完整動力鏈', '（1）遙控器 →（2）接收機 →（3）轉向伺服、（5）無刷電變 →（6）無刷馬達，（4）為電池。電變上方的散熱片與風扇，對應第 4 節電子調速器步驟 8 的發熱與選型；無人機的訊號鏈相同，只是接收機與電變之間多了飛控。', 'Shingo.a', 'CC0', 'RC_System_for_car(Brushless).jpg'],
+};
+// 同類型圖庫：點其中任一張，放大後可左右瀏覽整組
+window.PHOTO_SETS = {
+  'uav-multirotor': ['uav-multirotor', 'uav-multirotor-2', 'uav-multirotor-3', 'uav-multirotor-4', 'uav-multirotor-5', 'uav-multirotor-6'],
+  'uav-fixedwing': ['uav-fixedwing', 'uav-fixedwing-2', 'uav-fixedwing-3', 'uav-fixedwing-4'],
+  'uav-heli': ['uav-heli', 'uav-heli-2', 'uav-heli-3'],
+  'uav-vtol': ['uav-vtol', 'uav-vtol-2', 'uav-vtol-3'],
+  'motor-outrunner': ['motor-outrunner', 'motor-outrunner-2'],
+  'esc-single': ['esc-single', 'esc-3', 'esc-4in1', 'esc-4'],
+  'esc-4in1': ['esc-4in1', 'esc-single', 'esc-3', 'esc-4'],
+  'motor-servo': ['motor-servo', 'motor-servo-2', 'motor-servo-3', 'motor-servo-4'],
+  'motor-stepper': ['motor-stepper', 'motor-stepper-2', 'motor-stepper-3', 'motor-stepper-4', 'motor-stepper-5'],
+};

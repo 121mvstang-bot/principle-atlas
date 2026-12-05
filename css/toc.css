@@ -1,0 +1,45 @@
+/* 原理圖鑑｜全書目錄 */
+/* 全書目錄 */
+.toc-btn { background: none; border: 1px solid var(--line); color: var(--ink); border-radius: 6px; padding: 5px 12px; font: inherit; font-size: .88rem; cursor: pointer; margin-right: 6px; }
+.toc-btn:hover { border-color: var(--ink); }
+/* 頁首的「首頁」是連結，外觀跟目錄、設定按鈕一致 */
+nav.top a.toc-btn { display: inline-block; color: var(--ink); margin: 0 6px 0 0; padding: 5px 12px; font-size: .88rem; border: 1px solid var(--line); line-height: inherit; }
+nav.top a.toc-btn:hover { border-color: var(--ink); }
+nav.top a.toc-btn[aria-current="page"] { background: var(--panel); font-weight: 700; }
+.h-ctas { display: flex; gap: 10px; flex-wrap: wrap; }
+.h-cta.toc-open { cursor: pointer; font-family: inherit; }
+.h-cta.toc-open::after { content: "☰"; }
+.toc { position: fixed; inset: 0; z-index: 50; background: rgba(20,24,30,.38); display: grid; place-items: start center; padding: 6vh 16px; overflow-y: auto; }
+.toc[hidden] { display: none; }
+.toc-in { width: min(1080px, 100%); background: #f4f2ed; color: #17202b; border: 1px solid #17202b; padding: 28px 32px 32px; }
+:root[data-mode="dark"] .toc-in { background: #14171b; color: var(--ink); border-color: var(--line); }
+.toc-h { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid currentColor; padding-bottom: 14px; margin-bottom: 18px; }
+.toc-h h2 { font-family: "Noto Serif TC", serif; font-weight: 900; font-size: 2.2rem; margin: 6px 0 0; }
+.toc .h-k { font-family: var(--font-mono); font-size: .72rem; letter-spacing: .14em; color: var(--muted); }
+.toc-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; }
+.toc li.deep button { padding-left: 18px; font-size: .84rem; color: var(--muted); } .toc li.deep button:hover { color: var(--accent); }
+nav.top a small { font-family: var(--font-mono); font-size: .66rem; color: var(--muted); margin-right: 4px; }
+.toc-k { font-family: var(--font-mono); font-size: .7rem; letter-spacing: .16em; color: var(--accent); }
+.toc h3 { font-family: "Noto Serif TC", serif; font-weight: 900; font-size: 1.4rem; margin: 4px 0 12px; }
+.toc h3 button { all: unset; cursor: pointer; } .toc h3 button:hover { color: var(--accent); }
+.toc-sec { margin-bottom: 12px; } .toc-sec > b { display: flex; gap: 8px; font-size: .95rem; padding: 4px 0; border-bottom: 1px solid rgba(23,32,43,.16); }
+.toc ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.toc li button { all: unset; box-sizing: border-box; display: flex; gap: 8px; width: 100%; padding: 5px 0 5px 4px; font-size: .88rem; cursor: pointer; }
+.toc li button:hover:not(:disabled) { color: var(--accent); }
+.toc .n { font-family: var(--font-mono); font-size: .74rem; color: var(--muted); min-width: 40px; padding-top: 2px; }
+.toc .dis { color: var(--muted); cursor: default; }
+.toc .st { margin-left: auto; font-family: var(--font-mono); font-size: .66rem; color: var(--muted); padding-top: 3px; }
+/* 三欄：無人機｜曳引機＋汽車｜共用原理索引 */
+.toc-cols { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, .85fr); gap: 36px; }
+.toc-col > section + section { margin-top: 28px; }
+.toc h3 .dis { color: var(--muted); }
+.toc .st.sh { color: var(--accent); }
+.toc-concepts ul li { padding: 6px 0 6px 4px; font-size: .88rem; border-bottom: 1px solid rgba(23,32,43,.12); }
+:root[data-mode="dark"] .toc-concepts ul li { border-bottom-color: var(--line); }
+.toc-concepts li > b { font-weight: 500; }
+.toc-concepts .occ { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 2px; }
+.toc-concepts .occ button { all: unset; cursor: pointer; font-family: var(--font-mono); font-size: .76rem; color: var(--muted); }
+.toc-concepts .occ button:hover { color: var(--accent); }
+.toc-note { font-size: .76rem; line-height: 1.6; color: var(--muted); margin: 10px 0 0; }
+@media (max-width: 1080px) and (min-width: 861px) { .toc-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 860px) { .toc-cols { grid-template-columns: 1fr; } .toc-in { padding: 20px; } .toc-btn, nav.top a.toc-btn { padding: 4px 8px; font-size: .8rem; } }

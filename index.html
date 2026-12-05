@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>原理圖鑑</title>
+<script>
+try {
+  var m = JSON.parse(localStorage.getItem('lmal.mode'));
+  if (m === 'dark') document.documentElement.dataset.mode = 'dark';
+  var f = JSON.parse(localStorage.getItem('lmal.font'));
+  if (f) document.documentElement.style.fontSize = f + '%';
+} catch(e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/home.css?v=1110">
+<link rel="stylesheet" href="css/labs.css?v=1110">
+<link rel="stylesheet" href="css/drone.css?v=1110">
+<link rel="stylesheet" href="css/toc.css">
+<link rel="stylesheet" href="css/lessons.css?v=1110">
+<link rel="stylesheet" href="css/lightbox.css?v=1110">
+<link rel="stylesheet" href="css/panel.css?v=1110">
+<link rel="stylesheet" href="css/tractor.css?v=1110">
+<link rel="stylesheet" href="css/car.css?v=1110">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#home">原理圖鑑<small>v1.11</small></a>
+  <nav class="top" aria-label="主選單">
+    <a class="toc-btn" href="#home" data-nav="home">首頁</a>
+    <button type="button" class="toc-btn" data-toc>目錄</button>
+    <button type="button" class="toc-btn" id="btn-settings" aria-expanded="false" aria-controls="settings">設定</button>
+  </nav>
+</header>
+<div class="settings" id="settings" hidden role="dialog" aria-label="設定">
+  <div class="settings-h"><h4>設定</h4><button type="button" class="panel-close" id="settings-close" aria-label="關閉設定">×</button></div>
+  <div class="row"><span class="lbl">外觀</span>
+    <div class="seg"><button type="button" id="mode-light" aria-pressed="true">淺色</button><button type="button" id="mode-dark" aria-pressed="false">深色</button></div></div>
+  <div class="row"><span class="lbl">字體大小</span>
+    <div class="seg" id="font-size" role="group" aria-label="字體大小"><button type="button" data-f="100">正常</button><button type="button" data-f="115">大</button></div></div>
+  <div class="row"><span class="lbl">描邊粗細 <span class="val" id="ol-val">0.9 px</span></span>
+    <input type="range" id="ol" min="0" max="3" step="0.1" value="0.9" aria-label="描邊粗細"></div>
+  <label class="chk"><input type="checkbox" id="opt-rotate" checked> 自動旋轉</label>
+  <button type="button" class="cred-link" data-credits>來源與授權（3D 模型、照片）</button>
+</div>
+<div class="toc" id="toc" hidden role="dialog" aria-modal="true" aria-label="全書目錄"><div class="toc-in">
+  <div class="toc-h"><div><div class="h-k">原理圖鑑</div><h2>目錄</h2></div><button type="button" class="panel-close" data-toc-close aria-label="關閉目錄">×</button></div>
+  <div class="toc-cols" id="toc-cols"></div></div></div>
+<main class="views">
+<section class="view home" data-view="home">
+  <div class="hx-feat">
+  <div class="hx-dots" id="hx-dots" role="group" aria-label="精選主題"></div>
+    <div class="hsec h-drone" data-topic="drone">
+    <img class="h-bg" id="heroDrone" alt="四旋翼無人機線稿">
+    <canvas class="h-bg" id="dcanvas" aria-label="四旋翼無人機動畫"></canvas>
+    <div class="h-text">
+      <div class="h-k">飛行載具 · Multirotor UAV</div>
+      <h1>無人機</h1>
+      <p>四旋翼的推力產生、姿態量測與閉迴路控制：<br>從螺旋槳、無刷馬達到飛行控制器的完整動力鏈。</p>
+      <div class="h-ctas"><a class="h-cta" href="#drone">進入 3D 機體</a></div>
+    </div>
+    <button type="button" class="h-down" data-next=".hx-cat">↓ 主題一覽</button>
+  </div>
+  <div class="hsec h-mach" data-topic="tractor" hidden>
+    <a class="ewrap tractor-stage tractor-cover" href="#machinery" aria-label="進入曳引機 3D 互動頁">
+      <canvas id="ecanvas" aria-label="曳引機 3D 模型"></canvas>
+    </a>
+    <div class="h-text">
+      <div class="h-k">農業機械 · Agricultural Tractor</div>
+      <h1>曳引機</h1>
+      <p>以 Fiat / Someca 640 剖切教具為本：<br>柴油引擎、傳動系統、液壓舉升與三點懸吊的作動原理。</p>
+      <div class="h-ctas"><a class="h-cta" href="#machinery">進入 3D 機體</a></div>
+    </div>
+    <button type="button" class="h-down" data-next=".hx-cat">↓ 主題一覽</button>
+  </div>
+  <!-- 汽車：Lamborghini Countach LP400，和曳引機同一頁（#car = 曳引機頁切到汽車）；節號與曳引機共用（js/core/chapters.js） -->
+  <div class="hsec h-car" data-topic="car" hidden>
+    <a class="ewrap car-cover" href="#car" aria-label="進入汽車 3D 互動頁">
+      <canvas id="ccanvas" aria-label="Lamborghini Countach 3D 模型（線稿）"></canvas>
+    </a>
+    <div class="h-text">
+      <div class="h-k">道路車輛 · Mid-engine Sports Car</div>
+      <h1>汽車</h1>
+      <p>以 Lamborghini Countach LP400 為例：<br>V12 DOHC 引擎、縱置中置佈局與五速手排傳動。</p>
+      <div class="h-ctas"><a class="h-cta" href="#car">進入 3D 車體</a></div>
+    </div>
+    <button type="button" class="h-down" data-next=".hx-cat">↓ 主題一覽</button>
+  </div>
+  </div>
+  <!-- 主題一覽：由 js/home/home.js 依 js/data/topics.js 產生；搜尋也比對 js/core/concepts.js 的原理名稱 -->
+  <section class="hx-cat" id="topics" aria-labelledby="hx-cat-h">
+    <div class="hx-head">
+      <div><div class="h-k">主題 · Topics</div><h2 id="hx-cat-h">主題一覽</h2></div>
+      <label class="hx-search"><span class="sr-only">搜尋主題或原理</span><input type="search" id="hx-q" placeholder="搜尋主題或原理（例：差速器、drone）" autocomplete="off"></label>
+    </div>
+    <div id="hx-groups"></div>
+    <p class="hx-empty" id="hx-empty" hidden>沒有符合的主題。</p>
+  </section>
+  <footer class="h-foot">原理圖鑑 · 互動式機電原理<button type="button" data-credits>來源與授權</button></footer>
+</section>
+<section class="view todo" data-view="todo">
+  <div class="todo-in"><div class="eyebrow" id="todo-k"></div><h1 id="todo-t">待製作</h1><p id="todo-d"></p>
+    <div class="cards" id="todo-list"></div><p><a href="#home">← 回首頁</a></p></div>
+</section>
+<section class="view mlab" data-view="motor">
+  <div class="stage mstage">
+    <canvas id="mcanvas" aria-label="馬達 3D 模型"></canvas>
+    <div class="stage-title"><div class="eyebrow">無人機 · 3 馬達原理</div><h1 id="mtitle">馬達</h1></div>
+    <div class="seg mtypes" id="mtypes" role="group" aria-label="馬達種類">
+      <button type="button" data-t="bldc">無刷</button><button type="button" data-t="brushed">有刷</button><button type="button" data-t="servo">伺服</button><button type="button" data-t="stepper">步進</button><button type="button" data-t="compare">比較</button>
+    </div>
+  </div>
+  <aside class="info mpanel"><div class="info-scroll" id="minfo" aria-live="polite"></div></aside>
+</section>
+
+<section class="view mlab" data-view="prop">
+  <div class="stage mstage">
+    <canvas id="pcanvas" aria-label="螺旋槳原理模擬"></canvas>
+    <div class="stage-title"><div class="eyebrow">無人機 · 2 螺旋槳原理</div><h1 id="ptitle">螺旋槳</h1></div>
+  </div>
+  <aside class="info mpanel"><div class="info-scroll" id="pinfo" aria-live="polite"></div></aside>
+</section>
+
+<section class="view mlab" data-view="esc">
+  <div class="stage mstage">
+    <canvas id="ecanvas2" aria-label="電子調速器 3D 模型"></canvas>
+    <div class="stage-title"><div class="eyebrow">無人機 · 4 電子調速器原理</div><h1>電子調速器</h1></div>
+  </div>
+  <aside class="info mpanel"><div class="info-scroll" id="einfo" aria-live="polite"></div></aside>
+</section>
+
+<section class="view mlab" data-view="battery">
+  <div class="stage mstage">
+    <canvas id="bcanvas" aria-label="鋰電池 3D 模型"></canvas>
+    <div class="stage-title"><div class="eyebrow">無人機 · 5 電池原理</div><h1>鋰電池</h1></div>
+  </div>
+  <aside class="info mpanel"><div class="info-scroll" id="binfo" aria-live="polite"></div></aside>
+</section>
+
+<section class="view mlab" data-view="pm">
+  <div class="stage mstage">
+    <canvas id="pmcanvas" aria-label="分電板 3D 模型"></canvas>
+    <div class="stage-title"><div class="eyebrow">無人機 · 6 分電板原理</div><h1>分電板</h1></div>
+  </div>
+  <aside class="info mpanel"><div class="info-scroll" id="pminfo" aria-live="polite"></div></aside>
+</section>
+
+<section class="view mlab" data-view="sensor">
+  <div class="stage mstage">
+    <canvas id="scanvas" aria-label="飛控感測器 3D 模型"></canvas>
+    <div class="stage-title"><div class="eyebrow">無人機 · 7 感測器原理</div><h1>感測器</h1></div>
+  </div>
+  <aside class="info mpanel"><div class="info-scroll" id="sninfo" aria-live="polite"></div></aside>
+</section>
+
+<section class="view mlab" data-view="control">
+  <div class="stage mstage">
+    <canvas id="ctcanvas" aria-label="飛行控制 3D 模型"></canvas>
+    <div class="stage-title"><div class="eyebrow">無人機 · 8 飛行控制</div><h1>飛行控制</h1></div>
+  </div>
+  <aside class="info mpanel"><div class="info-scroll" id="ctinfo" aria-live="polite"></div></aside>
+</section>
+
+<section class="view mlab" data-view="comms">
+  <div class="stage mstage">
+    <canvas id="cmcanvas" aria-label="通訊與定位 3D 模型"></canvas>
+    <div class="stage-title"><div class="eyebrow">無人機 · 9 通訊與定位原理</div><h1>通訊與定位</h1></div>
+  </div>
+  <aside class="info mpanel"><div class="info-scroll" id="cminfo" aria-live="polite"></div></aside>
+</section>
+
+<section class="view mlab" data-view="frame">
+  <div class="stage mstage">
+    <canvas id="frcanvas" aria-label="機架 3D 模型"></canvas>
+    <div class="stage-title"><div class="eyebrow">無人機 · 10 機架原理</div><h1>機架</h1></div>
+  </div>
+  <aside class="info mpanel"><div class="info-scroll" id="frinfo" aria-live="polite"></div></aside>
+</section>
+
+<section class="view mlab trlab" data-view="machinery">
+  <div class="stage mstage">
+    <canvas id="trcanvas" aria-label="曳引機 3D 模型，可拖曳旋轉；右半邊剖開露出引擎內部"></canvas>
+    <div class="stage-title"><div class="eyebrow">陸上動力</div><h1 id="mach-title">曳引機</h1></div>
+    <div class="legend" id="trlegend" aria-label="系統目錄"><div class="t">曳引機 · 系統</div></div>
+    <!-- 汽車：同一個 section，切到汽車時蓋在曳引機畫面上（car-lab.js） -->
+    <div class="carstage">
+      <canvas id="carcanvas" aria-label="Lamborghini Countach 3D 模型（車殼為示意），可拖曳旋轉；引擎與傳動殼體半透明"></canvas>
+      <div class="legend" id="carlegend" aria-label="系統目錄"><div class="t">汽車 · 系統</div></div>
+    </div>
+    <label class="mach-pick"><span class="sr-only">選擇模型</span><select id="mach-model" aria-label="選擇模型">
+      <option value="tractor">曳引機（Fiat / Someca 640）</option><option value="car">汽車（Lamborghini Countach）</option></select></label>
+    <div class="seg look mlook" id="mlook" role="group" aria-label="外觀"><button type="button" data-v="sys" aria-pressed="false">分色</button><button type="button" data-v="real" aria-pressed="true">實際外觀</button></div>
+    <!-- 讀取進度與開場略過（曳引機、汽車共用；js/topics/mach-intro.js） -->
+    <div class="mach-loading" id="mach-loading" role="status" aria-live="polite"><div class="box"><span id="mach-load-t">載入模型</span><div class="bar"><i id="mach-bar"></i></div></div></div>
+    <button type="button" class="tool-btn mach-skip" id="mach-skip" hidden>略過開場</button>
+  </div>
+  <aside class="info mpanel" id="trpanel" hidden><div class="info-scroll" id="trinfo" aria-live="polite"></div></aside>
+  <aside class="info mpanel" id="carpanel" hidden><div class="info-scroll" id="carinfo" aria-live="polite"></div></aside>
+</section>
+
+<section class="view hero" data-view="drone" id="viewer-section">
+  <div class="stage">
+    <canvas id="viewer" aria-label="無人機 3D 模型，可拖曳旋轉，點擊螺旋槳看說明"></canvas>
+    <div class="stage-title cover"><div class="h-k">飛行載具</div><h1>無人機</h1><p>研究用四旋翼 · 8 吋</p></div>
+    <div class="legend" id="legend" aria-label="系統顏色"><div class="t">系統</div></div>
+    <div class="stage-tools">
+      <div class="seg look" id="look" role="group" aria-label="外觀"><button type="button" data-v="sys">分色</button><button type="button" data-v="real">實際外觀</button></div>
+      <button class="tool-btn" id="btn-reset">重設視角</button>
+    </div>
+    <div class="rc" id="rc" aria-label="遙控器"></div>
+    <div class="tip" id="tip" hidden role="dialog" aria-label="零件簡介"></div>
+    <div id="loading"><div class="box">載入機體模型<div class="bar"><i id="bar"></i></div></div></div>
+  </div>
+
+  <aside class="info" id="panel" hidden>
+    <div class="info-scroll" id="info" aria-live="polite"></div>
+  </aside>
+</section>
+</main>
+
+<script src="js/core/asset-load.js?v=1110"></script>
+<script src="js/core/router.js?v=1110"></script>
+<script src="js/data/parts.js?v=1110"></script>
+<script src="js/data/photos.js?v=1110"></script>
+<script src="js/data/mach-parts.js?v=1110"></script>
+<script src="js/core/lightbox.js?v=1110"></script>
+<script src="js/data/gps-mount.js?v=1110"></script>
+<script src="js/core/chapters.js?v=1110"></script>
+<script src="js/core/concepts.js?v=1110"></script>
+<script src="js/core/toc.js?v=1110"></script>
+<script src="js/core/panel-fold.js?v=1110"></script>
+<script src="js/core/prereq.js?v=1110"></script>
+<script src="js/core/credits.js?v=1110"></script>
+<script src="js/data/topics.js?v=1110"></script>
+<script src="js/home/hero-img.js"></script>
+<script src="js/home/home.js?v=1110"></script>
+<script type="module" src="js/topics/motor-lab.js?v=1110"></script>
+<script type="module" src="js/topics/prop-lab.js?v=1110"></script>
+<script type="module" src="js/topics/esc-lab.js?v=1110"></script>
+<script type="module" src="js/topics/battery-lab.js?v=1110"></script>
+<script type="module" src="js/topics/pm-lab.js?v=1110"></script>
+<script type="module" src="js/topics/sensor-lab.js?v=1110"></script>
+<script type="module" src="js/topics/control-lab.js?v=1110"></script>
+<script type="module" src="js/topics/comms-lab.js?v=1110"></script>
+<script type="module" src="js/topics/frame-lab.js?v=1110"></script>
+<script type="module" src="js/home/tractor-hero.js?v=1110"></script>
+<script type="module" src="js/topics/tractor-lab.js?v=1110"></script>
+<script type="module" src="js/topics/car-lab.js?v=1110"></script>
+<script type="module" src="js/home/car-hero.js?v=1110"></script>
+<script type="module" src="js/home/drone-hero.js?v=1110"></script>
+<!-- 無人機整機模型 js/data/model.js（約 7 MB）不再同步載入：進 #drone、首頁無人機封面等需要時才由 js/core/asset-load.js 下載 -->
+<script type="module" src="js/drone/three.js"></script>
+<script defer src="js/drone/scene.js?v=1110"></script>
+<script defer src="js/drone/legend.js?v=1110"></script>
+<script defer src="js/drone/pick.js"></script>
+<script defer src="js/drone/panels/prop.js?v=1110"></script>
+<script defer src="js/drone/sim.js"></script>
+<script defer src="js/drone/panels/common.js?v=1110"></script>
+<script defer src="js/drone/panels/motor.js?v=1110"></script>
+<script defer src="js/drone/panels/esc.js?v=1110"></script>
+<script defer src="js/drone/panels/battery.js?v=1110"></script>
+<script defer src="js/drone/panels/fc.js?v=1110"></script>
+<script defer src="js/drone/panels/gps.js?v=1110"></script>
+<script defer src="js/drone/panels/rx.js?v=1110"></script>
+<script defer src="js/drone/panels/telem.js"></script>
+<script defer src="js/drone/panels/frame-pm.js?v=1110"></script>
+<script defer src="js/drone/panels/intro.js?v=1110"></script>
+<script defer src="js/drone/optimize.js"></script>
+<script defer src="js/drone/panel.js?v=1110"></script>
+<script defer src="js/drone/main.js?v=1110"></script>
+</body>
+</html>

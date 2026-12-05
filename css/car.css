@@ -1,0 +1,56 @@
+/* 原理圖鑑｜陸上動力頁的汽車模型（和曳引機同一個 section；body[data-model] 由 router.js 設定）與首頁汽車區塊 */
+/* 切換模型：汽車畫面（.carstage）蓋在曳引機畫面上；各自的說明欄只在自己的模型顯示 */
+.trlab .carstage { position: absolute; inset: 0; z-index: 8; background: var(--stage-bg, #fff); }
+body:not([data-model="car"]) .trlab .carstage { display: none; }
+body[data-model="car"] #trpanel, body:not([data-model="car"]) #carpanel { display: none !important; }
+#carpanel[hidden] { display: none; }
+#carcanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+#carcanvas:active { cursor: grabbing; }
+.trlab .stage-title { z-index: 9; }
+/* 模型選單：桌機在標題下方；手機在左上（標題隱藏時仍可切換） */
+.mach-pick { position: absolute; z-index: 10; left: clamp(16px, 3vw, 32px); top: 112px; }
+.mach-pick select { font: 500 .86rem var(--font-body, inherit); color: var(--ink); background: var(--bg); border: 1px solid var(--ink); border-radius: 3px; padding: 7px 30px 7px 10px; min-height: 36px; cursor: pointer;
+  appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%); background-position: right 14px center, right 9px center; background-size: 5px 5px; background-repeat: no-repeat; }
+/* 外觀切換（分色／實際外觀，曳引機與汽車共用；js/topics/mach-look.js）：桌機在模型選單下方；手機在目錄右側 */
+.mlook { position: absolute; z-index: 10; left: clamp(16px, 3vw, 32px); top: 158px; }
+.mlook button { min-height: 34px; }
+.seg.look.mlook { grid-template-columns: repeat(3, auto); }   /* 分色、實際外觀、流體（第三個按鈕由 mach-look.js 加入） */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* 統一章節目錄：不適用目前模型的章節灰色、不可點 */
+.trlab .legend .dis { color: var(--muted); cursor: default; opacity: .62; }
+.trlab .legend .dis:hover { background: none; }
+.trlab .legend .st { margin-left: auto; padding-left: 8px; font: .66rem var(--font-mono); color: var(--muted); white-space: nowrap; }
+.carstage .legend { z-index: 3; max-height: calc(100% - 90px); overflow: auto; }
+.carstage .legend .sub button[aria-pressed="true"] { background: var(--panel); font-weight: 600; }
+.carstage .legend[hidden], .crc[hidden] { display: none; }
+#carpanel .stepper.tr-steps { grid-template-columns: repeat(4, 1fr); }
+#carpanel #t-cyl td, #carpanel #t-cyl th { text-align: center; padding: 3px 2px; }
+#carpanel #t-cyl small { color: var(--muted); font-family: var(--font-mono); }
+.car-credit { border-top: 1px solid var(--line); padding-top: 10px; }
+.crc .trc-ped .chip { display: grid; place-items: center; font: .72rem var(--font-mono); }
+@media (max-width: 860px) {
+  .mach-pick { top: 8px; left: 8px; }
+  .mach-pick select { font-size: .8rem; padding: 6px 22px 6px 8px; max-width: calc(100vw - 176px); text-overflow: ellipsis; background-position: right 11px center, right 6px center; }   /* 右上「離開駕駛模式」＋「重設視角」約 150 px，選單不能蓋到 */
+  .trlab .legend { top: 52px; }
+  .mlook { top: 52px; left: auto; right: 8px; }
+  .mlook button { min-height: 32px; padding: 5px 9px; font-size: .78rem; }
+  .trlab.open .mlook { display: none; }
+  .trlab.open .carstage .legend, .trlab.open .crc { display: none; }
+  .carstage .legend { right: auto; left: 8px; }
+}
+/* 首頁：汽車區塊（和曳引機相同的兩欄清單） */
+.h-car .h-list { width: min(600px, 100%); grid-template-columns: 1fr 1fr; column-gap: 28px; }
+.h-car .h-lt, .h-car .h-note { grid-column: 1 / -1; }
+.h-car .h-note { font-size: .78rem; color: var(--muted); line-height: 1.6; margin: 12px 0 0; }
+@media (max-width: 520px) { .h-car .h-list { grid-template-columns: 1fr; } }
+/* 首頁汽車封面（js/home/car-hero.js）：和曳引機封面同一種版面，3D 線稿在右欄 */
+.h-car { min-height: 100%; grid-template-columns: minmax(300px, 1fr) minmax(0, 1.4fr); column-gap: 20px; }
+.h-car .h-list { width: 100%; }
+.h-car .car-cover { position: relative; inset: auto; grid-column: 2; grid-row: 1 / 4; z-index: 2; height: clamp(380px, calc(100vh - 220px), 680px); align-self: center; display: block; }
+.car-cover #ccanvas { width: 100%; height: 100%; display: block; pointer-events: none; opacity: 0; transition: opacity .6s; }
+.car-cover #ccanvas.on { opacity: 1; }
+@media (max-width: 860px) {
+  .h-car { grid-template-columns: minmax(0, 1fr); }
+  .h-car .car-cover { grid-column: 1; grid-row: 2; height: 260px; margin-top: 8px; }
+  .h-car .h-list { grid-row: 3; max-width: none; }
+}

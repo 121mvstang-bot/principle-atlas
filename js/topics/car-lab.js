@@ -7,17 +7,18 @@
 //   轉速、相位可用慢動作（sf）播放；讀值一律用實際轉速。
 // 車殼：js/data/car-glb.js（開發期暫用的 Countach 模型，loadCarBody 自動對齊）；載不到時用程序建立的示意外形。
 import * as THREE from 'three';
-import { guardLoop } from './loop-guard.js?v=1120';
+import { guardLoop } from './loop-guard.js?v=1140';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as EN from './car-engine.js?v=1120';
-import * as CD from './car-drive.js?v=1120';
-import * as BD from './car-body.js?v=1120';
-import * as LOOK from './mach-look.js?v=1120';   // 分色／實際外觀切換（和曳引機共用）
-import * as MP from './mach-pick.js?v=1120';     // 零件點選與零件介紹面板（和曳引機共用）
-import * as MI from './mach-intro.js?v=1120';    // 讀取進度、就緒淡入、開場運鏡（和曳引機共用）
-import * as MO from './mach-orbit.js?v=1120';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和曳引機共用）
-import { carFlow } from './car-flow.js?v=1120';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、齒輪油
+import * as EN from './car-engine.js?v=1140';
+import * as CD from './car-drive.js?v=1140';
+import * as BD from './car-body.js?v=1140';
+import * as LOOK from './mach-look.js?v=1140';   // 分色／實際外觀切換（和曳引機共用）
+import * as MP from './mach-pick.js?v=1140';     // 零件點選與零件介紹面板（和曳引機共用）
+import * as MI from './mach-intro.js?v=1140';    // 讀取進度、就緒淡入、開場運鏡（和曳引機共用）
+import * as MS from './mach-settings.js?v=1140';   // 12/10：「顯示設定」浮動面板（和曳引機共用）
+import * as MO from './mach-orbit.js?v=1140';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和曳引機共用）
+import { carFlow } from './car-flow.js?v=1140';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、齒輪油
 
 const $ = id => document.getElementById(id);
 const canvas = $('carcanvas'), stage = canvas.parentElement, info = $('carinfo');
@@ -273,7 +274,7 @@ const ctl = (id, label, min, max, step) => `<div class="ctl"><label for="${id}">
 const res = items => `<div class="res">${items.map(([id, l, how]) => `<div><span>${l}</span><b id="${id}"></b>${how ? `<small class="how">${how}</small>` : ''}</div>`).join('')}</div>`;
 const gloss = rows => `<table class="gloss">${rows.map(([s, t]) => `<tr><th>${s}</th><td>${t}</td></tr>`).join('')}</table>`;
 const seg = (id, opts, val) => `<div class="seg" id="${id}" role="group" style="grid-template-columns:repeat(${opts.length},1fr)">${opts.map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${String(k) === String(val)}">${l}</button>`).join('')}</div>`;
-const q = id => info.querySelector('#' + id);
+const q = id => info.querySelector('#' + id) || document.getElementById(id);   // 12/10：顯示設定移到 3D 畫面上的浮動面板
 const put = (id, html, warn) => { const e = q(id); if (e) { if (e.innerHTML !== html) e.innerHTML = html; if (warn !== undefined) e.className = warn ? 'warn' : ''; } };
 const tr = k => `<a href="#machinery" data-goto="machinery:${k}" title="切換到曳引機這一節">曳引機 ${CH.numOf('tractor', k)}</a>`;   // 同一頁切換模型
 function prep(cv) { const dpr = Math.min(devicePixelRatio, 2), w = cv.clientWidth, h = cv.clientHeight; if (!w) return null;
@@ -657,12 +658,27 @@ const STEPS = [
 
 // 共用控制（轉速、播放速度、剖切與顯示）收進可摺疊的「顯示設定」，本節內容先出現；摺疊狀態跨節保留（cs.disp）
 // 傳動各節（S.drive）的檔位與離合器是本節的主要操作：留在外面，不摺疊
+function settingsHTML() {
+  return `<div class="mset-g"><div class="mset-gh">動畫</div><div class="tr-ctl">${ctl('c-rpm', '引擎轉速（油門）', ENG.idle, ENG.rated, 50)}
+    <div class="ctl-l">播放速度</div><div class="viz-row">${seg('c-sf', [['0', '暫停'], ['0.005', '1/200'], ['0.02', '1/50'], ['0.1', '1/10'], ['1', '實速']], cs.sf)}</div></div></div>
+    <div class="mset-g"><div class="mset-gh">模型</div><div class="viz-row tr-tg"><label><input type="checkbox" id="c-cut" ${cs.cut ? 'checked' : ''}> 剖開右半車殼</label><label><input type="checkbox" id="c-boot" ${cs.boot ? 'checked' : ''}> 打開引擎蓋</label><label><input type="checkbox" id="c-body" ${cs.body ? 'checked' : ''}> 顯示車殼</label><label><input type="checkbox" id="c-shell" ${cs.shell ? 'checked' : ''}> 引擎與變速箱殼體</label></div></div>
+    <div class="mset-g"><div class="mset-gh">3D 操作</div><div class="viz-row tr-tg"><label><input type="checkbox" id="c-dbl" ${ORB && !ORB.dblOn ? '' : 'checked'}> 雙擊零件改旋轉中心</label><label><input type="checkbox" id="c-fade" ${ORB && !ORB.fadeOn ? '' : 'checked'}> 遮擋淡出</label></div>
+    <p class="mset-note">雙擊引擎、變速箱等零件，畫面會繞著它旋轉；按右下「重設視角」回到整車。</p></div>`;
+}
+function bindSettings(body) {
+  body.innerHTML = settingsHTML();
+  const g = id => body.querySelector('#' + id);
+  const rpm = g('c-rpm'); rpm.value = cs.target; rpm.addEventListener('input', () => { cs.target = +rpm.value; upd(); });
+  g('c-sf').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; cs.sf = +b.dataset.v; g('c-sf').querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  for (const k of ['cut', 'boot', 'body', 'shell']) g('c-' + k).addEventListener('change', e => { cs[k] = e.target.checked; applyFocus(); });
+  g('c-dbl').addEventListener('change', e => { if (ORB) ORB.setDbl(e.target.checked); });
+  g('c-fade').addEventListener('change', e => { if (ORB) ORB.setFade(e.target.checked); });
+  upd();
+}
 function engineBar(S) {
   return `${S.drive ? `<div class="tr-ctl tr-gearbar"><div class="viz-row">${seg('c-gear', GEARS.map(([k]) => [k, k]), cs.gear)}</div>
     <div class="viz-row tr-tg"><label><input type="checkbox" id="c-clutch" ${cs.clutch ? 'checked' : ''}> 踩下離合器</label></div></div>` : ''}
-    <details class="tr-disp" id="c-disp"${cs.disp ? ' open' : ''}><summary>顯示設定<span class="tr-disp-s">引擎轉速、播放速度、車殼與剖切</span></summary><div class="tr-ctl">${ctl('c-rpm', '引擎轉速（油門）', ENG.idle, ENG.rated, 50)}
-    <div class="viz-row">${seg('c-sf', [['0', '暫停'], ['0.005', '1/200'], ['0.02', '1/50'], ['0.1', '1/10'], ['1', '實速']], cs.sf)}</div>
-    <div class="viz-row tr-tg"><label><input type="checkbox" id="c-cut" ${cs.cut ? 'checked' : ''}> 剖開右半車殼</label><label><input type="checkbox" id="c-boot" ${cs.boot ? 'checked' : ''}> 打開引擎蓋</label><label><input type="checkbox" id="c-body" ${cs.body ? 'checked' : ''}> 顯示車殼</label><label><input type="checkbox" id="c-shell" ${cs.shell ? 'checked' : ''}> 引擎與變速箱殼體</label></div></div></details>`;
+`;
 }
 function render() {
   const S = STEPS[cs.step], pos = ORDER.indexOf(cs.step), prev = ORDER[pos - 1], next = ORDER[pos + 1];
@@ -673,7 +689,7 @@ function render() {
     <div class="tr-chap"><span class="gn">${chap.n}</span>${CH.nm(chap, 'car')}<span class="tr-chap-k">第 ${chap.n} 章，共 ${CH.CH.filter(g => (g.subs || [g]).some(s => CH.state(s, 'car') === 'ok')).length} 章</span></div>
     <div class="stepper tr-steps" role="tablist" aria-label="${chap.n} ${CH.nm(chap, 'car')}：小節">${subs.map(s => { const i = s.car; return `<button type="button" role="tab" data-s="${i}" aria-selected="${i === cs.step}" title="${STEPS[i].t}" aria-label="${NUM[i]} ${STEPS[i].t}">${NUM[i]} ${STEPS[i].s}</button>`; }).join('')}</div></div>
     ${engineBar(S)}
-    <div class="step-body"><div class="step-k">${NUM[cs.step]}</div><h3>${S.t}<span class="en">${S.e}</span></h3>${sharedOf(cs.step)}${S.html()}</div>
+    <div class="step-body"><div class="step-k">${NUM[cs.step]}</div><h3>${S.t}</h3>${sharedOf(cs.step)}${S.html()}</div>
     <div class="step-nav"><button type="button" class="tool-btn" id="c-prev" ${prev != null ? '' : 'disabled'}>← 上一步</button>
       ${next != null ? `<button type="button" class="tool-btn primary" id="c-next">下一步：${NUM[next]} ${STEPS[next].s} →</button>` : '<span class="small muted">汽車章節到此結束（第 4 章液壓舉升、3.4、3.6、5.2 只有曳引機）</span>'}</div>
     <p class="panel-cred">${glb.root ? '' : '<span id="car-status">正在載入車殼模型…</span><br>'}3D 模型與照片：<button type="button" data-credits>來源與授權</button>（車殼為開發期暫用模型；非官方，與 Automobili Lamborghini 無關）</p>`;
@@ -681,16 +697,12 @@ function render() {
   q('c-close').addEventListener('click', closePanel);
   q('c-prev') && q('c-prev').addEventListener('click', () => go(prev));
   q('c-next') && q('c-next').addEventListener('click', () => go(next));
-  const rpm = q('c-rpm'); rpm.value = cs.target; rpm.addEventListener('input', () => { cs.target = +rpm.value; upd(); });
   const segClick = (id, f) => { const el = q(id); if (el) el.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; f(b.dataset.v); el.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x === b)); }); };
-  segClick('c-sf', v => { cs.sf = +v; });
   for (const id of ['cwc-cold', 'cwc-fast']) q(id) && q(id).addEventListener('click', e => { const b = e.currentTarget;   // 2.4 暖機：冷車起動、快轉暖機（按鈕隨 render 重建，直接綁在按鈕上）
     if (b.id === 'cwc-cold') { CW.T = CW.Tr = LAB.amb; CW.o = 0; if (!cs.run && cs.crankT <= 0) cs.crankT = 1.2; } else CW.fast = !CW.fast;
     const f = q('cwc-fast'); if (f) f.setAttribute('aria-pressed', String(CW.fast)); markDirty(); });
   segClick('c-gear', v => { cs.gear = v; upd(); });
   q('c-clutch') && q('c-clutch').addEventListener('change', e => { cs.clutch = e.target.checked; });
-  q('c-disp').addEventListener('toggle', e => { cs.disp = e.target.open; });
-  for (const k of ['cut', 'boot', 'body', 'shell']) q('c-' + k).addEventListener('change', e => { cs[k] = e.target.checked; applyFocus(); });
   const tn = q('c-turn'); if (tn) { tn.value = cs.turn; tn.addEventListener('input', () => { cs.turn = +tn.value; upd(); }); }
   q('b-start') && q('b-start').addEventListener('click', () => { if (!cs.run && cs.crankT <= 0) cs.crankT = 1.6; });
   q('b-stop') && q('b-stop').addEventListener('click', () => { cs.run = false; cs.crankT = 0; cs.noStart = false; });
@@ -1288,7 +1300,7 @@ function followCam(dt, M0) {
   }
 }
 function setDrive(on) {
-  cs.drive = on; dbtn.setAttribute('aria-pressed', on); dbtn.textContent = on ? '離開駕駛模式' : '駕駛模式';
+  cs.drive = on; sec.classList.toggle('driving', on); dbtn.setAttribute('aria-pressed', on); dbtn.textContent = on ? '離開駕駛模式' : '駕駛模式';
   if (on && PK) { if (pkPart) closePart(); PK.clear(); }   // 駕駛模式停用零件點選
   if (on) { if (cs.open) { cs.open = false; sec.classList.remove('open'); panelEl.hidden = true; } cs.iso = null; lgOpen = null; cs.target = ENG.idle; markLegend(); applyFocus(); setChase(true); }
   else { setChase(false); dv.keys.clear(); markLegend(); applyFocus(); goShot(); }
@@ -1301,12 +1313,13 @@ dbtn.addEventListener('click', () => setDrive(!cs.drive)); tools.appendChild(dbt
 const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'tool-btn'; rb.textContent = '重設視角';
 rb.addEventListener('click', () => goShot()); tools.appendChild(rb); stage.appendChild(tools);
 // 可改的旋轉中心（js/topics/mach-orbit.js，同曳引機）：雙擊零件、零件面板「看這裡」、遮擋淡出
-ORB = MO.createOrbit({ camera, controls, canvas, stage, tools, picker: PK, minDistance: 1, focusDist: 8,
+ORB = MO.createOrbit({ camera, controls, canvas, stage, tools, picker: PK, minDistance: 1, focusDist: 8, hint: false,
   items: () => { const out = []; for (const list of Object.values(bySys)) for (const it of list) if (it.kind === 'solid' && it.mesh.isMesh) out.push(it.mesh); return out; },
   skip: m => !!(m.material && m.material.transparent && m.userData.sys === 'body' && !m.userData.nm && !ORB.isFade(m.material)),
   isGhost: mat => mat === ghostMat,
   tween: (p, t, d) => { tween = { s: performance.now(), p0: camera.position.clone(), t0: controls.target.clone(), p, t, d }; markDirty(); },
   markDirty, enabled: () => active() && !cs.drive });
+const SET = MS.createSettings({ stage, anchor: document.getElementById('mlook'), key: 'c', build: bindSettings });
 function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); outlines.forEach(o => o.uniforms.res.value.set(w, h)); }
 new ResizeObserver(resize).observe(stage); resize();
 const ol = $('ol'); if (ol) { const setOl = () => outlines.forEach(o => { o.uniforms.px.value = +ol.value; }); ol.addEventListener('input', setOl); setOl(); }

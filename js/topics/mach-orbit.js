@@ -14,9 +14,9 @@ export function createOrbit(o) {
   const { camera, controls, canvas } = o;
   controls.minDistance = o.minDistance ?? 0.6;
   const fadeMats = new Map(), faded = new Map(), ray = new THREE.Raycaster(), v2 = new THREE.Vector2();
-  const KEY = 'lmal.orbFade';
-  let fadeOn = true, custom = false, lastSig = '', lastT = 0;
-  try { fadeOn = localStorage.getItem(KEY) !== '0'; } catch (e) { /* 無痕模式 */ }
+  const KEY = 'lmal.orbFade', KEYD = 'lmal.orbDbl';
+  let fadeOn = true, dblOn = true, custom = false, lastSig = '', lastT = 0;
+  try { fadeOn = localStorage.getItem(KEY) !== '0'; dblOn = localStorage.getItem(KEYD) !== '0'; } catch (e) { /* 無痕模式 */ }
   const fadeOf = mat => {   // 每組剖切平面一個淡出材質（剖開的殼淡出後照樣剖開）
     const pl = (mat && mat.clippingPlanes) || null, k = pl || 'none';
     let f = fadeMats.get(k);
@@ -56,7 +56,7 @@ export function createOrbit(o) {
     const d = camera.position.distanceTo(controls.target);
     const near = Math.min(0.1, Math.max(0.015, d * 0.03));
     if (Math.abs(camera.near - near) > 1e-3) { camera.near = near; camera.updateProjectionMatrix(); }
-    const en = o.enabled(); if (hint.hidden === en) hint.hidden = !en;
+    const en = o.enabled(); if (hint && hint.hidden === en) hint.hidden = !en;
     if (!custom || !fadeOn || !o.enabled()) { if (faded.size) restoreAll(); return; }
     const sig = camera.position.toArray().map(x => x.toFixed(2)).join() + controls.target.toArray().map(x => x.toFixed(2)).join(), now = performance.now();
     if (sig === lastSig || now - lastT < 120) return;
@@ -66,17 +66,18 @@ export function createOrbit(o) {
     if (!p || !o.enabled()) return;
     const dir = camera.position.clone().sub(controls.target), d = dir.length() || 1;
     const nd = dolly ? Math.min(d, Math.max(o.focusDist ?? 4, d * 0.55)) : d;
-    custom = true; lastSig = ''; hint.classList.add('on');
+    custom = true; lastSig = ''; if (hint) hint.classList.add('on');
+    if (o.hint === false && window.SITE_TOAST) window.SITE_TOAST('旋轉中心已移到這個零件，拖曳就繞著它轉；按「重設視角」還原。');   // 12/10：提示改成短暫訊息（設定在「顯示設定」）
     o.tween(p.clone().add(dir.multiplyScalar(nd / d)), p.clone(), 700); o.markDirty();
   }
-  function clear() { custom = false; lastSig = ''; hint.classList.remove('on'); restoreAll(); }
+  function clear() { custom = false; lastSig = ''; if (hint) hint.classList.remove('on'); restoreAll(); }
   // 雙擊／點兩下（兩次放開相隔 < 350 ms、距離 < 30 px、都不是拖曳）
   // 命中點在第一次按下時就記下：第一下點選會打開零件面板、畫面變窄，第二下的座標已經對不到同一個零件
   // 滑鼠用瀏覽器的 dblclick（間隔依系統設定）；觸控自己判斷兩次點按（間隔 < 450 ms、距離 < 30 px、都不是拖曳）
   let down = null, lastTap = null, first = null;
   canvas.addEventListener('pointerdown', e => {
     const t = e.timeStamp, fresh = !first || t - first.t > 1000;
-    const hit = o.enabled() && (e.pointerType !== 'touch' ? fresh : !lastTap || t - lastTap.t > 450) ? o.picker.pickHit(e.clientX, e.clientY) : null;
+    const hit = dblOn && o.enabled() && (e.pointerType !== 'touch' ? fresh : !lastTap || t - lastTap.t > 450) ? o.picker.pickHit(e.clientX, e.clientY) : null;
     if (e.pointerType !== 'touch' && fresh) first = { t, hit };
     down = [e.clientX, e.clientY, hit];
   });
@@ -89,13 +90,19 @@ export function createOrbit(o) {
       const h = lastTap.hit; lastTap = null; if (h) focus(h.point);
     } else lastTap = { t, x: e.clientX, y: e.clientY, hit };
   });
-  canvas.addEventListener('dblclick', e => { e.preventDefault(); const h = first && first.hit; first = null; if (h && o.enabled()) focus(h.point); });
+  canvas.addEventListener('dblclick', e => { e.preventDefault(); const h = first && first.hit; first = null; if (h && dblOn && o.enabled()) focus(h.point); });
   // 提示與淡出開關（放在「重設視角」下方）
   const coarse = matchMedia('(pointer: coarse)').matches;
-  const hint = document.createElement('div'); hint.className = 'orbit-hint';
+  // 12/10：o.hint === false 時不放右下角提示列（開關改在「顯示設定」：setFade、setDbl）
+  const setFade = on => { fadeOn = !!on; try { localStorage.setItem(KEY, fadeOn ? '1' : '0'); } catch (e) { /* 無痕模式 */ } lastSig = ''; if (!fadeOn) restoreAll(); o.markDirty(); };
+  const setDbl = on => { dblOn = !!on; try { localStorage.setItem(KEYD, dblOn ? '1' : '0'); } catch (e) { /* 無痕模式 */ } };
+  const api = { focus, clear, update, isFade, setFade, setDbl, get custom() { return custom; }, get fadeOn() { return fadeOn; }, get dblOn() { return dblOn; }, restore: restoreAll };
+  let hint = null;
+  if (o.hint === false) return api;
+  hint = document.createElement('div'); hint.className = 'orbit-hint';
   hint.innerHTML = `<span class="oh-a">${coarse ? '點兩下' : '雙擊'}零件可改旋轉中心</span><span class="oh-b">旋轉中心在零件上・按「重設視角」還原</span><button type="button" class="oh-fade" aria-pressed="${fadeOn}" title="旋轉中心移到零件上時，把鏡頭前擋住的零件變半透明">遮擋淡出</button>`;
   const fb = hint.querySelector('.oh-fade');
-  fb.addEventListener('click', () => { fadeOn = !fadeOn; fb.setAttribute('aria-pressed', fadeOn); try { localStorage.setItem(KEY, fadeOn ? '1' : '0'); } catch (e) { /* 無痕模式 */ } lastSig = ''; if (!fadeOn) restoreAll(); o.markDirty(); });
+  fb.addEventListener('click', () => { setFade(!fadeOn); fb.setAttribute('aria-pressed', fadeOn); });
   o.stage.appendChild(hint);   // 放在畫面右下（「重設視角」下方）；駕駛模式時隱藏
-  return { focus, clear, update, isFade, get custom() { return custom; }, get fadeOn() { return fadeOn; }, restore: restoreAll };
+  return api;
 }

@@ -25,6 +25,29 @@
     b.addEventListener('click', e => { e.stopPropagation(); set(!on); });
     stage.appendChild(b); btns.push(b);
   });
+  // 12/10：說明欄寬度可調：拖曳說明欄左緣的把手（桌機），寬度存在 localStorage（lmal.pw），全站共用；雙擊把手還原預設
+  const PW = 'lmal.pw', MIN = 340, maxW = () => Math.max(MIN, Math.min(860, Math.round(innerWidth * 0.62)));
+  const setW = w => { if (w == null) { root.style.removeProperty('--pw'); return; } w = Math.max(MIN, Math.min(maxW(), Math.round(w))); root.style.setProperty('--pw', w + 'px'); };
+  let saved = null; try { saved = +localStorage.getItem(PW) || null; } catch (e) {}
+  if (saved) setW(saved);
+  const keep = () => { try { const v = getComputedStyle(root).getPropertyValue('--pw').trim(); if (v) localStorage.setItem(PW, parseInt(v, 10)); else localStorage.removeItem(PW); } catch (e) {} };
+  const fire = () => dispatchEvent(new Event('resize'));
+  document.querySelectorAll('section.view > aside.info').forEach(aside => {
+    const h = document.createElement('div'); h.className = 'pw-grip'; h.tabIndex = 0; h.setAttribute('role', 'separator'); h.setAttribute('aria-orientation', 'vertical');
+    h.setAttribute('aria-label', '調整說明欄寬度（拖曳，或用左右方向鍵；雙擊還原）'); h.title = '拖曳調整說明欄寬度・雙擊還原';
+    aside.appendChild(h);
+    h.addEventListener('pointerdown', e => {
+      e.preventDefault(); h.setPointerCapture(e.pointerId); h.classList.add('on');
+      const right = aside.getBoundingClientRect().right;
+      const mv = ev => { setW(right - ev.clientX); fire(); };
+      const up = () => { h.classList.remove('on'); h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); keep(); };
+      h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+    });
+    h.addEventListener('dblclick', () => { setW(null); keep(); fire(); });
+    h.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault();
+      setW(aside.getBoundingClientRect().width + (e.key === 'ArrowLeft' ? 40 : -40)); keep(); fire(); });
+  });
+  addEventListener('resize', () => { const v = parseInt(getComputedStyle(root).getPropertyValue('--pw'), 10); if (v && v > maxW()) setW(maxW()); });
   // 鍵盤：[ 切換（輸入框內不觸發）
   addEventListener('keydown', e => {
     if (e.key !== '[' || e.ctrlKey || e.metaKey || e.altKey) return;

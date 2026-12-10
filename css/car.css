@@ -8,11 +8,11 @@ body[data-model="car"] #trpanel, body:not([data-model="car"]) #carpanel { displa
 #carcanvas:active { cursor: grabbing; }
 .trlab .stage-title { z-index: 9; }
 /* 模型選單：桌機在標題下方；手機在左上（標題隱藏時仍可切換） */
-.mach-pick { position: absolute; z-index: 10; left: clamp(16px, 3vw, 32px); top: 112px; }
+.mach-pick { position: absolute; z-index: 10; left: clamp(16px, 3vw, 32px); top: 138px; }   /* 12/10：標題上方多了麵包屑，往下移 26px */
 .mach-pick select { font: 500 .86rem var(--font-body, inherit); color: var(--ink); background: var(--bg); border: 1px solid var(--ink); border-radius: 3px; padding: 7px 30px 7px 10px; min-height: 36px; cursor: pointer;
   appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%); background-position: right 14px center, right 9px center; background-size: 5px 5px; background-repeat: no-repeat; }
 /* 外觀切換（分色／實際外觀，曳引機與汽車共用；js/topics/mach-look.js）：桌機在模型選單下方；手機在目錄右側 */
-.mlook { position: absolute; z-index: 10; left: clamp(16px, 3vw, 32px); top: 158px; }
+.mlook { position: absolute; z-index: 10; left: clamp(16px, 3vw, 32px); top: 184px; }
 .mlook button { min-height: 34px; }
 .seg.look.mlook { grid-template-columns: repeat(3, auto); }   /* 分色、實際外觀、流體（第三個按鈕由 mach-look.js 加入） */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -56,6 +56,41 @@ body[data-model="car"] #trpanel, body:not([data-model="car"]) #carpanel { displa
 }
 
 /* 12/10：切到汽車時，曳引機專屬的畫布、目錄、標籤、工具列與說明欄完全移除（不只是被 .carstage 蓋住：也不在無障礙樹、不能被 Tab 聚焦）；反之亦然 */
-body[data-model="car"] .trlab .mstage > :is(#trcanvas, #trlegend, .mtip, .stage-labels, .trc, .mtools, .orbit-hint),
+body[data-model="car"] .trlab .mstage > :is(#trcanvas, #trlegend, .mtip, .stage-labels, .trc, .mtools, .orbit-hint, .mset-t),
 body[data-model="car"] #trpanel { display: none !important; }
 body:not([data-model="car"]) #carpanel { display: none !important; }
+
+/* 12/10：「⚙ 顯示設定」浮動面板（js/topics/mach-settings.js）：按鈕在外觀切換右邊（窄螢幕在下方），面板往下展開 */
+.mset-wrap { position: absolute; z-index: 11; }
+.mset-btn { min-height: 34px; white-space: nowrap; }
+.mset-btn[aria-expanded="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.mset { position: absolute; top: calc(100% + 6px); left: 0; width: 300px; max-height: calc(100vh - 300px); overflow: auto; background: var(--bg); border: 1px solid var(--ink); border-radius: 6px; padding: 10px 14px 12px; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+.mset-wrap.narrow .mset { left: auto; right: 0; width: min(300px, calc(100vw - 24px)); }
+.mset[hidden] { display: none; }
+.mset-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.mset-x { background: none; border: 0; font-size: 1.2rem; line-height: 1; cursor: pointer; color: var(--muted); padding: 2px 6px; }
+.mset-g + .mset-g { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; }
+.mset-gh { font-family: var(--font-mono); font-size: .7rem; letter-spacing: .12em; color: var(--muted); margin-bottom: 6px; }
+.mset .tr-tg { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.mset .ctl-l { font-size: .8rem; color: var(--muted); margin: 8px 0 4px; }
+.mset-note { margin: 8px 0 0; font-size: .76rem; color: var(--muted); line-height: 1.6; }
+@media (max-width: 860px) { .trlab.open .mset-wrap { display: none; } }
+
+/* 12/10 使用者：手機版上方太擠。整理成——
+   上排：模型選單（撐滿）＋ ⚙（只剩圖示）｜第二排：左「系統」目錄、右「流體」圖例鈕（流體外觀時）
+   下排：左「分色／實際外觀／流體」、右「駕駛模式」「重設視角」；駕駛模式時按鈕回到右上（下方是駕駛台），外觀切換藏起 */
+@media (max-width: 860px) {
+  .trlab .mach-pick { top: 8px; left: 8px; right: 56px; }
+  .trlab .mach-pick select { width: 100%; max-width: none; }
+  .mset-wrap.narrow { top: 8px !important; right: 8px !important; left: auto !important; }
+  .mset-wrap.narrow .mset-lbl { display: none; }
+  .mset-wrap.narrow .mset-btn { min-width: 40px; min-height: 36px; padding: 0 10px; font-size: 1rem; }
+  .trlab .legend { top: 52px; left: 8px; }
+  .trlab .mlook { top: auto; bottom: 8px; left: 8px; right: auto; }
+  .trlab .mstage .stage-tools.mtools, .trlab .carstage .stage-tools.mtools { top: auto; bottom: 8px; right: 8px; }
+  .trlab .mtools .tool-btn { padding: 5px 9px; font-size: .78rem; min-height: 32px; }
+  .flow-lg { top: 52px; }
+  .trlab.driving .mstage .stage-tools.mtools, .trlab.driving .carstage .stage-tools.mtools { top: 8px; bottom: auto; }
+  .trlab.driving .mlook, .trlab.driving .mset-wrap, .trlab.driving .mach-pick { display: none; }
+  .orbit-hint { display: none !important; }
+}

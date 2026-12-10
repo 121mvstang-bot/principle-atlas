@@ -3,8 +3,8 @@
 // 電流路徑粒子、三相橋電路卡、訊號線上的 DShot 位元、MOSFET 溫度。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import * as EM from './motor-em.js?v=1120';
-import { limitZoom } from './zoom-limit.js?v=1120';
+import * as EM from './motor-em.js?v=1140';
+import { limitZoom } from './zoom-limit.js?v=1140';
 
 const $ = id => document.getElementById(id);
 const canvas = $('ecanvas2'), stage = canvas.parentElement, info = $('einfo');

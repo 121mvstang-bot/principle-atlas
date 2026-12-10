@@ -1,5 +1,5 @@
 /* 原理圖鑑｜原理頁（馬達、螺旋槳）版面 */
-.mlab { display: grid; grid-template-columns: minmax(0, 1fr) 420px; }
+.mlab { display: grid; grid-template-columns: minmax(0, 1fr) var(--pw, 420px); }   /* 12/10：說明欄寬度可拖曳（--pw，js/core/panel-fold.js） */
 .mstage { position: relative; background: var(--stage-bg); }
 #mcanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
 #pcanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }

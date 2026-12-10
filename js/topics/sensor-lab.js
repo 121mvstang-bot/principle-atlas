@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { limitZoom } from './zoom-limit.js?v=1120';
+import { limitZoom } from './zoom-limit.js?v=1140';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scanvas'), stage = canvas.parentElement, info = $('sninfo');

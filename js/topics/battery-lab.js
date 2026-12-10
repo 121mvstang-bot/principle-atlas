@@ -4,7 +4,7 @@
 //   微觀區的鋰離子在兩極之間來回遷移，外部電路的電子同步流動；正、負極結構依電池種類切換。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1120';
+import { limitZoom } from './zoom-limit.js?v=1140';
 
 const $ = id => document.getElementById(id);
 const canvas = $('bcanvas'), stage = canvas.parentElement, info = $('binfo');

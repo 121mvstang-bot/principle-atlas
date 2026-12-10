@@ -73,7 +73,7 @@ ol.simple, ul.simple { padding-left: 20px; margin: 4px 0 12px; font-size: .9rem;
 #loading .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
 #loading.done { opacity: 0; }
 
-.hero.open { grid-template-columns: minmax(0, 1fr) 400px; }
+.hero.open { grid-template-columns: minmax(0, 1fr) var(--pw, 400px); }
 .stage { min-height: 0; }
 aside.info { min-height: 0; }
 aside.info[hidden] { display: none; }

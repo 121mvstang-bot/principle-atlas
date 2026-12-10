@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { TRACK_DZ } from './tractor-drive.js?v=1120';
+import { TRACK_DZ } from './tractor-drive.js?v=1140';
 export const UNIT = 0.1535;
 let promise = null;
 function loadScript(src) { if (window.ASSET) return window.ASSET.script(src);   // 有讀取進度（js/core/asset-load.js），曳引機頁的讀取進度條用

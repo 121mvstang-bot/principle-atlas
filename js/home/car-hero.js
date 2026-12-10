@@ -2,7 +2,7 @@
 // 模型和汽車頁同一份（js/data/car-glb.js，經 car-body.js 的 loadCarBody 對齊）；捲到這一區才下載。只展示，點擊進入汽車頁
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { loadCarBody } from '../topics/car-body.js?v=1120';
+import { loadCarBody } from '../topics/car-body.js?v=1140';
 
 const canvas = document.getElementById('ccanvas');
 if (canvas) {

@@ -8,7 +8,7 @@
     { n: '1', name: '簡介', names: { tractor: '曳引機簡介', car: '汽車簡介' }, subs: [
       { n: '1.1', name: '認識', names: { tractor: '認識曳引機', car: '認識 Countach' }, tractor: 13, car: 15 },
       // 舊 1.2「尺寸、座標與規格」（曳引機步驟 14、汽車步驟 16）已刪除（使用者 12/02）；舊連結 machinery:14／car:16 由各頁 go() 轉到 1.1
-      { n: '1.2', name: '動力流', names: { tractor: '整機與動力流', car: '整車與動力流' }, tractor: 0, car: 0 },
+      { n: '1.2', name: '本機', names: { tractor: '本機與操作方式', car: '整車與動力流' }, tractor: 0, car: 0 },   // 12/10：曳引機 1.2 改為介紹教具 Fiat 311R 與頁面操作
     ] },
     { n: '2', name: '引擎', subs: [
       { n: '2.1', name: '引擎本體', names: { car: 'V12 引擎本體' }, tractor: 1, car: 1, c: 'four-stroke' },
@@ -42,7 +42,7 @@
     ] },
   ];
   const MODELS = {
-    tractor: { name: '曳引機', full: '曳引機（Fiat / Someca 640）', hash: '#machinery' },
+    tractor: { name: '曳引機', full: '曳引機（Fiat 311R 教具）', hash: '#machinery' },
     car: { name: '汽車', full: '汽車（Lamborghini Countach）', hash: '#car' },
   };
   const state = (it, m) => typeof it[m] === 'number' ? 'ok' : it[m] === 'todo' ? 'todo' : 'na';

@@ -20,20 +20,19 @@ export function loadExt(kind) {
 
 const U = m => m / 0.1535;
 // ---- 犁的鏵數與牽引阻力（估計值）----
-// 1. 鏵數：Fiat 640 引擎 Fiat 8045.02，64 hp（47.7 kW）@ 2,400 rpm（TractorData、Koneviesti；和 tractor-lab.js 的 ENG 一致）。
-//    中等土壤每個 14 吋（356 mm）犁鏵約需 15–20 hp（經驗值，估計值）→ 3–4 鏵。
-//    本頁駕駛模型的後輪抓地上限 F = μ × 後輪荷重比 × m × g = 0.7 × 0.65 × 1850 kg × 9.81 m/s² ≈ 8.3 kN（估計值）；
-//    4 鏵（耕寬 1.42 m）阻力約 9.0 kN，加上滾動阻力 0.7 kN 會超過抓地上限而打滑 → 選 3 鏵 14 吋。
+// 1. 鏵數（12/10 改為 Fiat 311R）：約 30 hp（22 kW）@ 2,200 rpm（同系列 312R；和 tractor-lab.js 的 ENG 一致）。
+//    中等土壤每個 14 吋（356 mm）犁鏵約需 15–20 hp（經驗值，估計值）→ 2 鏵。
+//    本頁駕駛模型的後輪抓地上限 F = μ × 後輪荷重比 × m × g = 0.7 × 0.65 × 1,420 kg × 9.81 m/s² ≈ 6.3 kN（估計值）；
+//    3 鏵阻力約 6.7 kN 會超過抓地上限 → 選 2 鏵 14 吋。
 // 2. 牽引阻力 D = k × d × w（比阻力 × 耕深 × 耕寬）：
-//    k = 35 kPa（砂質壤土，估計值；黏重土可達 70–100 kPa）、d = 0.18 m、w = 3 × 0.356 m = 1.07 m → D = 35,000 × 0.18 × 1.07 ≈ 6.7 kN。
-//    2 檔約 6.5 km/h（1.8 m/s）時牽引功率 ≈ 6.7 kN × 1.8 m/s ≈ 12 kW，約為引擎額定 47.7 kW 的四分之一；限制鏵數的是抓地力，不是引擎。
-//    （實車 2WD 約 2,250 kg 含配重時抓地上限約 10 kN，可拉 4 鏵；本頁駕駛模型用 1,850 kg，估計值）
-const PLOW = { n: 3, bw: 0.356, d: 0.18, k: 35000 };
+//    k = 35 kPa（砂質壤土，估計值；黏重土可達 70–100 kPa）、d = 0.18 m、w = 2 × 0.356 m = 0.71 m → D = 35,000 × 0.18 × 0.71 ≈ 4.5 kN。
+//    2 檔約 6 km/h（1.7 m/s）時牽引功率 ≈ 4.5 kN × 1.7 m/s ≈ 7.6 kW，約為引擎額定 22 kW 的三分之一。
+const PLOW = { n: 2, bw: 0.356, d: 0.18, k: 35000 };
 PLOW.w = PLOW.n * PLOW.bw; PLOW.draft = Math.round(PLOW.k * PLOW.d * PLOW.w);
 export const TOOLS = {
-  plow:   { name: '犁（三鏵鏵式犁）', en: 'moldboard plow', width: +PLOW.w.toFixed(2), depth: PLOW.d, draft: PLOW.draft, pto: false, field: 'soil', gearMax: 2, bottoms: PLOW.n,
+  plow:   { name: '犁（雙鏵鏵式犁）', en: 'moldboard plow', width: +PLOW.w.toFixed(2), depth: PLOW.d, draft: PLOW.draft, pto: false, field: 'soil', gearMax: 2, bottoms: PLOW.n,
             calc: `D = k·d·w = ${PLOW.k / 1000} kPa × ${PLOW.d} m × ${PLOW.w.toFixed(2)} m（估計值）` },
-  tiller: { name: '旋耕機', en: 'rotary tiller', width: 1.49, depth: 0.12, draft: 1200, pto: true, field: 'soil', power: 14, gearMax: 1 },
+  tiller: { name: '旋耕機', en: 'rotary tiller', width: 1.49, depth: 0.12, draft: 1200, pto: true, field: 'soil', power: 12, gearMax: 1 },   // 12/10：30 hp 機型，吸收功率改 12 kW（估計值）
   mower:  { name: '割草機', en: 'rotary mower', width: 1.37, depth: -0.06, draft: 300, pto: true, field: 'grass', power: 6, gearMax: 3 },
 };
 let _soilTex = null;

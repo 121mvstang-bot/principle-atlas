@@ -138,3 +138,10 @@ html.pfold .view.open, html.pfold .view.mlab { grid-template-columns: minmax(0, 
   html.pfold .pfold-btn span { writing-mode: horizontal-tb; }
   html.pfold .pfold-btn { width: auto; height: 26px; padding: 0 10px; }
 }
+/* 12/10：說明欄寬度把手（js/core/panel-fold.js） */
+@media (min-width: 861px) { aside.info { position: relative; } }
+.pw-grip { position: absolute; z-index: 7; left: -4px; top: 0; bottom: 0; width: 9px; cursor: col-resize; touch-action: none; }
+.pw-grip::after { content: ""; position: absolute; left: 3px; top: 50%; width: 3px; height: 44px; margin-top: -22px; border-radius: 2px; background: var(--line); transition: background .15s; }
+.pw-grip:hover::after, .pw-grip.on::after, .pw-grip:focus-visible::after { background: var(--accent); }
+.pw-grip:focus-visible { outline: none; }
+@media (max-width: 860px) { .pw-grip { display: none; } }

@@ -14,7 +14,7 @@
 // 繪製順序：流體管（寫深度）→ 液體本體 → 液面與液面線 → 淡化零件（transparent、不寫深度，renderOrder 0），所以淡化零件不會把管子蓋成灰色，也不會互相 z-fighting。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as LOOK from './mach-look.js?v=1120';
+import * as LOOK from './mach-look.js?v=1140';
 
 const PULSE = 1.15;   // 光點間距（場景單位）
 const RO = { tube: -6, tubeDim: -7, body: -4, top: -3 };   // renderOrder（淡化零件是 0）

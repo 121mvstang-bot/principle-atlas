@@ -15,16 +15,16 @@ try {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/home.css?v=1120">
-<link rel="stylesheet" href="css/labs.css?v=1120">
-<link rel="stylesheet" href="css/drone.css?v=1120">
+<link rel="stylesheet" href="css/base.css?v=1140">
+<link rel="stylesheet" href="css/home.css?v=1140">
+<link rel="stylesheet" href="css/labs.css?v=1140">
+<link rel="stylesheet" href="css/drone.css?v=1140">
 <link rel="stylesheet" href="css/toc.css">
-<link rel="stylesheet" href="css/lessons.css?v=1120">
-<link rel="stylesheet" href="css/lightbox.css?v=1120">
-<link rel="stylesheet" href="css/panel.css?v=1120">
-<link rel="stylesheet" href="css/tractor.css?v=1120">
-<link rel="stylesheet" href="css/car.css?v=1120">
+<link rel="stylesheet" href="css/lessons.css?v=1140">
+<link rel="stylesheet" href="css/lightbox.css?v=1140">
+<link rel="stylesheet" href="css/panel.css?v=1140">
+<link rel="stylesheet" href="css/tractor.css?v=1140">
+<link rel="stylesheet" href="css/car.css?v=1140">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -34,7 +34,7 @@ try {
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#home">原理圖鑑<small>v1.12</small></a>
+  <a class="brand" href="#home">原理圖鑑<small>v1.14</small></a>
   <nav class="top" aria-label="主選單">
     <a class="toc-btn" href="#home" data-nav="home">首頁</a>
     <button type="button" class="toc-btn" data-toc>目錄</button>
@@ -80,7 +80,7 @@ try {
     <div class="h-text">
       <div class="h-k">農業機械 · Agricultural Tractor</div>
       <h1>曳引機</h1>
-      <p>以 Fiat / Someca 640 剖切教具為本：<br>柴油引擎、傳動系統、液壓舉升與三點懸吊的作動原理。</p>
+      <p>以實驗室的 Fiat 311R 剖切教具為本：<br>柴油引擎、傳動系統、液壓舉升與三點懸吊的作動原理。</p>
       <div class="h-ctas"><a class="h-cta" href="#machinery">進入 3D 機體</a></div>
     </div>
     <button type="button" class="h-down" data-next=".hx-cat">↓ 主題一覽</button>
@@ -201,7 +201,7 @@ try {
       <div class="legend" id="carlegend" aria-label="系統目錄"><div class="t">汽車 · 系統</div></div>
     </div>
     <label class="mach-pick"><span class="sr-only">選擇模型</span><select id="mach-model" aria-label="選擇模型">
-      <option value="tractor">曳引機（Fiat / Someca 640）</option><option value="car">汽車（Lamborghini Countach）</option></select></label>
+      <option value="tractor">曳引機（Fiat 311R 教具）</option><option value="car">汽車（Lamborghini Countach）</option></select></label>
     <div class="seg look mlook" id="mlook" role="group" aria-label="外觀"><button type="button" data-v="sys" aria-pressed="false">分色</button><button type="button" data-v="real" aria-pressed="true">實際外觀</button></div>
     <!-- 讀取進度與開場略過（曳引機、汽車共用；js/topics/mach-intro.js） -->
     <div class="mach-loading" id="mach-loading" role="status" aria-live="polite"><div class="box"><span id="mach-load-t">載入模型</span><div class="bar"><i id="mach-bar"></i></div></div></div>
@@ -231,55 +231,55 @@ try {
 </section>
 </main>
 
-<script src="js/core/asset-load.js?v=1120"></script>
-<script src="js/core/router.js?v=1120"></script>
-<script src="js/data/parts.js?v=1120"></script>
-<script src="js/data/photos.js?v=1120"></script>
-<script src="js/data/mach-parts.js?v=1120"></script>
-<script src="js/core/lightbox.js?v=1120"></script>
-<script src="js/data/gps-mount.js?v=1120"></script>
-<script src="js/core/chapters.js?v=1120"></script>
-<script src="js/core/concepts.js?v=1120"></script>
-<script src="js/core/toc.js?v=1120"></script>
-<script src="js/core/panel-fold.js?v=1120"></script>
-<script src="js/core/prereq.js?v=1120"></script>
-<script src="js/core/credits.js?v=1120"></script>
-<script src="js/data/topics.js?v=1120"></script>
+<script src="js/core/asset-load.js?v=1140"></script>
+<script src="js/core/router.js?v=1140"></script>
+<script src="js/data/parts.js?v=1140"></script>
+<script src="js/data/photos.js?v=1140"></script>
+<script src="js/data/mach-parts.js?v=1140"></script>
+<script src="js/core/lightbox.js?v=1140"></script>
+<script src="js/data/gps-mount.js?v=1140"></script>
+<script src="js/core/chapters.js?v=1140"></script>
+<script src="js/core/concepts.js?v=1140"></script>
+<script src="js/core/toc.js?v=1140"></script>
+<script src="js/core/panel-fold.js?v=1140"></script>
+<script src="js/core/prereq.js?v=1140"></script>
+<script src="js/core/credits.js?v=1140"></script>
+<script src="js/data/topics.js?v=1140"></script>
 <script src="js/home/hero-img.js"></script>
-<script src="js/home/home.js?v=1120"></script>
-<script type="module" src="js/topics/motor-lab.js?v=1120"></script>
-<script type="module" src="js/topics/prop-lab.js?v=1120"></script>
-<script type="module" src="js/topics/esc-lab.js?v=1120"></script>
-<script type="module" src="js/topics/battery-lab.js?v=1120"></script>
-<script type="module" src="js/topics/pm-lab.js?v=1120"></script>
-<script type="module" src="js/topics/sensor-lab.js?v=1120"></script>
-<script type="module" src="js/topics/control-lab.js?v=1120"></script>
-<script type="module" src="js/topics/comms-lab.js?v=1120"></script>
-<script type="module" src="js/topics/frame-lab.js?v=1120"></script>
-<script type="module" src="js/home/tractor-hero.js?v=1120"></script>
-<script type="module" src="js/topics/tractor-lab.js?v=1120"></script>
-<script type="module" src="js/topics/car-lab.js?v=1120"></script>
-<script type="module" src="js/home/car-hero.js?v=1120"></script>
-<script type="module" src="js/home/drone-hero.js?v=1120"></script>
+<script src="js/home/home.js?v=1140"></script>
+<script type="module" src="js/topics/motor-lab.js?v=1140"></script>
+<script type="module" src="js/topics/prop-lab.js?v=1140"></script>
+<script type="module" src="js/topics/esc-lab.js?v=1140"></script>
+<script type="module" src="js/topics/battery-lab.js?v=1140"></script>
+<script type="module" src="js/topics/pm-lab.js?v=1140"></script>
+<script type="module" src="js/topics/sensor-lab.js?v=1140"></script>
+<script type="module" src="js/topics/control-lab.js?v=1140"></script>
+<script type="module" src="js/topics/comms-lab.js?v=1140"></script>
+<script type="module" src="js/topics/frame-lab.js?v=1140"></script>
+<script type="module" src="js/home/tractor-hero.js?v=1140"></script>
+<script type="module" src="js/topics/tractor-lab.js?v=1140"></script>
+<script type="module" src="js/topics/car-lab.js?v=1140"></script>
+<script type="module" src="js/home/car-hero.js?v=1140"></script>
+<script type="module" src="js/home/drone-hero.js?v=1140"></script>
 <!-- 無人機整機模型 js/data/model.js（約 7 MB）不再同步載入：進 #drone、首頁無人機封面等需要時才由 js/core/asset-load.js 下載 -->
 <script type="module" src="js/drone/three.js"></script>
-<script defer src="js/drone/scene.js?v=1120"></script>
-<script defer src="js/drone/legend.js?v=1120"></script>
+<script defer src="js/drone/scene.js?v=1140"></script>
+<script defer src="js/drone/legend.js?v=1140"></script>
 <script defer src="js/drone/pick.js"></script>
-<script defer src="js/drone/panels/prop.js?v=1120"></script>
+<script defer src="js/drone/panels/prop.js?v=1140"></script>
 <script defer src="js/drone/sim.js"></script>
-<script defer src="js/drone/panels/common.js?v=1120"></script>
-<script defer src="js/drone/panels/motor.js?v=1120"></script>
-<script defer src="js/drone/panels/esc.js?v=1120"></script>
-<script defer src="js/drone/panels/battery.js?v=1120"></script>
-<script defer src="js/drone/panels/fc.js?v=1120"></script>
-<script defer src="js/drone/panels/gps.js?v=1120"></script>
-<script defer src="js/drone/panels/rx.js?v=1120"></script>
+<script defer src="js/drone/panels/common.js?v=1140"></script>
+<script defer src="js/drone/panels/motor.js?v=1140"></script>
+<script defer src="js/drone/panels/esc.js?v=1140"></script>
+<script defer src="js/drone/panels/battery.js?v=1140"></script>
+<script defer src="js/drone/panels/fc.js?v=1140"></script>
+<script defer src="js/drone/panels/gps.js?v=1140"></script>
+<script defer src="js/drone/panels/rx.js?v=1140"></script>
 <script defer src="js/drone/panels/telem.js"></script>
-<script defer src="js/drone/panels/frame-pm.js?v=1120"></script>
-<script defer src="js/drone/panels/intro.js?v=1120"></script>
+<script defer src="js/drone/panels/frame-pm.js?v=1140"></script>
+<script defer src="js/drone/panels/intro.js?v=1140"></script>
 <script defer src="js/drone/optimize.js"></script>
-<script defer src="js/drone/panel.js?v=1120"></script>
-<script defer src="js/drone/main.js?v=1120"></script>
+<script defer src="js/drone/panel.js?v=1140"></script>
+<script defer src="js/drone/main.js?v=1140"></script>
 </body>
 </html>

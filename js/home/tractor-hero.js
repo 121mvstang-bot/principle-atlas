@@ -2,9 +2,9 @@
 // 右半邊殼體剖開，看得到曲軸、連桿、活塞、飛輪在轉；車輪與風扇也一起轉。只展示，點擊進入曳引機頁
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { loadTractor, UNIT, buildLeftSide } from '../topics/tractor-model.js?v=1120';
-import * as DT from '../topics/tractor-drive.js?v=1120';
-import { hullGeo } from '../topics/mach-look.js?v=1120';
+import { loadTractor, UNIT, buildLeftSide } from '../topics/tractor-model.js?v=1140';
+import * as DT from '../topics/tractor-drive.js?v=1140';
+import { hullGeo } from '../topics/mach-look.js?v=1140';
 
 const canvas = document.getElementById('ecanvas');
 if (canvas) {

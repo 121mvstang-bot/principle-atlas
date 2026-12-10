@@ -2,8 +2,8 @@
 // 四種馬達的程序化 3D 模型 + 互動說明欄。風格與無人機頁一致：卡通明暗 + 描邊。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import * as EM from './motor-em.js?v=1120';
-import { limitZoom } from './zoom-limit.js?v=1120';
+import * as EM from './motor-em.js?v=1140';
+import { limitZoom } from './zoom-limit.js?v=1140';
 
 const $ = id => document.getElementById(id);
 const canvas = $('mcanvas'), stage = canvas.parentElement, info = $('minfo');

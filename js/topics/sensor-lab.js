@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { limitZoom } from './zoom-limit.js?v=1120';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scanvas'), stage = canvas.parentElement, info = $('sninfo');
@@ -31,6 +32,7 @@ const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-1, 2.2,
 const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 200);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 0.5; controls.maxDistance = 40;
+limitZoom(controls, canvas);   // 12/10：限制往外拉的距離、降低滾輪靈敏度（zoom-limit.js）
 const gradientMap = new THREE.DataTexture(new Uint8Array([140, 210, 255]), 3, 1, THREE.RedFormat);
 gradientMap.minFilter = gradientMap.magFilter = THREE.NearestFilter; gradientMap.needsUpdate = true;
 const outlineMat = new THREE.ShaderMaterial({
@@ -362,7 +364,7 @@ const LABELS = [
 // ---------- 說明欄 ----------
 function render() {
   const n = STEPS.length, S = STEPS[ss.step];
-  info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">7 · 感測器原理</div><h2>飛控感測器 Sensors</h2><p class="sub">Pixhawk 6C Mini · ICM-42688-P · BMI088 · MS5611 · IST8310</p>
+  info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">7 · 感測器原理</div><h2>飛控感測器 Sensors</h2><p class="sub">Pixhawk 6C Mini · ICM-42688-P · BMI055 · MS5611 · IST8310</p>
     <div class="stepper s4" role="tablist">${STEPS.map((s, i) => `<button type="button" role="tab" data-s="${i}" aria-selected="${i === ss.step}" title="${s.t}"><span>${i + 1}</span>${s.s}</button>`).join('')}</div></div>
     <div class="step-body"><div class="step-k">步驟 ${ss.step + 1}／${n}</div><h3>${S.t}<span class="en">${S.e}</span></h3>${S.html()}</div>
     <div class="step-nav"><button type="button" class="tool-btn" id="s-prev" ${ss.step ? '' : 'disabled'}>← 上一步</button>

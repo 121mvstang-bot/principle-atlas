@@ -157,3 +157,6 @@ kbd { font-family: var(--font-mono); font-size: .68rem; border: 1px solid var(--
   /* 遙控器展開時，暫時隱藏右下的外觀與視角按鈕，避免被蓋住 */
   body:has(#rc.open) .stage-tools:has(#look) { visibility: hidden; }
 }
+/* 12/10：重設視角更醒目 */
+.tool-btn.reset-btn { border-color: var(--ink); font-weight: 600; }
+.tool-btn.reset-btn:hover { background: var(--ink); color: var(--bg); }

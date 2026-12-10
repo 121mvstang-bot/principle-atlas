@@ -3,17 +3,17 @@
 // 引擎規格：Fiat 640 原廠 Fiat 8045.02（直列 4 缸柴油、水冷、直接噴射，100 × 110 mm，3,456 cc，64 hp／47.7 kW @ 2,400 rpm，壓縮比 17:1；TractorData、Koneviesti）。
 // 3D 引擎內部依這組尺寸換算；連桿長 180 mm 為估計值（原廠未公開），選這個長度讓活塞上死點不穿出缸體頂面（和缸頭、缸套幾何相容）。
 import * as THREE from 'three';
-import { guardLoop } from './loop-guard.js?v=1110';
+import { guardLoop } from './loop-guard.js?v=1120';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { loadTractor, UNIT, buildLeftSide, THR, INJ_WIN, HYDP, HROD, SBOX } from './tractor-model.js?v=1110';
-import * as DT from './tractor-drive.js?v=1110';
-import * as TL from './tractor-tools.js?v=1110';
-import * as LOOK from './mach-look.js?v=1110';   // 分色／實際外觀切換（和汽車共用）
-import * as MP from './mach-pick.js?v=1110';     // 零件點選與零件介紹面板（和汽車共用）
-import * as MI from './mach-intro.js?v=1110';    // 讀取進度、就緒淡入、開場運鏡（和汽車共用）
-import * as MO from './mach-orbit.js?v=1110';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和汽車共用）
-import { tractorFlow } from './tractor-flow.js?v=1110';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、液壓油、齒輪油
+import { loadTractor, UNIT, buildLeftSide, THR, INJ_WIN, HYDP, HROD, SBOX } from './tractor-model.js?v=1120';
+import * as DT from './tractor-drive.js?v=1120';
+import * as TL from './tractor-tools.js?v=1120';
+import * as LOOK from './mach-look.js?v=1120';   // 分色／實際外觀切換（和汽車共用）
+import * as MP from './mach-pick.js?v=1120';     // 零件點選與零件介紹面板（和汽車共用）
+import * as MI from './mach-intro.js?v=1120';    // 讀取進度、就緒淡入、開場運鏡（和汽車共用）
+import * as MO from './mach-orbit.js?v=1120';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和汽車共用）
+import { tractorFlow } from './tractor-flow.js?v=1120';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、液壓油、齒輪油
 
 const $ = id => document.getElementById(id);
 const canvas = $('trcanvas'), stage = canvas.parentElement, info = $('trinfo');

@@ -4,6 +4,7 @@
 //   微觀區的鋰離子在兩極之間來回遷移，外部電路的電子同步流動；正、負極結構依電池種類切換。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { limitZoom } from './zoom-limit.js?v=1120';
 
 const $ = id => document.getElementById(id);
 const canvas = $('bcanvas'), stage = canvas.parentElement, info = $('binfo');
@@ -36,6 +37,7 @@ const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-1, 2.2,
 const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 80);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 0.6; controls.maxDistance = 14;
+limitZoom(controls, canvas);   // 12/10：限制往外拉的距離、降低滾輪靈敏度（zoom-limit.js）
 const gradientMap = new THREE.DataTexture(new Uint8Array([140, 210, 255]), 3, 1, THREE.RedFormat);
 gradientMap.minFilter = gradientMap.magFilter = THREE.NearestFilter; gradientMap.needsUpdate = true;
 const outlineMat = new THREE.ShaderMaterial({

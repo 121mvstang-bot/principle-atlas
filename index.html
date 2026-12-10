@@ -16,15 +16,15 @@ try {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/home.css?v=1110">
-<link rel="stylesheet" href="css/labs.css?v=1110">
-<link rel="stylesheet" href="css/drone.css?v=1110">
+<link rel="stylesheet" href="css/home.css?v=1120">
+<link rel="stylesheet" href="css/labs.css?v=1120">
+<link rel="stylesheet" href="css/drone.css?v=1120">
 <link rel="stylesheet" href="css/toc.css">
-<link rel="stylesheet" href="css/lessons.css?v=1110">
-<link rel="stylesheet" href="css/lightbox.css?v=1110">
-<link rel="stylesheet" href="css/panel.css?v=1110">
-<link rel="stylesheet" href="css/tractor.css?v=1110">
-<link rel="stylesheet" href="css/car.css?v=1110">
+<link rel="stylesheet" href="css/lessons.css?v=1120">
+<link rel="stylesheet" href="css/lightbox.css?v=1120">
+<link rel="stylesheet" href="css/panel.css?v=1120">
+<link rel="stylesheet" href="css/tractor.css?v=1120">
+<link rel="stylesheet" href="css/car.css?v=1120">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -34,7 +34,7 @@ try {
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#home">原理圖鑑<small>v1.11</small></a>
+  <a class="brand" href="#home">原理圖鑑<small>v1.12</small></a>
   <nav class="top" aria-label="主選單">
     <a class="toc-btn" href="#home" data-nav="home">首頁</a>
     <button type="button" class="toc-btn" data-toc>目錄</button>
@@ -58,10 +58,12 @@ try {
 <main class="views">
 <section class="view home" data-view="home">
   <div class="hx-feat">
-  <div class="hx-dots" id="hx-dots" role="group" aria-label="精選主題"></div>
+  <div class="hx-tag">精選主題</div>
+  <div class="hx-dots" id="hx-dots" role="group" aria-label="切換精選主題"></div>
     <div class="hsec h-drone" data-topic="drone">
     <img class="h-bg" id="heroDrone" alt="四旋翼無人機線稿">
     <canvas class="h-bg" id="dcanvas" aria-label="四旋翼無人機動畫"></canvas>
+    <div class="h-load" aria-hidden="true">載入 3D 模型…</div>
     <div class="h-text">
       <div class="h-k">飛行載具 · Multirotor UAV</div>
       <h1>無人機</h1>
@@ -74,6 +76,7 @@ try {
     <a class="ewrap tractor-stage tractor-cover" href="#machinery" aria-label="進入曳引機 3D 互動頁">
       <canvas id="ecanvas" aria-label="曳引機 3D 模型"></canvas>
     </a>
+    <div class="h-load" aria-hidden="true">載入 3D 模型…</div>
     <div class="h-text">
       <div class="h-k">農業機械 · Agricultural Tractor</div>
       <h1>曳引機</h1>
@@ -87,6 +90,7 @@ try {
     <a class="ewrap car-cover" href="#car" aria-label="進入汽車 3D 互動頁">
       <canvas id="ccanvas" aria-label="Lamborghini Countach 3D 模型（線稿）"></canvas>
     </a>
+    <div class="h-load" aria-hidden="true">載入 3D 模型…</div>
     <div class="h-text">
       <div class="h-k">道路車輛 · Mid-engine Sports Car</div>
       <h1>汽車</h1>
@@ -99,7 +103,7 @@ try {
   <!-- 主題一覽：由 js/home/home.js 依 js/data/topics.js 產生；搜尋也比對 js/core/concepts.js 的原理名稱 -->
   <section class="hx-cat" id="topics" aria-labelledby="hx-cat-h">
     <div class="hx-head">
-      <div><div class="h-k">主題 · Topics</div><h2 id="hx-cat-h">主題一覽</h2></div>
+      <div><div class="h-k">全部主題 · All Topics</div><h2 id="hx-cat-h">主題一覽</h2><p class="hx-sub">點卡片進入主題；標示「規劃中」的主題尚未開放。</p></div>
       <label class="hx-search"><span class="sr-only">搜尋主題或原理</span><input type="search" id="hx-q" placeholder="搜尋主題或原理（例：差速器、drone）" autocomplete="off"></label>
     </div>
     <div id="hx-groups"></div>
@@ -214,7 +218,7 @@ try {
     <div class="legend" id="legend" aria-label="系統顏色"><div class="t">系統</div></div>
     <div class="stage-tools">
       <div class="seg look" id="look" role="group" aria-label="外觀"><button type="button" data-v="sys">分色</button><button type="button" data-v="real">實際外觀</button></div>
-      <button class="tool-btn" id="btn-reset">重設視角</button>
+      <button class="tool-btn reset-btn" id="btn-reset" title="回到整台機器的預設視角（也會取消系統篩選）">⟲ 重設視角</button>
     </div>
     <div class="rc" id="rc" aria-label="遙控器"></div>
     <div class="tip" id="tip" hidden role="dialog" aria-label="零件簡介"></div>
@@ -227,55 +231,55 @@ try {
 </section>
 </main>
 
-<script src="js/core/asset-load.js?v=1110"></script>
-<script src="js/core/router.js?v=1110"></script>
-<script src="js/data/parts.js?v=1110"></script>
-<script src="js/data/photos.js?v=1110"></script>
-<script src="js/data/mach-parts.js?v=1110"></script>
-<script src="js/core/lightbox.js?v=1110"></script>
-<script src="js/data/gps-mount.js?v=1110"></script>
-<script src="js/core/chapters.js?v=1110"></script>
-<script src="js/core/concepts.js?v=1110"></script>
-<script src="js/core/toc.js?v=1110"></script>
-<script src="js/core/panel-fold.js?v=1110"></script>
-<script src="js/core/prereq.js?v=1110"></script>
-<script src="js/core/credits.js?v=1110"></script>
-<script src="js/data/topics.js?v=1110"></script>
+<script src="js/core/asset-load.js?v=1120"></script>
+<script src="js/core/router.js?v=1120"></script>
+<script src="js/data/parts.js?v=1120"></script>
+<script src="js/data/photos.js?v=1120"></script>
+<script src="js/data/mach-parts.js?v=1120"></script>
+<script src="js/core/lightbox.js?v=1120"></script>
+<script src="js/data/gps-mount.js?v=1120"></script>
+<script src="js/core/chapters.js?v=1120"></script>
+<script src="js/core/concepts.js?v=1120"></script>
+<script src="js/core/toc.js?v=1120"></script>
+<script src="js/core/panel-fold.js?v=1120"></script>
+<script src="js/core/prereq.js?v=1120"></script>
+<script src="js/core/credits.js?v=1120"></script>
+<script src="js/data/topics.js?v=1120"></script>
 <script src="js/home/hero-img.js"></script>
-<script src="js/home/home.js?v=1110"></script>
-<script type="module" src="js/topics/motor-lab.js?v=1110"></script>
-<script type="module" src="js/topics/prop-lab.js?v=1110"></script>
-<script type="module" src="js/topics/esc-lab.js?v=1110"></script>
-<script type="module" src="js/topics/battery-lab.js?v=1110"></script>
-<script type="module" src="js/topics/pm-lab.js?v=1110"></script>
-<script type="module" src="js/topics/sensor-lab.js?v=1110"></script>
-<script type="module" src="js/topics/control-lab.js?v=1110"></script>
-<script type="module" src="js/topics/comms-lab.js?v=1110"></script>
-<script type="module" src="js/topics/frame-lab.js?v=1110"></script>
-<script type="module" src="js/home/tractor-hero.js?v=1110"></script>
-<script type="module" src="js/topics/tractor-lab.js?v=1110"></script>
-<script type="module" src="js/topics/car-lab.js?v=1110"></script>
-<script type="module" src="js/home/car-hero.js?v=1110"></script>
-<script type="module" src="js/home/drone-hero.js?v=1110"></script>
+<script src="js/home/home.js?v=1120"></script>
+<script type="module" src="js/topics/motor-lab.js?v=1120"></script>
+<script type="module" src="js/topics/prop-lab.js?v=1120"></script>
+<script type="module" src="js/topics/esc-lab.js?v=1120"></script>
+<script type="module" src="js/topics/battery-lab.js?v=1120"></script>
+<script type="module" src="js/topics/pm-lab.js?v=1120"></script>
+<script type="module" src="js/topics/sensor-lab.js?v=1120"></script>
+<script type="module" src="js/topics/control-lab.js?v=1120"></script>
+<script type="module" src="js/topics/comms-lab.js?v=1120"></script>
+<script type="module" src="js/topics/frame-lab.js?v=1120"></script>
+<script type="module" src="js/home/tractor-hero.js?v=1120"></script>
+<script type="module" src="js/topics/tractor-lab.js?v=1120"></script>
+<script type="module" src="js/topics/car-lab.js?v=1120"></script>
+<script type="module" src="js/home/car-hero.js?v=1120"></script>
+<script type="module" src="js/home/drone-hero.js?v=1120"></script>
 <!-- 無人機整機模型 js/data/model.js（約 7 MB）不再同步載入：進 #drone、首頁無人機封面等需要時才由 js/core/asset-load.js 下載 -->
 <script type="module" src="js/drone/three.js"></script>
-<script defer src="js/drone/scene.js?v=1110"></script>
-<script defer src="js/drone/legend.js?v=1110"></script>
+<script defer src="js/drone/scene.js?v=1120"></script>
+<script defer src="js/drone/legend.js?v=1120"></script>
 <script defer src="js/drone/pick.js"></script>
-<script defer src="js/drone/panels/prop.js?v=1110"></script>
+<script defer src="js/drone/panels/prop.js?v=1120"></script>
 <script defer src="js/drone/sim.js"></script>
-<script defer src="js/drone/panels/common.js?v=1110"></script>
-<script defer src="js/drone/panels/motor.js?v=1110"></script>
-<script defer src="js/drone/panels/esc.js?v=1110"></script>
-<script defer src="js/drone/panels/battery.js?v=1110"></script>
-<script defer src="js/drone/panels/fc.js?v=1110"></script>
-<script defer src="js/drone/panels/gps.js?v=1110"></script>
-<script defer src="js/drone/panels/rx.js?v=1110"></script>
+<script defer src="js/drone/panels/common.js?v=1120"></script>
+<script defer src="js/drone/panels/motor.js?v=1120"></script>
+<script defer src="js/drone/panels/esc.js?v=1120"></script>
+<script defer src="js/drone/panels/battery.js?v=1120"></script>
+<script defer src="js/drone/panels/fc.js?v=1120"></script>
+<script defer src="js/drone/panels/gps.js?v=1120"></script>
+<script defer src="js/drone/panels/rx.js?v=1120"></script>
 <script defer src="js/drone/panels/telem.js"></script>
-<script defer src="js/drone/panels/frame-pm.js?v=1110"></script>
-<script defer src="js/drone/panels/intro.js?v=1110"></script>
+<script defer src="js/drone/panels/frame-pm.js?v=1120"></script>
+<script defer src="js/drone/panels/intro.js?v=1120"></script>
 <script defer src="js/drone/optimize.js"></script>
-<script defer src="js/drone/panel.js?v=1110"></script>
-<script defer src="js/drone/main.js?v=1110"></script>
+<script defer src="js/drone/panel.js?v=1120"></script>
+<script defer src="js/drone/main.js?v=1120"></script>
 </body>
 </html>

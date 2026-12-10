@@ -68,7 +68,7 @@ const outlineMat = new THREE.ShaderMaterial({
 const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 50);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.08;
-controls.minDistance = 0.35; controls.maxDistance = 3;
+controls.minDistance = 0.35; controls.maxDistance = 3; controls.zoomSpeed = 0.6;   // 12/10：滾輪靈敏度降低
 controls.autoRotate = !reduceMotion; controls.autoRotateSpeed = 0.6;
 
 // 地面座標網格：6 m × 6 m，每格 0.5 m

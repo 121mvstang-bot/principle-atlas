@@ -3,8 +3,8 @@
 // 排氣管、消音器、油箱在 3D 模型裡沒有建立：位置依一般配置畫（推測），管路都是示意。
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { createFlow, crankClock, valveFlow } from './mach-flow.js?v=1110';
-import { FLUIDS, COOL_T, T2t, coolGrad } from './tractor-flow.js?v=1110';
+import { createFlow, crankClock, valveFlow } from './mach-flow.js?v=1120';
+import { FLUIDS, COOL_T, T2t, coolGrad } from './tractor-flow.js?v=1120';
 
 // 圓角箱形容器（box：[x0, y0, z0, x1, y1, z1]，r：圓角）；液面 level 以上切平（mach-flow.js levelize）
 const rbox = (b, r = 0.15) => new RoundedBoxGeometry(b[3] - b[0], b[4] - b[1], b[5] - b[2], 3, r).translate((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2);

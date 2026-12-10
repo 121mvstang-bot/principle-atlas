@@ -49,7 +49,7 @@
     const ok = t.status === 'ok', tag = ok ? 'a' : 'div';
     const thumb = t.thumb ? `<img src="${esc(t.thumb)}" alt="" loading="lazy">` : `<span class="hx-en">${esc(t.en)}</span>`;
     const blurb = ok || !/^［/.test(t.blurb) ? t.blurb : '';   // 規劃中、還沒寫介紹的不顯示佔位字
-    return `<${tag} class="hx-card${ok ? '' : ' plan'}"${ok ? ` href="${esc(t.hash)}"` : ' aria-disabled="true"'}>
+    return `<${tag} class="hx-card${ok ? '' : ' plan'}"${ok ? ` href="${esc(t.hash)}"` : ` role="button" tabindex="0" aria-disabled="true" data-plan="${esc(t.name)}" title="尚未開放"`}>
       <div class="hx-th">${thumb}</div>
       <div class="hx-cb"><span class="hx-dom">${esc(dom(t.domain))}</span><div class="hx-ct"><b>${esc(t.name)}</b><span class="hx-st${ok ? ' ok' : ''}">${ok ? '可用' : '規劃中'}</span></div>
       ${blurb ? `<p>${esc(blurb)}</p>` : ''}${t.meta ? `<span class="hx-meta">${esc(t.meta)}</span>` : ''}</div></${tag}>`;
@@ -62,6 +62,10 @@
     $('hx-groups').innerHTML = `<div class="hx-grid">${ts.map(card).join('')}</div>`;
     $('hx-empty').hidden = ts.length > 0;
   }
+  // 規劃中的卡片：點了顯示「尚未開放」（router.js 的 SITE_TOAST）
+  const planMsg = e => { const c = e.target.closest('[data-plan]'); if (!c) return; if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault();
+    const msg = `「${c.dataset.plan}」尚未開放，目前在規劃中。`; if (window.SITE_TOAST) window.SITE_TOAST(msg); };
+  $('hx-groups').addEventListener('click', planMsg); $('hx-groups').addEventListener('keydown', planMsg);
   const qi = $('hx-q');
   if (qi) qi.addEventListener('input', () => render(qi.value));
   if ($('hx-groups')) render('');

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { limitZoom } from './zoom-limit.js?v=1120';
 
 const $ = id => document.getElementById(id);
 const canvas = $('frcanvas'), stage = canvas.parentElement, info = $('frinfo');
@@ -33,6 +34,7 @@ const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-1, 2.2,
 const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 400);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 0.5; controls.maxDistance = 120;
+limitZoom(controls, canvas);   // 12/10：限制往外拉的距離、降低滾輪靈敏度（zoom-limit.js）
 const gradientMap = new THREE.DataTexture(new Uint8Array([140, 210, 255]), 3, 1, THREE.RedFormat);
 gradientMap.minFilter = gradientMap.magFilter = THREE.NearestFilter; gradientMap.needsUpdate = true;
 const outlineMat = new THREE.ShaderMaterial({
@@ -316,7 +318,7 @@ controls.addEventListener('start', () => { tween = null; });
 const BW = v => body.localToWorld(v.clone()).toArray();
 const mLab = f => MOTORS.map(m => [f(m), BW(m.p.clone().add(new THREE.Vector3(0, 0.7, 0)))]);
 const LABELS = [
-  () => [['軸距 ' + Math.round(wbModel) + ' mm', [0, 0.75, 0]], ['機頭', BW(new THREE.Vector3(-2.3, 0.3, 0))]],
+  () => [['軸距 ' + FRAME.wb + ' mm', [0, 0.75, 0]], ['機頭', BW(new THREE.Vector3(-2.3, 0.3, 0))]],
   () => [[TYPES[fs.type][0], [FX, 0.9, 0]], ['機頭', [FX + 1.6, 0.5, 0]]],
   () => [[`軸距 ${fs.wb} mm、${fs.pin}″ 槳`, [FX, 0.6, 0]]],
   () => [[MATS[fs.mat][0] + ' 機臂', [AX + 1.2, 0.5, 0.4]], ['機身夾持', [AX - 0.4, 0.9, 0]], ['馬達＋槳', [AX + fs.L / 1000 * ASC, 0.9, 0]]],
@@ -350,7 +352,7 @@ let demoKey = '', armKey = '', twrNow = 0, arm = null, thrust = null;
 function update() {
   const B = base(), W = B.m * G0;
   // 1
-  put('t-wb', `${FRAME.wb} mm（模型量測 ${fmt(wbModel)} mm）`); put('t-prop', `${B.D}″ × ${(window.PARTS && window.PARTS.prop && window.PARTS.prop.p) || 3.8}，${(window.PARTS && window.PARTS.prop && window.PARTS.prop.blades) || 2} 葉`); put('t-m', fmt(B.m * 1000) + ' g' + (B.live ? '' : '（預設）'));
+  put("t-wb", `${FRAME.wb} mm`);   /* 12/10：不再並列模型量測值（370 mm），避免同頁兩個數字 */ put('t-prop', `${B.D}″ × ${(window.PARTS && window.PARTS.prop && window.PARTS.prop.p) || 3.8}，${(window.PARTS && window.PARTS.prop && window.PARTS.prop.blades) || 2} 葉`); put('t-m', fmt(B.m * 1000) + ' g' + (B.live ? '' : '（預設）'));
   // 2、3 示意機架
   const dk = [fs.type, fs.wb, fs.pin].join(); if (dk !== demoKey) { buildDemo(); demoKey = dk; }
   const P = demo.userData.P || [], nPos = P.length, nMot = TYPES[fs.type][1];

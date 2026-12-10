@@ -49,3 +49,11 @@ nav.top a[aria-current="page"] { color: var(--ink); background: var(--panel); fo
 .navdd .dd a { padding: 8px 10px; }
 .todo { overflow-y: auto; }
 .todo-in { max-width: 1080px; margin: 0 auto; padding: 40px clamp(16px, 4vw, 40px) 56px; }
+
+/* 12/10：麵包屑（js/core/router.js crumbs）、找不到頁面提示（route-toast） */
+.stage-title .crumbs { pointer-events: auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-bottom: 8px; font-size: .78rem; color: var(--muted); }
+.stage-title .crumbs a { color: var(--muted); text-decoration: none; border-bottom: 1px solid transparent; }
+.stage-title .crumbs a:hover, .stage-title .crumbs a:focus-visible { color: var(--ink); border-bottom-color: currentColor; }
+.stage-title .crumbs .cur { color: var(--ink); }
+.route-toast { position: fixed; left: 50%; bottom: 28px; z-index: 200; transform: translate(-50%, 12px); max-width: min(92vw, 520px); padding: 10px 16px; border-radius: 4px; background: var(--ink); color: var(--bg, #fff); font-size: .9rem; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s, transform .25s, visibility .25s; }
+.route-toast.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); }

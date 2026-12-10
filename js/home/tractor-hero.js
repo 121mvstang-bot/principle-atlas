@@ -2,9 +2,9 @@
 // 右半邊殼體剖開，看得到曲軸、連桿、活塞、飛輪在轉；車輪與風扇也一起轉。只展示，點擊進入曳引機頁
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { loadTractor, UNIT, buildLeftSide } from '../topics/tractor-model.js?v=1110';
-import * as DT from '../topics/tractor-drive.js?v=1110';
-import { hullGeo } from '../topics/mach-look.js?v=1110';
+import { loadTractor, UNIT, buildLeftSide } from '../topics/tractor-model.js?v=1120';
+import * as DT from '../topics/tractor-drive.js?v=1120';
+import { hullGeo } from '../topics/mach-look.js?v=1120';
 
 const canvas = document.getElementById('ecanvas');
 if (canvas) {
@@ -112,7 +112,7 @@ if (canvas) {
     for (const [k, ax, r] of [['wheel_RL', AX_R, 1], ['hub_RR', AX_R, 1], ['wheel_FL', AX_F, 1.8], ['wheel_FR', AX_F, 1.8]]) if (byKey[k]) anim.wheels.push({ p: pivot(g, byKey[k], ax), r });
     if (byKey.fan) { const b = new THREE.Box3(); byKey.fan.forEach(m => b.expandByObject(m)); anim.fan = pivot(g, byKey.fan, g.worldToLocal(b.getCenter(new THREE.Vector3()))); }
     const box = new THREE.Box3().setFromObject(g), c = box.getCenter(new THREE.Vector3()); g.position.sub(c);
-    anim.ready = true; resize();
+    anim.ready = true; resize(); canvas.classList.add("on");   /* 12/10：首頁的「載入 3D 模型…」看到 .on 就隱藏 */
   }
   function resize() { const w = wrap.clientWidth, h = wrap.clientHeight; if (!w) return; renderer.setSize(w, h, false); for (const m of [OUT, OUTC]) m.uniforms.res.value.set(w, h); camera.aspect = w / h;
     const d = 38 / Math.min(1, camera.aspect * 0.9);   /* 12/05：首頁封面改扁（約 60vh），畫布跟區塊等高後用 38 */ /* 12/02：後輪距加寬（1.75 m）後，34 在擺頭到最大角時右後輪、前輪被畫布邊切掉；拉遠到 42、視線中心下移 0.5、往右 1.0（車身往畫面左移，右後輪不碰畫布右緣） */ camera.position.set(d * 0.2, d * 0.24, d * 0.95); camera.lookAt(1.0, -1.7, 0); camera.updateProjectionMatrix(); }

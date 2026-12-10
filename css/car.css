@@ -54,3 +54,8 @@ body[data-model="car"] #trpanel, body:not([data-model="car"]) #carpanel { displa
   .h-car .car-cover { grid-column: 1; grid-row: 2; height: 260px; margin-top: 8px; }
   .h-car .h-list { grid-row: 3; max-width: none; }
 }
+
+/* 12/10：切到汽車時，曳引機專屬的畫布、目錄、標籤、工具列與說明欄完全移除（不只是被 .carstage 蓋住：也不在無障礙樹、不能被 Tab 聚焦）；反之亦然 */
+body[data-model="car"] .trlab .mstage > :is(#trcanvas, #trlegend, .mtip, .stage-labels, .trc, .mtools, .orbit-hint),
+body[data-model="car"] #trpanel { display: none !important; }
+body:not([data-model="car"]) #carpanel { display: none !important; }

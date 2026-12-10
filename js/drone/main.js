@@ -2,6 +2,8 @@
 'use strict';
 // ---- 轉動 ----
 document.getElementById('btn-reset').addEventListener('click', () => {
+  // 12/10：重設 = 回到整台機器：先取消系統篩選（只顯示某系統時也一併恢復全部零件），再回預設視角
+  if (typeof isolated !== 'undefined' && isolated) isolate(null);
   if (!homePos) return; camera.position.copy(homePos); controls.target.copy(homeTarget); controls.update();
 });
 

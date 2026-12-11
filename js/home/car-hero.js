@@ -1,9 +1,9 @@
 // 首頁汽車封面：和曳引機、無人機同一種線稿風格——車殼白色、可動件（車輪）橘色，玻璃淡色半透明
 // 模型和汽車頁同一份（js/data/car-glb.js，經 car-body.js 的 loadCarBody 對齊）；捲到這一區才下載。只展示，點擊進入汽車頁
 import * as THREE from 'three';
-import { evenLights } from '../topics/mach-light.js?v=1160';
+import { evenLights } from '../topics/mach-light.js?v=1170';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { loadCarBody } from '../topics/car-body.js?v=1160';
+import { loadCarBody } from '../topics/car-body.js?v=1170';
 
 const canvas = document.getElementById('ccanvas');
 if (canvas) {

@@ -44,6 +44,7 @@ function renderBattery() {
         <tr><th>I<sub>max</sub></th><td>電池能持續給的最大電流（A）。<span class="gv" id="g-bi"></span></td></tr>
       </table>
       ${ctl('s-bC', 'C 數', 5, 30, 0.25)}
+      <canvas id="cv-bcur" class="bar-cv" style="height:96px" aria-label="電池電流與連續上限"></canvas>
       ${resBox([['r-bih', '懸停電池電流'], ['r-bim', '滿油門電池電流'], ['r-bimax', '電池連續上限'], ['r-bmar', '餘裕'], ['r-bvt', '滿油門端電壓']])}
       <canvas id="cv-bdis" class="anim" style="height:150px" aria-label="放電曲線"></canvas>
     </section>
@@ -81,11 +82,12 @@ function updateBattery() {
   const c4 = $i('c-bvt'); if (c4) c4.innerHTML = `滿油門：${V.toFixed(1)} − ${fmt(IM)} × ${fmt(rPack(), 3)} = <b>${pf.Vt.toFixed(1)} V</b>`;
   setT('r-bvt', pf.Vt.toFixed(1) + ' V', pf.Vt < S * 3.0);
   setT('g-bC', fmt(batSpec.C, 2) + 'C'); setT('g-bi', fmt(Imax) + ' A');
-  setT('r-bih', fmt(IH, 1) + ' A'); setT('r-bim', fmt(IM, 1) + ' A', IM > Imax); setT('r-bimax', fmt(Imax) + ' A');
+  setT('r-bih', IH > 0 && isFinite(IH) ? fmt(IH, 1) + ' A' : '無法懸停', !(IH > 0 && isFinite(IH))); setT('r-bim', fmt(IM, 1) + ' A', IM > Imax); setT('r-bimax', fmt(Imax) + ' A');
   setT('r-bmar', IM > Imax ? `超出 ${fmt(IM / Imax, 1)} 倍（僅能短暫）` : Math.round((1 - IM / Imax) * 100) + '%', IM > Imax * 0.8);
   const cc = $i('cv-cells'); if (cc) drawCells(cc, S);
   const ct = $i('cv-btime'); if (ct) drawCapCurve(ct);
   const cd = $i('cv-bdis'); if (cd) drawDischarge(cd, S, tMin);
+  const cbc = $i('cv-bcur'); if (cbc) drawCurrentBars(cbc, IH, IM, Imax, 30 * Q);
 }
 function cvPrep(cv) { const dpr = Math.min(devicePixelRatio, 2), w = cv.clientWidth, h = cv.clientHeight; if (!w) return null;
   cv.width = w * dpr; cv.height = h * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr);
@@ -126,3 +128,49 @@ function drawDischarge(cv, S, tMin) {
   g.fillStyle = '#e5484d'; g.textAlign = 'left'; g.fillText('80% 該降落', X(0.8) + 4, 14);
 }
 
+
+// 12/11：說明欄滑桿要看得到圖的變化（使用者偏好）——以下兩張小圖給「消耗功率」頁的電池節數／容量、「放電」頁的 C 數
+// 指定節數 S、容量 mah 的懸停時間（分鐘）：與 hoverOps() 同一算法（四顆馬達電功率 + 航電 3.5 W、電池內阻壓降、80% 容量），全機重量依電池重量加減
+function hoverTimeFor(S, mah) {
+  const Bt = BAT(), mass = spec.mass - batMass() + S * Bt.vnom * mah / 1000 / BAT_WH_PER_KG * 1000;
+  const rho = rhoAt(spec.alt), D = spec.D * IN, ct = CT(spec.D, spec.P, spec.B), cp = CP(spec.D, spec.P, spec.B);
+  const nH = Math.sqrt(mass / 4 / 1000 * 9.80665 / (ct * rho * D ** 4)), e = motorElec(nH, cp * rho * nH ** 2 * D ** 5 / (2 * Math.PI));
+  const Voc = S * Bt.vnom, Rp = S * Bt.Rcell; let Vt = Voc, Ib = 0;
+  for (let i = 0; i < 20; i++) { Ib = 4 * e.Pe / Vt; Vt = Voc - Ib * Rp; }
+  const It = Ib + 3.5 / Vt; return Vt > 0 && It > 0 && isFinite(It) ? 0.8 * mah / 1000 / It * 60 : 0;
+}
+// 3S–6S 四條「容量 → 懸停時間」曲線，縱軸固定，換節數時粗線換到另一條、換容量時橘點沿線移動
+function drawTimeChart(cv) {
+  const c = cvPrep(cv); if (!c) return; const { g, w, h, ink, muted, line } = c;
+  const L = 44, B = 18, R = 26, curves = {};
+  for (let S = 3; S <= 6; S++) { const pts = []; for (let m = 1000; m <= 10000; m += 250) pts.push([m, hoverTimeFor(S, m)]); curves[S] = pts; }
+  const top = Math.max(...Object.values(curves).flat().map(p => p[1])), tMax = Math.max(10, Math.ceil(top / 10) * 10);
+  const X = m => L + (m - 1000) / 9000 * (w - L - R), Y = t => h - B - Math.min(t, tMax) / tMax * (h - B - 10);
+  g.strokeStyle = line; g.lineWidth = 1; for (let i = 0; i <= 2; i++) { g.beginPath(); g.moveTo(L, Y(tMax * i / 2)); g.lineTo(w - R, Y(tMax * i / 2)); g.stroke(); }
+  g.fillStyle = muted; g.font = '10px IBM Plex Mono, monospace'; g.textAlign = 'right'; g.fillText(fmt(tMax) + ' min', L - 4, Y(tMax) + 3); g.fillText('0', L - 4, Y(0) + 3);
+  g.textAlign = 'left'; g.fillText('1000', X(1000), h - 4); g.textAlign = 'right'; g.fillText('10000 mAh', w - R, h - 4);
+  for (let S = 3; S <= 6; S++) { const cur = S === spec.cells, pts = curves[S];
+    g.strokeStyle = cur ? ink : '#c3cad3'; g.lineWidth = cur ? 2.6 : 1.3; g.beginPath(); pts.forEach(([m, t], i) => i ? g.lineTo(X(m), Y(t)) : g.moveTo(X(m), Y(t))); g.stroke();
+    }
+  // 曲線末端標節數：彼此至少隔 11 px，避免重疊
+  let prevY = -99; for (let S = 6; S >= 3; S--) { const cur = S === spec.cells, e = curves[S][curves[S].length - 1], y = Math.max(Y(e[1]) + 3, prevY + 11); prevY = y;
+    g.fillStyle = cur ? ink : muted; g.font = (cur ? 'bold ' : '') + '10px IBM Plex Mono, monospace'; g.textAlign = 'left'; g.fillText(S + 'S', X(e[0]) + 4, y); }
+  const t = hoverTimeFor(spec.cells, spec.mah), x = X(spec.mah), y = Y(t);
+  g.strokeStyle = 'rgba(255,122,26,.5)'; g.setLineDash([3, 3]); g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x, h - B); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#ff7a1a'; g.strokeStyle = '#1c2a3a'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = ink; g.font = 'bold 11px IBM Plex Mono, monospace'; g.textAlign = 'left'; g.fillText(`${spec.cells}S ${fmt(spec.mah)} mAh → 懸停 ${fmt(t, 1)} 分`, L + 6, 12);
+}
+// 懸停、滿油門電池電流長條；紅色虛線 = 連續上限（C 數 × 容量），拉 C 數時紅線左右移動，超出部分標紅
+function drawCurrentBars(cv, IH, IM, Imax, Ifull) {
+  const c = cvPrep(cv); if (!c) return; const { g, w, h, ink, muted, line } = c;
+  const L = 58, R = 14, xMax = Math.max(Ifull, IM, IH) * 1.05, X = I => L + Math.max(0, I) / xMax * (w - L - R), rh = 20;
+  g.fillStyle = 'rgba(229,72,77,.08)'; g.fillRect(X(Imax), 4, w - R - X(Imax), h - 22);
+  [['懸停', isFinite(IH) ? IH : 0, '#3b8fd6', 12], ['滿油門', IM, IM > Imax ? '#e5484d' : '#46b450', 42]].forEach(([lab, I, col, y]) => {
+    g.fillStyle = col; g.fillRect(L, y, X(I) - L, rh); g.strokeStyle = '#1c2a3a'; g.lineWidth = 1; g.strokeRect(L, y, X(I) - L, rh);
+    g.fillStyle = ink; g.font = '11px "Noto Sans TC", sans-serif'; g.textAlign = 'right'; g.fillText(lab, L - 6, y + 14);
+    g.font = 'bold 10px IBM Plex Mono, monospace'; const tx = fmt(I, 1) + ' A', inside = X(I) - L > 60; g.fillStyle = inside ? '#fff' : ink; g.textAlign = inside ? 'right' : 'left'; g.fillText(tx, inside ? X(I) - 5 : X(I) + 5, y + 14); });
+  g.strokeStyle = '#e5484d'; g.lineWidth = 2; g.setLineDash([5, 3]); g.beginPath(); g.moveTo(X(Imax), 2); g.lineTo(X(Imax), h - 18); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#e5484d'; g.font = 'bold 10px IBM Plex Mono, monospace'; g.textAlign = X(Imax) > w * 0.7 ? 'right' : 'left'; g.fillText(`連續上限 ${fmt(Imax)} A`, X(Imax) + (X(Imax) > w * 0.7 ? -4 : 4), h - 4);
+  g.strokeStyle = line; g.lineWidth = 1; g.beginPath(); g.moveTo(L, h - 18); g.lineTo(w - R, h - 18); g.stroke();
+  g.fillStyle = muted; g.font = '10px IBM Plex Mono, monospace'; g.textAlign = 'left'; g.fillText('0', L, h - 4);
+}

@@ -1,6 +1,6 @@
 // 首頁「無人機」背景：線稿風格的四旋翼，螺旋槳轉動、機身懸停微晃
 import * as THREE from 'three';
-import { evenLights } from '../topics/mach-light.js?v=1160';
+import { evenLights } from '../topics/mach-light.js?v=1170';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 

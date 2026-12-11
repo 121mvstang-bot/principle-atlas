@@ -83,6 +83,8 @@ function render_info(id) {
         <input type="range" id="s-cells" min="3" max="6" step="1"></div>
       <div class="ctl"><label for="s-mah">電池容量</label><output id="v-mah"></output>
         <input type="range" id="s-mah" min="1000" max="10000" step="100"></div>
+      <canvas id="cv-ptime" class="bar-cv" style="height:150px" aria-label="電池節數、容量與懸停時間"></canvas>
+      <div class="legend-row"><span style="--c:#17202b">目前節數</span><span style="--c:#c3cad3">其他節數</span><span style="--c:#ff7a1a">目前容量</span></div>
       ${resBox([['r-tip', '槳尖速度'], ['r-eff', '功率負載（g/W）'], ['r-ph', '懸停總耗電'], ['r-time', '估計懸停時間'], ['r-rpmmax', '滿油門轉速・相電流']])}
       <details class="small"><summary>假設</summary>
         <p>C<sub>T</sub> ≈ (0.0176 + 0.17·P/D) × (B/2)<sup>0.6</sup>，C<sub>P</sub> ≈ (0.019 + 0.06·P/D) × (B/2)<sup>0.8</sup>（估計值）：8×3.8 雙葉時 C<sub>T</sub> 0.098、C<sub>P</sub> 0.047、FM 0.52，與第 2 節葉素動量模型一致；小型槳實測 FM 常見 0.5–0.6，APC 廠商理論值（C<sub>T</sub> 0.137）一般偏高。</p>
@@ -106,7 +108,7 @@ function showTab(t) {
   info.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
   info.querySelectorAll('.page').forEach(p => p.hidden = p.dataset.page !== t);
   info.scrollTop = 0;
-  ({ prop: () => t === 'thrust' && updateProp(), motor: () => updateMotor(), esc: () => updateEsc(), battery: () => updateBattery(), fc: () => updateFC(), gps: () => updateGPS(), rx: () => updateRX(), telem: () => updateTelem(), frame: () => updateFrame(), pm: () => updatePM(), intro: () => { updateIntro(); introPose(); } }[tabPart] || (() => {}))();
+  ({ prop: () => (t === 'thrust' || t === 'power') && updateProp(), motor: () => updateMotor(), esc: () => updateEsc(), battery: () => updateBattery(), fc: () => updateFC(), gps: () => updateGPS(), rx: () => updateRX(), telem: () => updateTelem(), frame: () => updateFrame(), pm: () => updatePM(), intro: () => { updateIntro(); introPose(); } }[tabPart] || (() => {}))();
 }
 function bindTabs(part) {
   tabPart = part;

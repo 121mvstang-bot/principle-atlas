@@ -2,10 +2,10 @@
 // 整機 CAD（MARK4 8″ 等使用者提供的 STEP 轉檔）放在原點；x = 40 處是可切換構型的示意機架，x = −40 處是單支機臂的懸臂樑。
 // 場景 1 單位 = 0.1 m。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1160';
+import { evenLights } from './mach-light.js?v=1170';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { limitZoom } from './zoom-limit.js?v=1160';
+import { limitZoom } from './zoom-limit.js?v=1170';
 
 const $ = id => document.getElementById(id);
 const canvas = $('frcanvas'), stage = canvas.parentElement, info = $('frinfo');
@@ -243,7 +243,7 @@ const STEPS = [
     ${res([['r-n', '馬達數', ''], ['r-red', '單顆失效後', '能否控制偏航以外的姿態'], ['r-ovl', '槳盤干涉', '相鄰槳盤是否重疊']])}
     <ul class="simple small"><li>四軸任一顆馬達失效就無法同時控制三軸力矩，只能盡量迫降；六軸以上有冗餘，但需飛控支援容錯混控。</li><li>改構型時，第 8 節的混控矩陣也要跟著改（PX4 參數 CA_AIRFRAME）。</li></ul>` },
   { t: '軸距與槳尺寸', e: 'Wheelbase & Prop Size', s: '軸距', html: () => `
-    <p>槳不能互打：相鄰兩顆馬達的距離決定槳的最大直徑。馬達平均分布在圓上時，相鄰距離等於軸距乘以 sin(180° ÷ n)。實際還要再留 5–10 mm 間隙，避免槳葉變形或振動時碰撞。</p>
+    <p>槳不能互打：相鄰兩顆馬達的距離決定槳的最大直徑。馬達平均分布在圓上時，相鄰距離由軸距和馬達數決定：軸距越大越寬；同樣軸距下馬達越多，相鄰越近，能裝的槳就越小。實際還要再留 5–10 mm 間隙，避免槳葉變形或振動時碰撞。</p>
     ${ctl('f-wb', '軸距', 150, 900, 1)}${ctl('f-pin', '槳直徑', 3, 20, 0.5)}
     ${fx(`D<sub>max</sub> = ${T('f-wb', 'W')} · sin(180° ÷ n)`, 'c-dmax')}
     ${fx('槳盤面積比 = n · π (D/2)² ÷ π (W/2 + D/2)²', 'c-area')}

@@ -1,10 +1,10 @@
 // 原理圖鑑｜無人機 3 馬達原理（有刷、無刷、伺服、步進）
 // 四種馬達的程序化 3D 模型 + 互動說明欄。風格與無人機頁一致：卡通明暗 + 描邊。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1160';
+import { evenLights } from './mach-light.js?v=1170';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import * as EM from './motor-em.js?v=1160';
-import { limitZoom } from './zoom-limit.js?v=1160';
+import * as EM from './motor-em.js?v=1170';
+import { limitZoom } from './zoom-limit.js?v=1170';
 
 const $ = id => document.getElementById(id);
 const canvas = $('mcanvas'), stage = canvas.parentElement, info = $('minfo');
@@ -381,7 +381,7 @@ const BL_STEPS = [
     <table class="steps six" id="t-six"><tr><th>段</th><th>接 +</th><th>接 −</th><th>浮接</th><th>電氣角</th></tr>
       ${sixRows().map((r, k) => `<tr data-k="${k}"><td>${k + 1}</td><td>${r.p}</td><td>${r.n}</td><td>${r.f}</td><td>${k * 60}–${k * 60 + 60}°</td></tr>`).join('')}</table>
     ${fx('換相次數 = 6 · p · n / 60', 'c-six')}
-    <ul class="simple small"><li>轉子轉一圈需換相 6 × 7 = 42 次。</li><li>浮接相沒有電流，其端電壓即為反電動勢，可用於偵測轉子位置（下一步）。</li></ul>` },
+    <ul class="simple small"><li>每個電氣週期換相 6 次，本例 7 對極，所以轉子轉一圈要換相 42 次。</li><li class="adv-only">每圈換相次數 = 6 × p = 6 × 7 = 42。</li><li>浮接相沒有電流，其端電壓即為反電動勢，可用於偵測轉子位置（下一步）。</li></ul>` },
   { t: '反電動勢與轉子位置', e: 'Back-EMF & Rotor Position', s: '反電動勢', cut: true, mode: 'six', html: () => `
     <p>電子調速器必須知道轉子位置才能決定換相時機。無感測器（sensorless）驅動量測<b>浮接相</b>的反電動勢（back-EMF）：反電動勢過零點（zero crossing）後再經 30° 電氣角，即為下一次換相時機。</p>
     <canvas id="cv-wave" class="em-wave" aria-label="反電動勢與相電流"></canvas>
@@ -676,7 +676,7 @@ const SV_STEPS = [
       <tr><td>減速齒輪（gear train）</td><td>降低轉速、放大扭力</td></tr>
       <tr><td>電位器</td><td>輸出軸角度感測器，構成回授（feedback）</td></tr>
       <tr><td>控制電路</td><td>解讀 PWM 指令，依誤差驅動馬達正反轉</td></tr></table>
-    <ul class="simple small"><li>無人機上的應用：相機雲台、可變傾角機構、投放機構；固定翼與直升機則用於舵面與螺距控制。</li><li>模型為 RC 舵機的剖開示意，僅畫兩級齒輪。</li></ul>
+    <ul class="simple small"><li>無人機上的應用：相機雲台、可變傾角機構、投放機構；固定翼與直升機則用於舵面與螺距控制。</li><li>模型為 RC 舵機的剖開示意，僅畫兩級齒輪。</li><li class="adv-only">組成速記：伺服馬達 = 小直流馬達 + 減速齒輪 + 位置感測器（電位器）+ 控制電路。</li></ul>
     <div class="ph-row">${window.photoThumb ? window.photoThumb('motor-servo', '實物：伺服打開外殼') : ''}${window.photoThumb ? window.photoThumb('motor-servo-2', '微型伺服 SG90') : ''}</div>` },
   { t: '控制訊號', e: 'PWM Command Signal', s: '訊號', shot: { p: [0.55, 1.05, 1.15], t: [0.1, 0.08, 0] }, html: () => `
     <p>伺服以脈波寬度調變（pulse-width modulation, PWM）傳遞目標角度：每 20 ms（50 Hz）送出一個脈衝，脈衝的高電位時間決定角度，與佔空比（duty cycle）無關。</p>
@@ -784,7 +784,7 @@ const ST_STEPS = [
     ${ctl('t-rate', '步進頻率（全步）', 0, 400, 5)}
     ${fx(`n = ${T('t-rate', 'f<sub>s</sub>', '調整步進頻率')} · θ<sub>s</sub> / 6`, 'c-rpm')}
     ${gloss([['f<sub>s</sub>', `${T('t-rate', '步進頻率')}（step rate，steps/s）：每秒的全步數。`], ['n', '轉速（rotational speed，rpm）。']])}
-    <ul class="simple small"><li>極面紅色為 N、藍色為 S；線圈橘色為 A 相、綠色為 B 相，未通電者變淡。</li><li>俯視可見：與上方 N 齒盤對齊的是 S 極的極面小齒。</li><li>實際驅動器多採兩相同時通電（A+B+ → B+A− …），扭力約大 √2 倍，位置錯開半步。</li></ul>` },
+    <ul class="simple small"><li>極面紅色為 N、藍色為 S；線圈橘色為 A 相、綠色為 B 相，未通電者變淡。</li><li>俯視可見：與上方 N 齒盤對齊的是 S 極的極面小齒。</li><li>實際驅動器多讓兩相同時通電，扭力比單相通電大約四成，停的位置錯開半步。</li><li class="adv-only">兩相同時通電的順序為 A+B+ → B+A− …；兩相磁場互相垂直，合成扭力約為單相的 √2 ≈ 1.41 倍。</li></ul>` },
   { t: '半步與微步', e: 'Half-Stepping & Microstepping', s: '微步', shot: { top: true, r: 0.42, t: [0, 0, 0] }, html: () => `
     <p>讓兩相電流依正弦、餘弦比例分配，合成磁場即可停在兩個全步之間。每個全步細分為 m 個微步（microstep），轉動更平順、振動與噪音更小。</p>
     <div class="seg seg3" id="st-mode"><button type="button" data-m="1">全步</button><button type="button" data-m="2">半步</button><button type="button" data-m="16">1/16 微步</button></div>

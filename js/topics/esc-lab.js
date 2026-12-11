@@ -2,10 +2,10 @@
 // 同一組 3D 模型（單顆電變＋馬達，第 7 步切換為四合一電變＋飛控堆疊）。換步驟只移動鏡頭、開關圖層：
 // 電流路徑粒子、三相橋電路卡、訊號線上的 DShot 位元、MOSFET 溫度。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1160';
+import { evenLights } from './mach-light.js?v=1170';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import * as EM from './motor-em.js?v=1160';
-import { limitZoom } from './zoom-limit.js?v=1160';
+import * as EM from './motor-em.js?v=1170';
+import { limitZoom } from './zoom-limit.js?v=1170';
 
 const $ = id => document.getElementById(id);
 const canvas = $('ecanvas2'), stage = canvas.parentElement, info = $('einfo');

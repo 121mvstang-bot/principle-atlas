@@ -21,6 +21,7 @@ function renderMotor(id) {
         <tr><th>V</th><td>電池標稱電壓（nominal battery voltage，V）：S 數 × 3.7 V；充飽 4.2 V/芯時更高。<span class="gv" id="g-v"></span></td></tr>
       </table>
       ${ctl('s-kv', 'K<sub>V</sub>', 300, 3000, 50)}${ctl('s-mcells', '電池', 3, 6, 1)}
+      <canvas id="cv-mrpm" class="bar-cv" style="height:118px" aria-label="空載、帶槳最高與懸停轉速"></canvas>
       ${resBox([['r-n0', '空載轉速'], ['r-nmax', '帶槳最高轉速'], ['r-lim', '限制來源'], ['r-nh', '懸停轉速']])}
     </section>
     <section class="page" data-page="torque">
@@ -32,6 +33,8 @@ function renderMotor(id) {
         <tr><th>I</th><td>相電流（phase current，A）。<span class="gv" id="g-I"></span></td></tr>
       </table>
       ${ctl('s-I', '電流 I', 0, 60, 0.5)}
+      <canvas id="cv-mtq" class="anim" style="height:150px" aria-label="扭力對電流"></canvas>
+      <div class="legend-row"><span style="--c:#17202b">扭力（隨電流成正比）</span><span style="--c:#3b8fd6">懸停所需</span><span style="--c:#e5484d">滿油門</span></div>
       ${resBox([['r-qh', '懸停所需扭力'], ['r-ih', '懸停電流'], ['r-qm', '滿油門扭力'], ['r-im', '滿油門電流']])}
     </section>
     <section class="page" data-page="build">
@@ -89,7 +92,36 @@ function updateMotor() {
   const fe = L.nH * POLE_PAIRS;
   const c4 = $i('c-fe'); if (c4) c4.innerHTML = `懸停：${fmt(L.nH * 60)} / 60 · 7 = <b>${fmt(fe)} Hz</b>`;
   setT('g-fe', fmt(fe) + ' Hz（懸停）');
+  const cr = $i('cv-mrpm'); if (cr) drawRpmBars(cr, n0, pf.rpmMax, L.nH * 60);
+  const cq = $i('cv-mtq'); if (cq) drawTorqueLine(cq, KT, L.QH, L.QM);
   applyMotorModel();
+}
+// 12/11：轉速頁（K_V、電池）與扭力頁（電流 I）的小圖，滑桿一動圖就變（使用者偏好）
+// 三種轉速長條，橫軸固定 0–70k rpm：K_V、節數改變時空載與最高轉速的長條伸縮；懸停轉速只由槳與重量決定，不隨 K_V 變
+function drawRpmBars(cv, n0, nMax, nH) {
+  const c = cvPrep(cv); if (!c) return; const { g, w, h, ink, muted, line } = c;
+  const L = 64, R = 12, top = 70000, X = n => L + Math.min(n, top) / top * (w - L - R), rh = 18;
+  g.strokeStyle = line; g.lineWidth = 1; [0, 35000, 70000].forEach(n => { g.beginPath(); g.moveTo(X(n), 4); g.lineTo(X(n), h - 16); g.stroke(); });
+  [['空載', n0, '#9aa6b4'], ['帶槳最高', nMax, '#46b450'], ['懸停', nH, '#3b8fd6']].forEach(([lab, n, col], i) => { const y = 8 + i * (rh + 10);
+    g.fillStyle = col; g.fillRect(L, y, X(n) - L, rh); g.strokeStyle = '#1c2a3a'; g.strokeRect(L, y, X(n) - L, rh);
+    g.fillStyle = ink; g.font = '11px "Noto Sans TC", sans-serif'; g.textAlign = 'right'; g.fillText(lab, L - 6, y + 13);
+    const inside = X(n) - L > 70; g.font = 'bold 10px IBM Plex Mono, monospace'; g.fillStyle = inside ? '#fff' : ink; g.textAlign = inside ? 'right' : 'left'; g.fillText(fmt(n) + ' rpm', inside ? X(n) - 5 : X(n) + 5, y + 13); });
+  g.fillStyle = muted; g.font = '10px IBM Plex Mono, monospace'; g.textAlign = 'left'; g.fillText('0', X(0), h - 4); g.textAlign = 'center'; g.fillText('35k', X(35000), h - 4); g.textAlign = 'right'; g.fillText('70k rpm', X(70000), h - 4);
+}
+// 扭力對電流直線：斜率 = K_t（改 K_V 時變陡或變平）；橘點跟著電流滑桿；虛線為懸停、滿油門所需扭力
+function drawTorqueLine(cv, KT, QH, QM) {
+  const c = cvPrep(cv); if (!c) return; const { g, w, h, ink, muted, line } = c;
+  const L = 56, B = 18, R = 10, yMax = Math.max(KT * 60, QM * 1.15) * 1000, X = I => L + I / 60 * (w - L - R), Y = q => h - B - Math.min(q, yMax) / yMax * (h - B - 10);
+  g.strokeStyle = line; g.lineWidth = 1; [0, 0.5, 1].forEach(f => { g.beginPath(); g.moveTo(L, Y(yMax * f)); g.lineTo(w - R, Y(yMax * f)); g.stroke(); });
+  g.fillStyle = muted; g.font = '10px IBM Plex Mono, monospace'; g.textAlign = 'right'; g.fillText(fmt(yMax) + ' mN·m', L - 4, Y(yMax) + 3); g.fillText('0', L - 4, Y(0) + 3);
+  g.textAlign = 'left'; g.fillText('0', X(0), h - 4); g.textAlign = 'right'; g.fillText('60 A', X(60), h - 4);
+  [[QH, '#3b8fd6', '懸停'], [QM, '#e5484d', '滿油門']].forEach(([q, col, lab]) => { g.strokeStyle = col; g.lineWidth = 1.3; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(L, Y(q * 1000)); g.lineTo(w - R, Y(q * 1000)); g.stroke(); g.setLineDash([]);
+    g.fillStyle = col; g.font = '10px "Noto Sans TC", sans-serif'; g.textAlign = 'right'; g.fillText(lab, w - R - 2, Y(q * 1000) - 4); });
+  g.strokeStyle = ink; g.lineWidth = 2.2; g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(60), Y(KT * 60 * 1000)); g.stroke();
+  const I = motorSpec.I, q = KT * I * 1000, x = X(I), y = Y(q);
+  g.strokeStyle = 'rgba(255,122,26,.5)'; g.lineWidth = 1; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(x, h - B); g.lineTo(x, y); g.lineTo(L, y); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#ff7a1a'; g.strokeStyle = '#1c2a3a'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = ink; g.font = 'bold 11px IBM Plex Mono, monospace'; g.textAlign = 'left'; g.fillText(`${fmt(I, 1)} A → ${fmt(q)} mN·m`, L + 6, 20);
 }
 // 馬達尺寸圖：俯視 + 側視，數值變動時補間動畫
 const mDisp = { d: 28, h: 7 };

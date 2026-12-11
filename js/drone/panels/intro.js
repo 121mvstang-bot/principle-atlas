@@ -217,6 +217,8 @@ function renderPM() {
       ${fxBlock('P<sub>loss</sub> = I² · <span class="term" data-term="#s-pr">R</span>', 'c-loss')}
       <table class="gloss"><tr><th>R</th><td>電池到電變的總線阻（線材 + 焊點 + 接頭）。</td></tr></table>
       ${ctl('s-pr', '線阻 R', 0.5, 10, 0.1)}
+      <canvas id="cv-ploss" class="anim" style="height:150px" aria-label="電流與線阻發熱"></canvas>
+      <div class="legend-row"><span style="--c:#d9480f">目前線阻的發熱</span><span style="--c:#c3cad3">0.5、10 mΩ 參考</span></div>
       ${resBox([['r-pih', '懸停總電流'], ['r-pim', '滿油門總電流'], ['r-plh', '懸停損耗'], ['r-plm', '滿油門損耗']])}
       <p class="small">5.2 V 穩壓供飛控；電變直接吃電池電壓。</p>
     </section>
@@ -240,6 +242,7 @@ function updatePM() {
   const e = $i('o-s-pr'); if (e) e.textContent = pmSpec.r.toFixed(1) + ' mΩ';
   const c = $i('c-loss'); if (c) c.innerHTML = `滿油門：${fmt(IM, 1)}² · ${pmSpec.r.toFixed(1)} mΩ = <b>${fmt(IM * IM * R, 1)} W</b>`;
   setT('r-pih', fmt(IH, 1) + ' A'); setT('r-pim', fmt(IM, 1) + ' A', IM > 120); setT('r-plh', fmt(IH * IH * R, 2) + ' W'); setT('r-plm', fmt(IM * IM * R, 1) + ' W');
+  const cl = $i('cv-ploss'); if (cl) drawLossCurve(cl, IH, IM);
   const pd = $i('pdb');
   if (pd) pd.innerHTML = `<div class="pnode bat">電池 ${V.toFixed(1)} V</div><i>↓ ${fmt(sim.armed ? Object.values(sim.u).reduce((a, u) => a + u * u, 0) / 4 * IM : IH, 1)} A</i>
     <div class="pnode pm">PM06 V2 · 120 A</div>
@@ -248,6 +251,20 @@ function updatePM() {
   const c1 = $i('c-vs'); if (c1) c1.innerHTML = `= ${(Vnow / KV).toFixed(3)} · ${KV} = <b>${Vnow.toFixed(1)} V</b>`;
   const c2 = $i('c-is'); if (c2) c2.innerHTML = `= ${(Inow / KA).toFixed(3)} · ${KA} = <b>${fmt(Inow, 1)} A</b>`;
   setT('r-vadc', (Vnow / KV).toFixed(3) + ' V'); setT('r-iadc', (Inow / KA).toFixed(3) + ' V'); setT('r-vb', Vnow.toFixed(1) + ' V'); setT('r-ib', fmt(Inow, 1) + ' A');
+}
+// 12/11：配電頁的線阻滑桿 → 發熱曲線（電流平方乘線阻），縱軸固定在 10 mΩ 的範圍，拉大線阻時曲線明顯變陡；藍點懸停、橘點滿油門
+function drawLossCurve(cv, IH, IM) {
+  const c = cvPrep(cv); if (!c) return; const { g, w, h, ink, muted, line } = c;
+  const L = 46, B = 18, R = 12, xMax = Math.max(20, Math.ceil(IM * 1.1 / 10) * 10), yMax = Math.max(1, Math.ceil(xMax * xMax * 0.010 / 10) * 10), r = pmSpec.r / 1000;
+  const X = I => L + I / xMax * (w - L - R), Y = P => h - B - Math.min(P, yMax) / yMax * (h - B - 10);
+  g.strokeStyle = line; g.lineWidth = 1; [0, 0.5, 1].forEach(f => { g.beginPath(); g.moveTo(L, Y(yMax * f)); g.lineTo(w - R, Y(yMax * f)); g.stroke(); });
+  g.fillStyle = muted; g.font = '10px IBM Plex Mono, monospace'; g.textAlign = 'right'; g.fillText(fmt(yMax) + ' W', L - 4, Y(yMax) + 3); g.fillText('0', L - 4, Y(0) + 3);
+  g.textAlign = 'left'; g.fillText('0', X(0), h - 4); g.textAlign = 'right'; g.fillText(fmt(xMax) + ' A', X(xMax), h - 4);
+  const curve = (rr, col, lw) => { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); for (let i = 0; i <= 60; i++) { const I = xMax * i / 60; i ? g.lineTo(X(I), Y(I * I * rr)) : g.moveTo(X(I), Y(I * I * rr)); } g.stroke(); };
+  curve(0.0005, '#c3cad3', 1.2); curve(0.010, '#c3cad3', 1.2); curve(r, '#d9480f', 2.6);
+  [[IH, '#3b8fd6', '懸停'], [IM, '#ff7a1a', '滿油門']].forEach(([I, col, lab]) => { if (!(I > 0) || !isFinite(I)) return; const x = X(I), y = Y(I * I * r);
+    g.fillStyle = col; g.strokeStyle = '#1c2a3a'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = ink; g.font = 'bold 10px IBM Plex Mono, monospace'; g.textAlign = x > w * 0.6 ? 'right' : 'left'; g.fillText(`${lab} ${fmt(I * I * r, I * I * r < 10 ? 1 : 0)} W`, x + (x > w * 0.6 ? -8 : 8), Math.max(12, y - 8)); });
 }
 
 function bindTerms() {

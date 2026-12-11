@@ -1,6 +1,6 @@
 // 原理圖鑑｜無人機 2 螺旋槳原理
 // 3D 舞台（prop-stage.js）＋說明欄計算：動量理論、葉素動量理論（BEMT，含 Prandtl 槳尖損失）、Joukowski 翼型位勢流、效率、槳尖速度與噪音、地面效應
-import { createStage } from './prop-stage.js?v=1160';
+import { createStage } from './prop-stage.js?v=1170';
 const $ = id => document.getElementById(id);
 const cv = $('pcanvas'), stage = cv.parentElement, info = $('pinfo');
 const active = () => document.body.dataset.view === 'prop';
@@ -112,7 +112,8 @@ const STEPS = [
     ${gloss([['A', '槳盤面積 πR²。'], ['ρ', '空氣密度 1.225 kg/m³。'], ['尾流', '尾流（wake）一路加速，到遠方速度變成 2v<sub>i</sub>，所以流管（stream tube）縮成一半面積（左圖）。']])}
     <p class="small">同樣 2.8 N，8 吋比 5 吋省約 40% 功率：大槳推「多一點的空氣、慢一點」更划算。這就是直升機旋翼很大的原因。</p>` },
   { t: '葉素理論', e: 'Blade Element Theory, BET', s: '葉素', html: () => `
-    <p>把一片槳切成很多小段，每段都是一小片機翼。看某一段的<b>速度三角形</b>（velocity triangle）：它往前轉的速度 Ωr（Ω 是槳的角速度，和物理課圓周運動的 v = rω 相同）、加上往下流的 v<sub>i</sub>，合成相對風（relative wind）U。</p>
+    <p>把一片槳切成很多小段，每段都是一小片機翼。看某一段的<b>速度三角形</b>（velocity triangle）：它隨槳轉動往前掃的速度（離軸心越遠越快，和物理課的圓周運動一樣）、加上往下流的 v<sub>i</sub>，合成相對風（relative wind）U。</p>
+    <p class="adv-only small">往前掃的速度 = Ωr：Ω 是槳的角速度（rad/s），r 是這一段到軸心的距離，和圓周運動的 v = rω 相同。</p>
     ${ctl('b-rr', '位置 r / R', 0.2, 0.98, 0.01)}${ctl('b-rpm', '轉速', 2000, 14000, 10)}${ctl('b-P', '螺距 P', 2, 7, 0.1)}
     ${fx('α = β − φ，φ = atan(v<sub>i</sub> / Ωr)', 'c-ang')}
     ${fx('dT = B · ½ρU²c (C<sub>L</sub>cos φ − C<sub>D</sub>sin φ) dr', 'c-dT')}

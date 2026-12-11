@@ -4,22 +4,22 @@
 // 3D 引擎的活塞、連桿、曲軸尺寸沿用原本的模型比例（GEO），不跟著 ENG 縮小。
 // 3D 引擎內部依這組尺寸換算；連桿長 180 mm 為估計值（原廠未公開），選這個長度讓活塞上死點不穿出缸體頂面（和缸頭、缸套幾何相容）。
 import * as THREE from 'three';
-import { guardLoop } from './loop-guard.js?v=1160';
+import { guardLoop } from './loop-guard.js?v=1170';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { loadTractor, UNIT, buildLeftSide, THR, INJ_WIN, HYDP, HROD, SBOX } from './tractor-model.js?v=1160';
-import * as DT from './tractor-drive.js?v=1160';
-import * as TL from './tractor-tools.js?v=1160';
-import * as LOOK from './mach-look.js?v=1160';   // 分色／實際外觀切換（和汽車共用）
-import * as MP from './mach-pick.js?v=1160';     // 零件點選與零件介紹面板（和汽車共用）
-import * as MI from './mach-intro.js?v=1160';    // 讀取進度、就緒淡入、開場運鏡（和汽車共用）
-import * as ML from './mach-light.js?v=1160';   // 12/11：均勻打光、地面陰影
-import * as MS from './mach-settings.js?v=1160';   // 12/10：「顯示設定」浮動面板（和汽車共用）
-import * as MO from './mach-orbit.js?v=1160';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和汽車共用）
-import * as MT from './mach-tour.js?v=1160';     // 12/11：「自動講解」播放器（和汽車共用）
-import * as TT from './tractor-tour.js?v=1160';  // 曳引機的講解腳本（先做 1.1、1.2）
-import { tractorFlow } from './tractor-flow.js?v=1160';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、液壓油、齒輪油
-import { createEngineSteps } from './engine-steps.js?v=1160';   // 12/11：2.1、2.2 一步一步組引擎（小步、拖桿、p–V 圖）；精細引擎模型在 engine-detail.js（進入第 2 章才載入）
+import { loadTractor, UNIT, buildLeftSide, THR, INJ_WIN, HYDP, HROD, SBOX } from './tractor-model.js?v=1170';
+import * as DT from './tractor-drive.js?v=1170';
+import * as TL from './tractor-tools.js?v=1170';
+import * as LOOK from './mach-look.js?v=1170';   // 分色／實際外觀切換（和汽車共用）
+import * as MP from './mach-pick.js?v=1170';     // 零件點選與零件介紹面板（和汽車共用）
+import * as MI from './mach-intro.js?v=1170';    // 讀取進度、就緒淡入、開場運鏡（和汽車共用）
+import * as ML from './mach-light.js?v=1170';   // 12/11：均勻打光、地面陰影
+import * as MS from './mach-settings.js?v=1170';   // 12/10：「顯示設定」浮動面板（和汽車共用）
+import * as MO from './mach-orbit.js?v=1170';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和汽車共用）
+import * as MT from './mach-tour.js?v=1170';     // 12/11：「自動講解」播放器（和汽車共用）
+import * as TT from './tractor-tour.js?v=1170';  // 曳引機的講解腳本（先做 1.1、1.2）
+import { tractorFlow } from './tractor-flow.js?v=1170';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、液壓油、齒輪油
+import { createEngineSteps } from './engine-steps.js?v=1170';   // 12/11：2.1、2.2 一步一步組引擎（小步、拖桿、p–V 圖）；精細引擎模型在 engine-detail.js（進入第 2 章才載入）
 
 const $ = id => document.getElementById(id);
 const canvas = $('trcanvas'), stage = canvas.parentElement, info = $('trinfo');
@@ -1540,7 +1540,7 @@ const simpleEngine = () => [crank, fly, ...rods, ...pistons, cam, ...liners, ...
 function engSwap(dt) {
   const want = !!(model.root && ts.open && !ts.drive && ENG_CH.has(ts.step));
   if (want && !DE && !deLoading) { deLoading = true;
-    import('./engine-detail.js?v=1160').then(m => {
+    import('./engine-detail.js?v=1170').then(m => {
       DE = m.buildEngineDetail({ M, P, toon, hullGeo: g => hullGeoOf(g), CR, CYL_X, DECK, HEAD_TOP, CAM, ROCK, FLY_X, FLY_R, PIN, OFF, VT, UNIT, gas, spray, cr: () => LAB.cr,
         isGhost: mat => mat === ghostMat || mat === ghostCut || LOOK.isFlowGhost(mat) || !!(ORB && ORB.isFade(mat)) });
       DE.setSimple(simpleEngine()); applyFocus(); if (PK) PK.refresh(); markDirty();

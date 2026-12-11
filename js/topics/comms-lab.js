@@ -2,10 +2,10 @@
 // 沿用無人機頁的整機 CAD（GPS M10、R9DS 接收機、SiK 數傳皆為使用者提供的 STEP 轉檔）。
 // 場景 1 單位 = 0.1 m；衛星與地面站距離不依比例，只表示方向。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1160';
+import { evenLights } from './mach-light.js?v=1170';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { limitZoom } from './zoom-limit.js?v=1160';
+import { limitZoom } from './zoom-limit.js?v=1170';
 
 const $ = id => document.getElementById(id);
 const canvas = $('cmcanvas'), stage = canvas.parentElement, info = $('cminfo');
@@ -237,6 +237,8 @@ const STEPS = [
     <p>同樣的測距誤差，衛星分布越散，定位誤差越小。衛星幾何對誤差的放大倍數叫做精度因子（dilution of precision, DOP）。仰角太低的衛星訊號穿過較厚的大氣、易被建築遮擋，通常以遮罩角排除。</p>
     ${ctl('m-nsat', '可用衛星數', 4, 12, 1)}${ctl('m-mask', '仰角遮罩', 0, 30, 1)}${ctl('m-uere', '每顆測距誤差 UERE', 0.5, 10, 0.1)}
     <canvas id="cv-sky" class="anim" style="height:210px" aria-label="天空圖"></canvas>
+    <canvas id="cv-fix" class="anim" style="height:190px" aria-label="定位散布"></canvas>
+    <div class="legend-row"><span style="--c:#1c7ed6">每次定位結果（示意）</span><span style="--c:#d9480f">水平誤差圈</span></div>
     ${fx('Q = (Gᵀ G)⁻¹，HDOP = √(Q<sub>11</sub> + Q<sub>22</sub>)，VDOP = √Q<sub>33</sub>', 'c-dop')}
     ${fx(`σ<sub>水平</sub> ≈ HDOP · ${T('m-uere', 'UERE')}`, 'c-sig')}
     ${gloss([['G', '幾何矩陣：每一列是指向一顆衛星的單位向量加上時鐘項 1。'], ['UERE', '使用者等效測距誤差（user equivalent range error，m）：單頻接收機約 3–5 m。'], ['HDOP／VDOP', '水平／垂直精度因子（無因次）。']])}
@@ -244,7 +246,7 @@ const STEPS = [
     <table class="steps"><tr><th>誤差來源</th><th>典型大小（估計值）</th><th>對策</th></tr>
       <tr><td>電離層延遲</td><td>2–5 m</td><td>雙頻（L1＋L5）消除</td></tr><tr><td>對流層延遲</td><td>0.5 m</td><td>模型修正</td></tr>
       <tr><td>衛星時鐘與軌道</td><td>1–2 m</td><td>廣播星曆、SBAS</td></tr><tr><td>多路徑</td><td>0.5–3 m</td><td>天線架高、遠離金屬</td></tr></table>
-    <ul class="simple small"><li>垂直方向只有天空一側有衛星，VDOP 天生比 HDOP 大，所以 GPS 高度比水平位置差，飛控高度主要靠氣壓計（第 7 節）。</li><li>RTK（real-time kinematic）用基地站修正與載波相位，可達公分級；修正資料（RTCM）也能經數傳送到飛機。</li></ul>` },
+    <ul class="simple small"><li>3D 中 GPS 周圍的藍色圓盤是水平誤差圈、紫色直線是垂直誤差範圍（都放大顯示）；誤差越大，圓盤越大。</li><li>垂直方向只有天空一側有衛星，VDOP 天生比 HDOP 大，所以 GPS 高度比水平位置差，飛控高度主要靠氣壓計（第 7 節）。</li><li>RTK（real-time kinematic）用基地站修正與載波相位，可達公分級；修正資料（RTCM）也能經數傳送到飛機。</li></ul>` },
   { t: '無線電鏈路預算', e: 'Link Budget', s: '鏈路', html: () => `
     <p>發射功率加上天線增益，扣掉自由空間路徑損耗，就是接收端的訊號強度。只要它比接收機靈敏度高出足夠的餘裕，鏈路就能維持。距離加倍，損耗增加 6 dB；頻率越高，同距離損耗越大。</p>
     <div class="ctl"><label>頻段</label>${seg('m-f', [[433, '433 MHz'], [915, '915 MHz'], [2400, '2.4 GHz']], ms.f)}</div>
@@ -280,6 +282,8 @@ const STEPS = [
   { t: 'MAVLink 與頻寬', e: 'MAVLink', s: 'MAVLink', html: () => `
     <p>數傳上跑的是 MAVLink：每則訊息加上固定的表頭與檢查碼，打包成封包。地面站要看的資料越多、更新越快，佔用的頻寬就越大；超過序列埠或空中資料率的容量時，封包開始延遲或遺失。</p>
     ${ctl('m-att', 'ATTITUDE 更新率', 1, 50, 1)}${ctl('m-pos', '位置類訊息更新率', 1, 20, 1)}
+    <canvas id="cv-bw" class="anim" style="height:110px" aria-label="序列埠頻寬使用"></canvas>
+    <div class="legend-row"><span style="--c:#f08c00">ATTITUDE</span><span style="--c:#1c7ed6">位置類</span><span style="--c:#adb5bd">其他訊息</span><span style="--c:#e03131">容量</span></div>
     <canvas id="cv-mav" class="anim" style="height:90px" aria-label="MAVLink 2 封包結構"></canvas>
     <table class="steps" id="mavt"></table>
     ${fx('頻寬 = Σ 更新率 × (12 + 酬載) 位元組 × 10 bit', 'c-bw')}
@@ -289,6 +293,7 @@ const STEPS = [
   { t: '失控保護', e: 'Failsafe', s: '保護', html: () => `
     <p>任何一條鏈路都可能中斷。飛控持續監看遙控訊號、數傳心跳與電量，超過設定時間沒有收到，就依參數自動執行動作：最常見的是返航（return to launch, RTL）——先爬升到安全高度，飛回起飛點，再降落。</p>
     ${ctl('m-dist', '與起飛點距離', 50, 2000, 10)}${ctl('m-soc', '失聯時剩餘電量', 10, 100, 1)}
+    <canvas id="cv-soc" class="anim" style="height:92px" aria-label="返航前後的電量"></canvas>
     <canvas id="cv-rtl" class="anim" style="height:170px" aria-label="返航時序"></canvas>
     <div class="legend-row"><span style="--c:#d9480f">高度</span><span style="--c:#1c7ed6">與起飛點距離（右軸）</span></div>
     ${fx('t<sub>RTL</sub> = Δh ÷ v<sub>z,up</sub> + d ÷ v<sub>xy</sub> + h ÷ v<sub>z,down</sub>', 'c-rtl')}
@@ -298,7 +303,7 @@ const STEPS = [
       <tr><td>低電量</td><td>BAT_LOW_THR／BAT_CRIT_THR</td><td>15%／7%</td></tr>
       <tr><td>返航高度</td><td>RTL_RETURN_ALT</td><td>60 m</td></tr></table>
     ${res([['r-trtl', '返航時間', '爬升 + 巡航 + 下降'], ['r-erl', '返航耗電', '懸停電流 × 時間（估計值）'], ['r-left', '落地時剩餘電量', '低於 7% 即危險']])}
-    <ul class="simple small"><li>假設：失聯時高度 30 m、巡航 5 m/s、爬升 3 m/s、下降 1 m/s，前進飛行耗電與懸停相同（估計值）。</li><li>PX4 低電量動作 COM_LOW_BAT_ACT 預設 0，只發警告、不會自動降落或返航，需自行設定；起飛前應確認返航所需電量。</li><li>3D 紅色虛線為返航路徑，黃色圓盤為起飛點。</li></ul>
+    <ul class="simple small"><li>假設：失聯時高度 30 m、巡航 5 m/s、爬升 3 m/s、下降 1 m/s，前進飛行耗電與懸停相同（估計值）。</li><li>PX4 低電量動作 COM_LOW_BAT_ACT 預設 0，只發警告、不會自動降落或返航，需自行設定；起飛前應確認返航所需電量。</li><li>3D 虛線為返航路徑，黃色圓盤為起飛點；路徑顏色代表落地時電量：綠色 ≥ 15%、橘色 7–15%、紅色 < 7%。</li></ul>
     ${REFS}` },
 ];
 
@@ -375,6 +380,9 @@ function update() {
   put('c-dop', D ? `${vs.length} 顆 → HDOP <b>${fmt(D.h, 2)}</b>、VDOP <b>${fmt(D.v, 2)}</b>、PDOP ${fmt(D.p, 2)}` : '少於 4 顆，無法解出位置與時鐘');
   put('c-sig', D ? `= ${fmt(D.h, 2)} × ${fmt(ms.uere, 1)} = <b>${fmt(D.h * ms.uere, 1)} m</b>` : '');
   const cs_ = q('cv-sky'); if (cs_ && cs_.offsetParent) drawSky(cs_);
+  // 12/11：UERE、衛星數、遮罩角 → 定位散布圖與 3D 誤差圈（水平圓盤、垂直線）大小
+  errH = D ? D.h * ms.uere : 0; errV = D ? D.v * ms.uere : 0;
+  const cfx = q('cv-fix'); if (cfx && cfx.offsetParent) drawFix(cfx, D);
   // 4 鏈路
   const R = RADIO[ms.f], L = fspl(ms.d, ms.f), Pr = ms.pt + R.G + ms.hg - L, S = R.sens(64), mg = Pr - S;
   const dmax = Math.pow(10, (ms.pt + R.G + ms.hg - S - 10 - 20 * Math.log10(ms.f) - 32.44) / 20), rf = fresnel(ms.d, ms.f);
@@ -409,6 +417,10 @@ function update() {
   put('r-bps', fmt(bps) + ' 位元組/s'); put('r-uart', fmt(cap) + ' 位元組/s'); put('r-util', fmt(util * 100) + '%', util > 0.7);
   put('c-bw', `= ${fmt(bps)} 位元組/s = <b>${fmt(bps * 10 / 1000, 1)} kbps</b>；空中 64 kbps 可用約 ${fmt(64 * 0.6, 0)} kbps`);
   const cm = q('cv-mav'); if (cm && cm.offsetParent) drawMav(cm);
+  // 12/11：更新率 → 頻寬堆疊長條（依訊息分段），對照序列埠容量與 70% 建議線
+  const cbw = q('cv-bw'); if (cbw && cbw.offsetParent) { const seg_ = { att: 0, pos: 0, oth: 0 };
+    MAV.forEach(([, len, r]) => { const hz = r === 'att' ? ms.att : r === 'pos' ? ms.pos : r; seg_[r === 'att' ? 'att' : r === 'pos' ? 'pos' : 'oth'] += hz * (12 + len); });
+    drawBw(cbw, seg_, cap); }
   // 8 失控保護
   const h0 = 30, up = 60 - h0, tUp = up / 3, tX = ms.dist / 5, tDn = 60 / 1, tR = tUp + tX + tDn;
   const o = (() => { try { return window.droneMotorOps && window.droneMotorOps(); } catch (e) { return null; } })();
@@ -416,6 +428,9 @@ function update() {
   const Q = ((window.PARTS && window.PARTS.battery && window.PARTS.battery.mah) || 4000) / 1000, used = Ih * tR / 3600 / Q * 100, left = ms.soc - used;
   put('o-m-dist', fmt(ms.dist) + ' m'); put('o-m-soc', fmt(ms.soc) + '%');
   put('r-trtl', fmt(tR) + ' s（' + fmt(tR / 60, 1) + ' 分）'); put('r-erl', fmt(used, 1) + '%'); put('r-left', fmt(left, 1) + '%', left < 7);
+  // 12/11：失聯時電量、距離 → 電量長條（返航耗掉的一段）與 3D 返航路徑顏色
+  rtl.material.color.set(left >= 15 ? '#2f9e44' : left >= 7 ? '#f08c00' : '#e03131');
+  const cso = q('cv-soc'); if (cso && cso.offsetParent) drawSoc(cso, ms.soc, used);
   put('c-rtl', `= ${fmt(up)} ÷ 3 + ${fmt(ms.dist)} ÷ 5 + 60 ÷ 1 = <b>${fmt(tR)} s</b>；懸停電流 ${fmt(Ih, 1)} A`);
   const cR = q('cv-rtl'); if (cR && cR.offsetParent) { const alt = [], dd = []; const t0 = 3, tl = 0.5;
     const T1 = t0 + tl, T2 = T1 + tUp, T3 = T2 + tX, T4 = T3 + tDn;
@@ -423,7 +438,13 @@ function update() {
     plot(cR, [{ pts: [[t0, 0], [t0, 70]], c: '#ced4da', w: 1, dash: [3, 3] }, { label: [t0, 64, '失聯'], c: '#868e96' }, { pts: alt, c: '#d9480f', w: 2 }, { pts: dd, c: '#1c7ed6', w: 1.6, ax2: true }],
       { x0: 0, x1: T4 + 3, y0: 0, y1: 70, y2: [0, ms.dist], fy: v => v + ' m', fy2: v => fmt(v) + ' m', xl: `時間 0 – ${fmt(T4 + 3)} s`, R: 40 }); }
 }
-let fresR = 0.01;
+let fresR = 0.01, errH = 0, errV = 0;
+// 12/11：步驟 3 的 3D 誤差圈：GPS 上方水平圓盤（半徑 ∝ 水平誤差）＋垂直線（長度 ∝ 垂直誤差），放大顯示（1 m 畫成 0.8 單位）
+const errDisc = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshBasicMaterial({ color: '#1c7ed6', transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }));
+errDisc.rotation.x = -Math.PI / 2; scene.add(errDisc);
+const errEdge = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 64 }, (_, i) => new THREE.Vector3(Math.cos(i / 64 * TAU), 0, Math.sin(i / 64 * TAU)))), new THREE.LineBasicMaterial({ color: '#1c7ed6' })); scene.add(errEdge);
+const errVert = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 1, 0)]), new THREE.LineBasicMaterial({ color: '#7048e8' })); scene.add(errVert);
+const ERR_K = 0.8;
 
 // ---------- 說明欄小圖 ----------
 function drawTri(cv, cbm) {
@@ -477,6 +498,48 @@ function drawMav(cv) {
   F.forEach(([n, len, col]) => { g.fillStyle = col; g.fillRect(x, 20, len * bw - 2, 30); g.fillStyle = ink; if (len * bw > 26 || n.length < 4) g.fillText(n, x + len * bw / 2 - 1, 39); g.fillText(len, x + len * bw / 2 - 1, 64); x += len * bw; });
   g.textAlign = 'left'; g.fillText(`MAVLink 2 封包：表頭 10 + 酬載 + CRC 2 = ${tot} 位元組`, L, 12);
 }
+// 12/11：定位散布（俯視）：同一組亂數 80 次定位，散開程度 = 水平誤差；縱橫固定 ±20 m，調 UERE、衛星數、遮罩角時點群放大縮小
+function drawFix(cv, D) {
+  const c = prep(cv); if (!c) return; const { g, w, h, ink, muted, line } = c, cx = w / 2, cy = h / 2 - 4, sc = (Math.min(w, h) / 2 - 14) / 20;
+  g.strokeStyle = line; g.lineWidth = 1; [10, 20].forEach(r => { g.beginPath(); g.arc(cx, cy, r * sc, 0, TAU); g.stroke(); });
+  g.beginPath(); g.moveTo(cx - 20 * sc, cy); g.lineTo(cx + 20 * sc, cy); g.moveTo(cx, cy - 20 * sc); g.lineTo(cx, cy + 20 * sc); g.stroke();
+  g.fillStyle = muted; g.font = '10px IBM Plex Mono, monospace'; g.textAlign = 'left'; g.fillText('10 m', cx + 10 * sc + 2, cy - 3); g.fillText('20 m', cx + 20 * sc + 2, cy - 3);
+  if (!D) { g.fillStyle = '#e03131'; g.font = 'bold 12px "Noto Sans TC", sans-serif'; g.textAlign = 'center'; g.fillText('少於 4 顆衛星：無法定位', cx, cy - 8); return; }
+  const sH = D.h * ms.uere, s1 = sH / Math.SQRT2; let s = 11; const u = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  g.save(); g.beginPath(); g.rect(0, 0, w, h - 14); g.clip();
+  for (let i = 0; i < 80; i++) { const r = Math.sqrt(-2 * Math.log(u() || 1e-9)), a = TAU * u(), x = cx + r * Math.cos(a) * s1 * sc, y = cy + r * Math.sin(a) * s1 * sc;
+    g.fillStyle = 'rgba(28,126,214,.55)'; g.beginPath(); g.arc(x, y, 2.4, 0, TAU); g.fill(); }
+  g.strokeStyle = '#d9480f'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, Math.max(1, sH * sc), 0, TAU); g.stroke(); g.restore();
+  g.fillStyle = '#d9480f'; g.beginPath(); g.arc(cx, cy, 3.5, 0, TAU); g.fill();
+  g.fillStyle = ink; g.font = 'bold 11px IBM Plex Mono, monospace'; g.textAlign = 'left'; g.fillText(`水平誤差 ± ${fmt(sH, 1)} m`, 6, 14);
+  g.fillStyle = muted; g.font = '10px IBM Plex Mono, monospace'; g.fillText('俯視；圓心為真實位置', 6, h - 3);
+}
+// 12/11：MAVLink 頻寬堆疊長條：橫軸固定到序列埠容量的 1.2 倍；橘虛線 70% 建議上限、紅線為容量
+function drawBw(cv, seg_, cap) {
+  const c = prep(cv); if (!c) return; const { g, w, h, ink, muted, line } = c, L = 8, R = 8, xMax = cap * 1.2, X = v => L + Math.min(v, xMax) / xMax * (w - L - R), y = 30, bh = 34;
+  g.fillStyle = 'rgba(224,49,49,.08)'; g.fillRect(X(cap), y - 6, w - R - X(cap), bh + 12);
+  let x0 = 0; [['att', '#f08c00'], ['pos', '#1c7ed6'], ['oth', '#adb5bd']].forEach(([k, col]) => { const v = seg_[k]; g.fillStyle = col; g.fillRect(X(x0), y, X(x0 + v) - X(x0), bh); g.strokeStyle = '#1c2a3a'; g.lineWidth = 1; g.strokeRect(X(x0), y, X(x0 + v) - X(x0), bh); x0 += v; });
+  [[cap * 0.7, '#f08c00', '建議 70%'], [cap, '#e03131', '容量']].forEach(([v, col, lab]) => { g.strokeStyle = col; g.lineWidth = 2; g.setLineDash([5, 3]); g.beginPath(); g.moveTo(X(v), y - 10); g.lineTo(X(v), y + bh + 8); g.stroke(); g.setLineDash([]);
+    g.fillStyle = col; g.font = 'bold 10px "Noto Sans TC", sans-serif'; g.textAlign = 'left'; g.fillText(lab, X(v) + 4, y + bh + 22); });
+  const util = x0 / cap; g.fillStyle = util > 0.7 ? '#e03131' : ink; g.font = 'bold 12px IBM Plex Mono, monospace'; g.textAlign = 'left';
+  g.fillText(`使用 ${fmt(x0)} ／ ${fmt(cap)} 位元組/s · ${fmt(util * 100)}%`, L, 18);
+  g.strokeStyle = line; g.lineWidth = 1; g.beginPath(); g.moveTo(L, y + bh + 8); g.lineTo(w - R, y + bh + 8); g.stroke();
+  g.fillStyle = muted; g.font = '10px IBM Plex Mono, monospace'; g.textAlign = 'left'; g.fillText('0', L, y + bh + 22);
+}
+// 12/11：失聯時電量長條：綠色 = 落地時剩下、斜線 = 返航會用掉；虛線為低電量 15%、危險 7%
+function drawSoc(cv, soc, used) {
+  const c = prep(cv); if (!c) return; const { g, w, h, ink, muted, line } = c, L = 8, R = 22, X = p => L + Math.max(0, Math.min(100, p)) / 100 * (w - L - R), y = 26, bh = 30, left = soc - used;
+  g.strokeStyle = ink; g.lineWidth = 1.5; g.strokeRect(L, y, w - L - R, bh); g.fillStyle = ink; g.fillRect(w - R + 2, y + 9, 5, bh - 18);
+  const col = left >= 15 ? '#2f9e44' : left >= 7 ? '#f08c00' : '#e03131';
+  if (left > 0) { g.fillStyle = col; g.fillRect(X(0), y, X(left) - X(0), bh); }
+  const a = X(Math.max(0, left)), b = X(soc); g.save(); g.beginPath(); g.rect(a, y, b - a, bh); g.clip(); g.fillStyle = 'rgba(224,49,49,.18)'; g.fillRect(a, y, b - a, bh);
+  g.strokeStyle = '#e03131'; g.lineWidth = 1.2; for (let x = a - bh; x < b; x += 7) { g.beginPath(); g.moveTo(x, y + bh); g.lineTo(x + bh, y); g.stroke(); } g.restore();
+  [[15, '#f08c00'], [7, '#e03131']].forEach(([p, cc]) => { g.strokeStyle = cc; g.lineWidth = 1.5; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(p), y - 4); g.lineTo(X(p), y + bh + 4); g.stroke(); g.setLineDash([]);
+    g.fillStyle = cc; g.font = '10px IBM Plex Mono, monospace'; g.textAlign = 'center'; g.fillText(p + '%', X(p), y + bh + 16); });
+  g.fillStyle = ink; g.font = 'bold 11px "Noto Sans TC", sans-serif'; g.textAlign = 'left';
+  g.fillText(`失聯 ${fmt(soc)}% → 返航用掉 ${fmt(used, 1)}% → 落地 ${left > 0 ? fmt(left, 1) + '%' : '電量不足'}`, L, 16);
+  g.fillStyle = muted; g.font = '10px IBM Plex Mono, monospace'; g.textAlign = 'right'; g.fillText('100%', X(100), y + bh + 16);
+}
 
 // ---------- 每格動畫 ----------
 let tt = 0;
@@ -488,6 +551,9 @@ function tick(dt) {
   gcs.visible = fres.visible = losLine.visible = all || link || rt; fres.visible = link; losLine.visible = link;
   ground.visible = all || link || rt || sky; rtl.visible = pad.visible = rt;
   rtl.material.dashOffset = -tt * 2;
+  { const on = st === 2 && !all && errH > 0, gp = body.localToWorld(PARTS.gps.clone()), rH = Math.max(0.3, errH * ERR_K), rV = Math.max(0.3, errV * ERR_K);
+    errDisc.visible = errEdge.visible = errVert.visible = on;
+    if (on) { errDisc.position.copy(gp); errDisc.scale.set(rH, rH, 1); errEdge.position.copy(gp); errEdge.scale.set(rH, 1, rH); errVert.position.copy(gp); errVert.scale.set(1, rV, 1); } }
   const L = fres.userData.L || 40; fres.scale.set(Math.max(0.3, fresR * L * 5), L / 2, Math.max(0.3, fresR * L * 5));
   body.position.y = Math.sin(tt * 1.4) * 0.05;
 }

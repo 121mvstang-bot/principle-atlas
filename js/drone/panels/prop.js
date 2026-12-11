@@ -224,6 +224,7 @@ function updateProp() {
   $('g-cp').textContent = cp.toFixed(3) + '（估計值）';
   $('g-rho2').textContent = rho.toFixed(3) + ' kg/m³'; $('g-n2').textContent = `${n.toFixed(1)} rev/s（= ${fmt(spec.rpm)} rpm ÷ 60）`; $('g-d2').textContent = `${D.toFixed(3)} m（= ${spec.D.toFixed(1)} in）`;
   $('r-ph').textContent = `${fmt(PeH)} W（含航電 ${fmt(HO.Vt * HO.Itot)} W）`; $('r-time').textContent = fmt(tMin, 1) + ' 分鐘';
+  const cpt = $('cv-ptime'); if (cpt) drawTimeChart(cpt);   // 12/11：電池節數、容量滑桿 → 懸停時間曲線與標記（battery.js）
   drawCurve($('curve'), rpm => { const nn = rpm / 60; return ct * rho * nn * nn * D ** 4 / g0 * 1000; }, hoverTg);
   applyPropModel();
 }

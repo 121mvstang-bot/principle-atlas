@@ -133,6 +133,8 @@ function renderFC() {
         <tr><th>p<sub>0</sub></th><td>海平面氣壓 1013.25 hPa。</td></tr>
       </table>
       ${ctl('s-bh', '高度', 0, 3000, 10)}${ctl('s-bn', '氣壓雜訊', 0, 3, 0.1)}
+      <canvas id="cv-bnoise" class="anim" style="height:130px" aria-label="靜止懸停時的氣壓高度讀數"></canvas>
+      <div class="legend-row"><span style="--c:#17202b">真實高度</span><span style="--c:#8e6bd8">氣壓計讀數</span><span style="--c:#c9b8f0">± 1 倍雜訊範圍</span></div>
       ${resBox([['r-pp', '氣壓'], ['r-dpm', '每升 1 m'], ['r-hn', '高度雜訊'], ['r-simh', '模擬機高度']])}
       <canvas id="cv-baro" class="anim" style="height:130px" aria-label="氣壓高度"></canvas>
     </section>
@@ -197,6 +199,21 @@ function plot(cv, series, opt = {}) {
   for (const s of series) { g.strokeStyle = s.c; g.lineWidth = s.w || 1.8; g.setLineDash(s.dash || []); g.beginPath();
     s.pts.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.stroke(); g.setLineDash([]); }
 }
+// 12/11：氣壓雜訊滑桿 → 靜止懸停 10 秒的高度讀數（20 Hz），縱軸固定 ±0.8 m；同一組亂數，只改雜訊大小，看得出讀數抖動變大
+function drawBaroNoise(cv, sig) {
+  const c = cvPrep(cv); if (!c) return; const { g, w, h, ink, muted, line } = c;
+  const L = 46, B = 16, R = 8, yM = 0.8, X = t => L + t / 10 * (w - L - R), Y = v => h - B - (Math.max(-yM, Math.min(yM, v)) + yM) / (2 * yM) * (h - B - 8);
+  g.fillStyle = 'rgba(142,107,216,.18)'; g.fillRect(L, Y(sig), w - L - R, Y(-sig) - Y(sig));
+  g.strokeStyle = line; g.lineWidth = 1; [-yM, 0, yM].forEach(v => { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(w - R, Y(v)); g.stroke(); });
+  g.fillStyle = muted; g.font = '10px IBM Plex Mono, monospace'; g.textAlign = 'right'; g.fillText('+' + yM + ' m', L - 4, Y(yM) + 3); g.fillText('−' + yM + ' m', L - 4, Y(-yM) + 3);
+  g.textAlign = 'left'; g.fillText('時間 0 – 10 s', L, h - 3);
+  let s = 7; const u = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; for (let i = 0; i < 9; i++) u();
+  g.strokeStyle = '#8e6bd8'; g.lineWidth = 1.4; g.beginPath();
+  for (let i = 0; i <= 200; i++) { const n = Math.sqrt(-2 * Math.log(u() || 1e-9)) * Math.cos(2 * Math.PI * u()), x = X(i / 20), y = Y(n * sig); i ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.stroke();
+  g.strokeStyle = ink; g.lineWidth = 1.6; g.setLineDash([5, 3]); g.beginPath(); g.moveTo(L, Y(0)); g.lineTo(w - R, Y(0)); g.stroke(); g.setLineDash([]);
+  g.fillStyle = ink; g.font = 'bold 11px IBM Plex Mono, monospace'; g.textAlign = 'right'; g.fillText(`± ${sig.toFixed(2)} m`, w - R - 4, 14);
+}
 // IMU 動畫資料
 const imuBuf = []; let imuT = 0, imuGyro = 0, imuEst = 0, imuSeed = 1;
 const rnd = () => { imuSeed = (imuSeed * 16807) % 2147483647; return imuSeed / 2147483647 - 0.5; };
@@ -234,6 +251,7 @@ function updateFC() {
   const cb = $i('c-baro'); if (cb) cb.innerHTML = `p = ${p.toFixed(2)} hPa → h = <b>${fmt(baroSpec.h)} m</b>`;
   setT('g-p', p.toFixed(2) + ' hPa'); setT('r-pp', p.toFixed(2) + ' hPa'); setT('r-dpm', (dpm * 100).toFixed(1) + ' Pa');
   setT('r-hn', '± ' + (baroSpec.noise / (dpm * 100)).toFixed(2) + ' m'); setT('r-simh', sim.alt.toFixed(2) + ' m');
+  const cvn = $i('cv-bnoise'); if (cvn) drawBaroNoise(cvn, baroSpec.noise / (dpm * 100));
   const cvb = $i('cv-baro');
   if (cvb && cvb.offsetParent) { const pts = []; for (let hh = 0; hh <= 3000; hh += 100) pts.push([hh, P(hh)]);
     plot(cvb, [{ pts, c: '#3b8fd6' }, { pts: [[baroSpec.h, P(3000)], [baroSpec.h, p0]], c: '#d9480f', w: 1, dash: [3, 3] }], { xl: '0 – 3000 m', fy: v => v.toFixed(0) + ' hPa', L: 62 }); }

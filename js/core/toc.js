@@ -15,8 +15,9 @@
     ['2–4', '動力系統', [['2', 'prop:M1', '螺旋槳', null, null, propSteps], ['3', 'motor:M1', '馬達', motor], ['4', 'esc:M1', '電子調速器', null, null, escSteps, 'esc']]],
     ['5–6', '電源', [['5', 'battery:main', '電池', null, null, batSteps, 'battery'], ['6', 'pm:main', '分電板', null, null, pmSteps, 'pm']]],
     ['7–8', '飛控', [['7', 'fc:main', '感測器', null, null, sensSteps, 'sensor'], ['8', 'fc:main', '飛行控制', null, 'pid', ctlSteps, 'control']]],
-    ['9', '通訊與定位', [['9', 'gps:main', '通訊與定位原理', null, null, comSteps, 'comms'], ['9.1', 'gps:main', 'GPS'], ['9.2', 'rx:main', '接收機'], ['9.3', 'telem:main', '數傳']]],
-    ['10', '機架', [['10', 'frame:main', '機架', null, null, frSteps, 'frame']]]];
+    ['9', '通訊與定位', [['9', 'gps:main', '通訊與定位原理', null, null, comSteps, 'comms'], ['9.1', 'gps:main', 'GPS'], ['9.2', 'rx:main', '接收機'], ['9.3', 'telem:main', '數傳'], ['9.4', '#vtx', '圖傳原理', null, null, ['類比與數位圖傳', '頻段與頻道', '天線與極化', '發射功率與距離', '延遲鏈'], 'vtx']]],
+    ['10', '機架', [['10', 'frame:main', '機架', null, null, frSteps, 'frame']]],
+    ['11', '相機與雲台', [['11', '#camera', '相機與雲台原理', null, null, ['感光元件與鏡頭', '快門與果凍效應', '曝光三要素', '雲台', 'FPV 相機與空拍相機'], 'camera']]]];
   // 陸上動力頁（曳引機／汽車同一頁，章節編號共用）：列由 js/core/chapters.js 產生；不適用目前模型的章節灰色（標「不適用」或「製作中」）
   const MCH = window.MACH_CH;
   // 引擎種類（#engines）：[分組編號, 分組名稱, [[步驟序號（js/topics/engines-data.js 的 TYPES 索引）, 名稱]]]
@@ -62,12 +63,13 @@
     const trigger = e.target.closest('[data-toc]');
     if (trigger) { open(trigger); return; }
     if (e.target.closest('[data-toc-close]') || e.target === toc) { close(); return; }
-    const b = e.target.closest('#toc [data-open], #toc [data-motor], #toc [data-go], #toc [data-prop], #toc [data-esc], #toc [data-battery], #toc [data-pm], #toc [data-sensor], #toc [data-control], #toc [data-comms], #toc [data-frame], #toc [data-mach], #toc [data-car], #toc [data-eng], #toc [data-cgo]'); if (!b) return;
+    const b = e.target.closest('#toc [data-open], #toc [data-motor], #toc [data-go], #toc [data-prop], #toc [data-esc], #toc [data-battery], #toc [data-pm], #toc [data-sensor], #toc [data-control], #toc [data-comms], #toc [data-vtx], #toc [data-frame], #toc [data-camera], #toc [data-mach], #toc [data-car], #toc [data-eng], #toc [data-cgo]'); if (!b) return;
     close();
     if (b.dataset.cgo) { const [v, st] = b.dataset.cgo.split(':'); window.LINK.go(v, { step: +st || 0 }); }
     else if (b.dataset.mach != null) window.LINK.go('machinery', { step: +b.dataset.mach });
     else if (b.dataset.car != null) window.LINK.go('car', { step: +b.dataset.car });
     else if (b.dataset.eng != null) window.LINK.go('engines', { step: +b.dataset.eng });
+    else if (b.dataset.open && b.dataset.open[0] === '#') window.LINK.go(b.dataset.open.slice(1), { step: 0 });   // 沒有對應零件的原理頁（#camera）
     else if (b.dataset.open) window.LINK.go('drone', { open: b.dataset.open, tab: b.dataset.tab });
     else if (b.dataset.motor) window.LINK.go('motor', { type: b.dataset.motor });
     else if (b.dataset.prop) window.LINK.go('prop', { step: +b.dataset.prop });
@@ -77,7 +79,9 @@
     else if (b.dataset.sensor) window.LINK.go('sensor', { step: +b.dataset.sensor });
     else if (b.dataset.control) window.LINK.go('control', { step: +b.dataset.control });
     else if (b.dataset.comms) window.LINK.go('comms', { step: +b.dataset.comms });
+    else if (b.dataset.vtx) window.LINK.go('vtx', { step: +b.dataset.vtx });
     else if (b.dataset.frame) window.LINK.go('frame', { step: +b.dataset.frame });
+    else if (b.dataset.camera) window.LINK.go('camera', { step: +b.dataset.camera });
     else location.hash = b.dataset.go;
   });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !toc.hidden) { e.preventDefault(); close(); } });

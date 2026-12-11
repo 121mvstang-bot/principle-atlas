@@ -2,7 +2,7 @@
 (function () {
   const TODO = {
   };
-  const VIEWS = ['home', 'drone', 'motor', 'prop', 'esc', 'battery', 'pm', 'sensor', 'control', 'comms', 'frame', 'machinery', 'car', 'engines'];
+  const VIEWS = ['home', 'drone', 'motor', 'prop', 'esc', 'battery', 'pm', 'sensor', 'control', 'comms', 'vtx', 'frame', 'camera', 'machinery', 'car', 'engines'];
   // 陸上動力頁：#machinery = 曳引機、#car = 同一頁切到汽車（模型存在 body[data-model]）
   const ALIAS = { car: 'machinery' };
   // 12/11：曳引機／汽車的模型下拉選單已移除，兩頁由首頁卡片、目錄、#machinery／#car 連結進入
@@ -36,8 +36,8 @@
     window.dispatchEvent(new Event('resize'));
   }
   // 麵包屑：每個主題頁的標題上方加「首頁 / 無人機 / 馬達」路徑（名稱取自各頁的 h1）
-  const NAMES = { drone: '無人機', motor: '馬達', prop: '螺旋槳', esc: '電子調速器', battery: '鋰電池', pm: '分電板', sensor: '感測器', control: '飛行控制', comms: '通訊與定位', frame: '機架', engines: '引擎種類' };   // 各頁 h1 會隨小節改變，麵包屑用固定名稱
-  const DRONE_SUB = ['motor', 'prop', 'esc', 'battery', 'pm', 'sensor', 'control', 'comms', 'frame'];
+  const NAMES = { drone: '無人機', motor: '馬達', prop: '螺旋槳', esc: '電子調速器', battery: '鋰電池', pm: '分電板', sensor: '感測器', control: '飛行控制', comms: '通訊與定位', vtx: '圖傳', frame: '機架', camera: '相機與雲台', engines: '引擎種類' };   // 各頁 h1 會隨小節改變，麵包屑用固定名稱
+  const DRONE_SUB = ['motor', 'prop', 'esc', 'battery', 'pm', 'sensor', 'control', 'comms', 'vtx', 'frame', 'camera'];
   function crumbs() {
     document.querySelectorAll('.view[data-view]').forEach(v => {
       const k = v.dataset.view; if (k === 'home' || k === 'todo') return;

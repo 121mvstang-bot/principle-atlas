@@ -194,5 +194,6 @@ function select(key) {
   else if (part === 'frame') renderFrame();
   else if (part === 'pm') renderPM();
   else if (part === 'intro') renderIntro();
+  else if (window.PAYLOAD_RENDER && PAYLOAD_RENDER[part]) PAYLOAD_RENDER[part]();
 }
 

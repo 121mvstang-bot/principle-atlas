@@ -22,7 +22,8 @@
       <li>割草機：${A('https://sketchfab.com/3d-models/bush-hog-a67c2b87b5a6402a89fa11313018b74a', 'Bush Hog')}，作者 billydiesel，${BY4}。本站已移除品牌字樣。</li>
       <li>旋耕機：${A('https://sketchfab.com/3d-models/rotary-cultivator-e67093cfa4834f9cbda11a85ed54c10a', 'Rotary cultivator')}，作者 JarviceOne，${BY4}。</li>
       <li>汽車車殼：Sketchfab「1989 Lamborghini Countach 25th Anniversary」（Ddiaz Design）。開發期暫用，授權未確認，正式公開前會更換。V12 引擎與傳動為依公開規格建立的教學模型，不是實車內構。</li>
-      <li>無人機與各原理頁的其他 3D 模型由本站程式建立。</li></ul></section>
+      <li>無人機與各原理頁的其他 3D 模型由本站程式建立。</li>
+      <li>無人機 11 相機與雲台：相機、三軸雲台、FPV 相機的 3D 模型與說明欄的相機預覽畫面，都由本站程式繪製（示意，非特定機型）。</li></ul></section>
     <section><h3>照片</h3>
       <p>曳引機零件卡的照片：本站於 2026-11-25 拍攝的實驗室剖切教具。</p>
       <p>以下照片取自 Wikimedia Commons；點照片放大時，下方也會顯示作者與授權。</p>

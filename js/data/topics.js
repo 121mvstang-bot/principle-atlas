@@ -20,9 +20,9 @@
   const TOPICS = [
     { id: 'drone', name: '無人機', en: 'Multirotor Drone', domain: 'vehicle', status: 'ok', hash: '#drone', feat: 'drone', thumb: 'img/topics/drone.webp',
       blurb: '推力產生、姿態量測與閉迴路控制：從螺旋槳、無刷馬達到飛行控制器。', meta: '10 章',
-      keys: 'drone uav multirotor 四旋翼 螺旋槳 馬達 電調 esc 電池 飛控 gps',
+      keys: 'drone uav multirotor 四旋翼 螺旋槳 馬達 電調 esc 電池 飛控 gps camera gimbal 相機 雲台 果凍效應 fpv vtx 圖傳 video transmission',
       own: [['螺旋槳與推力', '2', 'prop:0'], ['馬達', '3', 'motor:0'], ['電子調速器', '4', 'esc:0'], ['鋰電池', '5', 'battery:0'], ['分電板', '6', 'pm:0'],
-        ['感測器', '7', 'sensor:0'], ['飛行控制', '8', 'control:0'], ['通訊與定位', '9', 'comms:0'], ['機架', '10', 'frame:0']] },
+        ['感測器', '7', 'sensor:0'], ['飛行控制', '8', 'control:0'], ['通訊與定位', '9', 'comms:0'], ['圖傳', '9.4', 'vtx:0'],['機架', '10', 'frame:0'], ['相機與雲台', '11', 'camera:0']] },
     { id: 'tractor', name: '曳引機', en: 'Tractor', domain: 'vehicle', status: 'ok', hash: '#machinery', feat: 'tractor', thumb: 'img/topics/tractor.webp',
       blurb: '以實驗室的 Fiat 311R 剖切教具為本：柴油引擎、傳動、液壓舉升與三點懸吊。', meta: '6 章 18 節',
       keys: 'tractor fiat someca 柴油 引擎 離合器 變速箱 差速器 液壓 pto 三點懸吊',

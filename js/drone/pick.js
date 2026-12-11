@@ -41,7 +41,7 @@ function showTip(id, ev) {
       telem: ['SiK V3 · 100 mW', '把飛行資料用 MAVLink 傳回地面站。'],
       frame: ['MARK4 8″ · 367 mm', '碳纖維機架，決定能裝多大的槳。'],
       pm: ['PM06 V2 · 120 A', '把電池分給四顆電變，並量電壓電流給飛控。'],
-    }[part];
+    }[part] || (window.PAYLOAD_TIP && PAYLOAD_TIP[part]) || ['', ''];
     tip.innerHTML = `
       <h4><span class="tn">${PART_NUM[part]}</span>${PART_NAME[part]}</h4>
       <div class="meta">${MOTORS[mid] ? mid + ' · ' + m.pos + ' · ' : ''}${TIP[0]}</div>

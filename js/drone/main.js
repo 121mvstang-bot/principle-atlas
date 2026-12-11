@@ -79,5 +79,6 @@ renderer.setAnimationLoop(() => {
     if (d.lengthSq() > 1e-10) { controls.target.add(d); camera.position.add(d); markDirty(); }
   }
   controls.update();
-  if (dirty || controls.autoRotate) { renderer.render(scene, camera); dirty = false; }
+  if (window.FPV) FPV.frame(dt);   // 雲台跟隨、無人機畫面 OSD（js/drone/payload.js）
+  if (dirty || controls.autoRotate) { if (!(window.FPV && FPV.render())) renderer.render(scene, camera); dirty = false; }
 });

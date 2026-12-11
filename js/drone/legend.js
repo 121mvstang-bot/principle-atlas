@@ -8,7 +8,7 @@ const GROUPS = [
   { n: 'power-train', num: '2–4', name: '動力系統', sys: ['prop', 'motor'], parts: [['prop:M1', '螺旋槳', null, '2'], ['motor:M1', '馬達', null, '3'], ['esc:M1', '電子調速器', null, '4']] },
   { n: 'power', num: '5–6', name: '電源', sys: ['power'], parts: [['battery:main', '電池', null, '5'], ['pm:main', '分電板', null, '6']] },
   { n: 'fc', num: '7–8', name: '飛控', sys: ['fc'], parts: [['fc:main', '感測器', 'imu', '7'], ['fc:main', '飛行控制', 'loop', '8']] },
-  { n: 'comms', num: '9', name: '通訊與定位', sys: ['comms'], parts: [['gps:main', 'GPS', null, '9.1'], ['rx:main', '接收機', null, '9.2'], ['telem:main', '數傳', null, '9.3'], ['#comms', '通訊與定位原理', null, '9']] },
+  { n: 'comms', num: '9', name: '通訊與定位', sys: ['comms'], parts: [['gps:main', 'GPS', null, '9.1'], ['rx:main', '接收機', null, '9.2'], ['telem:main', '數傳', null, '9.3'], ['#comms', '通訊與定位原理', null, '9'], ['#vtx', '圖傳原理', null, '9.4']] },
   { n: 'frame', num: '10', name: '機架', sys: ['frame'], parts: [['frame:main', '機架', null, '10']] },
 ];
 window.DRONE_GROUPS = GROUPS;

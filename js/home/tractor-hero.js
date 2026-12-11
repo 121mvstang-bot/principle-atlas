@@ -1,11 +1,11 @@
 // 首頁曳引機封面：和無人機同一種線稿風格——固定零件白色、可動件橘色
 // 右半邊殼體剖開，看得到曲軸、連桿、活塞、飛輪在轉；車輪與風扇也一起轉。只展示，點擊進入曳引機頁
 import * as THREE from 'three';
-import { evenLights } from '../topics/mach-light.js?v=1190';
+import { evenLights } from '../topics/mach-light.js?v=1200';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { loadTractor, UNIT, buildLeftSide } from '../topics/tractor-model.js?v=1190';
-import * as DT from '../topics/tractor-drive.js?v=1190';
-import { hullGeo } from '../topics/mach-look.js?v=1190';
+import { loadTractor, UNIT, buildLeftSide } from '../topics/tractor-model.js?v=1200';
+import * as DT from '../topics/tractor-drive.js?v=1200';
+import { hullGeo } from '../topics/mach-look.js?v=1200';
 
 const canvas = document.getElementById('ecanvas');
 if (canvas) {

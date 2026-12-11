@@ -158,7 +158,9 @@ const onLoad = (gltf) => {
   craftBase.copy(center); craft.position.copy(center);
   craft.attach(model); for (const p of Object.values(props)) craft.attach(p.pivot);
   buildPartGroups(model); batMassPrev = batMass();
-  optimizeScene(model); setLook(look); markDirty();
+  optimizeScene(model);
+  if (typeof buildPayload === 'function') buildPayload();   // 11 相機、雲台、圖傳（js/drone/payload.js）
+  setLook(look); markDirty();
   buildLegend();
   bindRC();
   try { applyStoredOutline(); } catch (e) {}

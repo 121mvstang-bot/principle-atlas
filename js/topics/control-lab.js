@@ -2,10 +2,10 @@
 // 沿用無人機頁的整機 CAD 模型（使用者提供的 STEP 轉檔）。滾轉軸的串級 PID 以 1 kHz 數值模擬，
 // 3D 機體依模擬結果滾轉，四顆馬達上方的箭頭長度即推力。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1190';
+import { evenLights } from './mach-light.js?v=1200';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { limitZoom } from './zoom-limit.js?v=1190';
+import { limitZoom } from './zoom-limit.js?v=1200';
 
 const $ = id => document.getElementById(id);
 const canvas = $('ctcanvas'), stage = canvas.parentElement, info = $('ctinfo');

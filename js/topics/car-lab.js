@@ -7,21 +7,22 @@
 //   轉速、相位可用慢動作（sf）播放；讀值一律用實際轉速。
 // 車殼：js/data/car-glb.js（開發期暫用的 Countach 模型，loadCarBody 自動對齊）；載不到時用程序建立的示意外形。
 import * as THREE from 'three';
-import { guardLoop } from './loop-guard.js?v=1170';
+import { guardLoop } from './loop-guard.js?v=1180';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as EN from './car-engine.js?v=1170';
-import * as CD from './car-drive.js?v=1170';
-import * as BD from './car-body.js?v=1170';
-import * as LOOK from './mach-look.js?v=1170';   // 分色／實際外觀切換（和曳引機共用）
-import * as MP from './mach-pick.js?v=1170';     // 零件點選與零件介紹面板（和曳引機共用）
-import * as MI from './mach-intro.js?v=1170';    // 讀取進度、就緒淡入、開場運鏡（和曳引機共用）
-import * as ML from './mach-light.js?v=1170';   // 12/11：均勻打光、地面陰影
-import * as MS from './mach-settings.js?v=1170';   // 12/10：「顯示設定」浮動面板（和曳引機共用）
-import * as MO from './mach-orbit.js?v=1170';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和曳引機共用）
-import { carFlow } from './car-flow.js?v=1170';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、齒輪油
-import * as MT from './mach-tour.js?v=1170';     // 12/11：「自動講解」播放器（和曳引機共用）
-import * as TT from './car-tour.js?v=1170';      // 汽車的講解腳本（先做第 1 章：1.1、1.2）
+import * as EN from './car-engine.js?v=1180';
+import * as CD from './car-drive.js?v=1180';
+import * as BD from './car-body.js?v=1180';
+import * as LOOK from './mach-look.js?v=1180';   // 分色／實際外觀切換（和曳引機共用）
+import * as MP from './mach-pick.js?v=1180';     // 零件點選與零件介紹面板（和曳引機共用）
+import * as MI from './mach-intro.js?v=1180';    // 讀取進度、就緒淡入、開場運鏡（和曳引機共用）
+import * as ML from './mach-light.js?v=1180';   // 12/11：均勻打光、地面陰影
+import * as MS from './mach-settings.js?v=1180';   // 12/10：「顯示設定」浮動面板（和曳引機共用）
+import * as MO from './mach-orbit.js?v=1180';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和曳引機共用）
+import { carFlow } from './car-flow.js?v=1180';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、齒輪油
+import * as MT from './mach-tour.js?v=1180';     // 12/11：「自動講解」播放器（和曳引機共用）
+import * as TT from './car-tour.js?v=1180';      // 汽車的講解腳本（先做第 1 章：1.1、1.2）
+import { createCarEngineSteps } from './car-engine-steps.js?v=1180';   // 12/11：2.1、2.2 一步一步組 V12（小步、曲軸角拖桿、即時小圖；同曳引機 engine-steps.js）
 
 const $ = id => document.getElementById(id);
 const canvas = $('carcanvas'), stage = canvas.parentElement, info = $('carinfo');
@@ -491,32 +492,29 @@ const STEPS = [
       <tr><td>重量</td><td>乾重 1,065 kg（lambocars）；整備重約 1,300 kg（Wikipedia）</td></tr></table>
     <p class="small">3D 車殼是 25th Anniversary 版，輪胎較寬（前 225/50 ZR15、後 345/35 ZR15）；引擎與傳動為依 LP400 規格建立的教學模型，不是實車內構。</p>
     ${src(SRC.wiki, SRC.lambo, SRC.scn, 'Longstone Tyres（原廠與 25th Anniversary 輪胎）', 'Fiat 311R 數據見曳引機頁 1.2（同系列 312R：TractorData、Koneviesti）')}` },
-  { t: 'V12 引擎本體：60° V 型 12 缸', e: '60° V12 Four-Stroke', s: 'V12', shot: [[-9, 12.5, 15], [5, 5.4, 0]], html: () => `
-    <p>Countach 的 V12 由兩排各 6 缸、夾角 60° 組成；每個曲柄銷並排兩支連桿（左右排各一），12 缸只需 6 個曲柄銷。</p>    <div class="legend-row"><span style="--c:#74c0fc">進氣</span><span style="--c:#4c6ef5">壓縮</span><span style="--c:#ff6b35">動力</span><span style="--c:#9aa1a9">排氣</span></div>
-    <table class="steps" id="t-cyl"></table>
-    <canvas class="anim" id="cv-pis" style="height:130px" aria-label="第 1 缸活塞位置"></canvas>
-    <table class="steps"><tr><th></th><th>曳引機</th><th>Countach</th></tr>
-      ${cmpRow('缸徑 × 行程', '100 × 110 mm（Fiat 8045.02）', '82 × 62 mm')}${cmpRow('單缸排氣量', fmt(TR.Vd1 * 1e6) + ' cc', fmt(Vd / 12 * 1e6) + ' cc')}${cmpRow('額定轉速', fmt(TR.rated) + ' rpm', '8,000 rpm')}
-      ${cmpRow('額定時平均活塞速度', fmt(2 * TR.stroke * TR.rated / 60, 1) + ' m/s', fmt(2 * ENG.stroke * ENG.rated / 60, 1) + ' m/s')}${cmpRow('點火間隔', '180°', '60°')}${cmpRow('點燃方式', '壓縮點火（柴油）', '火星塞點火（汽油，2.6）')}${cmpRow('壓縮比', '17（TractorData）', '10.5')}</table>
-    ${labBox(`${ctl('l-load', '負載（油門踩多深）', 0, 100, 5)}${ctl('l-cr', '壓縮比 r<sub>c</sub>', 8, 12.5, 0.1)}`, '轉速在「顯示設定」；負載越低，3D 動力行程的橘色越淡')}
-    ${res([['r-T1', '目前轉速的扭力（估計值）', 'T<sub>全</sub>(n) × 負載'], ['r-P1', '功率', 'T · ω'], ['r-eta', '理論熱效率（奧圖循環）', '1 − r<sub>c</sub><sup>1−γ</sup>'], ['r-p2', '壓縮終點壓力（估計值）', 'r<sub>c</sub><sup>1.35</sup>'], ['r-vc', '燃燒室容積', 'V<sub>s</sub> ÷ (r<sub>c</sub> − 1)'], ['r-knock', '爆震風險（推測）', '']])}
+  // 12/11：2.1、2.2 改成「一步一步組 V12」（car-engine-steps.js 的小步；操作框裡有小步切換、曲軸角拖桿與即時小圖）；鏡頭依目前小步（CES.shot）
+  { t: 'V12 引擎本體：60° V 型 12 缸', e: '60° V12 Four-Stroke', s: 'V12', get shot() { return (CES && CES.shot(1)) || [[-9, 12.5, 15], [5, 5.4, 0]]; }, html: () => `
+    <p>V12 引擎本體把汽油燃燒的壓力變成曲軸的旋轉。下面分五小步：從一個汽缸開始，裝上曲軸，排成兩排，再看 12 缸怎麼輪流點火；每一小步都有滑桿或按鈕，3D 會跟著動。</p>
+    ${labBox(CES ? CES.html(1) : '', '')}
+    ${fx('s = r cos ψ + √(L² − r² sin² ψ)', 'c-pis')}
+    ${fx('有效力臂 = r sin ψ [1 + r cos ψ ÷ √(L² − r² sin² ψ)]；扭矩 = (p − p₀) A × 有效力臂', 'c-arm')}
     ${fx('η = 1 − 1 ÷ r<sub>c</sub><sup>γ−1</sup>', 'c-cr')}
-    ${fx('s = r cos(φ − β) + √(L² − r² sin²(φ − β))', 'c-pis')}
-    ${res([['r-vd', '排氣量', '12 · π/4 · B² · S'], ['r-vp', '平均活塞速度', '2 · S · n ÷ 60'], ['r-pps', '每秒動力行程', 'n ÷ 60 × 12 ÷ 2'], ['r-gap', '點火間隔', '720° ÷ 12'], ['r-tq', '額定點扭力', 'P ÷ ω，280 kW @ 8,000 rpm'], ['r-bmep', '平均有效壓力', '4π T<sub>max</sub> ÷ V<sub>d</sub>']])}
-    ${gloss([['r<sub>c</sub>', '壓縮比（compression ratio，無單位）：原廠 10.5（lambocars）；滑桿可改，看效率和爆震的取捨。'], ['γ', '比熱比（ratio of specific heats，無單位）：取 1.35（估計值）。'], ['T<sub>全</sub>(n)', '全負載扭力曲線（full-load torque，N·m）：365 N·m @ 5,000 rpm（lambocars），曲線形狀為估計值。'], ['β', '汽缸排的方向角：兩排各偏 30°，夾 60°。'], ['r, L', '曲柄半徑 31 mm；連桿長 150 mm（估計值）。'], ['B, S', '缸徑 82 mm、行程 62 mm、3,929 cc、壓縮比 10.5（lambocars）。'], ['T<sub>max</sub>', '最大扭力 365 N·m @ 5,000 rpm（lambocars）。'], ['曲柄排列', '6 個曲柄銷 0°、240°、120°、120°、240°、0°，和直列 6 缸相同（推測：常見 60° V12 配置，實際曲軸查無）；主軸承 7 道（推測）。'], ['點火順序', '本頁編號（1–6 一排、7–12 另一排）：' + EN.ORDER.join('-') + '（推測，由曲柄排列推得）。']])}
-    <ul class="simple small"><li>每排本身就是一個直列 6 缸，往復慣性力和力矩都互相抵消，所以 V12 天生平衡、震動很小。</li><li>短行程（S ÷ B ≈ 0.76）：同樣的活塞速度下轉速可以拉得比長行程的曳引機高很多，功率 = 扭力 × 轉速就跟著變大。</li></ul>
-    ${src(SRC.lambo + '（缸徑、行程、壓縮比、最大扭力）', '扭力曲線與連桿長為估計值；曲柄排列與點火順序為推測')}` },
-  { t: '配氣：雙頂置凸輪軸 DOHC', e: 'Double Overhead Camshafts', s: 'DOHC', shot: [[9, 15, 9], [4.8, 6.8, 0]], html: () => `
-    <p>Countach 每排缸頭上有兩支凸輪軸（double overhead camshaft, DOHC），分管進氣與排氣，凸輪直接壓<b>桶形挺桿</b>（bucket tappet）；省去推桿與搖臂，往復質量小，引擎可轉到 8,000 rpm。</p>
-    <p>曳引機是頂置氣門（OHV）：凸輪軸在缸體內，經挺桿、推桿、搖臂才推到氣門。Countach 的 4 支凸輪軸由曲軸後端的<b>正時鏈</b>（timing chain）帶動，每缸 2 氣門（${SRC.lambo}）。</p>
-    <canvas class="anim" id="cv-valve" style="height:130px" aria-label="第 1 缸進排氣門升程"></canvas>
-    ${labBox(`${ctl('l-ivc', '進氣門關閉 IVC', 30, 90, 1)}${ctl('l-evo', '排氣門開啟 EVO', 30, 90, 1)}`, '3D 氣門與升程圖照新正時開關（凸輪外形不重建，示意）')}
+    <div class="adv-only">${res([['r-vd', '排氣量', '12 · π/4 · B² · S'], ['r-vp', '平均活塞速度', '2 · S · n ÷ 60'], ['r-pps', '每秒動力行程', 'n ÷ 60 × 12 ÷ 2'], ['r-gap', '點火間隔', '720° ÷ 12'], ['r-tq', '額定點扭力', 'P ÷ ω，280 kW @ 8,000 rpm'], ['r-bmep', '平均有效壓力', '4π T<sub>max</sub> ÷ V<sub>d</sub>']])}</div>
+    ${gloss([['s', '活塞銷到曲軸中心的距離（piston pin height，m）。'], ['ψ', '第 1 缸曲軸角（crank angle，°）：0° 為壓縮上死點（點火），720° 為一個循環。'], ['r, L', '曲柄半徑（crank radius，m）31 mm；連桿長（connecting rod length，m）150 mm（估計值）。'], ['B, S', '缸徑（bore）82 mm、行程（stroke）62 mm、3,929 cc、壓縮比 10.5（lambocars）。'], ['r<sub>c</sub>', '壓縮比（compression ratio，無單位）：原廠 10.5（lambocars）；滑桿可改，看效率和爆震的取捨。'], ['γ', '比熱比（ratio of specific heats，無單位）：取 1.35（估計值）。'], ['p–V 圖', '簡化的定容燃燒循環：進氣壓力 0.3 + 0.7 × 負載 bar；多變指數壓縮 1.35、膨脹 1.3；燃燒量依「負載 × 全負載扭矩 ＋ 摩擦 30 N·m」反推（估計值）。'], ['T<sub>全</sub>(n)', '全負載扭力曲線（full-load torque，N·m）：365 N·m @ 5,000 rpm（lambocars），曲線形狀為估計值。'], ['曲柄排列', '6 個曲柄銷 0°、240°、120°、120°、240°、0°，和直列 6 缸相同（推測：常見 60° V12 配置，實際曲軸查無）；主軸承 7 道（推測）。'], ['點火順序', '本頁編號（1–6 一排、7–12 另一排）：' + EN.ORDER.join('-') + '（推測，由曲柄排列推得）。'], ['扭矩曲線', '只算氣體壓力；實機還有活塞與連桿的往復慣性力，高轉速時會改變曲線形狀。']])}
+    <ul class="simple small"><li>每排本身就是一個直列 6 缸，往復慣性力和力矩都互相抵消，所以 V12 天生平衡、震動很小。</li><li>短行程（S ÷ B ≈ 0.76）：同樣的平均活塞速度，轉速可以比長行程的曳引機（100 × 110 mm）高很多。額定轉速時的平均活塞速度：Countach ${fmt(2 * ENG.stroke * ENG.rated / 60, 1)} m/s（8,000 rpm）、曳引機 ${fmt(2 * TR.stroke * TR.rated / 60, 1)} m/s（2,400 rpm）。</li>
+      <li>單缸排氣量 ${fmt(Vd / 12 * 1e6)} cc，曳引機 ${fmt(TR.Vd1 * 1e6)} cc；點火間隔 60°，曳引機 4 缸 180°。</li><li>汽油引擎靠火星塞點火（2.6），壓縮比 10.5；柴油曳引機靠壓縮自燃，壓縮比 17（TractorData）。</li>
+      <li>3D 是依 LP400 規格建立的教學模型，不是實車內構；第 5 小步的燃燒室高度放大 5 倍。其他汽缸數與排列見<a href="#engines" data-goto="engines:3">引擎種類</a>。</li></ul>
+    ${src(SRC.lambo + '（缸徑、行程、壓縮比、最大扭力）', '<a href="https://ciechanow.ski/internal-combustion-engine/" target="_blank" rel="noopener">Bartosz Ciechanowski：Internal Combustion Engine</a>（一步一步組引擎的教學順序參考）', '扭力曲線、p–V 循環與連桿長為估計值；曲柄排列與點火順序為推測')}` },
+  { t: '配氣：雙頂置凸輪軸 DOHC', e: 'Double Overhead Camshafts', s: 'DOHC', get shot() { return (CES && CES.shot(2)) || [[9, 15, 9], [4.8, 6.8, 0]]; }, html: () => `
+    <p>配氣機構（valvetrain）決定混合氣什麼時候進、廢氣什麼時候出。Countach 每排缸頭有兩支凸輪軸，由正時鏈帶動，每缸 2 氣門（${SRC.lambo}）。下面分三小步。</p>
+    ${labBox(CES ? CES.html(2) : '', '')}
     ${fx('r<sub>eff</sub> = V(IVC) ÷ V<sub>c</sub>', 'c-reff')}
-    ${res([['r-reff', '有效壓縮比（估計值）', '進氣門關閉後才開始壓縮'], ['r-indur', '進氣門開啟角度', 'IVO + 180° + IVC'], ['r-hint', '這樣調的效果（推測）', ''], ['r-rexp', '有效膨脹比', '排氣門開啟前的膨脹']])}
-    ${res([['r-camn', '凸輪軸轉速', 'n ÷ 2'], ['r-inopen', '進氣門開啟時間', '開啟角度 ÷ (6 n)'], ['r-overlap', '氣門重疊', 'IVO + EVC'], ['r-cmpv', '曳引機 2,400 rpm 時的進氣門開啟時間', '曳引機正時']])}
-    ${gloss([['V(IVC)', '進氣門關閉那一刻的汽缸容積（cylinder volume，cc）；V<sub>c</sub> 是燃燒室容積。'], ['IVO / IVC', '進氣門開（intake valve opening，°）：上死點前 32°；關（intake valve closing，°）：下死點後 68°（估計值，實際正時查無）。'], ['EVO / EVC', '排氣門開：下死點前 68°；關：上死點後 32°（估計值）。'], ['升程', '最大約 9.5 mm（估計值）；3D 放大 2.5 倍。進氣門藍、排氣門褐；進氣凸輪在 V 內側（化油器那一側）。']])}
-    <ul class="simple small"><li>8,000 rpm 時進氣門每次只開幾毫秒；往復的零件越輕，彈簧越能讓氣門跟上凸輪，不會「浮動」（valve float）。拿掉推桿與搖臂，就是 DOHC 能轉得比 OHV 高的主因。</li></ul>
-    ${src(SRC.lambo + '（正時鏈、每缸 2 氣門）', '氣門正時與升程為估計值')}` },
+    ${fx('凸輪軸轉速 = 曲軸 ÷ 2；錯一齒 = 360° ÷ 40 齒 × 2 = 18°（曲軸角）', 'c-chain')}
+    <div class="adv-only">${res([['r-camn', '凸輪軸轉速', 'n ÷ 2'], ['r-inopen', '進氣門開啟時間', '開啟角度 ÷ (6 n)'], ['r-overlap', '氣門重疊', 'IVO + EVC'], ['r-cmpv', '曳引機 2,400 rpm 時的進氣門開啟時間', '曳引機正時']])}</div>
+    ${gloss([['V(IVC)', '進氣門關閉那一刻的汽缸容積（cylinder volume，cc）；V<sub>c</sub> 是燃燒室容積。'], ['IVO / IVC', '進氣門開（intake valve opening，°）：上死點前 32°；關（intake valve closing，°）：下死點後 68°（估計值，實際正時查無）。'], ['EVO / EVC', '排氣門開（exhaust valve opening，°）：下死點前 68°；關（exhaust valve closing，°）：上死點後 32°（估計值）。'], ['升程', '氣門升程（valve lift，mm）：最大約 9.5 mm（估計值）；3D 放大 2.5 倍。進氣門藍、排氣門褐；進氣凸輪在 V 內側（化油器那一側）。'], ['鏈輪齒數', '凸輪軸鏈輪 40 齒（估計值，實際齒數查無）：錯一齒約 18°。'], ['活塞與氣門距離', '把燃燒室當成平頂、氣門沿汽缸軸線往下開來算（示意）；實際缸頭的氣門斜置、活塞頂可能有避讓凹槽，相撞的齒數會不同（推測）。']])}
+    <ul class="simple small"><li>曳引機是頂置氣門（OHV）：凸輪軸在缸體內，經挺桿、推桿、搖臂才推到氣門（${tr(2)}）。</li><li>8,000 rpm 時進氣門每次只開幾毫秒；往復的零件越輕，彈簧越能讓氣門跟上凸輪，不會「浮動」（valve float）。拿掉推桿與搖臂，就是 DOHC 能轉得比 OHV 高的主因。</li>
+      <li>3D 的凸輪外形照原廠正時的估計值建立；滑桿只改氣門的開關時機，凸輪外形不重建（示意）。</li></ul>
+    ${src(SRC.lambo + '（正時鏈、每缸 2 氣門）', '氣門正時、升程與鏈輪齒數為估計值')}` },
   { t: '燃油與進氣：化油器', e: 'Carburettor & Throttle', s: '化油器', shot: [[9.5, 15, 9], [5, 6.6, 0]], html: () => `
     <p>汽油引擎在進氣道內先把汽油與空氣混合，再吸入汽缸；出力由<b>節氣門</b>（throttle valve）控制進氣量。柴油機則只吸空氣、不節流，靠噴油量控制出力（${tr(3)}）。</p>
     <p><b>化油器</b>（carburettor）的<b>文氏管</b>（venturi）縮窄通道，使空氣加速、壓力降低（白努利原理），汽油被負壓從浮筒室經<b>主量孔</b>（main jet）吸出並霧化。LP400 用 6 具 Weber 45 DCOE 雙喉<b>側吸</b>（side-draught）化油器，共 12 個喉口、每喉供一缸（${SRC.lambo}）；3D 擺放為示意。</p>
@@ -1144,8 +1142,8 @@ const bankPt = (b, t, lat = 0, z = 0) => { const bk = EN.BANKS[b], d = EN.dirOf(
 const zR = E.zMax, zF = E.zMin, XF = CD.XF;
 const LABELS = [
   () => [['V12 引擎（縱置）', [CD.EX, 8.6, 0]], ['變速箱（座椅之間）', [11.6, 5.8, 0]], ['傳動軸（穿過油底殼）', [4, 2.4, 0]], ['差速器', [0, 1.6, 0]], ['水箱', [4.4, 7.2, 7]], ['離合器', [XF + 0.3, 6.0, 0]]],
-  () => [['1–6 缸', bankPt(0, 3.4, 0, zR)], ['7–12 缸', bankPt(1, 3.4, 0, zR)], ['活塞', bankPt(1, 1.9, 0, zR + 0.2)], ['連桿', E2C(C0.x + 0.5, C0.y + 0.6, zR + 0.4).toArray()], ['曲軸', E2C(C0.x, C0.y - 0.5, zR + 0.6).toArray()], ['飛輪', [XF, C0.y + EN.FLY_R + 0.2, 0]]],
-  () => [['進氣凸輪軸', bankPt(1, EN.CAM_T + 0.2, -0.2, zF + 0.6)], ['排氣凸輪軸', bankPt(1, EN.CAM_T + 0.2, 0.2, zF + 1.4)], ['桶形挺桿', bankPt(0, EN.CAM_T - 0.3, 0.2, zF + 1)], ['氣門', bankPt(0, EN.DECK + 0.1, -0.2, zF + 0.6)], ['正時鏈', E2C(C0.x, C0.y + 1.9, zR + 0.4).toArray()]],
+  () => (CES && CES.labels(1)) || [['1–6 缸', bankPt(0, 3.4, 0, zR)], ['7–12 缸', bankPt(1, 3.4, 0, zR)], ['活塞', bankPt(1, 1.9, 0, zR + 0.2)], ['連桿', E2C(C0.x + 0.5, C0.y + 0.6, zR + 0.4).toArray()], ['曲軸', E2C(C0.x, C0.y - 0.5, zR + 0.6).toArray()], ['飛輪', [XF, C0.y + EN.FLY_R + 0.2, 0]]],
+  () => (CES && CES.labels(2)) || [['進氣凸輪軸', bankPt(1, EN.CAM_T + 0.2, -0.2, zF + 0.6)], ['排氣凸輪軸', bankPt(1, EN.CAM_T + 0.2, 0.2, zF + 1.4)], ['桶形挺桿', bankPt(0, EN.CAM_T - 0.3, 0.2, zF + 1)], ['氣門', bankPt(0, EN.DECK + 0.1, -0.2, zF + 0.6)], ['正時鏈', E2C(C0.x, C0.y + 1.9, zR + 0.4).toArray()]],
   () => [['Weber 45 DCOE ×6', E2C(C0.x, C0.y + 2.9, 0).toArray()], ['進氣喇叭口', E2C(C0.x + 0.6, C0.y + 2.7, zF + 0.8).toArray()], ['進氣歧管', bankPt(1, EN.HEAD_T, -0.5, -1.3)]],
   () => [['水箱（左右各一）', [4.4, 7.0, 7.0]], ['電動風扇', [4.4, 6.5, 6.3]], ['熱水', [3.4, 7.4, 2.5]], ['冷水', [2.6, 3.2, 4.0]], ['水泵', E2C(C0.x + 1.1, C0.y - 0.9, zR + 0.5).toArray()]],
   () => [['起動馬達', E2C(E.starter.position.x + 0.3, E.starter.position.y - 0.3, EN.FLY_Z + 0.6).toArray()], ['小齒輪', E2C(E.starter.position.x, E.starter.position.y, EN.FLY_Z).toArray()], ['飛輪齒圈', [XF, C0.y + EN.FLY_R, 0.2]]],
@@ -1351,6 +1349,10 @@ const tourHost = { stage, info, fly: (s, d) => flyShot(s, d), cam: () => [camera
   sysV: () => LAB.sysV,   // 1.1「看一個系統」目前的選擇（講解只改按鈕外觀，不改 LAB）
   getGear: () => cs.gear, gear: g => { cs.gear = g; const s = q('c-gear'); if (s) s.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === g))); upd(); markDirty(); } };   // 1.2：講解中掛 1 檔看傳力齒輪，結束還原
 const TOUR = MT.createTour(tourHost);
+// 12/11：2.1、2.2 的小步（js/topics/car-engine-steps.js）。每幀在 poseV12 之後呼叫 CES.frame（隱藏汽缸、壓縮比、正時錯齒），重畫時呼叫 CES.draw（讀值與小圖）
+var CES = createCarEngineSteps({ info, q, put, fmt, cs, LAB, EN, E, E2C, Tof: n => Tof(n), markDirty, fly: () => goShot(),
+  setIso: f => { if (String(f) !== String(cs.iso)) { cs.iso = f; applyFocus(); markDirty(); } }, hl: id => tourHost.hl(id),
+  syncSf: () => { const g = q('c-sf'); if (g) g.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.v === cs.sf))); } });
 info.addEventListener('click', e => { if (!e.target.closest('[data-tour]') || !TT.SCRIPTS[cs.step]) return;
   tourAt = cs.step; TOUR.start(TT.SCRIPTS[cs.step](tourHost), { title: NUM[cs.step] + ' 自動講解' }); });
 function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); outlines.forEach(o => o.uniforms.res.value.set(w, h)); }
@@ -1414,6 +1416,7 @@ guardLoop(renderer, canvas, () => {
   const f = cs.drive ? null : cs.iso || (cs.open ? FOCUS[cs.step] : null);
   EN.poseV12(E, cs.theta, { run: cs.run, cranking: cs.crankT > 0, adv: advNow(cs.rpm), load: LAB.load / 100, thr: LAB.thr / 100, sparkOn: !cs.drive && (!f || f.includes('ignition') || f.includes('engine')) });
   E.gas.forEach(g => { g.m.visible = !!(!cs.drive && (!f || f.includes('engine')) && !(FLW && FLW.on && !FLW.shown('air') && !FLW.shown('exh'))); });   // 流體外觀：進氣、排氣都隱藏時不畫汽缸內氣體
+  if (CES) CES.frame(labOn(1) ? 1 : labOn(2) ? 2 : null);   // 12/11：2.1、2.2 小步（隱藏汽缸、壓縮比、正時錯齒；離開時還原）
   driveTrain(dt); updDrive(); wheelLab(); coolStep(); if (cs.open && !cs.drive) updLab();
   const fanOn = cs.run && !reduceMotion && cs.sf > 0 && (!labOn(4) || coolCalc().on); COOL.fans.forEach(fh => { if (fanOn) fh.rotation.z += dt * Math.max(2, 600 * cs.sf); });
   COOL.u = (COOL.u + (cs.run ? cs.rpm / ENG.rated * 0.25 + 0.03 : 0) * dt * Math.max(0.15, cs.sf * 5) * (reduceMotion || !cs.sf ? 0 : 1)) % 1;   // 暫停（sf = 0）時水流點也停
@@ -1430,6 +1433,6 @@ guardLoop(renderer, canvas, () => {
   const busy = moved || flowing || now < dirtyUntil || cs.drive || !!tween || cs.crankT > 0;
   idle = !busy;
   if (!busy) return;
-  drawPiston(cs.theta); drawValve(cs.theta); drawIgn(cs.theta); drawCylTable(cs.theta); drawPerf();
+  drawPiston(cs.theta); drawValve(cs.theta); drawIgn(cs.theta); drawCylTable(cs.theta); drawPerf(); if (CES) CES.draw();
   renderer.render(scene, camera); RS.n++; drawLabels(LABELS[cs.open ? cs.step : 0]());
 });

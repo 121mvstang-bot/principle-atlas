@@ -79,8 +79,9 @@ function updateMotor() {
   // 轉速
   const c1 = $i('c-rpm'); if (c1) c1.innerHTML = `= ${motorSpec.kv} · ${V.toFixed(1)} = <b>${fmt(n0)} rpm</b>`;
   setT('g-n0', fmt(n0) + ' rpm'); setT('g-kv', motorSpec.kv + ' rpm/V'); setT('g-v', V.toFixed(1) + ' V');
-  setT('r-n0', fmt(n0) + ' rpm'); setT('r-nmax', fmt(pf.rpmMax) + ' rpm');
-  setT('r-lim', '電壓與迴路壓降'); setT('r-nh', fmt(L.nH * 60) + ' rpm', L.nH * 60 > pf.rpmMax);
+  const sag = pf.Vt < 0.5 * V;   // 電流大到電池電壓掉一半以上：KV 對這顆槳太高（推測的模型極限）
+  setT('r-n0', fmt(n0) + ' rpm'); setT('r-nmax', fmt(pf.rpmMax) + ' rpm', sag);
+  setT('r-lim', sag ? `電池電壓崩落到 ${pf.Vt.toFixed(1)} V：KV 對這顆槳太高，電流遠超電池能力` : '電壓與迴路壓降', sag); setT('r-nh', fmt(L.nH * 60) + ' rpm', L.nH * 60 > pf.rpmMax);
   // 扭力
   const KT = kt(), tq = KT * motorSpec.I;
   const c2 = $i('c-tq'); if (c2) c2.innerHTML = `= ${KT.toFixed(4)} · ${motorSpec.I} = <b>${fmt(tq * 1000)} mN·m</b>`;

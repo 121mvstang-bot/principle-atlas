@@ -8,9 +8,9 @@
 // 座標的出處寫在各段；tractor-model.js／tractor-lab.js 改了幾何時要一起改。
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { createFlow, crankClock, valveFlow } from './mach-flow.js?v=1170';
-import * as DT from './tractor-drive.js?v=1170';
-import { LIFT as LIFT_M } from './tractor-model.js?v=1170';   // 輸油泵位置（同一份模組，曳引機頁已載入）；低壓油管實體點 FUEL_PIPES 只作參考（12/04 F3 改成示意路線）
+import { createFlow, crankClock, valveFlow } from './mach-flow.js?v=1180';
+import * as DT from './tractor-drive.js?v=1180';
+import { LIFT as LIFT_M } from './tractor-model.js?v=1180';   // 輸油泵位置（同一份模組，曳引機頁已載入）；低壓油管實體點 FUEL_PIPES 只作參考（12/04 F3 改成示意路線）
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // 流體顏色（12/03 F2 重整）：七種色相分開（黃、藍、紅→灰、青綠、棕、橘、紫），明度相近，淺色背景上都清楚。

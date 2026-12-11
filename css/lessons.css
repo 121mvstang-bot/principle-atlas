@@ -116,7 +116,7 @@ button.pre:hover, button.pre[aria-expanded="true"] { border-style: solid; border
 }
 /* 基礎模式隱藏結果卡下的公式小字（進階開關打開時顯示） */
 html:not(.adv-on) .res .how-f { display: none; }
-html:not(.adv-on) .adv-col { display: none; }
+/* 12/11：取消進階開關，表格欄一律顯示 */
 .h-list .h-note { margin: 8px 0 0; font-size: .72rem; line-height: 1.6; color: var(--muted); }
 @media (max-width: 860px) {
   /* 步驟列可左右滑：右側淡出提示還有內容 */
@@ -253,10 +253,21 @@ figure.tr-out .go a { margin-right: 10px; color: var(--accent); text-decoration:
 .tr-out-list { margin: 0; padding-left: 1.2em; font-size: .88rem; line-height: 1.8; }
 .tr-fig { margin: 10px 0 14px; }
 .tr-fig figcaption { font-size: .76rem; color: var(--muted); margin-top: 4px; }
-ol.tl.tl-pic li { display: grid; grid-template-columns: 96px 1fr; column-gap: 12px; align-items: start; padding-bottom: 14px; }
-ol.tl.tl-pic li > figure { grid-row: span 2; margin: 0; width: 96px; height: 58px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--ink); overflow: hidden; display: grid; place-items: center; }
+ol.tl.tl-pic li { display: grid; grid-template-columns: clamp(104px, 36%, 150px) 1fr; column-gap: 12px; align-items: start; padding-bottom: 16px; }
+ol.tl.tl-pic li > figure { grid-row: span 3; margin: 0; width: 100%; aspect-ratio: 4 / 3; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--ink); overflow: hidden; display: grid; place-items: center; }
 ol.tl.tl-pic li > figure svg { width: 100%; height: 100%; }
-ol.tl.tl-pic li > figure img { width: 100%; height: 100%; object-fit: cover; }
+ol.tl.tl-pic li > figure img { width: 100%; height: 100%; object-fit: cover; font-size: .66rem; line-height: 1.4; color: var(--muted); }   /* 字級只影響載入失敗時顯示的 alt 文字 */
 ol.tl.tl-pic li > b { grid-column: 2; }
 ol.tl.tl-pic li > span { grid-column: 2; }
+ol.tl.tl-pic li > .tl-cr { grid-column: 2; margin-top: 3px; font-size: .7rem; line-height: 1.5; color: var(--muted); }
+ol.tl.tl-pic li > .tl-cr a { color: inherit; }
 table.steps.howto td:first-child { white-space: nowrap; width: 9.5em; vertical-align: top; }
+/* 12/11：「進階」框——左側橘色細線＋「進階」小標，標題直接寫出框內有什麼（計算方式、公式、符號表、更多數字、補充）；展開後淡底色，看得出哪些是進階內容 */
+details.adv { border: 0; border-left: 3px solid var(--accent); padding-left: 10px; margin: 14px 0; }
+details.adv > summary { display: flex; align-items: center; gap: 8px; padding: 6px 0; color: var(--ink); font-size: .84rem; }
+details.adv > summary::before { content: "＋"; color: var(--accent); font-weight: 600; }
+details.adv[open] > summary::before { content: "－"; }
+details.adv .adv-tag { font-family: var(--font-mono); font-size: .68rem; letter-spacing: .08em; color: var(--accent); border: 1px solid currentColor; border-radius: 999px; padding: 0 7px; }
+details.adv[open] { background: color-mix(in srgb, var(--accent) 4%, transparent); border-radius: 0 6px 6px 0; padding-right: 10px; }
+.adv-how .adv-h { font-size: .78rem; color: var(--muted); margin: 4px 0 2px; }
+.trlab .mpanel .step-body > details.adv { border-left: 3px solid var(--accent); border-top: 0; margin: 14px 0 6px; }

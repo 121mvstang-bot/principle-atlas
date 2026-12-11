@@ -1,10 +1,11 @@
 // 首頁曳引機封面：和無人機同一種線稿風格——固定零件白色、可動件橘色
 // 右半邊殼體剖開，看得到曲軸、連桿、活塞、飛輪在轉；車輪與風扇也一起轉。只展示，點擊進入曳引機頁
 import * as THREE from 'three';
+import { evenLights } from '../topics/mach-light.js?v=1150';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { loadTractor, UNIT, buildLeftSide } from '../topics/tractor-model.js?v=1140';
-import * as DT from '../topics/tractor-drive.js?v=1140';
-import { hullGeo } from '../topics/mach-look.js?v=1140';
+import { loadTractor, UNIT, buildLeftSide } from '../topics/tractor-model.js?v=1150';
+import * as DT from '../topics/tractor-drive.js?v=1150';
+import { hullGeo } from '../topics/mach-look.js?v=1150';
 
 const canvas = document.getElementById('ecanvas');
 if (canvas) {
@@ -12,8 +13,7 @@ if (canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.localClippingEnabled = true;
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xd9dee6, 1.6));
-  const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-4, 10, 7); scene.add(sun);
+  evenLights(scene);   // 四面均勻打光（mach-light.js）
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 400);
   const gm = new THREE.DataTexture(new Uint8Array([140, 210, 255]), 3, 1, THREE.RedFormat); gm.minFilter = gm.magFilter = THREE.NearestFilter; gm.needsUpdate = true;
   // 剖切面：車身座標 z > 0.02（右半邊）的殼體拿掉；隨車身轉動，每幀換算成世界座標

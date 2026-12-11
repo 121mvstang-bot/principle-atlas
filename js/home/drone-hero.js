@@ -1,5 +1,6 @@
 // 首頁「無人機」背景：線稿風格的四旋翼，螺旋槳轉動、機身懸停微晃
 import * as THREE from 'three';
+import { evenLights } from '../topics/mach-light.js?v=1150';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -17,8 +18,7 @@ function heroBuild() {
   renderer.setClearColor(0x000000, 0);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xd9dee6, 1.6));
-  const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-1, 2.2, 1.2); scene.add(sun);
+  evenLights(scene);   // 四面均勻打光（mach-light.js）
   const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 50);
   const gm = new THREE.DataTexture(new Uint8Array([140, 210, 255]), 3, 1, THREE.RedFormat); gm.minFilter = gm.magFilter = THREE.NearestFilter; gm.needsUpdate = true;
   const outline = new THREE.ShaderMaterial({

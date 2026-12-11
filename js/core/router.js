@@ -2,13 +2,13 @@
 (function () {
   const TODO = {
   };
-  const VIEWS = ['home', 'drone', 'motor', 'prop', 'esc', 'battery', 'pm', 'sensor', 'control', 'comms', 'frame', 'machinery', 'car'];
+  const VIEWS = ['home', 'drone', 'motor', 'prop', 'esc', 'battery', 'pm', 'sensor', 'control', 'comms', 'frame', 'machinery', 'car', 'engines'];
   // 陸上動力頁：#machinery = 曳引機、#car = 同一頁切到汽車（模型存在 body[data-model]）
   const ALIAS = { car: 'machinery' };
-  const pick = document.getElementById('mach-model'), mtitle = document.getElementById('mach-title');
-  if (pick) pick.addEventListener('change', () => { location.hash = pick.value === 'car' ? 'car' : 'machinery'; });
+  // 12/11：曳引機／汽車的模型下拉選單已移除，兩頁由首頁卡片、目錄、#machinery／#car 連結進入
+  const mtitle = document.getElementById('mach-title');
   // 常見的別名／舊網址：自動導向正確的頁面（#pdb → 分電板 #pm、#fc → 飛行控制 #control …）
-  const REDIRECT = { pdb: 'pm', fc: 'control', flight: 'control', propeller: 'prop', tractor: 'machinery', uav: 'drone', index: 'home', '': 'home' };
+  const REDIRECT = { pdb: 'pm', fc: 'control', flight: 'control', propeller: 'prop', tractor: 'machinery', engine: 'engines', uav: 'drone', index: 'home', '': 'home' };
   function toast(msg) {
     let t = document.getElementById('route-toast');
     if (!t) { t = document.createElement('div'); t.id = 'route-toast'; t.className = 'route-toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
@@ -24,7 +24,7 @@
       else { toast(`找不到「#${raw}」這個頁面，已回到首頁。`); history.replaceState(null, '', '#home'); h = 'home'; }
     }
     const view = TODO[h] ? 'todo' : (ALIAS[h] || h);
-    if (view === 'machinery') { const m = h === 'car' ? 'car' : 'tractor'; document.body.dataset.model = m; if (pick) pick.value = m; if (mtitle) mtitle.textContent = m === 'car' ? '汽車' : '曳引機'; }
+    if (view === 'machinery') { const m = h === 'car' ? 'car' : 'tractor'; document.body.dataset.model = m; if (mtitle) mtitle.textContent = m === 'car' ? '汽車' : '曳引機'; }
     document.body.dataset.view = view;
     document.querySelectorAll('.view').forEach(v => v.hidden = v.dataset.view !== view);
     document.querySelectorAll('[data-nav]').forEach(a => a.setAttribute('aria-current', a.dataset.nav === h ? 'page' : 'false'));
@@ -36,7 +36,7 @@
     window.dispatchEvent(new Event('resize'));
   }
   // 麵包屑：每個主題頁的標題上方加「首頁 / 無人機 / 馬達」路徑（名稱取自各頁的 h1）
-  const NAMES = { drone: '無人機', motor: '馬達', prop: '螺旋槳', esc: '電子調速器', battery: '鋰電池', pm: '分電板', sensor: '感測器', control: '飛行控制', comms: '通訊與定位', frame: '機架' };   // 各頁 h1 會隨小節改變，麵包屑用固定名稱
+  const NAMES = { drone: '無人機', motor: '馬達', prop: '螺旋槳', esc: '電子調速器', battery: '鋰電池', pm: '分電板', sensor: '感測器', control: '飛行控制', comms: '通訊與定位', frame: '機架', engines: '引擎種類' };   // 各頁 h1 會隨小節改變，麵包屑用固定名稱
   const DRONE_SUB = ['motor', 'prop', 'esc', 'battery', 'pm', 'sensor', 'control', 'comms', 'frame'];
   function crumbs() {
     document.querySelectorAll('.view[data-view]').forEach(v => {

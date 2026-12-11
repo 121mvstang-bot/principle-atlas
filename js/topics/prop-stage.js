@@ -1,8 +1,9 @@
 // 原理圖鑑｜無人機 2 螺旋槳原理：共用的 3D 舞台
 // 七個步驟都用同一顆螺旋槳。換步驟時只移動攝影機、開關圖層（流管、粒子、剖面卡、槳盤負載、聲波、地面）。
 import * as THREE from 'three';
+import { evenLights } from './mach-light.js?v=1150';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1140';
+import { limitZoom } from './zoom-limit.js?v=1150';
 
 const TAU = Math.PI * 2, U = 10;              // 1 m = 10 場景單位
 const COL = { acc: '#e2551b', ink: '#17202b', air: '#3f63c9', v: '#9a4fbf', lift: '#2f9e44', drag: '#e03131', muted: '#5b6573' };
@@ -25,8 +26,7 @@ export function createStage(canvas, api) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.localClippingEnabled = true; renderer.setClearColor(0x000000, 0);
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xcfd5dd, 1.6));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.8); sun.position.set(3, 6, 4); scene.add(sun);
+  evenLights(scene);   // 四面均勻打光（mach-light.js）
   const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 200);
   camera.position.set(6, 3, 8);
   const controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.dampingFactor = 0.12; controls.enablePan = false; limitZoom(controls, canvas);

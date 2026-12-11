@@ -19,6 +19,9 @@
     ['10', '機架', [['10', 'frame:main', '機架', null, null, frSteps, 'frame']]]];
   // 陸上動力頁（曳引機／汽車同一頁，章節編號共用）：列由 js/core/chapters.js 產生；不適用目前模型的章節灰色（標「不適用」或「製作中」）
   const MCH = window.MACH_CH;
+  // 引擎種類（#engines）：[分組編號, 分組名稱, [[步驟序號（js/topics/engines-data.js 的 TYPES 索引）, 名稱]]]
+  const eng = [['1', '外燃與內燃', [[0, '蒸汽機（外燃機）'], [1, '單缸四行程（內燃機）']]], ['2', '行程', [[2, '單缸二行程']]],
+    ['3', '汽缸數與排列', [[3, '直列 4 缸'], [4, '直列 6 缸'], [5, 'V8'], [6, 'V12'], [7, '水平對臥 4 缸']]], ['4', '轉子', [[8, '轉子引擎']]]];
   // 和無人機欄同一種層級：章（系統）是粗體標題、底下列小節（零件）；整章不適用目前模型時只留灰色標題
   const liM = (m, attr) => ([n, t, k, deep, st, cid]) => `<li><button type="button" ${k == null ? 'class="dis" disabled' : `${attr}="${k}"`}><span class="n">${n}</span>${t}${cid && k != null ? shTag : ''}${k == null ? `<span class="st">${MCH.TAG[st]}</span>` : ''}</button></li>`;
   const secM = (m, attr) => { const R = MCH.rows(m), out = [];
@@ -41,7 +44,9 @@
     <div class="toc-col"><section><div class="toc-k">陸上動力</div><h3><button type="button" data-go="#machinery">曳引機</button></h3>
       ${secM('tractor', 'data-mach')}</section>
     <section class="toc-car"><div class="toc-k">陸上動力</div><h3><button type="button" data-go="#car">汽車（Countach）</button></h3>
-      ${secM('car', 'data-car')}</section></div>
+      ${secM('car', 'data-car')}</section>
+    <section class="toc-eng"><div class="toc-k">陸上動力</div><h3><button type="button" data-go="#engines">引擎種類</button></h3>
+      ${eng.map(([n, t, items]) => `<div class="toc-sec"><b><span class="n">${n}</span>${t}</b><ul>${items.map(([i, nm]) => li('', nm, `data-eng="${i}"`)).join('')}</ul></div>`).join('')}</section></div>
     ${conceptCol}`;
   const toc = document.getElementById('toc');
   let lastFocus = null;
@@ -57,11 +62,12 @@
     const trigger = e.target.closest('[data-toc]');
     if (trigger) { open(trigger); return; }
     if (e.target.closest('[data-toc-close]') || e.target === toc) { close(); return; }
-    const b = e.target.closest('#toc [data-open], #toc [data-motor], #toc [data-go], #toc [data-prop], #toc [data-esc], #toc [data-battery], #toc [data-pm], #toc [data-sensor], #toc [data-control], #toc [data-comms], #toc [data-frame], #toc [data-mach], #toc [data-car], #toc [data-cgo]'); if (!b) return;
+    const b = e.target.closest('#toc [data-open], #toc [data-motor], #toc [data-go], #toc [data-prop], #toc [data-esc], #toc [data-battery], #toc [data-pm], #toc [data-sensor], #toc [data-control], #toc [data-comms], #toc [data-frame], #toc [data-mach], #toc [data-car], #toc [data-eng], #toc [data-cgo]'); if (!b) return;
     close();
     if (b.dataset.cgo) { const [v, st] = b.dataset.cgo.split(':'); window.LINK.go(v, { step: +st || 0 }); }
     else if (b.dataset.mach != null) window.LINK.go('machinery', { step: +b.dataset.mach });
     else if (b.dataset.car != null) window.LINK.go('car', { step: +b.dataset.car });
+    else if (b.dataset.eng != null) window.LINK.go('engines', { step: +b.dataset.eng });
     else if (b.dataset.open) window.LINK.go('drone', { open: b.dataset.open, tab: b.dataset.tab });
     else if (b.dataset.motor) window.LINK.go('motor', { type: b.dataset.motor });
     else if (b.dataset.prop) window.LINK.go('prop', { step: +b.dataset.prop });

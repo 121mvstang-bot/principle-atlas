@@ -40,8 +40,9 @@ let dirty = true; const markDirty = () => { dirty = true; };
 renderer.setClearColor(0xffffff, 1);
 
 const scene = new THREE.Scene();
-scene.add(new THREE.HemisphereLight(0xffffff, 0xd9dee6, 1.6));
-const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-1, 2.2, 1.2); scene.add(sun);
+// 四面均勻打光（同 topics/mach-light.js；本檔為一般 script，不能 import）
+scene.add(new THREE.HemisphereLight(0xffffff, 0xdfe3ea, 1.5));
+[[1.0, [8, 12, 9]], [0.75, [-8, 11, 9]], [0.75, [8, 11, -9]], [0.75, [-8, 11, -9]]].forEach(([k, p]) => { const d = new THREE.DirectionalLight(0xffffff, k); d.position.set(...p); scene.add(d); });
 
 // 三階卡通明暗
 const gradientMap = new THREE.DataTexture(new Uint8Array([140, 210, 255]), 3, 1, THREE.RedFormat);

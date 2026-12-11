@@ -3,8 +3,9 @@
 //   電池線 → 分流電阻 → 中央正極銅面 → 四角 ESC 焊盤；負極走外圈銅環回到電池。
 //   板上另有電壓分壓器、電流放大器、5 V 降壓轉換器（BEC）與接往飛控的 6-pin 線。
 import * as THREE from 'three';
+import { evenLights } from './mach-light.js?v=1150';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1140';
+import { limitZoom } from './zoom-limit.js?v=1150';
 
 const $ = id => document.getElementById(id);
 const canvas = $('pmcanvas'), stage = canvas.parentElement, info = $('pminfo');
@@ -34,8 +35,7 @@ function packI() {   // 讀無人機頁的共用工作點
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 const scene = new THREE.Scene();
-scene.add(new THREE.HemisphereLight(0xffffff, 0xd9dee6, 1.6));
-const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-1, 2.2, 1.6); scene.add(sun);
+evenLights(scene);   // 四面均勻打光（mach-light.js）
 const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 80);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 0.5; controls.maxDistance = 14;

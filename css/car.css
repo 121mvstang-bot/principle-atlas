@@ -7,12 +7,8 @@ body[data-model="car"] #trpanel, body:not([data-model="car"]) #carpanel { displa
 #carcanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
 #carcanvas:active { cursor: grabbing; }
 .trlab .stage-title { z-index: 9; }
-/* 模型選單：桌機在標題下方；手機在左上（標題隱藏時仍可切換） */
-.mach-pick { position: absolute; z-index: 10; left: clamp(16px, 3vw, 32px); top: 138px; }   /* 12/10：標題上方多了麵包屑，往下移 26px */
-.mach-pick select { font: 500 .86rem var(--font-body, inherit); color: var(--ink); background: var(--bg); border: 1px solid var(--ink); border-radius: 3px; padding: 7px 30px 7px 10px; min-height: 36px; cursor: pointer;
-  appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%); background-position: right 14px center, right 9px center; background-size: 5px 5px; background-repeat: no-repeat; }
-/* 外觀切換（分色／實際外觀，曳引機與汽車共用；js/topics/mach-look.js）：桌機在模型選單下方；手機在目錄右側 */
-.mlook { position: absolute; z-index: 10; left: clamp(16px, 3vw, 32px); top: 184px; }
+/* 外觀切換（分色／實際外觀，曳引機與汽車共用；js/topics/mach-look.js）：桌機在標題下方（12/11 模型下拉選單移除，往上移 46px）；手機在左下 */
+.mlook { position: absolute; z-index: 10; left: clamp(16px, 3vw, 32px); top: 138px; }
 .mlook button { min-height: 34px; }
 .seg.look.mlook { grid-template-columns: repeat(3, auto); }   /* 分色、實際外觀、流體（第三個按鈕由 mach-look.js 加入） */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -29,9 +25,7 @@ body[data-model="car"] #trpanel, body:not([data-model="car"]) #carpanel { displa
 .car-credit { border-top: 1px solid var(--line); padding-top: 10px; }
 .crc .trc-ped .chip { display: grid; place-items: center; font: .72rem var(--font-mono); }
 @media (max-width: 860px) {
-  .mach-pick { top: 8px; left: 8px; }
-  .mach-pick select { font-size: .8rem; padding: 6px 22px 6px 8px; max-width: calc(100vw - 176px); text-overflow: ellipsis; background-position: right 11px center, right 6px center; }   /* 右上「離開駕駛模式」＋「重設視角」約 150 px，選單不能蓋到 */
-  .trlab .legend { top: 52px; }
+  .trlab .legend { top: 8px; }
   .mlook { top: 52px; left: auto; right: 8px; }
   .mlook button { min-height: 32px; padding: 5px 9px; font-size: .78rem; }
   .trlab.open .mlook { display: none; }
@@ -77,20 +71,18 @@ body:not([data-model="car"]) #carpanel { display: none !important; }
 @media (max-width: 860px) { .trlab.open .mset-wrap { display: none; } }
 
 /* 12/10 使用者：手機版上方太擠。整理成——
-   上排：模型選單（撐滿）＋ ⚙（只剩圖示）｜第二排：左「系統」目錄、右「流體」圖例鈕（流體外觀時）
+   上排：左「系統」目錄、右 ⚙（只剩圖示）｜第二排右：「流體」圖例鈕（流體外觀時）（12/11 模型選單移除，目錄上移到第一排）
    下排：左「分色／實際外觀／流體」、右「駕駛模式」「重設視角」；駕駛模式時按鈕回到右上（下方是駕駛台），外觀切換藏起 */
 @media (max-width: 860px) {
-  .trlab .mach-pick { top: 8px; left: 8px; right: 56px; }
-  .trlab .mach-pick select { width: 100%; max-width: none; }
   .mset-wrap.narrow { top: 8px !important; right: 8px !important; left: auto !important; }
   .mset-wrap.narrow .mset-lbl { display: none; }
   .mset-wrap.narrow .mset-btn { min-width: 40px; min-height: 36px; padding: 0 10px; font-size: 1rem; }
-  .trlab .legend { top: 52px; left: 8px; }
+  .trlab .legend { top: 8px; left: 8px; max-height: calc(100% - 60px); }
   .trlab .mlook { top: auto; bottom: 8px; left: 8px; right: auto; }
   .trlab .mstage .stage-tools.mtools, .trlab .carstage .stage-tools.mtools { top: auto; bottom: 8px; right: 8px; }
   .trlab .mtools .tool-btn { padding: 5px 9px; font-size: .78rem; min-height: 32px; }
   .flow-lg { top: 52px; }
   .trlab.driving .mstage .stage-tools.mtools, .trlab.driving .carstage .stage-tools.mtools { top: 8px; bottom: auto; }
-  .trlab.driving .mlook, .trlab.driving .mset-wrap, .trlab.driving .mach-pick { display: none; }
+  .trlab.driving .mlook, .trlab.driving .mset-wrap { display: none; }
   .orbit-hint { display: none !important; }
 }

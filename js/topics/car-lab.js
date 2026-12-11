@@ -7,18 +7,19 @@
 //   轉速、相位可用慢動作（sf）播放；讀值一律用實際轉速。
 // 車殼：js/data/car-glb.js（開發期暫用的 Countach 模型，loadCarBody 自動對齊）；載不到時用程序建立的示意外形。
 import * as THREE from 'three';
-import { guardLoop } from './loop-guard.js?v=1140';
+import { guardLoop } from './loop-guard.js?v=1150';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as EN from './car-engine.js?v=1140';
-import * as CD from './car-drive.js?v=1140';
-import * as BD from './car-body.js?v=1140';
-import * as LOOK from './mach-look.js?v=1140';   // 分色／實際外觀切換（和曳引機共用）
-import * as MP from './mach-pick.js?v=1140';     // 零件點選與零件介紹面板（和曳引機共用）
-import * as MI from './mach-intro.js?v=1140';    // 讀取進度、就緒淡入、開場運鏡（和曳引機共用）
-import * as MS from './mach-settings.js?v=1140';   // 12/10：「顯示設定」浮動面板（和曳引機共用）
-import * as MO from './mach-orbit.js?v=1140';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和曳引機共用）
-import { carFlow } from './car-flow.js?v=1140';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、齒輪油
+import * as EN from './car-engine.js?v=1150';
+import * as CD from './car-drive.js?v=1150';
+import * as BD from './car-body.js?v=1150';
+import * as LOOK from './mach-look.js?v=1150';   // 分色／實際外觀切換（和曳引機共用）
+import * as MP from './mach-pick.js?v=1150';     // 零件點選與零件介紹面板（和曳引機共用）
+import * as MI from './mach-intro.js?v=1150';    // 讀取進度、就緒淡入、開場運鏡（和曳引機共用）
+import * as ML from './mach-light.js?v=1150';   // 12/11：均勻打光、地面陰影
+import * as MS from './mach-settings.js?v=1150';   // 12/10：「顯示設定」浮動面板（和曳引機共用）
+import * as MO from './mach-orbit.js?v=1150';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和曳引機共用）
+import { carFlow } from './car-flow.js?v=1150';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、齒輪油
 
 const $ = id => document.getElementById(id);
 const canvas = $('carcanvas'), stage = canvas.parentElement, info = $('carinfo');
@@ -34,8 +35,7 @@ const cs = { step: 0, open: false, rpm: ENG.idle, target: ENG.idle, run: true, c
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.localClippingEnabled = true;
 const scene = new THREE.Scene();
-scene.add(new THREE.HemisphereLight(0xffffff, 0xd9dee6, 1.6));
-const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(6, 12, 9); scene.add(sun);
+ML.evenLights(scene);   // 12/11：四面均勻打光（mach-light.js）
 const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 900);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 1; controls.maxDistance = innerWidth < 600 ? 220 : 140;
@@ -91,6 +91,7 @@ const LOOK_SYS = { body: '#d5d9df', chassis: '#c3c8cf' };
 const sysCol = sys => LOOK_SYS[sys] || (SYS[sys] || SYS.chassis).color;
 const ghostMat = new THREE.MeshBasicMaterial({ color: '#aab4c0', transparent: true, opacity: 0.07, depthWrite: false });
 const car = new THREE.Group(); scene.add(car);       // 整台車（駕駛時整組移動與轉向）
+const SHADOW = ML.contactShadow(car, { x: 12, y: 0, z: 0, w: 54, d: 26 });   // 12/11：車底柔和陰影，跟著車移動
 function M(geo, col, sys, opt = {}) {
   const mat = typeof col === 'string' ? toon(col) : col;
   const m = new THREE.Mesh(geo, mat), hull = opt.outline === false ? null : new THREE.Mesh(hullGeoOf(geo), OUT);
@@ -1342,6 +1343,7 @@ function flowLook(v) {
   if (FLW) { FLW.setOn(v === 'flow'); if (PK) { PK.select(null); PK.refresh(); } }
 }
 LOOK.onLook(flowLook); flowLook(LOOK.getLook());
+LOOK.onLook(v => { SHADOW.visible = v !== 'flow'; }); SHADOW.visible = LOOK.getLook() !== 'flow';   // 12/11：流體外觀（線稿）不畫地面陰影
 render(); goShot(true); takeLink();
 
 // ---------- 迴圈 ----------

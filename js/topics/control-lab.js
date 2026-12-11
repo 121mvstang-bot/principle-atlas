@@ -2,9 +2,10 @@
 // 沿用無人機頁的整機 CAD 模型（使用者提供的 STEP 轉檔）。滾轉軸的串級 PID 以 1 kHz 數值模擬，
 // 3D 機體依模擬結果滾轉，四顆馬達上方的箭頭長度即推力。
 import * as THREE from 'three';
+import { evenLights } from './mach-light.js?v=1150';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { limitZoom } from './zoom-limit.js?v=1140';
+import { limitZoom } from './zoom-limit.js?v=1150';
 
 const $ = id => document.getElementById(id);
 const canvas = $('ctcanvas'), stage = canvas.parentElement, info = $('ctinfo');
@@ -30,8 +31,7 @@ function plant() {
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 const scene = new THREE.Scene();
-scene.add(new THREE.HemisphereLight(0xffffff, 0xd9dee6, 1.6));
-const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-1, 2.2, 1.6); scene.add(sun);
+evenLights(scene);   // 四面均勻打光（mach-light.js）
 const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 200);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 1; controls.maxDistance = 40;

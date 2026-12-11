@@ -1,0 +1,64 @@
+/* 原理圖鑑｜引擎種類（#engines，js/topics/engines-lab.js）：3D 舞台＋右側說明欄（手機為下方面板，prereq.js 的 sheet） */
+#egcanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+#egcanvas:active { cursor: grabbing; }
+.englab .stage-title p { margin: 4px 0 0; font-size: .9rem; color: var(--muted); text-shadow: 0 0 6px var(--bg), 0 0 12px var(--bg); }
+/* 舞台下方工具列：播放、轉速、剖切、重設視角 */
+.eg-bar { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.06); white-space: nowrap; }
+.eg-bar .tool-btn { min-height: 34px; padding: 5px 12px; font-size: .84rem; }
+.eg-bar .eg-play { min-width: 84px; }
+.eg-bar .eg-cut[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.eg-rpm { display: flex; align-items: center; gap: 8px; font-size: .82rem; color: var(--muted); padding: 0 4px; }
+.eg-rpm input { width: 150px; accent-color: var(--accent); }
+.eg-rpm output { font: .8rem var(--font-mono); color: var(--ink); min-width: 58px; font-variant-numeric: tabular-nums; }
+.eg-note { position: absolute; left: 50%; bottom: 66px; transform: translateX(-50%); z-index: 3; font-size: .72rem; color: var(--muted); white-space: nowrap; pointer-events: none; text-shadow: 0 0 6px var(--bg), 0 0 10px var(--bg); }
+/* 缸號標籤：點火中的缸變橘色 */
+.eg-labels .slab.eg-cn { margin: 0; font-weight: 600; color: var(--ink); min-width: 18px; text-align: center; border: 1px solid var(--line); }
+.eg-labels .slab.eg-cn.fire { background: #ff6b35; color: #fff; border-color: #ff6b35; }
+/* 零件名稱：滑過的小標籤、點擊的說明卡 */
+.eg-hover { position: absolute; left: 0; top: 0; z-index: 6; pointer-events: none; padding: 2px 8px; border-radius: 4px; background: var(--ink); color: var(--bg); font-size: .76rem; white-space: nowrap; }
+.eg-hover[hidden], .eg-card[hidden] { display: none; }
+.eg-card { position: absolute; z-index: 7; width: min(260px, calc(100% - 16px)); padding: 10px 12px 10px; background: var(--bg); border: 1px solid var(--ink); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.12); font-size: .84rem; line-height: 1.6; }
+.eg-card b { font-size: .95rem; }
+.eg-card .en { margin-left: 8px; font: .72rem var(--font-mono); color: var(--muted); }
+.eg-card p { margin: 4px 0 0; }
+.eg-x { position: absolute; right: 4px; top: 2px; border: 0; background: none; font-size: 1.15rem; line-height: 1; padding: 4px 6px; color: var(--muted); cursor: pointer; }
+/* 說明欄：型號選單（分組） */
+.eg-pick { display: grid; gap: 6px; margin: 8px 0 12px; }
+.eg-g { display: grid; grid-template-columns: 6.6em 1fr; align-items: center; gap: 8px; }
+.eg-gl { font: .7rem var(--font-mono); letter-spacing: .06em; color: var(--muted); }
+.eg-gb { display: flex; flex-wrap: wrap; gap: 4px; }
+.eg-gb button { font: inherit; font-size: .8rem; padding: 4px 10px; border: 1px solid var(--line); border-radius: 3px; background: var(--bg); color: var(--muted); cursor: pointer; white-space: nowrap; }
+.eg-gb button:hover { color: var(--ink); border-color: var(--muted); }
+.eg-gb button[aria-pressed="true"] { color: var(--bg); background: var(--ink); border-color: var(--ink); font-weight: 600; }
+.englab .step-body h3 { margin-bottom: 2px; }
+.eg-sub { margin: 0 0 10px; font-size: .8rem; color: var(--muted); font-family: var(--font-mono); }
+.eg-h { margin: 16px 0 6px; font-size: .9rem; }
+.eg-tm { display: grid; grid-template-columns: 116px 1fr; gap: 8px; align-items: stretch; }
+.eg-tm.nocrank { grid-template-columns: 1fr; }
+.eg-tm canvas { width: 100%; height: 150px; display: block; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+#eg-tl { cursor: ew-resize; touch-action: none; }
+.eg-lg { margin: 6px 0 4px; }
+.eg-lg .eg-cur::before { display: none; }
+.eg-fo { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin: 6px 0; font: .74rem var(--font-mono); color: var(--muted); }
+.eg-fo i { font-style: normal; min-width: 22px; text-align: center; padding: 1px 4px; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); background: var(--bg); }
+.eg-fo i.on { background: #ff6b35; color: #fff; border-color: #ff6b35; }
+.eg-fo b { font-weight: 400; }
+.eg-tip { margin: 2px 0 10px; }
+@media (max-width: 860px) {
+  .eg-bar { left: 8px; right: 8px; bottom: 8px; transform: none; gap: 4px; padding: 4px; justify-content: space-between; }
+  .eg-bar .tool-btn { min-height: 32px; padding: 4px 8px; font-size: .76rem; }
+  .eg-bar .eg-play { min-width: 64px; }
+  .eg-bar .eg-lbl, .eg-rpm > span { display: none; }
+  .eg-rpm { flex: 1; min-width: 0; gap: 4px; padding: 0 2px; }
+  .eg-rpm input { flex: 1; width: auto; min-width: 0; }
+  .eg-rpm output { flex: none; min-width: 0; font-size: .7rem; }
+  .eg-note { display: none; }
+  .englab.msheet-on[data-sheet="full"] .eg-bar { display: none; }
+  .eg-pick { gap: 4px; margin: 4px 0 8px; display: flex; overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; }
+  .eg-g { display: flex; gap: 4px; flex: none; }
+  .eg-g + .eg-g { border-left: 1px solid var(--line); padding-left: 6px; }
+  .eg-gl { display: none; }
+  .eg-gb { flex-wrap: nowrap; }
+  .eg-tm { grid-template-columns: 96px 1fr; }
+  .eg-tm canvas { height: 132px; }
+}

@@ -1,6 +1,6 @@
 // 原理圖鑑｜無人機 2 螺旋槳原理
 // 3D 舞台（prop-stage.js）＋說明欄計算：動量理論、葉素動量理論（BEMT，含 Prandtl 槳尖損失）、Joukowski 翼型位勢流、效率、槳尖速度與噪音、地面效應
-import { createStage } from './prop-stage.js?v=1140';
+import { createStage } from './prop-stage.js?v=1150';
 const $ = id => document.getElementById(id);
 const cv = $('pcanvas'), stage = cv.parentElement, info = $('pinfo');
 const active = () => document.body.dataset.view === 'prop';

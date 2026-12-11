@@ -3,8 +3,9 @@
 //   左：6S1P 電池組 → 中：21700 圓柱電芯剖面（捲繞極片）→ 右：電極微觀（石墨｜隔離膜｜正極層狀氧化物）
 //   微觀區的鋰離子在兩極之間來回遷移，外部電路的電子同步流動；正、負極結構依電池種類切換。
 import * as THREE from 'three';
+import { evenLights } from './mach-light.js?v=1150';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1140';
+import { limitZoom } from './zoom-limit.js?v=1150';
 
 const $ = id => document.getElementById(id);
 const canvas = $('bcanvas'), stage = canvas.parentElement, info = $('binfo');
@@ -32,8 +33,7 @@ const bs = { step: 0, mode: 'dis', C: 2, chem: 'NMC', I: 20, Cch: 1, form: 'cyl'
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 const scene = new THREE.Scene();
-scene.add(new THREE.HemisphereLight(0xffffff, 0xd9dee6, 1.6));
-const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-1, 2.2, 1.6); scene.add(sun);
+evenLights(scene);   // 四面均勻打光（mach-light.js）
 const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 80);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 0.6; controls.maxDistance = 14;

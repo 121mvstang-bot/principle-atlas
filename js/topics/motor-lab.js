@@ -1,9 +1,10 @@
 // 原理圖鑑｜無人機 3 馬達原理（有刷、無刷、伺服、步進）
 // 四種馬達的程序化 3D 模型 + 互動說明欄。風格與無人機頁一致：卡通明暗 + 描邊。
 import * as THREE from 'three';
+import { evenLights } from './mach-light.js?v=1150';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import * as EM from './motor-em.js?v=1140';
-import { limitZoom } from './zoom-limit.js?v=1140';
+import * as EM from './motor-em.js?v=1150';
+import { limitZoom } from './zoom-limit.js?v=1150';
 
 const $ = id => document.getElementById(id);
 const canvas = $('mcanvas'), stage = canvas.parentElement, info = $('minfo');
@@ -14,8 +15,7 @@ const active = () => document.body.dataset.view === 'motor';
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.localClippingEnabled = true;
 const scene = new THREE.Scene();
-scene.add(new THREE.HemisphereLight(0xffffff, 0xd9dee6, 1.6));
-const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-1, 2.2, 1.4); scene.add(sun);
+evenLights(scene);   // 四面均勻打光（mach-light.js）
 const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 50);
 camera.position.set(1.15, 0.95, 1.45);
 const controls = new OrbitControls(camera, canvas);

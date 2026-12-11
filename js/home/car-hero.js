@@ -1,8 +1,9 @@
 // 首頁汽車封面：和曳引機、無人機同一種線稿風格——車殼白色、可動件（車輪）橘色，玻璃淡色半透明
 // 模型和汽車頁同一份（js/data/car-glb.js，經 car-body.js 的 loadCarBody 對齊）；捲到這一區才下載。只展示，點擊進入汽車頁
 import * as THREE from 'three';
+import { evenLights } from '../topics/mach-light.js?v=1150';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { loadCarBody } from '../topics/car-body.js?v=1140';
+import { loadCarBody } from '../topics/car-body.js?v=1150';
 
 const canvas = document.getElementById('ccanvas');
 if (canvas) {
@@ -10,8 +11,7 @@ if (canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xd9dee6, 1.6));
-  const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-4, 10, 7); scene.add(sun);
+  evenLights(scene);   // 四面均勻打光（mach-light.js）
   const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 400);
   const gm = new THREE.DataTexture(new Uint8Array([140, 210, 255]), 3, 1, THREE.RedFormat); gm.minFilter = gm.magFilter = THREE.NearestFilter; gm.needsUpdate = true;
   const OUT = new THREE.ShaderMaterial({

@@ -7,6 +7,15 @@
     : A(`https://creativecommons.org/licenses/${l.replace(/^CC /, '').split(' ')[0].toLowerCase()}/${l.split(' ')[2] || '4.0'}/`, l);
   const photos = () => Object.entries(window.PHOTOS || {}).filter(([, p]) => p[4])
     .map(([, p]) => `<li>${p[0]}：${p[2]}，${lic(p[3])}，${A('https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(p[4]), 'Wikimedia Commons')}</li>`).join('');
+  // 曳引機 1.1 發展簡史的照片（直接連結 Commons 縮圖，不在 window.PHOTOS）：[標題, 作者, 授權, Commons 檔名]，與 js/topics/tractor-lab.js 的 TLP 一致
+  const TLH = [
+    ['曳引機 1.1 發展簡史：Froelich 曳引機（1892）', '作者不詳', '公有領域', 'Froelich-tractor-1892-A.jpg'],
+    ['曳引機 1.1 發展簡史：Fordson Model F', 'newhollandag（Flickr）', 'CC BY-SA 2.0', 'Fordon_Tractor_ModelF-crop.jpg'],
+    ['曳引機 1.1 發展簡史：Fiat 702', 'New Holland Ag', 'CC BY-SA 2.0', 'Fiat_Tractor_Model_702.jpg'],
+    ['曳引機 1.1 發展簡史：Ford 9N（1941）', 'DBinfo', '公有領域', 'Ford_9N_tractor_(1941).jpg'],
+    ['曳引機 1.1 發展簡史：Lamborghini DL25（1956）', 'andreboeni', 'CC BY 2.0', 'Lamborghini_DL25_(1956).jpg'],
+    ['曳引機 1.1 發展簡史：Yanmar AF220 與防翻架', 'Corpse Reviver', 'CC BY-SA 3.0', 'Yanmar_AF220s.JPG'],
+  ].map(([t, who, l, f]) => `<li>${t}：${who}，${lic(l)}，${A('https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(f), 'Wikimedia Commons')}</li>`).join('');
   const html = () => `<div class="toc-in"><div class="toc-h"><div><div class="h-k">原理圖鑑</div><h2>來源與授權</h2></div><button type="button" class="panel-close" data-credits-close aria-label="關閉來源與授權">×</button></div>
     <section><h3>3D 模型</h3><ul>
       <li>曳引機外觀：${A('https://sketchfab.com/3d-models/tracteur-fiat-someca-640-167ce586488e4cc3b495d6a527a901fd', 'Tracteur Fiat / Someca 640')}，作者 boitaloran，${BY4}。本站已分系統、剖切、減面並重新上色；引擎與傳動內部為依原廠規格建立的教學模型，不是實車內構。</li>
@@ -17,7 +26,7 @@
     <section><h3>照片</h3>
       <p>曳引機零件卡的照片：本站於 2026-11-25 拍攝的實驗室剖切教具。</p>
       <p>以下照片取自 Wikimedia Commons；點照片放大時，下方也會顯示作者與授權。</p>
-      <ul>${photos()}</ul></section>
+      <ul>${photos()}${TLH}</ul></section>
     <section><h3>數據來源</h3><p>各節的規格與文獻來源列在該節說明欄最下方的「來源」收合區。標「估計值」的數字是本站教學模型的假設，標「推測」的敘述尚未查到可靠來源。</p></section>
     <section><h3>聲明</h3><p>本站為教學用途，非官方網站，與 Fiat、Someca、CNH Industrial、Automobili Lamborghini 及 Lamborghini Trattori 無關。</p></section></div>`;
   const box = document.createElement('div'); box.className = 'toc credits'; box.id = 'credits'; box.hidden = true;

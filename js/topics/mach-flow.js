@@ -14,7 +14,7 @@
 // 繪製順序：流體管（寫深度）→ 液體本體 → 液面與液面線 → 淡化零件（transparent、不寫深度，renderOrder 0），所以淡化零件不會把管子蓋成灰色，也不會互相 z-fighting。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as LOOK from './mach-look.js?v=1140';
+import * as LOOK from './mach-look.js?v=1150';
 
 const PULSE = 1.15;   // 光點間距（場景單位）
 const RO = { tube: -6, tubeDim: -7, body: -4, top: -3 };   // renderOrder（淡化零件是 0）
@@ -34,11 +34,17 @@ function tubeMat(cA, cB, cM) {
         float nv = abs(dot(normalize(vN), normalize(vV)));
         float t = clamp(gb + gk * vUv.y, 0.0, 1.0);
         vec3 base = m3 > 0.5 ? (t < 0.5 ? mix(cA, cM, t * 2.0) : mix(cM, cB, t * 2.0 - 1.0)) : mix(cA, cB, t);
-        vec3 col = base * (0.78 + 0.3 * nv);
-        col = mix(col, base * 0.5, pow(1.0 - nv, 3.0) * 0.55);
-        float s = fract((vUv.x - off) / sp);
-        float p = smoothstep(0.5, 0.9, s) * (1.0 - smoothstep(0.92, 0.985, s)); p *= p;
-        col = mix(col, vec3(1.0), p * amp * (0.45 + 0.4 * nv) * (0.12 + 0.88 * gate));
+        // 12/11 使用者：要看起來像液體。改成「有光澤的液柱」：中心較深、邊緣暗（體積感）、一道鏡面高光，
+        // 沿流動方向是一條條拉長、扭動的亮帶（像液體裡的流紋），取代原本一顆顆的光點（方向仍看得出來）
+        vec3 N = normalize(vN), V = normalize(vV), Lt = normalize(vec3(0.35, 0.85, 0.45));
+        vec3 col = base * (0.66 + 0.42 * nv);
+        col = mix(col, base * 0.38, pow(1.0 - nv, 2.4) * 0.65);
+        float spec = pow(max(dot(N, normalize(Lt + V)), 0.0), 48.0);
+        float f = (vUv.x - off) / sp;
+        float w = sin(6.2831853 * f + 1.6 * sin(6.2831853 * f * 0.37 + vUv.y * 3.0));
+        float streak = smoothstep(0.35, 1.0, w) * (0.35 + 0.65 * nv);
+        col = mix(col, min(base * 1.45 + 0.12, vec3(1.0)), streak * amp * 0.75 * (0.15 + 0.85 * gate));
+        col += vec3(spec) * (0.55 + 0.35 * gate);
         col = mix(mix(col, bg, 0.55), col, 0.3 + 0.7 * gate);
         col = mix(col, vec3(1.0), hi * 0.12 * nv);
         float l = dot(col, vec3(0.299, 0.587, 0.114));
@@ -58,7 +64,8 @@ function fillMat(c, op, top) {
     fragmentShader: `uniform vec3 c; uniform float op, dim; varying vec3 vN; varying vec3 vV;
       void main() {
         float nv = abs(dot(normalize(vN), normalize(vV))), f = pow(1.0 - nv, 2.0);
-        ${top ? 'vec3 col = mix(c, vec3(1.0), 0.22 + 0.15 * nv); float a = op;' : 'vec3 col = c * (0.92 + 0.12 * nv); float a = op * (0.55 + 1.3 * f);'}
+        vec3 N = normalize(vN), V = normalize(vV); float spec = pow(max(dot(N, normalize(normalize(vec3(0.35, 0.85, 0.45)) + V)), 0.0), 60.0);
+        ${top ? 'vec3 col = mix(c, vec3(1.0), 0.12 + 0.12 * nv) + spec * 0.6; float a = op + 0.12;' : 'vec3 col = c * (0.7 + 0.25 * nv) + spec * 0.35; float a = op * (0.8 + 1.4 * f);'}   // 12/11：液體更濃、有鏡面反光
         gl_FragColor = vec4(col, min(0.9, a) * (1.0 - dim * 0.85));
         #include <colorspace_fragment>
       }`,
@@ -196,8 +203,10 @@ export function createFlow({ stage, root, id, defs, camera = null, markDirty = (
   const group = new THREE.Group(); group.name = 'flow'; group.visible = false; root.add(group);
   const F = new Map(), pick = [], pending = [];
   let on = false, built = false, dark = null;
-  const OFF_KEY = 'machinery.flowOff';
-  let off = new Set(); try { off = new Set(JSON.parse(localStorage.getItem(OFF_KEY) || '[]')); } catch (e) {}
+  // 12/11 使用者：勾選單會遮擋、預設只勾一個 → 第一次用流體外觀時只顯示第一種（defs[0]，曳引機是燃油），其他由使用者勾；選擇會記住（新的 key，舊的全勾設定不沿用）
+  const OFF_KEY = 'machinery.flowOff2';
+  let off = new Set(defs.slice(1).map(d => d.id));
+  try { const sv = localStorage.getItem(OFF_KEY); if (sv) off = new Set(JSON.parse(sv)); } catch (e) {}
   // 聚焦：圖例滑過（hov）、圖例「只看這一種」（pin）、3D 滑過（hov3）、3D 選取（sel3）；act = 目前亮起的那一種
   let hov = null, pin = null, hov3 = null, sel3 = null, act = null, pkH, pkS;
   // 一個液體容器：本體（淡、邊緣濃）＋液面（較濃）＋液面外緣深色細線。probe 需要的模型網格還沒載入時先記下，之後再建
@@ -319,7 +328,7 @@ export function createFlow({ stage, root, id, defs, camera = null, markDirty = (
     }
     window.fixLabels && window.fixLabels(LB.map(L => L.el), w, h);
     // 12/04 W1：被畫面上的面板（圖例、右上系統目錄、標題、外觀切換、右下按鈕）蓋住的站名不畫（原本只露出半個字）
-    const occ = [...(stage.closest('.mstage') || stage).querySelectorAll('.legend, .stage-title, .mach-pick, .mlook, .stage-tools, .orbit-hint, .flow-lg')]
+    const occ = [...(stage.closest('.mstage') || stage).querySelectorAll('.legend, .stage-title, .mlook, .stage-tools, .orbit-hint, .flow-lg')]
       .filter(e => !e.hidden && e.offsetParent).map(e => e.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
     if (occ.length) for (const L of LB) { if (L.el.style.display === 'none') continue; const r = L.el.getBoundingClientRect();
       if (occ.some(o => r.left < o.right && o.left < r.right && r.top < o.bottom && o.top < r.bottom)) L.el.style.display = 'none'; }

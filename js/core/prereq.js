@@ -148,8 +148,8 @@
     on: advOn,
     set(v) { try { localStorage.setItem(LS, v ? '1' : '0'); } catch (e) {} document.documentElement.classList.toggle('adv-on', !!v); document.querySelectorAll('details.adv').forEach(d => { d.open = v; }); document.querySelectorAll('[data-adv-toggle]').forEach(b => { b.setAttribute('aria-pressed', String(v)); }); },
     // 產生 HTML 片段（各頁可直接呼叫）
-    box: (inner, label) => `<details class="adv"${advOn() ? ' open' : ''}><summary>${label || '進階：公式、符號與更多數字'}</summary><div class="adv-in">${inner}</div></details>`,
-    toggle: () => `<button type="button" class="adv-tg" data-adv-toggle aria-pressed="${advOn()}" title="全站同步：展開或收合所有進階內容">進階內容</button>`,
+    box: (inner, label) => `<details class="adv"><summary><span class="adv-tag">進階</span>${(label || '進階：公式、符號與更多數字').replace(/^進階：/, '')}</summary><div class="adv-in">${inner}</div></details>`,
+    toggle: () => '',   // 12/11：取消全站「進階內容」開關；進階內容一律收在標明內容的「進階」框裡
     level: lv => lv === 'a' ? '<span class="lvl a" title="可先跳過，之後再回來看">進階</span>' : '<span class="lvl b">基礎</span>',
     pre: keys => keys && keys.length ? `<div class="pre-row"><span class="pre-k">先備小教室</span>${keys.map(k => PRE[k] ? `<button type="button" class="pre" data-pre="${k}" aria-expanded="false">${PRE[k].t}</button>` : '').join('')}</div>` : '',
   };
@@ -308,7 +308,7 @@
     if (body.querySelector('.step-kr')) return;
     const D = (LAYERS[key] || [])[k]; if (!D) return;
     const sk = body.querySelector('.step-k'), h3 = body.querySelector('h3');
-    if (sk) { const kr = document.createElement('div'); kr.className = 'step-kr'; sk.replaceWith(kr); kr.appendChild(sk); kr.insertAdjacentHTML('beforeend', window.ADV.level(D.lv) + window.ADV.toggle()); }
+    if (sk) { const kr = document.createElement('div'); kr.className = 'step-kr'; sk.replaceWith(kr); kr.appendChild(sk); kr.insertAdjacentHTML('beforeend', window.ADV.level(D.lv)); }   // 12/11：不再放「進階內容」開關（使用者：用開關表示進階很難看出差在哪）
     const last = cur ? !cur.nextElementSibling : !root.querySelector(`[data-s="${k + 1}"]`);   // 依節號列順序判斷（陸上動力頁的步驟序號不連續）
     const hAt = (h3 && h3.nextElementSibling && h3.nextElementSibling.classList.contains('shared-badge')) ? h3.nextElementSibling : h3;   // 共用原理標記緊接在標題下
     if (hAt) hAt.insertAdjacentHTML('afterend', `${D.easy ? `<p class="easy">${D.easy}${D.lv === 'a' ? `<br><small>這一步屬於進階，第一次讀可以先跳到${last ? '下一節' : '下一步'}。</small>` : ''}</p>` : ''}${window.ADV.pre(D.pre)}`);
@@ -330,8 +330,19 @@
     body.querySelectorAll(sel).forEach(e => { if (!e.closest('details.adv') && !(e.parentElement && e.parentElement.closest('.adv-only'))) move.push(e); });
     const keep = D.keep == null ? (tidy ? 2 : 3) : D.keep, extra = [];   // 陸上動力頁：結果卡只留最重要的 2 張（一列），其餘在進階
     body.querySelectorAll(':scope .res').forEach(r => { if (r.closest('details.adv')) return; const c = [...r.children]; if (c.length > keep) { const g = document.createElement('div'); g.className = 'res'; c.slice(keep).forEach(x => g.appendChild(x)); extra.push(g); } });
-    if (move.length || extra.length) {
-      const tmp = document.createElement('div'); tmp.innerHTML = window.ADV.box(''); const det = tmp.firstElementChild, inn = det.querySelector('.adv-in');
+    // 12/11：結果卡下的公式小字（how-f）不留在正文，集中到進階框的「計算方式」清單（標出是哪一個數字的算法）
+    const how = [];
+    body.querySelectorAll('.res .how-f').forEach(h => { if (h.closest('details.adv')) return; const card = h.parentElement, lab = card && card.querySelector('span'); how.push(`<li><b>${lab ? lab.textContent : ''}</b>：${h.innerHTML}</li>`); h.remove(); });
+    if (move.length || extra.length || how.length) {
+      // 進階框的標題直接列出裡面有什麼，不必展開或重讀正文才知道多了哪些
+      const parts = [];
+      if (how.length) parts.push('計算方式');
+      if (move.some(e => e.classList && e.classList.contains('fx'))) parts.push('公式');
+      if (move.some(e => e.matches && e.matches('table.gloss'))) parts.push('符號表');
+      if (extra.length) parts.push('更多數字');
+      if (move.some(e => e.classList && e.classList.contains('adv-only') && !e.classList.contains('fx'))) parts.push('補充');
+      const tmp = document.createElement('div'); tmp.innerHTML = window.ADV.box('', '進階：' + (parts.join('、') || '更多內容')); const det = tmp.firstElementChild, inn = det.querySelector('.adv-in');
+      if (how.length) inn.insertAdjacentHTML('beforeend', `<div class="adv-how"><div class="adv-h">計算方式</div><ul class="simple small">${how.join('')}</ul></div>`);
       move.forEach(e => inn.appendChild(e)); extra.forEach(g => inn.appendChild(g));
       const refs = body.querySelector('.refs-h'); if (refs && !tidy) body.insertBefore(det, refs); else body.appendChild(det);
     }
@@ -443,7 +454,7 @@
     apply();
   })();
 
-  document.documentElement.classList.toggle('adv-on', advOn());
+  document.documentElement.classList.remove('adv-on');
   // 3D 標籤避讓（各原理頁共用）：標籤互相重疊時依序往下推開，並限制在 3D 區域內。
   // 每幀在各頁 drawLabels 之後呼叫；els 為標籤元素，w、h 為畫布大小。
   const TR = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/;

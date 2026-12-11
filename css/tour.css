@@ -1,0 +1,56 @@
+/* 原理圖鑑｜自動講解（js/topics/mach-tour.js）：字幕列、介面圈選、「點一下」提示、說明欄的開始按鈕 */
+.tour-go { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 12px; border-color: var(--accent, #d9480f); color: var(--accent, #d9480f); font-weight: 700; }
+.tour-go span { font-size: .72em; }
+.tour-go:hover, .tour-go:focus-visible { background: var(--accent, #d9480f); color: #fff; }
+
+/* 字幕框：跟著 3D 畫面的位置（JS 設定 left/top/width/height），本身不擋操作 */
+.tour-root { position: fixed; z-index: 60; pointer-events: none; }
+.tour-root[hidden] { display: none; }
+.tour-card { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); width: min(680px, calc(100% - 32px)); pointer-events: auto;
+  background: rgba(255,255,255,.96); color: var(--ink, #17202b); border: 1px solid var(--ink, #17202b); border-radius: 8px; box-shadow: 0 10px 28px rgba(23,32,43,.18); overflow: hidden; }
+html[data-mode="dark"] .tour-card { background: rgba(22,27,34,.96); }
+.tour-bar { height: 3px; background: var(--line, #dfe3e8); }
+.tour-bar i { display: block; height: 100%; background: var(--accent, #d9480f); transform-origin: left; transform: scaleX(0); }
+.tour-sub { margin: 0; padding: 12px 18px 6px; font: 500 1.06rem/1.65 "Noto Sans TC", sans-serif; min-height: 3.3em; display: flex; align-items: center; }
+.tour-ctl { display: flex; align-items: center; gap: 4px; padding: 0 8px 8px 18px; }
+.tour-k { margin-right: auto; font: 400 .72rem "IBM Plex Mono", monospace; color: var(--muted, #6b7480); letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tour-b { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 34px; height: 32px; padding: 0 8px; border: 1px solid transparent; border-radius: 6px;
+  background: none; color: inherit; cursor: pointer; font: 500 .78rem "Noto Sans TC", sans-serif; }
+.tour-b svg { width: 15px; height: 15px; fill: currentColor; }
+.tour-b:hover { border-color: var(--line, #dfe3e8); }
+.tour-b:focus-visible { outline: 2px solid var(--accent, #d9480f); outline-offset: 1px; }
+.tour-pp { background: var(--ink, #17202b); color: var(--bg, #fff); }
+.tour-pp:hover { background: var(--accent, #d9480f); border-color: transparent; }
+.tour-v[aria-pressed="true"] { color: var(--accent, #d9480f); border-color: var(--accent, #d9480f); }
+.tour-x { font-size: 1.25rem; line-height: 1; }
+.tour-root.paused .tour-bar i { background: var(--muted, #6b7480); }
+
+/* 圈出介面元素：橘框＋其他地方微暗 */
+.tour-spot { position: fixed; z-index: 59; pointer-events: none; border: 2px solid var(--accent, #d9480f); border-radius: 8px;
+  box-shadow: 0 0 0 4px rgba(217,72,15,.18), 0 0 0 200vmax rgba(23,32,43,.16); transition: left .35s, top .35s, width .35s, height .35s; }
+.tour-spot::after { content: ""; position: absolute; inset: -2px; border: 2px solid var(--accent, #d9480f); border-radius: 8px; animation: tour-ring 1.4s ease-out infinite; }
+.tour-spot[hidden], .tour-pt[hidden] { display: none; }
+@keyframes tour-ring { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.12); } }
+
+/* 3D 上「點一下」的提示 */
+.tour-pt { position: fixed; z-index: 59; pointer-events: none; width: 0; height: 0; }
+.tour-pt i { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent, #d9480f); box-shadow: 0 0 0 3px #fff; }
+.tour-pt i::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid var(--accent, #d9480f); animation: tour-tap 1.2s ease-out infinite; }
+.tour-pt span { position: absolute; left: 18px; top: -12px; white-space: nowrap; padding: 2px 8px; border-radius: 4px; background: var(--ink, #17202b); color: #fff; font: 500 .78rem "Noto Sans TC", sans-serif; }
+@keyframes tour-tap { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(2.4); } }
+
+/* 講解中：3D 上的零件標籤與旋轉中心提示先收起，畫面比較乾淨 */
+.mstage.touring .stage-labels, .mstage.touring .orbit-hint { opacity: 0; transition: opacity .3s; }
+
+@media (max-width: 860px) {
+  /* 手機：左下是外觀切換、右下是駕駛模式／重設視角（約 32 px 高），字幕框放在它們上方 */
+  .tour-card { bottom: 50px; width: calc(100% - 16px); border-radius: 6px; }
+  .tour-sub { padding: 9px 12px 4px; font-size: .95rem; line-height: 1.55; min-height: 3.1em; }
+  .tour-ctl { padding: 0 4px 4px 12px; gap: 2px; }
+  .tour-b { min-width: 36px; height: 34px; padding: 0 6px; }
+  .tour-v span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-spot { transition: none; }
+  .tour-spot::after, .tour-pt i::after { animation: none; }
+}

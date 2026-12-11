@@ -4,10 +4,10 @@
 // 模型：js/topics/engines-models.js；文字：js/topics/engines-data.js；網址 #engines、data-goto="engines:N"（N = TYPES 索引）。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1180';
-import { evenLights, contactShadow } from './mach-light.js?v=1180';
-import { makeKit, recip, steam, rotary, SPECS, PARTS, PH, PH_NAME, TAU, DEG } from './engines-models.js?v=1180';
-import { TYPES, SRC } from './engines-data.js?v=1180';
+import { limitZoom } from './zoom-limit.js?v=1190';
+import { evenLights, contactShadow } from './mach-light.js?v=1190';
+import { makeKit, recip, steam, rotary, SPECS, PARTS, PH, PH_NAME, TAU, DEG } from './engines-models.js?v=1190';
+import { TYPES, SRC } from './engines-data.js?v=1190';
 
 const $ = id => document.getElementById(id);
 const canvas = $('egcanvas'), stage = canvas && canvas.parentElement, info = $('eginfo');

@@ -2,10 +2,10 @@
 // 飛控板（Pixhawk 6C Mini，1 單位 = 10 mm）放在原點；右側依序排著放大的 MEMS 加速度計、MEMS 陀螺儀、氣壓計剖面，
 // 左側是 GPS 磁力計與電源線。換步驟只移動鏡頭、開關圖層。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1180';
+import { evenLights } from './mach-light.js?v=1190';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { limitZoom } from './zoom-limit.js?v=1180';
+import { limitZoom } from './zoom-limit.js?v=1190';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scanvas'), stage = canvas.parentElement, info = $('sninfo');

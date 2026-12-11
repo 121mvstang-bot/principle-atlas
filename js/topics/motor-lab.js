@@ -1,10 +1,10 @@
 // 原理圖鑑｜無人機 3 馬達原理（有刷、無刷、伺服、步進）
 // 四種馬達的程序化 3D 模型 + 互動說明欄。風格與無人機頁一致：卡通明暗 + 描邊。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1180';
+import { evenLights } from './mach-light.js?v=1190';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import * as EM from './motor-em.js?v=1180';
-import { limitZoom } from './zoom-limit.js?v=1180';
+import * as EM from './motor-em.js?v=1190';
+import { limitZoom } from './zoom-limit.js?v=1190';
 
 const $ = id => document.getElementById(id);
 const canvas = $('mcanvas'), stage = canvas.parentElement, info = $('minfo');

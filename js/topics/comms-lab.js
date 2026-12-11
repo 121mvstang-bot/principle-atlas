@@ -2,10 +2,10 @@
 // 沿用無人機頁的整機 CAD（GPS M10、R9DS 接收機、SiK 數傳皆為使用者提供的 STEP 轉檔）。
 // 場景 1 單位 = 0.1 m；衛星與地面站距離不依比例，只表示方向。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1180';
+import { evenLights } from './mach-light.js?v=1190';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { limitZoom } from './zoom-limit.js?v=1180';
+import { limitZoom } from './zoom-limit.js?v=1190';
 
 const $ = id => document.getElementById(id);
 const canvas = $('cmcanvas'), stage = canvas.parentElement, info = $('cminfo');

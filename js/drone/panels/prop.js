@@ -199,7 +199,7 @@ function updateProp() {
   $('svg-D').innerHTML = diaSVG(); $('svg-P').innerHTML = pitchSVG();
   const R = D / 2;
   $('note-D').innerHTML = `槳徑 ${fmt(D * 1000)} mm<br><span class="small">虛線：原本的 8 吋</span>`;
-  $('note-P').innerHTML = `螺距比 P/D = ${(spec.P / spec.D).toFixed(2)}<br><span class="small">螺距（pitch）÷ 槳徑：每轉一圈理論前進距離相對於槳的大小。比值越大，同轉速的推力與消耗功率都越大，適合高速飛行；一般多旋翼約 0.3–0.6，競速機較高。</span>`;
+  $('note-P').innerHTML = `螺距比 ${(spec.P / spec.D).toFixed(2)}<br><span class="small">螺距（pitch）÷ 槳徑：每轉一圈理論前進距離相對於槳的大小。比值越大，同轉速的推力與消耗功率都越大，適合高速飛行；一般多旋翼約 0.3–0.6，競速機較高。</span>`;
   $('note-B').innerHTML = spec.B === 2 ? '' : `推力 ×${kB(spec.B).toFixed(2)}<br>功率 ×${kPB(spec.B).toFixed(2)}`;
   // 公式
   $('f-ct').textContent = ct.toFixed(3); $('f-rho').textContent = rho.toFixed(3);

@@ -72,7 +72,7 @@ function updateMotor() {
 
   setT('r-mvol', statorVol().toFixed(1) + ' cm³'); setT('r-mscale', '×' + motorScale().toFixed(2));
   setT('r-mpmax', fmt(pf.Pmax) + ' W'); setT('r-mrpm', fmt(pf.rpmMax) + ' rpm');
-  const nm = $i('note-m'); if (nm) nm.textContent = `扭力 ∝ d²·h`;
+  const nm = $i('note-m'); if (nm) nm.textContent = `定子越粗、越高，扭力越大；直徑的影響比高度大`;
   // 轉速
   const c1 = $i('c-rpm'); if (c1) c1.innerHTML = `= ${motorSpec.kv} · ${V.toFixed(1)} = <b>${fmt(n0)} rpm</b>`;
   setT('g-n0', fmt(n0) + ' rpm'); setT('g-kv', motorSpec.kv + ' rpm/V'); setT('g-v', V.toFixed(1) + ' V');

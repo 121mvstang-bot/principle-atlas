@@ -2,10 +2,10 @@
 // 整機 CAD（MARK4 8″ 等使用者提供的 STEP 轉檔）放在原點；x = 40 處是可切換構型的示意機架，x = −40 處是單支機臂的懸臂樑。
 // 場景 1 單位 = 0.1 m。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1150';
+import { evenLights } from './mach-light.js?v=1160';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { limitZoom } from './zoom-limit.js?v=1150';
+import { limitZoom } from './zoom-limit.js?v=1160';
 
 const $ = id => document.getElementById(id);
 const canvas = $('frcanvas'), stage = canvas.parentElement, info = $('frinfo');
@@ -331,9 +331,9 @@ const LABELS = [
 // ---------- 說明欄 ----------
 function render() {
   const n = STEPS.length, S = STEPS[fs.step];
-  info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">10 · 機架原理</div><h2>機架 Airframe</h2><p class="sub">${FRAME.name} · ${FRAME.wb} mm · ${FRAME.mat}</p>
+  info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">10 · 機架原理</div><h2>機架</h2><p class="sub">${FRAME.name} · ${FRAME.wb} mm · ${FRAME.mat}</p>
     <div class="stepper s4" role="tablist">${STEPS.map((s, i) => `<button type="button" role="tab" data-s="${i}" aria-selected="${i === fs.step}" title="${s.t}"><span>${i + 1}</span>${s.s}</button>`).join('')}</div></div>
-    <div class="step-body"><div class="step-k">步驟 ${fs.step + 1}／${n}</div><h3>${S.t}<span class="en">${S.e}</span></h3>${S.html()}</div>
+    <div class="step-body"><div class="step-k">步驟 ${fs.step + 1}／${n}</div><h3>${S.t}</h3>${S.html()}</div>
     <div class="step-nav"><button type="button" class="tool-btn" id="f-prev" ${fs.step ? '' : 'disabled'}>← 上一步</button>
     <button type="button" class="tool-btn primary" id="f-fwd">${fs.step < n - 1 ? `下一步：${STEPS[fs.step + 1].t} →` : '無人機全部完成：回到無人機 →'}</button></div>`;
   window.ADV && window.ADV.layer(info, 'frame', fs.step);

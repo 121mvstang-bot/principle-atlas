@@ -1,6 +1,6 @@
 // 原理圖鑑｜無人機 2 螺旋槳原理
 // 3D 舞台（prop-stage.js）＋說明欄計算：動量理論、葉素動量理論（BEMT，含 Prandtl 槳尖損失）、Joukowski 翼型位勢流、效率、槳尖速度與噪音、地面效應
-import { createStage } from './prop-stage.js?v=1150';
+import { createStage } from './prop-stage.js?v=1160';
 const $ = id => document.getElementById(id);
 const cv = $('pcanvas'), stage = cv.parentElement, info = $('pinfo');
 const active = () => document.body.dataset.view === 'prop';
@@ -154,7 +154,8 @@ const STEPS = [
     ${fx('P<sub>IGE</sub> / P<sub>OGE</sub> = 1 − (R / 4z)²（同推力）', 'c-gp')}
     <canvas id="cv-ge" class="anim" style="height:150px" aria-label="地面效應曲線"></canvas>
     ${res([['r-gz', '離地高度'], ['r-gr', '推力增加'], ['r-gp', '同推力省下的誘導功率']])}
-    <p class="small">Cheeseman–Bennett（1955）的簡化式，原本是單旋翼在同功率下推導；換成同推力，省下的功率是 (R/4z)²。IGE / OGE = 地效內／外（in / out of ground effect）。z / R < 0.5 時不準。多旋翼的幾顆槳尾流在機身下方互相作用，實測地面效應比單旋翼更強（Sanchez-Cuevas et al., 2017）。地面效應在離地約一個槳徑內最明顯：起降時飛機會「浮」一下，溫室這種低空作業也要考慮。</p>
+    <p class="small adv-only">Cheeseman–Bennett（1955）的簡化式，原本是單旋翼在同功率下推導；換成同推力，省下的功率是 (R/4z)²。IGE / OGE = 地效內／外（in / out of ground effect）。z / R < 0.5 時不準。</p>
+    <p class="small">多旋翼的幾顆槳尾流在機身下方互相作用，實測地面效應比單旋翼更強（Sanchez-Cuevas et al., 2017）。地面效應在離地約一個槳徑內最明顯：起降時飛機會「浮」一下，溫室這種低空作業也要考慮。</p>
     <h3 class="refs-h">延伸閱讀</h3>
     <ul class="refs"><li>J. G. Leishman, <i>Principles of Helicopter Aerodynamics</i>, 2nd ed., Cambridge, 2006.</li><li>W. Johnson, <i>Rotorcraft Aeromechanics</i>, Cambridge, 2013.</li><li>I. C. Cheeseman, W. E. Bennett, “The Effect of the Ground on a Helicopter Rotor in Forward Flight,” ARC R&amp;M 3021, 1955.</li><li>P. J. Sanchez-Cuevas, G. Heredia, A. Ollero, “Characterization of the Aerodynamic Ground Effect and Its Influence in Multirotor Control,” <i>Int. J. Aerospace Eng.</i>, 2017.</li></ul>
     <p class="small">槳葉弦長分布、翼型係數為示意值；轉速與推力已校正到無人機頁那台機的懸停點附近。</p>` },
@@ -171,7 +172,7 @@ function render() {
   info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">2 · 螺旋槳原理</div><h2>螺旋槳原理</h2><p class="sub">從一片推空氣的圓盤，到每一段槳葉的受力</p>
     <div class="stepper s4" role="tablist">${STEPS.map((s, k) => `<button type="button" role="tab" data-s="${k}" aria-selected="${k === ps.step}" title="${s.t}"><span>${k + 1}</span>${s.s}</button>`).join('')}</div></div>
     ${ps.ctx ? `<div class="from-sys"><span>來自無人機 ${ps.ctx.from || ''}</span></div>` : ''}
-    <div class="step-body"><div class="step-k">步驟 ${ps.step + 1}／${n}</div><h3>${S.t}${S.e ? `<span class="en">${S.e}</span>` : ''}</h3>${S.html()}</div>
+    <div class="step-body"><div class="step-k">步驟 ${ps.step + 1}／${n}</div><h3>${S.t}</h3>${S.html()}</div>
     <div class="step-nav"><button type="button" class="tool-btn" id="p-prev" ${ps.step ? '' : 'disabled'}>← 上一步</button>
     ${ps.step < n - 1 ? `<button type="button" class="tool-btn primary" id="p-next">下一步：${STEPS[ps.step + 1].t} →</button>` : `<button type="button" class="tool-btn primary" id="p-next">下一節：3 馬達原理 →</button>`}</div>`;
   window.ADV && window.ADV.layer(info, 'prop', ps.step);

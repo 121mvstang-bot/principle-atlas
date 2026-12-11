@@ -115,6 +115,40 @@ function bindTabs(part) {
   const want = activeTabs[part];
   showTab(want && info.querySelector(`[data-tab="${want}"]`) ? want : first);
   if (part === 'motor') updateMotor(); if (part === 'esc') updateEsc(); if (part === 'battery') updateBattery(); if (part === 'fc') updateFC(); if (part === 'gps') updateGPS(); if (part === 'rx') updateRX(); if (part === 'telem') updateTelem(); if (part === 'frame') updateFrame(); if (part === 'pm') updatePM();
+  advPages();
+}
+// 12/11：說明欄的滑桿多半只改數字（例：KV、電池節數、C 數、線阻）；調整時讓 3D 上被選取的零件亮一下，看得出調的是哪一個零件
+let pulseRaf = 0;
+info.addEventListener('input', e => {
+  if (!e.target.matches('input[type=range]') || !selected) return;
+  const part = partOfKey(selected), g = part === 'prop' ? props[idOfKey(selected)] : partGroups[selected]; if (!g || !g.mats) return;
+  const c0 = new THREE.Color(PROP_SEL), hi = new THREE.Color('#ffffff'), t0 = performance.now(), key = selected;
+  cancelAnimationFrame(pulseRaf);
+  const step = () => { const k = Math.max(0, 1 - (performance.now() - t0) / 500);
+    if (selected !== key) { paint(); return; }
+    g.mats.forEach(m => m.color.copy(c0).lerp(hi, 0.7 * k)); markDirty();
+    if (k > 0) pulseRaf = requestAnimationFrame(step); else paint(); };
+  step();
+});
+// 12/11：同各原理頁與陸上動力頁（js/core/prereq.js ADV.layer）：公式（.fx）、有公式時的符號表、結果卡下的公式小字不留在正文，
+// 收進每個分頁底部的「進階」框（計算方式清單標出是哪一個數字的算法）。數值仍由各 update 依 id 即時更新。
+function advPages() {
+  if (!window.ADV || !window.ADV.box) return;
+  const RX = window.ADV.FORMULA || /[=·×÷√²³∫Σπ∠∝]|\^|<sub>|<sup>| \/ /;
+  info.querySelectorAll('section.page').forEach(pg => {
+    if (pg.querySelector(':scope > details.adv')) return;
+    const how = [];
+    pg.querySelectorAll('.res .how').forEach(h => { if (!RX.test(h.innerHTML)) return; const lab = h.parentElement.querySelector('span'); how.push(`<li><b>${lab ? lab.textContent : ''}</b>：${h.innerHTML}</li>`); h.remove(); });
+    // 會被 update 整段重寫的公式容器（例：#fx-sig、#busFx）整個搬，才不會重寫後又回到正文
+    const fx = [...pg.querySelectorAll('.fx')].filter(e => !e.closest('details')).map(e => { const p = e.parentElement; return p && p !== pg && p.id && p.children.length === 1 ? p : e; });
+    const gl = fx.length ? [...pg.querySelectorAll('table.gloss')].filter(e => !e.closest('details')) : [];
+    if (!how.length && !fx.length) return;
+    const parts = []; if (how.length) parts.push('計算方式'); if (fx.length) parts.push('公式'); if (gl.length) parts.push('符號表');
+    const tmp = document.createElement('div'); tmp.innerHTML = window.ADV.box('', '進階：' + parts.join('、')); const det = tmp.firstElementChild, inn = det.querySelector('.adv-in');
+    [...fx, ...gl].forEach(e => inn.appendChild(e));
+    if (how.length) inn.insertAdjacentHTML('beforeend', `<div class="adv-how"><div class="adv-h">計算方式</div><ul class="simple small">${how.join('')}</ul></div>`);
+    const at = pg.querySelector(':scope > details'); if (at) pg.insertBefore(det, at); else pg.appendChild(det);
+  });
 }
 function dirButtons(cur) {
   return ['M3', 'M1', 'M2', 'M4'].map(k => { const m = MOTORS[k];

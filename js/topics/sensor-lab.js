@@ -2,10 +2,10 @@
 // 飛控板（Pixhawk 6C Mini，1 單位 = 10 mm）放在原點；右側依序排著放大的 MEMS 加速度計、MEMS 陀螺儀、氣壓計剖面，
 // 左側是 GPS 磁力計與電源線。換步驟只移動鏡頭、開關圖層。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1150';
+import { evenLights } from './mach-light.js?v=1160';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { limitZoom } from './zoom-limit.js?v=1150';
+import { limitZoom } from './zoom-limit.js?v=1160';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scanvas'), stage = canvas.parentElement, info = $('sninfo');
@@ -364,9 +364,9 @@ const LABELS = [
 // ---------- 說明欄 ----------
 function render() {
   const n = STEPS.length, S = STEPS[ss.step];
-  info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">7 · 感測器原理</div><h2>飛控感測器 Sensors</h2><p class="sub">Pixhawk 6C Mini · ICM-42688-P · BMI055 · MS5611 · IST8310</p>
+  info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">7 · 感測器原理</div><h2>飛控感測器</h2><p class="sub">Pixhawk 6C Mini · ICM-42688-P · BMI055 · MS5611 · IST8310</p>
     <div class="stepper s4" role="tablist">${STEPS.map((s, i) => `<button type="button" role="tab" data-s="${i}" aria-selected="${i === ss.step}" title="${s.t}"><span>${i + 1}</span>${s.s}</button>`).join('')}</div></div>
-    <div class="step-body"><div class="step-k">步驟 ${ss.step + 1}／${n}</div><h3>${S.t}<span class="en">${S.e}</span></h3>${S.html()}</div>
+    <div class="step-body"><div class="step-k">步驟 ${ss.step + 1}／${n}</div><h3>${S.t}</h3>${S.html()}</div>
     <div class="step-nav"><button type="button" class="tool-btn" id="s-prev" ${ss.step ? '' : 'disabled'}>← 上一步</button>
     <button type="button" class="tool-btn primary" id="s-fwd">${ss.step < n - 1 ? `下一步：${STEPS[ss.step + 1].t} →` : '下一節：8 飛行控制 →'}</button></div>`;
   window.ADV && window.ADV.layer(info, 'sensor', ss.step);

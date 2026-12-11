@@ -40,7 +40,8 @@ html[data-mode="dark"] .tour-card { background: rgba(22,27,34,.96); }
 @keyframes tour-tap { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(2.4); } }
 
 /* 講解中：3D 上的零件標籤與旋轉中心提示先收起，畫面比較乾淨 */
-.mstage.touring .stage-labels, .mstage.touring .orbit-hint { opacity: 0; transition: opacity .3s; }
+.mstage.touring .stage-labels, .mstage.touring .orbit-hint,
+.carstage.touring .stage-labels, .carstage.touring .orbit-hint { opacity: 0; transition: opacity .3s; }   /* 汽車：host.stage 是 .carstage */
 
 @media (max-width: 860px) {
   /* 手機：左下是外觀切換、右下是駕駛模式／重設視角（約 32 px 高），字幕框放在它們上方 */

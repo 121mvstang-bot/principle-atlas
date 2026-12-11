@@ -1,10 +1,10 @@
 // 原理圖鑑｜無人機 3 馬達原理（有刷、無刷、伺服、步進）
 // 四種馬達的程序化 3D 模型 + 互動說明欄。風格與無人機頁一致：卡通明暗 + 描邊。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1150';
+import { evenLights } from './mach-light.js?v=1160';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import * as EM from './motor-em.js?v=1150';
-import { limitZoom } from './zoom-limit.js?v=1150';
+import * as EM from './motor-em.js?v=1160';
+import { limitZoom } from './zoom-limit.js?v=1160';
 
 const $ = id => document.getElementById(id);
 const canvas = $('mcanvas'), stage = canvas.parentElement, info = $('minfo');
@@ -323,7 +323,7 @@ function stepsHTML(num, name, sub, STEPS, k, lastLabel) {
   const n = STEPS.length, S = STEPS[k];
   return `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">${num} · 馬達原理</div><h2>${name}</h2><p class="sub">${sub}</p>
     <div class="stepper" role="tablist" style="grid-template-columns:repeat(${n},1fr)">${STEPS.map((s, i) => `<button type="button" role="tab" data-s="${i}" aria-selected="${i === k}" title="${s.t}"><span>${i + 1}</span>${s.s || s.t}</button>`).join('')}</div></div>
-    <div class="step-body"><div class="step-k">步驟 ${k + 1}／${n}</div><h3>${S.t}${S.e ? `<span class="en">${S.e}</span>` : ''}</h3>${S.html()}</div>
+    <div class="step-body"><div class="step-k">步驟 ${k + 1}／${n}</div><h3>${S.t}</h3>${S.html()}</div>
     <div class="step-nav"><button type="button" class="tool-btn" id="dc-prev" ${k ? '' : 'disabled'}>← 上一步</button>
     <button type="button" class="tool-btn primary" id="dc-next">${k < n - 1 ? `下一步：${STEPS[k + 1].t} →` : lastLabel}</button></div>`;
 }
@@ -407,6 +407,8 @@ const BL_STEPS = [
     ${fx('K<sub>m</sub> = K<sub>t</sub> / √R', 'c-km')}
     ${gloss([['K<sub>V</sub>', `${T('b-kv', '速度常數')}（velocity constant，rpm/V）：每伏特對應的空載轉速。`], ['V', `電池標稱電壓（V）：${T('b-cells', '電池節數')} × 3.7 V；充飽時 4.2 V/芯，空載轉速隨電量從 K<sub>V</sub>·4.2S 降到 K<sub>V</sub>·3.0S。`], ['K<sub>t</sub>', '扭力常數（torque constant，N·m/A）：每安培產生的扭力；SI 單位下與 K<sub>e</sub> 數值相同，故 K<sub>V</sub> 越高，轉速越高、單位電流扭力越小。'], ['K<sub>m</sub>', '馬達常數（motor constant，N·m/√W）：單位銅損所能產生的扭力，與繞線匝數無關，適合比較不同馬達。'], ['R', `線間電阻（line-to-line resistance，Ω）：${PM.R * 1000} mΩ（EMAX 原廠手冊）。`]])}
     ${ctl('b-kv', 'K<sub>V</sub>', 300, 3000, 50)}${ctl('b-cells', '電池節數', 1, 6, 1)}${ctl('b-I', '電流 I', 0, 60, 0.5)}
+    <canvas id="cv-kv" style="height:140px" aria-label="KV 與空載轉速、扭力的取捨"></canvas>
+    <div class="legend-row"><span style="--c:#d9480f">空載轉速（目前電池）</span><span style="--c:#3b8fd6">扭力（目前電流）</span></div>
     ${res([['r-n0', '空載轉速', 'K<sub>V</sub> · V'], ['r-kt', 'K<sub>t</sub>', '60 / (2π K<sub>V</sub>)'], ['r-tq', '扭力 τ', 'K<sub>t</sub> · I'], ['r-km', 'K<sub>m</sub>', 'K<sub>t</sub> / √R'], ['r-pcu', '銅損', 'I² · R'], ['r-stall', '堵轉扭力', 'K<sub>t</sub> · V / R（理想電壓源、不限流）；BLHeli_S 沒有電流感測、不會限流，堵轉時靠韌體偵測停機']])}` },
   { t: '損耗與效率', e: 'Losses & Efficiency', s: '效率', mode: 'foc', html: () => `
     <canvas id="cv-eff" class="em-eff" aria-label="效率地圖"></canvas>
@@ -426,10 +428,10 @@ TYPES.bldc = {
   label: '無刷', num: '3.2',
   render() {
     const n = BL_STEPS.length, S = BL_STEPS[bl.step], ctx = bl.ctx;
-    info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">3.2 · 馬達原理</div><h2>無刷馬達 BLDC</h2><p class="sub">${PM.model} · ${bl.kv} KV · 12N14P 外轉子</p>
+    info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">3.2 · 馬達原理</div><h2>無刷馬達</h2><p class="sub">${PM.model} · ${bl.kv} KV · 12N14P 外轉子</p>
       <div class="stepper s4" role="tablist">${BL_STEPS.map((s, k) => `<button type="button" role="tab" data-s="${k}" aria-selected="${k === bl.step}" title="${s.t}"><span>${k + 1}</span>${s.s}</button>`).join('')}</div></div>
       ${ctx ? `<div class="from-sys"><span>來自無人機 ${ctx.from || ''}：${bl.kv} KV · ${bl.cells}S</span></div>` : ''}
-      <div class="step-body"><div class="step-k">步驟 ${bl.step + 1}／${n}</div><h3>${S.t}${S.e ? `<span class="en">${S.e}</span>` : ''}</h3>${S.html()}</div>
+      <div class="step-body"><div class="step-k">步驟 ${bl.step + 1}／${n}</div><h3>${S.t}</h3>${S.html()}</div>
       <div class="step-nav"><button type="button" class="tool-btn" id="dc-prev" ${bl.step ? '' : 'disabled'}>← 上一步</button>
       ${bl.step < n - 1 ? `<button type="button" class="tool-btn primary" id="dc-next">下一步：${BL_STEPS[bl.step + 1].t} →</button>` : `<button type="button" class="tool-btn primary" id="dc-next">下一節：3.3 伺服馬達 →</button>`}</div>`;
     window.ADV && window.ADV.layer(info, 'bldc', bl.step);
@@ -474,7 +476,11 @@ TYPES.bldc = {
       put('c-n0', `= ${bl.kv} · ${V.toFixed(1)} = <b>${fmt(n0)} rpm</b>`); put('c-kt', `= 60 / (2π · ${bl.kv}) = <b>${kt.toFixed(5)} N·m/A</b>`);
       put('c-km', `= ${kt.toFixed(5)} / √${PM.R} = <b>${km.toFixed(4)} N·m/√W</b>`);
       put('r-n0', fmt(n0) + ' rpm'); put('r-kt', kt.toFixed(5) + ' N·m/A'); put('r-tq', fmt(kt * bl.I * 1000) + ' mN·m'); put('r-km', km.toFixed(4) + ' N·m/√W');
-      put('r-pcu', fmt(bl.I * bl.I * PM.R, 1) + ' W', bl.I * bl.I * PM.R > 60); put('r-stall', `${fmt(kt * V / PM.R * 1000)} mN·m（電流 ${fmt(V / PM.R)} A，實際會燒毀）`); }
+      put('r-pcu', fmt(bl.I * bl.I * PM.R, 1) + ' W', bl.I * bl.I * PM.R > 60); put('r-stall', `${fmt(kt * V / PM.R * 1000)} mN·m（電流 ${fmt(V / PM.R)} A，實際會燒毀）`);
+      // 12/11：KV 取捨小圖：橫軸 KV，橘線空載轉速、藍線扭力，圓點為目前 KV；三個滑桿都看得到圖形變化（縱軸以滑桿範圍的最大值為 100%）
+      const ck = q('cv-kv'); if (ck && ck.offsetParent) { const nMax = 3000 * 6 * 3.7, tMax = 60 / (2 * Math.PI * 300) * 60, a = [], b = [];
+        for (let k = 300; k <= 3000; k += 50) { a.push([k, k * V / nMax]); b.push([k, 60 / (2 * Math.PI * k) * bl.I / tMax]); }
+        plot(ck, [{ pts: a, c: '#d9480f' }, { pts: b, c: '#3b8fd6' }, { dot: [bl.kv, n0 / nMax], c: '#d9480f' }, { dot: [bl.kv, kt * bl.I / tMax], c: '#3b8fd6' }], { x0: 300, x1: 3000, y0: 0, y1: 1, xl: 'KV 300 → 3000 rpm/V', fy: v => v ? '最大' : '0', L: 34 }); } }
     if (q('cv-eff') || q('r-sk')) {
       const o = droneOps(), V = bl.cells * 3.7, mdl = { kv: bl.kv, V, R: PM.R, I0: PM.I0, Imax: PM.Imax, pts: [] };
       if (o) { mdl.load = { n: o.hover.n, q: o.hover.q }; mdl.pts.push({ n: o.hover.n, q: o.hover.q, label: '懸停' }, { n: o.full.n, q: o.full.q, label: '滿油門' }); }
@@ -560,7 +566,7 @@ TYPES.brushed = {
     const n = DC_STEPS.length, st = DC_STEPS[dc.step];
     info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">3.1 · 馬達原理</div><h2>有刷直流馬達</h2><p class="sub">最基本的電動機：磁場、電流、受力，加上換向器。</p>
       <div class="stepper" role="tablist">${DC_STEPS.map((s, k) => `<button type="button" role="tab" data-s="${k}" aria-selected="${k === dc.step}"><span>${k + 1}</span>${s.t}</button>`).join('')}</div></div>
-      <div class="step-body"><div class="step-k">步驟 ${dc.step + 1}／${n}</div><h3>${st.t}${st.e ? `<span class="en">${st.e}</span>` : ''}</h3>${st.html()}</div>
+      <div class="step-body"><div class="step-k">步驟 ${dc.step + 1}／${n}</div><h3>${st.t}</h3>${st.html()}</div>
       <div class="step-nav"><button type="button" class="tool-btn" id="dc-prev" ${dc.step ? '' : 'disabled'}>← 上一步</button>
       ${dc.step < n - 1 ? `<button type="button" class="tool-btn primary" id="dc-next">下一步：${DC_STEPS[dc.step + 1].t} →</button>` : `<button type="button" class="tool-btn primary" id="dc-next">下一節：3.2 無刷馬達 →</button>`}</div>`;
     window.ADV && window.ADV.layer(info, 'brushed', dc.step);
@@ -694,6 +700,8 @@ const SV_STEPS = [
     ${fx(`τ<sub>out</sub> = τ<sub>m</sub> · ${T('s-ratio', 'N', '調整減速比')} · η，ω<sub>out</sub> = ω<sub>m</sub> / N`, 'c-g')}
     ${gloss([['N', `${T('s-ratio', '減速比')}（gear ratio，無因次）：馬達轉 N 圈，輸出軸轉 1 圈。`], ['τ<sub>m</sub>', `馬達堵轉扭力（motor stall torque，N·m）：${SVM.tm * 1000} mN·m（估計值）。`], ['η', `齒輪效率（gear efficiency，無因次）：${SVM.eta}（估計值）。`]])}
     ${ctl('s-ratio', '減速比 N', 20, 500, 5)}
+    <canvas id="cv-ratio" style="height:140px" aria-label="減速比與輸出扭力、轉速的取捨"></canvas>
+    <div class="legend-row"><span style="--c:#d9480f">輸出扭力</span><span style="--c:#3b8fd6">輸出轉速</span></div>
     ${res([['r-tout', '輸出堵轉扭力', 'τ<sub>m</sub> · N · η'], ['r-tq2', '換算 kg·cm', 'τ<sub>out</sub> / 9.81 × 100'], ['r-wout', '0→60° 時間', '60° / ω<sub>0</sub>'], ['r-w0b', '輸出最高角速度', '360° · n<sub>0</sub> / 60 / N']])}
     <ul class="simple small"><li>規格表常以「kg·cm」標示扭力，即 1 cm 力臂可舉起的質量。</li><li>模型兩級齒輪為 40:10 與 36:12（共 12:1），實際舵機約 4–5 級。</li></ul>
     <h3 class="refs-h">延伸閱讀</h3>
@@ -703,7 +711,7 @@ TYPES.servo = {
   label: '伺服', num: '3.3',
   render() {
     const n = SV_STEPS.length, S = SV_STEPS[sv.step];
-    info.innerHTML = stepsHTML('3.3','伺服馬達 Servo', '直流馬達、減速齒輪與電位器回授組成的位置控制系統', SV_STEPS, sv.step, '下一節：3.4 步進馬達 →');
+    info.innerHTML = stepsHTML('3.3','伺服馬達', '直流馬達、減速齒輪與電位器回授組成的位置控制系統', SV_STEPS, sv.step, '下一節：3.4 步進馬達 →');
     window.ADV && window.ADV.layer(info, 'servo', sv.step);
     wireSteps(this, sv, n, () => select('stepper'));
     bind([['s-pw', 'pw'], ['s-kp', 'kp'], ['s-load', 'load'], ['s-ratio', 'ratio']], sv, () => this.update());
@@ -722,6 +730,9 @@ TYPES.servo = {
     put('r-st', s.g < 1 ? '單調趨近' : s.g < 2 ? '振盪後收斂' : '發散（抖動）', s.g >= 1); put('r-w0', fmt(s.w0) + ' °/s');
     put('c-g', `= ${SVM.tm * 1000} mN·m · ${sv.ratio} · ${SVM.eta} = <b>${s.tOut.toFixed(2)} N·m</b>`);
     put('r-tout', s.tOut.toFixed(2) + ' N·m'); put('r-tq2', (s.tOut / 9.81 * 100).toFixed(1) + ' kg·cm'); put('r-wout', (60 / s.w0).toFixed(2) + ' s'); put('r-w0b', fmt(s.w0) + ' °/s');
+    // 12/11：減速比取捨小圖：橫軸 N，橘線輸出扭力（∝ N）、藍線輸出轉速（∝ 1/N），圓點為目前 N（縱軸以滑桿範圍的最大值為 100%）
+    const cr = q('cv-ratio'); if (cr && cr.offsetParent) { const a = [], b = []; for (let N = 20; N <= 500; N += 5) { a.push([N, N / 500]); b.push([N, 20 / N]); }
+      plot(cr, [{ pts: a, c: '#d9480f' }, { pts: b, c: '#3b8fd6' }, { dot: [sv.ratio, sv.ratio / 500], c: '#d9480f' }, { dot: [sv.ratio, 20 / sv.ratio], c: '#3b8fd6' }], { x0: 20, x1: 500, y0: 0, y1: 1, xl: '減速比 N：20 → 500', fy: v => v ? '最大' : '0', L: 34 }); }
     const cp = q('cv-pwm');
     if (cp && cp.offsetParent) { const c = prep(cp); if (c) { const { g, w, h, ink, muted } = c, L = 10, R = w - 10, X = us => L + us / 40000 * (R - L), top = 24, bot = h - 26;
       g.strokeStyle = '#d9480f'; g.lineWidth = 2; g.beginPath(); g.moveTo(L, bot);
@@ -805,7 +816,7 @@ TYPES.stepper = {
     const n = ST_STEPS.length;
     if (st.step === 1) st.mode = 1;
     if (st.step === 3 && st.rate <= 400) st.rate = 4000; if (st.step === 1 && st.rate > 400) st.rate = 200;
-    info.innerHTML = stepsHTML('3.4','步進馬達 Stepper', '兩相線圈依序通電，轉子逐步轉動；不需回授即可依步數定位', ST_STEPS, st.step, '下一節：四種馬達比較 →');
+    info.innerHTML = stepsHTML('3.4','步進馬達', '兩相線圈依序通電，轉子逐步轉動；不需回授即可依步數定位', ST_STEPS, st.step, '下一節：四種馬達比較 →');
     window.ADV && window.ADV.layer(info, 'stepper', st.step);
     wireSteps(this, st, n, () => select('compare'));
     bind([['t-rate', 'rate'], ['t-rate2', 'rate'], ['t-load', 'load']], st, () => this.update());

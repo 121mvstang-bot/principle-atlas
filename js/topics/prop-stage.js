@@ -1,9 +1,9 @@
 // 原理圖鑑｜無人機 2 螺旋槳原理：共用的 3D 舞台
 // 七個步驟都用同一顆螺旋槳。換步驟時只移動攝影機、開關圖層（流管、粒子、剖面卡、槳盤負載、聲波、地面）。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1150';
+import { evenLights } from './mach-light.js?v=1160';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1150';
+import { limitZoom } from './zoom-limit.js?v=1160';
 
 const TAU = Math.PI * 2, U = 10;              // 1 m = 10 場景單位
 const COL = { acc: '#e2551b', ink: '#17202b', air: '#3f63c9', v: '#9a4fbf', lift: '#2f9e44', drag: '#e03131', muted: '#5b6573' };
@@ -219,7 +219,8 @@ export function createStage(canvas, api) {
     const wx = Math.cos(phi), wy = Math.sin(phi), sc = W * 0.16;
     for (let k = -1; k <= 1; k++) { const ox = lx0 - wx * sc * 1.25 - wy * k * 70, oy = ly0 - wy * sc * 1.25 + wx * k * 70; ar(ox, oy, ox + wx * sc * 0.75, oy + wy * sc * 0.75, 'rgba(63,99,201,.55)', 3); }
     // 速度三角形（右上角，vᵢ 放大 3 倍）
-    const tx = W - 330, ty = 80, L0 = 240, Vi = Math.tan(phi) * L0 * 3;
+    // 12/11：三角形大小跟著這一段的 Ωr（轉速 × 半徑）縮放，調轉速時看得到三角形等比例變大、角度幾乎不變
+    const omr = 2 * Math.PI * ps.rpm / 60 * (st.r || 0.076), tx = W - 330, ty = 80, L0 = 240 * Math.max(0.3, Math.min(1.25, omr / 104)), Vi = Math.tan(phi) * L0 * 3;
     txt('速度三角形（vᵢ ×3）', tx, ty - 26, COL.muted, 22);
     ar(tx, ty, tx + L0, ty, COL.air, 4, 'Ωr', -30, -14); ar(tx + L0, ty, tx + L0, ty + Vi, COL.v, 4, 'vᵢ', 10, 0); ar(tx, ty, tx + L0, ty + Vi, COL.ink, 4, 'U', -50, 30);
     // 力：升力 ⟂ U、阻力 ∥ U、推力（垂直）

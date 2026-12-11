@@ -2,10 +2,10 @@
 // 同一組 3D 模型（單顆電變＋馬達，第 7 步切換為四合一電變＋飛控堆疊）。換步驟只移動鏡頭、開關圖層：
 // 電流路徑粒子、三相橋電路卡、訊號線上的 DShot 位元、MOSFET 溫度。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1150';
+import { evenLights } from './mach-light.js?v=1160';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import * as EM from './motor-em.js?v=1150';
-import { limitZoom } from './zoom-limit.js?v=1150';
+import * as EM from './motor-em.js?v=1160';
+import { limitZoom } from './zoom-limit.js?v=1160';
 
 const $ = id => document.getElementById(id);
 const canvas = $('ecanvas2'), stage = canvas.parentElement, info = $('einfo');
@@ -363,9 +363,9 @@ const LABELS = [
 // ---------- 說明欄 ----------
 function render() {
   const n = STEPS.length, S = STEPS[es.step];
-  info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">4 · 電子調速器原理</div><h2>電子調速器 ESC</h2><p class="sub">${PE.model} · ${PE.fw} · 每軸一顆</p>
+  info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">4 · 電子調速器原理</div><h2>電子調速器</h2><p class="sub">${PE.model} · ${PE.fw} · 每軸一顆</p>
     <div class="stepper s4" role="tablist">${STEPS.map((s, i) => `<button type="button" role="tab" data-s="${i}" aria-selected="${i === es.step}" title="${s.t}"><span>${i + 1}</span>${s.s}</button>`).join('')}</div></div>
-    <div class="step-body"><div class="step-k">步驟 ${es.step + 1}／${n}</div><h3>${S.t}<span class="en">${S.e}</span></h3>${S.html()}</div>
+    <div class="step-body"><div class="step-k">步驟 ${es.step + 1}／${n}</div><h3>${S.t}</h3>${S.html()}</div>
     <div class="step-nav"><button type="button" class="tool-btn" id="e-prev" ${es.step ? '' : 'disabled'}>← 上一步</button>
     <button type="button" class="tool-btn primary" id="e-fwd">${es.step < n - 1 ? `下一步：${STEPS[es.step + 1].t} →` : '下一節：5 電池原理 →'}</button></div>`;
   window.ADV && window.ADV.layer(info, 'esc', es.step);
@@ -426,7 +426,7 @@ function update() {
       { x0: 0, x1: 60, y0: 0, y1: ymax, xl: `相電流 0 – 60 A · 紅線 = 額定 ${PE.A} A`, fy: v => v.toFixed(0) + ' W', L: 40 }); }
 }
 function drawPWM(cv, D, f, V, rip) {
-  const c = prep(cv); if (!c) return; const { g, w, h, ink, muted, line } = c, L = 36, R = w - 8, N = 3, X = t => L + t / N * (R - L);
+  const c = prep(cv); if (!c) return; const { g, w, h, ink, muted, line } = c, L = 36, R = w - 8, N = Math.max(1, Math.round(125e-6 * f)), X = t => L + t / N * (R - L);   // 12/11：固定 125 µs 時窗，切換頻率越高、脈波越密
   const yv0 = h * 0.46, yv1 = 14, yi = h * 0.74, ia = (h * 0.2) * Math.min(1, rip / 8);
   g.strokeStyle = line; g.lineWidth = 1; [yv0, yi].forEach(y => { g.beginPath(); g.moveTo(L, y); g.lineTo(R, y); g.stroke(); });
   g.strokeStyle = '#d9480f'; g.lineWidth = 2; g.beginPath(); g.moveTo(L, yv0);
@@ -435,7 +435,7 @@ function drawPWM(cv, D, f, V, rip) {
   g.strokeStyle = '#3b8fd6'; g.lineWidth = 2; g.beginPath();
   for (let k = 0; k < N; k++) { g.lineTo(X(k), yi + ia / 2); g.lineTo(X(k + D), yi - ia / 2); } g.lineTo(R, yi + ia / 2); g.stroke();
   g.fillStyle = muted; g.font = '10px IBM Plex Mono, monospace'; g.textAlign = 'right'; g.fillText(V.toFixed(0) + ' V', L - 4, yv1 + 4); g.fillText('0', L - 4, yv0 + 4); g.fillText('i', L - 4, yi + 4);
-  g.textAlign = 'left'; g.fillText(`平均 ${(D * V).toFixed(1)} V（虛線）· 3 個週期 = ${(3e6 / f).toFixed(0)} µs`, L, h - 4);
+  g.textAlign = 'left'; g.fillText(`平均 ${(D * V).toFixed(1)} V（虛線）· 125 µs 內 ${N} 個週期`, L, h - 4);
 }
 function drawSig(cv, P, db) {
   const c = prep(cv); if (!c) return; const { g, w, h, ink, muted, line } = c, top = 22, bot = h - 34, L = 8, R = w - 8;

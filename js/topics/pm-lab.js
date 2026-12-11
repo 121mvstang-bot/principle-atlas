@@ -3,9 +3,9 @@
 //   電池線 → 分流電阻 → 中央正極銅面 → 四角 ESC 焊盤；負極走外圈銅環回到電池。
 //   板上另有電壓分壓器、電流放大器、5 V 降壓轉換器（BEC）與接往飛控的 6-pin 線。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1150';
+import { evenLights } from './mach-light.js?v=1160';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1150';
+import { limitZoom } from './zoom-limit.js?v=1160';
 
 const $ = id => document.getElementById(id);
 const canvas = $('pmcanvas'), stage = canvas.parentElement, info = $('pminfo');
@@ -201,7 +201,17 @@ function bindTerms() {
 }
 
 // ---------- 電路圖（說明欄小圖） ----------
-function schem(cv, kind) {
+// ADC 腳電壓長條（0 → 3.3 V），超過量程標紅
+function adcBar(g, x, y, hh, va, muted, ink, note, nx, ny) {
+  const f = Math.max(0, Math.min(1, va / ADC.vref));
+  g.save(); g.strokeStyle = muted; g.lineWidth = 1; g.strokeRect(x - 5, y, 10, hh);
+  g.fillStyle = f >= 1 ? '#c92a2a' : '#d9480f'; g.fillRect(x - 5, y + hh * (1 - f), 10, hh * f);
+  g.fillStyle = ink; g.font = '10px IBM Plex Mono, monospace'; g.textAlign = 'right'; g.textBaseline = 'middle';
+  g.fillText(va.toFixed(2) + ' V', x - 9, y + hh * (1 - f)); g.fillStyle = muted; g.fillText(ADC.vref + ' V', x - 9, y + 4);
+  if (note) { g.textAlign = 'left'; g.fillStyle = ink; g.fillText(note, nx, ny); }
+  g.restore();
+}
+function schem(cv, kind, val) {
   const c = prep(cv); if (!c) return; const { g, w, h, ink, muted } = c;
   g.strokeStyle = ink; g.fillStyle = ink; g.lineWidth = 1.6; g.font = '11px IBM Plex Mono, monospace'; g.textBaseline = 'middle';
   const L = (pts) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); };
@@ -215,6 +225,7 @@ function schem(cv, kind) {
     const ax = w * 0.68; L([[x, ym], [ax - 26, ym]]);
     g.strokeRect(ax - 26, ym - 18, 56, 36); g.textAlign = 'center'; g.fillText('ADC', ax + 2, ym - 4); g.fillStyle = muted; g.fillText(ADC.bits + ' bit', ax + 2, ym + 9);
     g.fillStyle = '#d9480f'; g.textAlign = 'left'; g.fillText('V_adc', x + 26, ym - 10);
+    if (val) adcBar(g, w * 0.9, 14, h - 36, val.va, muted, ink, `${val.vb.toFixed(1)} V`, x + 48, y0 + 2);   // 12/11：ADC 腳電壓即時長條，調單芯電壓看得到變化
   } else if (kind === 'shunt') {
     const y = h * 0.3, x0 = 18, x1 = w - 18, xs = w * 0.3;
     g.textAlign = 'left'; g.fillText('B+', x0, y - 14); L([[x0, y], [xs - 18, y]]); R(xs, y, false, 'R_s'); L([[xs + 18, y], [x1, y]]); g.textAlign = 'right'; g.fillText('→ 電變', x1, y - 14);
@@ -223,6 +234,7 @@ function schem(cv, kind) {
     g.beginPath(); g.moveTo(ax - 20, ay - 22); g.lineTo(ax - 20, ay + 22); g.lineTo(ax + 18, ay); g.closePath(); g.stroke();
     g.textAlign = 'center'; g.fillText('×G', ax - 6, ay); dot(xs - 22, y); dot(xs + 22, y);
     const bx = w * 0.82; L([[ax + 18, ay], [bx - 24, ay]]); g.strokeRect(bx - 24, ay - 15, 48, 30); g.fillText('ADC', bx, ay);
+    if (val) adcBar(g, w - 10, 14, h * 0.3 - 12, val.va, muted, ink);
     g.fillStyle = '#d9480f'; g.fillText('V_out', (ax + bx) / 2 - 4, ay - 12);
   }
 }
@@ -327,9 +339,9 @@ const LABELS = [
 // ---------- 說明欄 ----------
 function render() {
   const n = STEPS.length, S = STEPS[ps.step];
-  info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">6 · 分電板原理</div><h2>分電板與電源模組 Power Module</h2><p class="sub">Holybro PM06 V2 · 120 A · 5.2 V BEC · 24 g</p>
+  info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">6 · 分電板原理</div><h2>分電板與電源模組</h2><p class="sub">Holybro PM06 V2 · 120 A · 5.2 V BEC · 24 g</p>
     <div class="stepper" role="tablist">${STEPS.map((s, i) => `<button type="button" role="tab" data-s="${i}" aria-selected="${i === ps.step}" title="${s.t}"><span>${i + 1}</span>${s.s}</button>`).join('')}</div></div>
-    <div class="step-body"><div class="step-k">步驟 ${ps.step + 1}／${n}</div><h3>${S.t}<span class="en">${S.e}</span></h3>${S.html()}</div>
+    <div class="step-body"><div class="step-k">步驟 ${ps.step + 1}／${n}</div><h3>${S.t}</h3>${S.html()}</div>
     <div class="step-nav"><button type="button" class="tool-btn" id="p-prev" ${ps.step ? '' : 'disabled'}>← 上一步</button>
     <button type="button" class="tool-btn primary" id="p-fwd">${ps.step < n - 1 ? `下一步：${STEPS[ps.step + 1].t} →` : '下一節：7 感測器原理 →'}</button></div>`;
   window.ADV && window.ADV.layer(info, 'pm', ps.step);
@@ -404,8 +416,8 @@ function update() {
     put('c-comp', `每芯補償 ${fmt(ps.Rint * 1000)} mΩ（實際約 ${fmt(RCELL * 1000)} mΩ）、V<sub>empty</sub> ${fmt(ps.Ve, 2)} V：最大誤差 <b>${fmt(maxErr * 100, 1)}%</b>`);
     if (cs.offsetParent) plot(cs, [{ pts: cur, c: '#ced4da', w: 1, ax2: true }, { pts: est, c: '#d9480f', w: 1.6 }, { pts: tr, c: '#2f9e44', w: 2.4 }],
       { x0: 0, x1: tEnd / 60, y0: 0, y1: 100, y2: [0, Ihv * 2.2], fy: v => v + '%', fy2: v => fmt(v) + ' A', xl: `時間 0 – ${fmt(tEnd / 60)} 分鐘`, L: 36, R: 34 }); }
-  const cd = q('cv-div'); if (cd && cd.offsetParent) schem(cd, 'div');
-  const cs2 = q('cv-sh'); if (cs2 && cs2.offsetParent) schem(cs2, 'shunt');
+  const cd = q('cv-div'); if (cd && cd.offsetParent) schem(cd, 'div', { vb: Vb, va: Va });
+  const cs2 = q('cv-sh'); if (cs2 && cs2.offsetParent) schem(cs2, 'shunt', { va: Vo });
 }
 
 // ---------- 每格動畫 ----------

@@ -2,10 +2,10 @@
 // 沿用無人機頁的整機 CAD 模型（使用者提供的 STEP 轉檔）。滾轉軸的串級 PID 以 1 kHz 數值模擬，
 // 3D 機體依模擬結果滾轉，四顆馬達上方的箭頭長度即推力。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1150';
+import { evenLights } from './mach-light.js?v=1160';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { limitZoom } from './zoom-limit.js?v=1150';
+import { limitZoom } from './zoom-limit.js?v=1160';
 
 const $ = id => document.getElementById(id);
 const canvas = $('ctcanvas'), stage = canvas.parentElement, info = $('ctinfo');
@@ -378,9 +378,9 @@ const LABELS = [
 // ---------- 說明欄 ----------
 function render() {
   const n = STEPS.length, S = STEPS[cs.step];
-  info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">8 · 飛行控制</div><h2>飛行控制 Flight Control</h2><p class="sub">PX4 · 串級 PID · 混控 · EKF2</p>
+  info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">8 · 飛行控制</div><h2>飛行控制</h2><p class="sub">PX4 · 串級 PID · 混控 · EKF2</p>
     <div class="stepper s4" role="tablist">${STEPS.map((s, i) => `<button type="button" role="tab" data-s="${i}" aria-selected="${i === cs.step}" title="${s.t}"><span>${i + 1}</span>${s.s}</button>`).join('')}</div></div>
-    <div class="step-body"><div class="step-kr"><div class="step-k">步驟 ${cs.step + 1}／${n}</div>${window.ADV ? window.ADV.level(S.lv) + window.ADV.toggle() : ''}</div><h3>${S.t}<span class="en">${S.e}</span></h3>
+    <div class="step-body"><div class="step-kr"><div class="step-k">步驟 ${cs.step + 1}／${n}</div>${window.ADV ? window.ADV.level(S.lv) + window.ADV.toggle() : ''}</div><h3>${S.t}</h3>
     ${S.easy ? `<p class="easy">${S.easy}${S.lv === 'a' ? `<br><small>這一步屬於進階，第一次讀可以先跳到${cs.step === n - 1 ? '下一節' : '下一步'}。</small>` : ''}</p>` : ''}${window.ADV ? window.ADV.pre(S.pre) : ''}${S.html()}</div>
     <div class="step-nav"><button type="button" class="tool-btn" id="c-prev" ${cs.step ? '' : 'disabled'}>← 上一步</button>
     <button type="button" class="tool-btn primary" id="c-fwd">${cs.step < n - 1 ? `下一步：${STEPS[cs.step + 1].t} →` : '下一節：9 通訊與定位原理 →'}</button></div>`;

@@ -2,10 +2,10 @@
 // 沿用無人機頁的整機 CAD（GPS M10、R9DS 接收機、SiK 數傳皆為使用者提供的 STEP 轉檔）。
 // 場景 1 單位 = 0.1 m；衛星與地面站距離不依比例，只表示方向。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1150';
+import { evenLights } from './mach-light.js?v=1160';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { limitZoom } from './zoom-limit.js?v=1150';
+import { limitZoom } from './zoom-limit.js?v=1160';
 
 const $ = id => document.getElementById(id);
 const canvas = $('cmcanvas'), stage = canvas.parentElement, info = $('cminfo');
@@ -254,7 +254,7 @@ const STEPS = [
     ${fx('r<sub>F</sub> = 17.32 √(d ÷ 4f)，d：km，f：GHz', 'c-fres')}
     ${gloss([['P<sub>t</sub>', '發射功率（dBm）：SiK 100 mW 版為 20 dBm。'], ['G<sub>t</sub>, G<sub>r</sub>', '天線增益（dBi）：機上 2 dBi 全向天線；地面可換定向天線。'], ['FSPL', '自由空間路徑損耗（free-space path loss，dB），d 以 km、f 以 MHz 計。'], ['r<sub>F</sub>', '中點第一菲涅耳區半徑（m）：這個橢球內約 60% 要淨空，否則地面與障礙會造成額外損耗。']])}
     ${res([['r-fspl', '路徑損耗', 'FSPL'], ['r-pr', '接收功率', ''], ['r-sens', '接收靈敏度', '64 kbps'], ['r-margin', '鏈路餘裕', '建議 ≥ 10 dB'], ['r-dmax', '理論最大距離（自由空間）', '餘裕 10 dB 時；官方實測視距約 300–500 m（100 mW、2 dBi）'], ['r-fz', '中點菲涅耳半徑', '60% 淨空']])}
-    <ul class="simple small"><li class="adv-only">3D 的紫色橢球是菲涅耳區（半徑放大顯示）。飛機飛低、地面站放地上時，橢球下半部被地面切到，實際距離會遠低於理論值。</li><li>官方實測 100 mW、2 dBi 天線約 300–500 m 視距；自由空間計算偏樂觀，因為沒有計入地面反射、天線方向性與干擾。</li><li>各頻段可用功率由法規決定，使用前需確認當地規定。</li></ul>` },
+    <ul class="simple small"><li>3D 連線和橢球的顏色代表鏈路餘裕：綠色 ≥ 10 dB、橘色 0–10 dB、紅色收不到。</li><li class="adv-only">3D 的橢球是菲涅耳區（半徑放大顯示）。飛機飛低、地面站放地上時，橢球下半部被地面切到，實際距離會遠低於理論值。</li><li>官方實測 100 mW、2 dBi 天線約 300–500 m 視距；自由空間計算偏樂觀，因為沒有計入地面反射、天線方向性與干擾。</li><li>各頻段可用功率由法規決定，使用前需確認當地規定。</li></ul>` },
   { t: '資料率與展頻', e: 'Data Rate & Spread Spectrum', s: '展頻', html: () => `
     <p>每個位元分到的能量越多，越能從雜訊裡辨認出來。降低空中資料率（air data rate）就能提高靈敏度、拉長距離，代價是能傳的資料變少。SiK 靈敏度從 64 kbps 的 −105 dBm，降到 2 kbps 時可達 −121 dBm。</p>
     ${ctl('m-rate', '空中資料率', 2, 250, 1)}
@@ -336,9 +336,9 @@ const LABELS = [
 // ---------- 說明欄 ----------
 function render() {
   const n = STEPS.length, S = STEPS[ms.step];
-  info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">9 · 通訊與定位原理</div><h2>通訊與定位 Links</h2><p class="sub">GPS M10 · R9DS 2.4 GHz · SiK 433/915 MHz</p>
+  info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">9 · 通訊與定位原理</div><h2>通訊與定位</h2><p class="sub">GPS M10 · R9DS 2.4 GHz · SiK 433/915 MHz</p>
     <div class="stepper s4" role="tablist">${STEPS.map((s, i) => `<button type="button" role="tab" data-s="${i}" aria-selected="${i === ms.step}" title="${s.t}"><span>${i + 1}</span>${s.s}</button>`).join('')}</div></div>
-    <div class="step-body"><div class="step-k">步驟 ${ms.step + 1}／${n}</div><h3>${S.t}<span class="en">${S.e}</span></h3>${S.html()}</div>
+    <div class="step-body"><div class="step-k">步驟 ${ms.step + 1}／${n}</div><h3>${S.t}</h3>${S.html()}</div>
     <div class="step-nav"><button type="button" class="tool-btn" id="m-prev" ${ms.step ? '' : 'disabled'}>← 上一步</button>
     <button type="button" class="tool-btn primary" id="m-fwd">${ms.step < n - 1 ? `下一步：${STEPS[ms.step + 1].t} →` : '下一節：10 機架原理 →'}</button></div>`;
   window.ADV && window.ADV.layer(info, 'comms', ms.step);
@@ -385,6 +385,8 @@ function update() {
   put('c-fspl', `= 20 log ${fmt(ms.d, 2)} + 20 log ${ms.f} + 32.44 = <b>${fmt(L, 1)} dB</b>`);
   put('c-fres', `= 17.32 √(${fmt(ms.d, 2)} ÷ ${fmt(4 * ms.f / 1000, 2)}) = <b>${fmt(rf, 1)} m</b>`);
   fresR = rf / (ms.d * 1000);
+  // 12/11：鏈路餘裕上色（≥ 10 dB 綠、0–10 dB 橘、< 0 紅），調發射功率、天線增益時 3D 連線與菲涅耳區看得到變化
+  { const mc = mg >= 10 ? '#2f9e44' : mg >= 0 ? '#f08c00' : '#e03131'; fres.material.color.set(mc); losLine.material.color.set(mc); fres.material.opacity = 0.1 + 0.16 * Math.max(0, Math.min(1, (mg + 10) / 40)); }
   // 5 資料率
   const s2 = SIK.s2 + 10 * Math.log10(ms.rate / 2), dm2 = Math.pow(10, (SIK.P + 2 * SIK.G - s2 - 10 - 20 * Math.log10(915) - 32.44) / 20);
   put('o-m-rate', fmt(ms.rate) + ' kbps'); put('r-sens2', fmt(s2, 1) + ' dBm'); put('r-dm2', fmt(dm2, 1) + ' km'); put('r-bud', fmt(ms.rate * 0.6 * 1000 / 10, 0) + ' 位元組/s');

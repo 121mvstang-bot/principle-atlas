@@ -3,9 +3,9 @@
 //   左：6S1P 電池組 → 中：21700 圓柱電芯剖面（捲繞極片）→ 右：電極微觀（石墨｜隔離膜｜正極層狀氧化物）
 //   微觀區的鋰離子在兩極之間來回遷移，外部電路的電子同步流動；正、負極結構依電池種類切換。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1150';
+import { evenLights } from './mach-light.js?v=1160';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1150';
+import { limitZoom } from './zoom-limit.js?v=1160';
 
 const $ = id => document.getElementById(id);
 const canvas = $('bcanvas'), stage = canvas.parentElement, info = $('binfo');
@@ -368,9 +368,9 @@ function microLabels() {
 // ---------- 說明欄 ----------
 function render() {
   const n = STEPS.length, S = STEPS[bs.step];
-  info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">5 · 電池原理</div><h2>鋰電池 Li-ion Battery</h2><p class="sub">${PB.chem} · ${PB.cells}S1P · ${fmt(PB.mah)} mAh</p>
+  info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">5 · 電池原理</div><h2>鋰電池</h2><p class="sub">${PB.chem} · ${PB.cells}S1P · ${fmt(PB.mah)} mAh</p>
     <div class="stepper s4" role="tablist">${STEPS.map((s, i) => `<button type="button" role="tab" data-s="${i}" aria-selected="${i === bs.step}" title="${s.t}"><span>${i + 1}</span>${s.s}</button>`).join('')}</div></div>
-    <div class="step-body"><div class="step-k">步驟 ${bs.step + 1}／${n}</div><h3>${S.t}<span class="en">${S.e}</span></h3>${S.html()}</div>
+    <div class="step-body"><div class="step-k">步驟 ${bs.step + 1}／${n}</div><h3>${S.t}</h3>${S.html()}</div>
     <div class="step-nav"><button type="button" class="tool-btn" id="b-prev" ${bs.step ? '' : 'disabled'}>← 上一步</button>
     <button type="button" class="tool-btn primary" id="b-fwd">${bs.step < n - 1 ? `下一步：${STEPS[bs.step + 1].t} →` : '下一節：6 分電板原理 →'}</button></div>`;
   window.ADV && window.ADV.layer(info, 'battery', bs.step);
@@ -431,7 +431,7 @@ function update() {
     if (o.Ih) { put('r-hov', `${fmt(o.Ih, 1)} A → 壓降 ${fmt(o.Ih * R, 1)} V`); put('r-full', `${fmt(o.If)} A，端電壓 ${fmt(o.Vtf, 1)} V（不計壓降時 ${fmt(o.IfIdeal)} A）`, o.If > CELL.Imax); }
     else { put('r-hov', '開啟無人機頁後帶入'); put('r-full', '—'); }
     const cv3 = q('cv-sag'); if (cv3.offsetParent) { const vp = [], hp = []; for (let i = 0; i <= 220; i += 4) { vp.push([i, o.S * (oc50 - i * CELL.R)]); hp.push([i, i * i * R]); }
-      const S2 = [{ pts: vp, c: '#d9480f' }, { pts: hp, c: '#3b8fd6', ax2: true }, { pts: [[CELL.Imax, 14], [CELL.Imax, 23]], c: '#e5484d', w: 1, dash: [2, 3] }, { label: [CELL.Imax, 14.4, `額定 ${CELL.Imax} A`], c: '#e5484d' }, { dot: [bs.I, Vs], c: '#ff7a1a' }];
+      const S2 = [{ pts: vp, c: '#d9480f' }, { pts: hp, c: '#3b8fd6', ax2: true }, { pts: [[CELL.Imax, 14], [CELL.Imax, 23]], c: '#e5484d', w: 1, dash: [2, 3] }, { label: [CELL.Imax, 14.4, `額定 ${CELL.Imax} A`], c: '#e5484d' }, { pts: [[bs.I, 14], [bs.I, 23]], c: '#ff7a1a', w: 1.5 }, { dot: [bs.I, Math.max(14, Vs)], c: '#ff7a1a' }, { dot: [bs.I, Ps], c: '#3b8fd6', ax2: true }];   // 12/11：目前電流的直線＋兩個點（端電壓、發熱），電壓掉出圖外時點停在底線
       if (o.Ih) S2.push({ pts: [[o.Ih, 14], [o.Ih, 23]], c: '#9aa6b4', w: 1, dash: [4, 3] });
       if (o.If && o.If <= 220) S2.push({ pts: [[o.If, 14], [o.If, 23]], c: '#9aa6b4', w: 1, dash: [4, 3] });
       plot(cv3, S2, { x0: 0, x1: 220, y0: 14, y1: 23, y2: [0, 220 * 220 * R], fy: v => v + ' V', fy2: v => fmt(v) + ' W', xl: '電池組電流 0 – 220 A（SOC 50%）', L: 34, R: 42 }); } }

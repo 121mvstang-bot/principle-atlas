@@ -299,7 +299,8 @@
   };
   window.LAYERS = LAYERS;
   // 每一步畫好之後呼叫：加上等級、白話與先備；把公式、符號表與第 keep 張以後的結果卡移進「進階」。
-  const FORMULA = /[=·×÷√²³∫Σπ∠]|<sub>|<sup>| \/ /;
+  const FORMULA = /[=·×÷√²³∫Σπ∠∝]|\^|<sub>|<sup>| \/ | \+ /;   // 12/11：加 ∝、^、半形「 + 」（例：「功率 ∝ 推力^1.5」、「IVO + EVC」）
+  window.ADV.FORMULA = FORMULA;   // 無人機頁說明欄（js/drone/panel.js）共用同一規則
   window.ADV.layer = function (root, key, k) {
     const body = root && root.querySelector('.step-body'); if (!body) return;
     const sp = root.querySelector('.stepper'), cur = sp && sp.querySelector('[aria-selected="true"]'); if (sp && cur && sp.scrollWidth > sp.clientWidth) sp.scrollLeft = cur.offsetLeft - sp.clientWidth / 2 + cur.offsetWidth / 2;

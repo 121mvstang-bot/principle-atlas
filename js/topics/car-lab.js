@@ -7,19 +7,21 @@
 //   轉速、相位可用慢動作（sf）播放；讀值一律用實際轉速。
 // 車殼：js/data/car-glb.js（開發期暫用的 Countach 模型，loadCarBody 自動對齊）；載不到時用程序建立的示意外形。
 import * as THREE from 'three';
-import { guardLoop } from './loop-guard.js?v=1150';
+import { guardLoop } from './loop-guard.js?v=1160';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as EN from './car-engine.js?v=1150';
-import * as CD from './car-drive.js?v=1150';
-import * as BD from './car-body.js?v=1150';
-import * as LOOK from './mach-look.js?v=1150';   // 分色／實際外觀切換（和曳引機共用）
-import * as MP from './mach-pick.js?v=1150';     // 零件點選與零件介紹面板（和曳引機共用）
-import * as MI from './mach-intro.js?v=1150';    // 讀取進度、就緒淡入、開場運鏡（和曳引機共用）
-import * as ML from './mach-light.js?v=1150';   // 12/11：均勻打光、地面陰影
-import * as MS from './mach-settings.js?v=1150';   // 12/10：「顯示設定」浮動面板（和曳引機共用）
-import * as MO from './mach-orbit.js?v=1150';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和曳引機共用）
-import { carFlow } from './car-flow.js?v=1150';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、齒輪油
+import * as EN from './car-engine.js?v=1160';
+import * as CD from './car-drive.js?v=1160';
+import * as BD from './car-body.js?v=1160';
+import * as LOOK from './mach-look.js?v=1160';   // 分色／實際外觀切換（和曳引機共用）
+import * as MP from './mach-pick.js?v=1160';     // 零件點選與零件介紹面板（和曳引機共用）
+import * as MI from './mach-intro.js?v=1160';    // 讀取進度、就緒淡入、開場運鏡（和曳引機共用）
+import * as ML from './mach-light.js?v=1160';   // 12/11：均勻打光、地面陰影
+import * as MS from './mach-settings.js?v=1160';   // 12/10：「顯示設定」浮動面板（和曳引機共用）
+import * as MO from './mach-orbit.js?v=1160';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和曳引機共用）
+import { carFlow } from './car-flow.js?v=1160';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、齒輪油
+import * as MT from './mach-tour.js?v=1160';     // 12/11：「自動講解」播放器（和曳引機共用）
+import * as TT from './car-tour.js?v=1160';      // 汽車的講解腳本（先做第 1 章：1.1、1.2）
 
 const $ = id => document.getElementById(id);
 const canvas = $('carcanvas'), stage = canvas.parentElement, info = $('carinfo');
@@ -471,14 +473,14 @@ const cmpRow = (k, a, b) => `<tr><td>${k}</td><td>${a}</td><td>${b}</td></tr>`;
 const STEPS = [
   { t: '整車與動力流', e: 'Mid-Engine Layout & Power Flow', s: '整車', shot: [[30, 20, 44], [11, 4, 0]], drive: true, html: () => `
     <p>Countach LP400 的 V12 <b>縱置</b>於座艙後方（中置引擎，mid-engine），變速箱卻放在引擎<b>前方</b>、兩座椅之間：動力先往前進入變速箱，再經一根穿過油底殼的軸折回後方的差速器。</p>
-    <p class="small">橘色為正在傳力的齒輪。3D 畫面右上的「駕駛模式」可實際駕駛。</p>
+    <p class="small">橘色為正在傳力的齒輪。3D 畫面右下的「駕駛模式」可實際駕駛。</p>
     <table class="steps"><tr><th>路徑</th><th>動力經過的零件</th><th>章節</th></tr>
       <tr><td>行走</td><td>曲軸 → 離合器 → 5 速變速箱（座艙中央）→ 穿過油底殼的輸出軸 → 盤形齒輪與差速器 → 後輪</td><td>${cl(7, '3 傳動')}</td></tr>
       <tr><td>冷卻</td><td>引擎 → 左右兩側水箱與電動風扇</td><td>${cl(4, '2.4 冷卻')}</td></tr></table>
     <h4>和曳引機比較</h4>
-    <table class="steps"><tr><th></th><th>曳引機 Fiat 640</th><th>Countach LP400</th></tr>
-      ${cmpRow('引擎位置', '車頭，縱置', '座艙後方，縱置（中置）')}${cmpRow('引擎', '直列 4 缸柴油', '60° V12 汽油')}${cmpRow('最大功率', '64 hp（47.7 kW）@ 2,400 rpm', '375 bhp（約 280 kW）@ 8,000 rpm')}
-      ${cmpRow('變速箱', '8 前進 2 倒檔', '5 前進全同步＋倒檔')}${cmpRow('重量', '約 2,250 kg', '乾重 1,065 kg')}</table>
+    <table class="steps"><tr><th></th><th>曳引機 Fiat 311R（本站教具）</th><th>Countach LP400</th></tr>
+      ${cmpRow('引擎位置', '車頭，縱置', '座艙後方，縱置（中置）')}${cmpRow('引擎', '直列 4 缸柴油', '60° V12 汽油')}${cmpRow('最大功率', '約 30 hp（22.4 kW）@ 2,200 rpm（推測）', '375 bhp（約 280 kW）@ 8,000 rpm')}
+      ${cmpRow('變速箱', '6 前進 2 倒檔', '5 前進全同步＋倒檔')}${cmpRow('重量', '約 1,420 kg（312R 數據，推測）', '乾重 1,065 kg')}</table>
     <h4>主要規格</h4>
     <table class="steps spec">
       <tr><td>引擎</td><td>60° V12、3,929 cc（82 × 62 mm）、6 具 Weber 化油器，375 bhp @ 8,000 rpm</td></tr>
@@ -488,7 +490,7 @@ const STEPS = [
       <tr><td>輪圈</td><td>Campagnolo 鎂合金 14 吋，前 7.5、後 9.5 吋寬（lambocars 寫後輪 9.5 × 15，應為誤植：15 吋輪圈自 LP400 S 起使用）</td></tr>
       <tr><td>重量</td><td>乾重 1,065 kg（lambocars）；整備重約 1,300 kg（Wikipedia）</td></tr></table>
     <p class="small">3D 車殼是 25th Anniversary 版，輪胎較寬（前 225/50 ZR15、後 345/35 ZR15）；引擎與傳動為依 LP400 規格建立的教學模型，不是實車內構。</p>
-    ${src(SRC.wiki, SRC.lambo, SRC.scn, 'Longstone Tyres（原廠與 25th Anniversary 輪胎）', 'TractorData、Koneviesti（Fiat 640）')}` },
+    ${src(SRC.wiki, SRC.lambo, SRC.scn, 'Longstone Tyres（原廠與 25th Anniversary 輪胎）', 'Fiat 311R 數據見曳引機頁 1.2（同系列 312R：TractorData、Koneviesti）')}` },
   { t: 'V12 引擎本體：60° V 型 12 缸', e: '60° V12 Four-Stroke', s: 'V12', shot: [[-9, 12.5, 15], [5, 5.4, 0]], html: () => `
     <p>Countach 的 V12 由兩排各 6 缸、夾角 60° 組成；每個曲柄銷並排兩支連桿（左右排各一），12 缸只需 6 個曲柄銷。</p>    <div class="legend-row"><span style="--c:#74c0fc">進氣</span><span style="--c:#4c6ef5">壓縮</span><span style="--c:#ff6b35">動力</span><span style="--c:#9aa1a9">排氣</span></div>
     <table class="steps" id="t-cyl"></table>
@@ -497,7 +499,7 @@ const STEPS = [
       ${cmpRow('缸徑 × 行程', '100 × 110 mm（Fiat 8045.02）', '82 × 62 mm')}${cmpRow('單缸排氣量', fmt(TR.Vd1 * 1e6) + ' cc', fmt(Vd / 12 * 1e6) + ' cc')}${cmpRow('額定轉速', fmt(TR.rated) + ' rpm', '8,000 rpm')}
       ${cmpRow('額定時平均活塞速度', fmt(2 * TR.stroke * TR.rated / 60, 1) + ' m/s', fmt(2 * ENG.stroke * ENG.rated / 60, 1) + ' m/s')}${cmpRow('點火間隔', '180°', '60°')}${cmpRow('點燃方式', '壓縮點火（柴油）', '火星塞點火（汽油，2.6）')}${cmpRow('壓縮比', '17（TractorData）', '10.5')}</table>
     ${labBox(`${ctl('l-load', '負載（油門踩多深）', 0, 100, 5)}${ctl('l-cr', '壓縮比 r<sub>c</sub>', 8, 12.5, 0.1)}`, '轉速在「顯示設定」；負載越低，3D 動力行程的橘色越淡')}
-    ${res([['r-T1', '目前轉速的扭力（估計值）', 'T<sub>全</sub>(n) × 負載'], ['r-P1', '功率', 'T ω'], ['r-eta', '理論熱效率（奧圖循環）', '1 − r<sub>c</sub><sup>1−γ</sup>'], ['r-p2', '壓縮終點壓力（估計值）', 'r<sub>c</sub><sup>1.35</sup>'], ['r-vc', '燃燒室容積', 'V<sub>s</sub> ÷ (r<sub>c</sub> − 1)'], ['r-knock', '爆震風險（推測）', '']])}
+    ${res([['r-T1', '目前轉速的扭力（估計值）', 'T<sub>全</sub>(n) × 負載'], ['r-P1', '功率', 'T · ω'], ['r-eta', '理論熱效率（奧圖循環）', '1 − r<sub>c</sub><sup>1−γ</sup>'], ['r-p2', '壓縮終點壓力（估計值）', 'r<sub>c</sub><sup>1.35</sup>'], ['r-vc', '燃燒室容積', 'V<sub>s</sub> ÷ (r<sub>c</sub> − 1)'], ['r-knock', '爆震風險（推測）', '']])}
     ${fx('η = 1 − 1 ÷ r<sub>c</sub><sup>γ−1</sup>', 'c-cr')}
     ${fx('s = r cos(φ − β) + √(L² − r² sin²(φ − β))', 'c-pis')}
     ${res([['r-vd', '排氣量', '12 · π/4 · B² · S'], ['r-vp', '平均活塞速度', '2 · S · n ÷ 60'], ['r-pps', '每秒動力行程', 'n ÷ 60 × 12 ÷ 2'], ['r-gap', '點火間隔', '720° ÷ 12'], ['r-tq', '額定點扭力', 'P ÷ ω，280 kW @ 8,000 rpm'], ['r-bmep', '平均有效壓力', '4π T<sub>max</sub> ÷ V<sub>d</sub>']])}
@@ -690,7 +692,7 @@ function render() {
     <div class="tr-chap"><span class="gn">${chap.n}</span>${CH.nm(chap, 'car')}<span class="tr-chap-k">第 ${chap.n} 章，共 ${CH.CH.filter(g => (g.subs || [g]).some(s => CH.state(s, 'car') === 'ok')).length} 章</span></div>
     <div class="stepper tr-steps" role="tablist" aria-label="${chap.n} ${CH.nm(chap, 'car')}：小節">${subs.map(s => { const i = s.car; return `<button type="button" role="tab" data-s="${i}" aria-selected="${i === cs.step}" title="${STEPS[i].t}" aria-label="${NUM[i]} ${STEPS[i].t}">${NUM[i]} ${STEPS[i].s}</button>`; }).join('')}</div></div>
     ${engineBar(S)}
-    <div class="step-body"><div class="step-k">${NUM[cs.step]}</div><h3>${S.t}</h3>${sharedOf(cs.step)}${S.html()}</div>
+    <div class="step-body"><div class="step-k">${NUM[cs.step]}</div><h3>${S.t}</h3>${TT.SCRIPTS[cs.step] ? TT.BTN : ''}${sharedOf(cs.step)}${S.html()}</div>
     <div class="step-nav"><button type="button" class="tool-btn" id="c-prev" ${prev != null ? '' : 'disabled'}>← 上一步</button>
       ${next != null ? `<button type="button" class="tool-btn primary" id="c-next">下一步：${NUM[next]} ${STEPS[next].s} →</button>` : '<span class="small muted">汽車章節到此結束（第 4 章液壓舉升、3.4、3.6、5.2 只有曳引機）</span>'}</div>
     <p class="panel-cred">${glb.root ? '' : '<span id="car-status">正在載入車殼模型…</span><br>'}3D 模型與照片：<button type="button" data-credits>來源與授權</button>（車殼為開發期暫用模型；非官方，與 Automobili Lamborghini 無關）</p>`;
@@ -1321,6 +1323,36 @@ ORB = MO.createOrbit({ camera, controls, canvas, stage, tools, picker: PK, minDi
   tween: (p, t, d) => { tween = { s: performance.now(), p0: camera.position.clone(), t0: controls.target.clone(), p, t, d }; markDirty(); },
   markDirty, enabled: () => active() && !cs.drive });
 const SET = MS.createSettings({ stage, anchor: document.getElementById('mlook'), key: 'c', build: bindSettings });
+// 12/11「自動講解」（js/topics/mach-tour.js；腳本 js/topics/car-tour.js）：同曳引機 tractor-lab.js 的 tourHost。說明欄頂端「▶ 自動講解」開始；拖曳 3D、換節、駕駛模式就停止
+dbtn.id = 'car-drive'; rb.id = 'car-reset';   // 講解腳本圈選用
+let tourAt = -1;
+function flyShot([p, t], d) {   // 講解的鏡頭：車身座標 [位置, 目標]；窄畫面照 goShot 拉遠（手機不做 mobFit：它依本節標籤點，和講解的鏡頭無關）
+  if (ORB) ORB.clear();
+  const P0 = V3(...p).applyMatrix4(car.matrixWorld), T0 = V3(...t).applyMatrix4(car.matrixWorld);
+  // 手機：說明欄剛收起時，下方面板的格線高度要到下一幀才清掉（js/core/prereq.js sheet()），這時 3D 區的高度還是舊的 → 直接用整個 section 的高度
+  const h = (panelEl.hidden && matchMedia('(max-width: 860px)').matches ? sec.clientHeight : stage.clientHeight) || innerHeight;
+  const w = stage.clientWidth || innerWidth, asp = w / Math.max(1, h);
+  const far = P0.distanceTo(T0) > 45;   // 整車鏡頭：車長約 41 單位，直式畫面要再拉遠才放得下，並對準車身中心（x ≈ 14，車頭較近、看起來較大）
+  if (far && w < 600) { const C = V3(14, 4, 0).applyMatrix4(car.matrixWorld); P0.add(C).sub(T0); T0.copy(C); }
+  if (asp < 1.25) P0.sub(T0).multiplyScalar(Math.min(far ? 3.4 : 2.2, (far ? 1.7 : 1.25) / Math.max(0.35, asp))).add(T0);
+  if (reduceMotion) { camera.position.copy(P0); controls.target.copy(T0); tween = null; controls.update(); markDirty(); return; }
+  tween = { s: performance.now(), p0: camera.position.clone(), t0: controls.target.clone(), p: P0, t: T0, d }; markDirty();
+}
+const tourHost = { stage, info, fly: (s, d) => flyShot(s, d), cam: () => [camera.position.clone(), controls.target.clone()],
+  camTo: ([p, t], d) => { if (ORB) ORB.clear(); if (reduceMotion) { camera.position.copy(p); controls.target.copy(t); tween = null; controls.update(); } else tween = { s: performance.now(), p0: camera.position.clone(), t0: controls.target.clone(), p: p.clone(), t: t.clone(), d }; markDirty(); },
+  getIso: () => cs.iso, setIso: f => { cs.iso = f; applyFocus(); markDirty(); }, getLook: LOOK.getLook, setLook: LOOK.setLook, onLook: LOOK.onLook,
+  hl: id => { if (!PK) return; const gs = [...PK.groups().values()], g = id && (gs.find(x => x.gk === id) || gs.find(x => x.pid === id)); PK.select(g ? g.gk : null); markDirty(); },
+  project: v => { const p = V3(...v).applyMatrix4(car.matrixWorld).project(camera), r = canvas.getBoundingClientRect();
+    return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height, ok: p.z < 1 && Math.abs(p.x) < 0.95 && Math.abs(p.y) < 0.95 }; },
+  valid: () => active() && cs.open && !cs.drive && cs.step === tourAt && !pkPart,
+  onUser: cb => controls.addEventListener('start', cb),
+  panel: on => { if (on && cs.open) { sec.classList.add('open'); panelEl.hidden = false; } else if (!on) { sec.classList.remove('open'); panelEl.hidden = true; } },   // 手機：講解時收起說明欄
+  narrow: () => matchMedia('(max-width: 860px)').matches, settings: on => SET.open(on), markDirty,
+  sysV: () => LAB.sysV,   // 1.1「看一個系統」目前的選擇（講解只改按鈕外觀，不改 LAB）
+  getGear: () => cs.gear, gear: g => { cs.gear = g; const s = q('c-gear'); if (s) s.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === g))); upd(); markDirty(); } };   // 1.2：講解中掛 1 檔看傳力齒輪，結束還原
+const TOUR = MT.createTour(tourHost);
+info.addEventListener('click', e => { if (!e.target.closest('[data-tour]') || !TT.SCRIPTS[cs.step]) return;
+  tourAt = cs.step; TOUR.start(TT.SCRIPTS[cs.step](tourHost), { title: NUM[cs.step] + ' 自動講解' }); });
 function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); outlines.forEach(o => o.uniforms.res.value.set(w, h)); }
 new ResizeObserver(resize).observe(stage); resize();
 const ol = $('ol'); if (ol) { const setOl = () => outlines.forEach(o => { o.uniforms.px.value = +ol.value; }); ol.addEventListener('input', setOl); setOl(); }

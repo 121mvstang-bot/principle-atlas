@@ -144,7 +144,7 @@ const sysCol = sys => (SYS[sys] || SYS.body).color;   // 分色外觀的系統�
 const PART_SYS = { body: 'body', hood: 'body', cut_engine: 'engine', engine_acc: 'engacc', fan: 'cooling', cooling: 'cooling', fuel: 'fuel', electric: 'electric',
   cut_clutch: 'drive', cut_gear: 'drive', cut_rear: 'drive', chassis: 'body', lever_gear: 'drive', lever_pto: 'drive', steering: 'steer', tie_L: 'steer', tie_R: 'steer', bellcrank: 'steer', draglink: 'steer', pitman: 'steer', liftarm: 'hitch', lower_L: 'hitch', lower_R: 'hitch', liftrod_L: 'hitch', liftrod_R: 'hitch', chain_L: 'hitch', chain_R: 'hitch', cut_lift: 'hitch', knuckle_L: 'steer', knuckle_R: 'steer', steer_wheel: 'steer',
   wheel_FL: 'wheel', wheel_FR: 'wheel', wheel_RL: 'wheel', wheel_RR: 'wheel', hub_RR: 'wheel', fender_R: 'body', grille: 'cooling', lights: 'body', battery_L: 'electric', battery_R: 'electric', radcut: 'cooling', coolpipe: 'cooling', injcut: 'fuel', tank: 'fuel', airfilter: 'fuel', hitch: 'hitch', axle_L: 'drive', rear_box: 'drive', front_support: 'steer',
-  sump: 'engine', airfilter_in: 'fuel', airintake: 'fuel', steer_spoke: 'steer', throttle: 'fuel', oilfilter: 'engacc', oilfilter_in: 'engacc', coolhose: 'cooling',
+  sump: 'engine', airfilter_in: 'fuel', airintake: 'fuel', steer_spoke: 'steer', throttle: 'pedal', oilfilter: 'engacc', oilfilter_in: 'engacc', coolhose: 'cooling',
   pedal_C: 'pedal', pedal_BL: 'pedal', pedal_BR: 'pedal', tank_brk: 'fuel', hydpump: 'hitch', tank_in: 'fuel', cowl: 'body', nosecowl: 'body', liftpump: 'fuel', batbrk: 'electric', batcable: 'electric', steerbox: 'steer', steerworm: 'steer', hoodrod: 'body' };   // 12/03 S1：輸油泵（從噴油泵拆出）、電瓶橫板、電瓶線   // 12/03 R2：油箱內部、電瓶上方短蓋板、鼻罩   // 原模型踏板（從 chassis 拆出，會跟著踩下）；系統 pedal：第 3.1–3.4 節淡出、第 5.2 節顯示
 const CUT_PARTS = new Set(['cut_engine', 'cut_clutch', 'cut_gear', 'cut_rear', 'cut_lift']);
 
@@ -2313,7 +2313,7 @@ const labLayer = document.createElement('div'); labLayer.className = 'stage-labe
 const labEls = [];
 const wp = (o, x = 0, y = 0, z = 0) => veh.worldToLocal(o.localToWorld(new THREE.Vector3(x, y, z))).toArray();   // 車身座標
 const LABELS = [
-  () => [['引擎', [-4, 1.4, 1.2]], ['離合器殼', [-6.3, -1.0, 1.3]], ['變速箱', [-9.5, -1.3, 1.3]], ['後橋（差速器、最終減速）', [-12.8, 0.5, 2.2]], ['液壓舉升', [-16.5, 1.2, 0]], ['PTO 輸出軸', [-16.1, -2.45, 0.2]], ['排檔桿', [-9.2, 0.75, 0.5]], ['散熱器', [-0.4, 2.0, 1.2]]],
+  () => [['引擎', [-4, 1.4, 1.2], 'engine'], ['離合器殼', [-6.3, -1.0, 1.3], 'drive'], ['變速箱', [-9.5, -1.3, 1.3], 'drive'], ['後橋（差速器、最終減速）', [-12.8, 0.5, 2.2], 'drive'], ['液壓舉升', [-16.5, 1.2, 0], 'hitch'], ['PTO 輸出軸', [-16.1, -2.45, 0.2], 'drive'], ['排檔桿', [-9.2, 0.75, 0.5], 'drive'], ['散熱器', [-0.4, 2.0, 1.2], 'cooling']],
   () => DE && DE.mix > 0.5 ? ES.labels(1) : [['活塞', wp(pistons[0], 0, PIN_UP, 0.3)], ['連桿', wp(rods[1], 0, L * 0.5, 0.1)], ['曲軸', [CYL_X[2], CR.y - 0.35, 0.35]], ['飛輪', [FLY_X, CR.y + FLY_R + 0.15, 0.2]], ['缸頭', [CYL_X[3] - 0.2, HEAD_TOP - 0.05, 0.75]]],
   () => DE && DE.mix > 0.5 ? ES.labels(2) : [['凸輪軸', [CYL_X[3], CAM.y - 0.2, CAM.z]], ['推桿', [CYL_X[1] + 0.16, -0.95, -0.5]], ['搖臂', [CYL_X[2] + 0.16, ROCK.y + 0.12, ROCK.z]], ['進氣門', [CYL_X[0] + 0.16, DECK + 0.1, 0.12]], ['排氣門', [CYL_X[0] - 0.16, DECK + 0.1, 0.12]]],
   () => [['噴油泵（剖開：4 柱塞）', [-3.0, -0.55, 1.62]], ['柴油濾清器', [-3.6, 0.5, 1.0]], ['油浴式空濾', [-2.04, 1.75, 1.55]], ['進氣管', [-1.82, 0.6, -0.5]], ['噴油', [CYL_X[1], DECK - 0.2, 0.3]]],
@@ -2340,7 +2340,7 @@ function drawLabels(L, k = 0) {
   const w = canvas.clientWidth, h = canvas.clientHeight, v = new THREE.Vector3();
   const lim = w < 600 ? (ts.open ? 3 : 5) : 99, keep = new Set((LPRI[k] || L.map((_, i) => i)).slice(0, lim));
   while (labEls.length < L.length) { const el = document.createElement('div'); el.className = 'slab'; labLayer.appendChild(el); labEls.push(el); }
-  labEls.forEach((el, i) => { const it = L[i]; if (!it || !keep.has(i) || tween || !model.root || vcam.chase || ts.drive) { el.style.display = 'none'; return; }
+  labEls.forEach((el, i) => { const it = L[i]; if (!it || !keep.has(i) || tween || !model.root || vcam.chase || ts.drive || (it[2] && ts.iso && !ts.iso.includes(it[2]))) { el.style.display = 'none'; return; }
     v.set(...it[1]).applyMatrix4(veh.matrixWorld).project(camera); if (v.z > 1) { el.style.display = 'none'; return; }
     const txt = w < 600 ? it[0].replace(/（[^）]*）/g, '') : it[0];   // 窄畫面：括號裡的補充字省略
     el.style.display = ''; if (el.innerHTML !== txt) el.innerHTML = txt; el.className = 'slab'; el.style.transform = `translate(${(v.x * 0.5 + 0.5) * w}px, ${(-v.y * 0.5 + 0.5) * h}px)`; });
@@ -2497,7 +2497,7 @@ function dashOnCowl(inner) {
     top.set(veh.localToWorld(V3(x, 3, z)), new THREE.Vector3(0, -1, 0).transformDirection(veh.matrixWorld)); const h = top.intersectObjects(model.parts.cowl, false)[0];
     pv.rotation.z = r0; pv.updateMatrixWorld(true); return h ? veh.worldToLocal(h.point.clone()).y : 1.66; };
   const add = (geo, col, sub) => { const pv = inner.parent, r0 = pv.rotation.z; pv.rotation.z = HOOD_CLOSE; pv.updateMatrixWorld(true);
-    const m = M(geo, col, 'electric'); P.add(m); m.updateMatrixWorld(true); inner.attach(m); pv.rotation.z = r0; pv.updateMatrixWorld(true); m.userData.pid = 'hood'; m.userData.sub = sub; return m; };   // 零件卡：引擎蓋、儀表蓋板與油箱（mach-parts hood）
+    const m = M(geo, col, 'body'); P.add(m); m.updateMatrixWorld(true); inner.attach(m); pv.rotation.z = r0; pv.updateMatrixWorld(true); m.userData.pid = 'hood'; m.userData.sub = sub; return m; };   // 零件卡：引擎蓋、儀表蓋板與油箱（mach-parts hood）
   const G = { x: -6.55, z: 0.38 }, K = { x: -6.55, z: -0.3 }, yg = hit(G.x, G.z), yk = hit(K.x, K.z);
   // 儀表（轉速／工作時數表，推測）：錶面（黑底、鍍鉻錶圈）在蓋板頂面，銀色錶殼從內面往下伸出
   const dial = document.createElement('canvas'); dial.width = dial.height = 128; { const c = dial.getContext('2d'); c.fillStyle = '#16181b'; c.fillRect(0, 0, 128, 128); c.strokeStyle = '#f2f2f2'; c.lineWidth = 4;

@@ -5,6 +5,7 @@ import { evenLights } from './mach-light.js?v=1200';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import * as EM from './motor-em.js?v=1200';
 import { limitZoom } from './zoom-limit.js?v=1200';
+import { initExplode } from './motor-explode.js?v=1210';   // 12/14：3.2 無刷馬達爆炸圖
 
 const $ = id => document.getElementById(id);
 const canvas = $('mcanvas'), stage = canvas.parentElement, info = $('minfo');
@@ -889,9 +890,11 @@ TYPES.compare = {
 
 // ---------- 切換與鏡頭 ----------
 let cur = null;
+let XP = null;   // 爆炸圖（motor-explode.js），在工具列建立後初始化
 // 鏡頭：每個小節、每個步驟一個預設視角；換步驟時平滑移過去，拖曳時取消
 let tween = null;
 function shotVec() {
+  if (XP && XP.on) return XP.shot();
   const T = TYPES[cur], s = T && T.shot ? T.shot() : { p: [1.15, 0.95, 1.45], t: [0, 0.05, 0] };
   if (s.top) { // 俯視剖面：依畫面比例讓剖面卡剛好放得下，略微傾斜以看出是 3D 切面
     const t = Math.tan(camera.fov * Math.PI / 360), d = Math.max(s.r / t, s.r / (t * camera.aspect)) * 1.04, dir = new THREE.Vector3(0, 0.95, 0.31).normalize();
@@ -907,6 +910,7 @@ function goShot(instant) {
 controls.addEventListener('start', () => { tween = null; });
 const VIEW = { brushed: [0.55, 0.95, 2.15, -0.17], compare: [1.15, 0.95, 1.45, 0.05] };
 function select(type) {
+  if (XP) XP.onSelect(type);
   if (type === 'compare') { for (const [k, m] of Object.entries(models)) m.group.visible = k === (cur && cur !== 'compare' ? cur : 'bldc'); }
   else for (const [k, m] of Object.entries(models)) m.group.visible = k === type;
   if (type !== 'compare') cur = type; else { TYPES.compare.base = cur && cur !== 'compare' ? cur : 'bldc'; cur = type; }
@@ -925,7 +929,7 @@ stage.appendChild(mleg);
 const labLayer = document.createElement('div'); labLayer.className = 'stage-labels'; stage.appendChild(labLayer);
 const labEls = [];
 function drawLabels() {
-  const T = TYPES[cur], L = (T && T.labels ? T.labels() : []), w = canvas.clientWidth, h = canvas.clientHeight, v = new THREE.Vector3();
+  const T = TYPES[cur], L = (XP && XP.on) ? [] : (T && T.labels ? T.labels() : []), w = canvas.clientWidth, h = canvas.clientHeight, v = new THREE.Vector3();
   while (labEls.length < L.length) { const el = document.createElement('div'); el.className = 'slab'; labLayer.appendChild(el); labEls.push(el); }
   labEls.forEach((el, i) => { const it = L[i]; if (!it || tween) { el.style.display = 'none'; return; }
     v.set(...it[1]).project(camera); if (v.z > 1) { el.style.display = 'none'; return; }
@@ -936,6 +940,11 @@ function drawLabels() {
 const tools = document.createElement('div'); tools.className = 'stage-tools mtools';
 const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'tool-btn'; rb.textContent = '重設視角';
 rb.addEventListener('click', () => goShot()); tools.appendChild(rb); stage.appendChild(tools);
+// 爆炸圖：只在 3.2 無刷出現；開啟時隱藏剖面模型，右側改為零件表
+XP = initExplode({ scene, camera, canvas, stage, info, tools, M, toon, C, RW, EM, extrude, sector, cyl, reduceMotion,
+  canExplode: () => cur === 'bldc', busy: () => !!tween, goShot: () => goShot(),
+  hideMain: h => { models.bldc.group.visible = !h && (cur === 'bldc' || (cur === 'compare' && TYPES.compare.base === 'bldc')); },
+  restore: () => { if (cur === 'bldc') TYPES.bldc.render(); } });
 // 學習順序：有刷 → 無刷 → 伺服 → 步進 → 比較
 { const box = $('mtypes'); ['brushed', 'bldc', 'servo', 'stepper', 'compare'].forEach((t, i) => { const b = box.querySelector(`[data-t="${t}"]`); if (b) { box.appendChild(b); if (i < 4) b.innerHTML = `<small>3.${i + 1} </small>${b.textContent}`; } }); }
 let start = 'brushed'; try { start = localStorage.getItem('motor.type') || 'brushed'; } catch {}
@@ -963,6 +972,7 @@ renderer.setAnimationLoop(() => {
   const dark = document.documentElement.dataset.mode === 'dark';
   renderer.setClearColor(dark ? 0x161b22 : 0xffffff, 1);
   if (cur && TYPES[cur].tick) TYPES[cur].tick(dt);
+  if (XP) XP.tick(dt);
   if (tween) { tween.k = Math.min(1, tween.k + dt / 0.9); const e = 1 - Math.pow(1 - tween.k, 3);
     camera.position.lerpVectors(tween.p0, tween.p, e); controls.target.lerpVectors(tween.t0, tween.t, e); if (tween.k >= 1) tween = null; }
   controls.update(); renderer.render(scene, camera); drawLabels();

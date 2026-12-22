@@ -1,11 +1,14 @@
 // 原理圖鑑｜曳引機傳動系 CAD 零件（12/22）：離合器、變速箱、差速器、最終減速、飛輪。幾何由 3D Builds 依本頁的軸距與齒數比建立（漸開線齒形，齒數推測）
 // 資料 js/data/drivetrain-cad.js（約 950 KB）和曳引機模型一起延後載入；載入失敗時保留 tractor-drive.js／tr-trb.js 的程序幾何。
 // loadDrivetrain()：解壓、解碼；cad.geometry('m1') 是樞軸本地座標、場景單位（+x 車頭、+y 上、+z 右）
+// loadEngine()：第 2 章精細引擎的 CAD 零件（js/data/engine-cad.js，約 700 KB），同一套格式與解碼，進入第 2 章時才載入（engine-detail.js 使用）
 // applyCad()：移除程序網格（drive.old 等），在同一個樞軸群組放 CAD 網格；材質、描邊一律走呼叫端的 M()，外觀切換、聚焦、點選照舊
 import * as THREE from 'three';
 
-let once = null, GEOS = null, PARTS = null;
-export function loadDrivetrain() { return once || (once = import('../data/drivetrain-cad.js?v=1230').then(m => { ({ GEOS, PARTS } = m); return unpack(m.DATA); }).then(make)); }
+const load = p => p.then(async m => make(await unpack(m.DATA), m.GEOS, m.PARTS));
+let drv = null, eng = null;
+export function loadDrivetrain() { return drv || (drv = load(import('../data/drivetrain-cad.js?v=1240'))); }
+export function loadEngine() { return eng || (eng = load(import('../data/engine-cad.js?v=1240'))); }
 
 async function unpack(DATA) {
   const bin = Uint8Array.from(atob(DATA), c => c.charCodeAt(0));
@@ -30,24 +33,28 @@ function joined(list) {   // 環狀複製合併成一個網格
   list.forEach((g, k) => { pos.set(g.attributes.position.array, V * 3 * k); nor.set(g.attributes.normal.array, V * 3 * k); const a = g.index.array; for (let i = 0; i < I; i++) idx[I * k + i] = a[i] + V * k; });
   const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); o.setIndex(new THREE.BufferAttribute(idx, 1)); return o;
 }
-function make(buf) {
-  const raw = {}, done = {}, rad = Math.PI / 180;
+// geometry(n)：內容相同的零件（例如 4 個活塞）回傳同一個幾何，要改先 clone()。single(n)：repeat_pos 的零件只取一份，留在原點（要各自動的零件用）
+function make(buf, GEOS, PARTS) {
+  const raw = {}, done = {}, same = new Map(), rad = Math.PI / 180, base = g => raw[g] || (raw[g] = decode(buf, GEOS[g]));
   return {
-    names: Object.keys(PARTS), part: n => PARTS[n],
+    names: Object.keys(PARTS), part: n => PARTS[n], single: n => base(PARTS[n].geo),
     geometry(n) {
-      if (done[n]) return done[n]; const p = PARTS[n]; if (!p) throw new Error('drivetrain: no part ' + n);
-      const base = raw[p.geo] || (raw[p.geo] = decode(buf, GEOS[p.geo])); let g;
-      if (p.repeat_x_deg) g = joined(p.repeat_x_deg.map(a => base.clone().rotateX(a * rad)));
-      else if (p.repeat_z_deg) g = joined(p.repeat_z_deg.map(a => base.clone().rotateZ(a * rad)));
-      else g = base.clone();
+      if (done[n]) return done[n]; const p = PARTS[n]; if (!p) throw new Error('cad: no part ' + n);
+      const key = JSON.stringify([p.geo, p.offset, p.flip, p.repeat_x_deg, p.repeat_z_deg, p.repeat_pos, p.turn_y_deg]); if (same.has(key)) return done[n] = same.get(key);
+      const b = base(p.geo); let g;
+      if (p.repeat_x_deg) g = joined(p.repeat_x_deg.map(a => b.clone().rotateX(a * rad)));
+      else if (p.repeat_z_deg) g = joined(p.repeat_z_deg.map(a => b.clone().rotateZ(a * rad)));
+      else if (p.repeat_pos) g = joined(p.repeat_pos.map(v => b.clone().translate(...v)));
+      else g = b.clone();
       if (p.flip === 'rotateX(PI)') g.rotateX(Math.PI);
-      g.translate(...p.offset); g.name = n; return done[n] = g;
+      if (p.turn_y_deg) g.rotateY(p.turn_y_deg * rad);
+      g.translate(...p.offset); g.name = n; same.set(key, g); return done[n] = g;
     },
   };
 }
 
 // 描邊用幾何：只留位置，同一點的頂點併成一個再平均法線（和 mach-look.js hullGeo 相同做法；用整數鍵，10 萬面約快 5 倍）
-function weld(geo) {
+export function weld(geo) {
   const p = geo.attributes.position.array, ix = geo.index.array, n = p.length / 3, map = new Map(), id = new Uint32Array(n), out = [];
   geo.computeBoundingBox(); const m = geo.boundingBox.min;
   for (let i = 0; i < n; i++) { const x = p[3 * i], y = p[3 * i + 1], z = p[3 * i + 2], k = Math.round((x - m.x) * 1e4) + Math.round((y - m.y) * 1e4) * 131072 + Math.round((z - m.z) * 1e4) * 17179869184;
@@ -55,7 +62,7 @@ function weld(geo) {
   const idx = []; for (let i = 0; i < ix.length; i += 3) { const a = id[ix[i]], b = id[ix[i + 1]], c = id[ix[i + 2]]; if (a !== b && b !== c && a !== c) idx.push(a, b, c); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
-function merged(list) {
+export function merged(list) {
   const N = list.reduce((s, g) => s + g.attributes.position.count, 0), pos = new Float32Array(N * 3), nor = new Float32Array(N * 3), idx = []; let b = 0;
   for (const g of list) { pos.set(g.attributes.position.array, b * 3); nor.set(g.attributes.normal.array, b * 3); for (const i of g.index.array) idx.push(i + b); b += g.attributes.position.count; }
   const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); o.setIndex(idx); return o;

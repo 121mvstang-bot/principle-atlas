@@ -1,7 +1,7 @@
 // 曳引機 3.1 離合器、3.2 變速箱與同步器：小步說明、操作與小圖（12/22 幫手 trb）
 // 模型在 tr-trb.js（由 tractor-drive.js 建立）；host 由 tractor-lab.js 提供。
 // 數值除註明來源外皆為教學模型估計值；3D 位移為了看得見而放大，真實尺寸顯示在結果卡。
-import { EX, GEAR_I, GEAR_KEYS, GEAR_NAME, SEL, RANGE, MAIN, CLP, clampK } from './tr-trb.js?v=1230';
+import { EX, GEAR_I, GEAR_KEYS, GEAR_NAME, SEL, RANGE, MAIN, CLP, clampK } from './tr-trb.js?v=1240';
 
 const TAU = Math.PI * 2;
 // 離合器真實尺寸（估計值）：踏板總行程 140 mm、踏板 → 壓板總槓桿比 25、9 支彈簧合計剛度 360 N/mm

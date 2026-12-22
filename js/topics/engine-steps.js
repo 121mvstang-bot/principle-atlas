@@ -185,6 +185,7 @@ export function createEngineSteps(host) {
     host.setIso(s.iso || null);
     const de = host.de(); if (de) { de.P.shift = step === 2 && es.sub[2] === 2 ? es.shift * 18 : 0; de.setCW && de.setCW(step === 1 && es.sub[1] === 1 ? es.cw : true); }
     if (s.park != null) { pause(true); host.setTheta(s.park); }
+    host.focus();
     host.hl(s.hl || null);
     if (fly) host.fly(s.shot);
     host.markDirty();

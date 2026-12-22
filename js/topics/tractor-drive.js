@@ -11,8 +11,8 @@ const MOD = 0.03;                                   // 畫齒用的模數（場�
 export const Y0 = -2.41, YC = -2.99, CD = Y0 - YC;  // 主軸／輸入軸高度、副軸高度、兩軸中心距 0.58
 export const R_IN = CD * 15 / 37, R_CM = CD * 22 / 37, K = R_CM / R_IN;   // 常嚙合齒輪：輸入軸 → 副軸（0.235、0.345；比例同原本 0.30 : 0.44）
 export const BEVEL = 4, FINAL = 6;                  // 盤形齒輪 ÷ 小齒輪 = 4；最終減速大齒圈 ÷ 小齒輪 = 6
-export { GEAR_I, GEAR_KEYS, GEAR_NAME, gearPath, cntRatio, clampK, EX as TRB_EX } from './tr-trb.js?v=1230';   // 12/22：6 前進 2 倒（3 速 × 高低速段，估計值），見 tr-trb.js
-import { buildClutch, buildGearbox, GEAR_I, EX as TRB_EX } from './tr-trb.js?v=1230';
+export { GEAR_I, GEAR_KEYS, GEAR_NAME, gearPath, cntRatio, clampK, EX as TRB_EX } from './tr-trb.js?v=1240';   // 12/22：6 前進 2 倒（3 速 × 高低速段，估計值），見 tr-trb.js
+import { buildClutch, buildGearbox, GEAR_I, EX as TRB_EX } from './tr-trb.js?v=1240';
 export const AX_X = -12.83, AX_Y = -2.405;          // 後軸（車輪）中心
 // 最終減速（教具照片：右後輪拆下後看得到綠色下垂殼體內的大齒圈）：半軸末端小齒輪 → 輪軸大齒圈，正齒輪外嚙合
 // 12/03 幫手 R2（教具影片 walk2_t18–20）：最終減速殼是「下垂式」（drop box）：喇叭管從後橋殼往外、往下接進圓形殼體上方，
@@ -163,7 +163,10 @@ export function buildDrivetrain(parent, mk, opt = {}) {
     outline.absarc(0, 0, Rb, Math.PI / 2 - t + th, 3 * Math.PI / 2 + t + th, false); outline.absarc(px, py, Rp, -Math.PI / 2 + t + th, Math.PI / 2 - t + th, false);
     // 兩側都用這個殼體（加寬後輪距後原模型沒有左側殼體可用）；右側和教具一樣開窗，左側封閉
     const caseG = grp(AX_X, AX_Y, s * Z_HUB); H.side[k].case = caseG;
-    caseG.add(mk(new THREE.BoxGeometry(0.2, 0.2, 0.1).translate(-13.1 - AX_X, -2.5 - AX_Y, s * (CHAIN_Z - Z_HUB + 0.03)), 'case'));   // 限位鏈吊耳（tractor-lab HK.CA，推測）
+    // 限位鏈吊耳（tractor-lab HK.CA，推測）：底板以 4 顆螺栓鎖在殼體內側面，中間凸出一塊有孔的耳片，鏈條第一環掛在這裡
+    { const zp = CHAIN_Z - Z_HUB, x = -13.1 - AX_X, y = -2.5 - AX_Y, bg = [new THREE.BoxGeometry(0.42, 0.5, 0.05).translate(x, y, s * (zp + 0.055)), new THREE.BoxGeometry(0.2, 0.2, 0.1).translate(x, y, s * (zp + 0.02)),
+        ...[-1, 1].flatMap(a => [-1, 1].map(b => alongZ(new THREE.CylinderGeometry(0.035, 0.035, 0.05, 6)).translate(x + a * 0.15, y + b * 0.19, s * (zp + 0.01))))];
+      caseG.add(mk(mergeGeometries(bg), 'lug')); }
     // 喇叭管（綠，後橋殼 → 最終減速殼）：繞半軸，從煞車鼓外蓋外緣（|z| 1.72）到殼體內側面；靠中間一端擴口接後橋殼。
     // 教具右側喇叭管下半剖開、看得到半軸（照片 2a924eca），這裡右側下方開一道縱向窗＋紅色切面條。管徑由照片比例估計（推測）
     {

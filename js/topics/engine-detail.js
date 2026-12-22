@@ -113,8 +113,8 @@ export function buildEngineDetail(c) {
   const fly = new THREE.Group(); add(root, fly, FLY_X, CR.y, CR.z);
   {
     const prof = lathe([[u(25), -0.08], [FLY_R - 0.02, -0.08], [FLY_R, -0.06], [FLY_R, 0.08], [FLY_R * 0.55, 0.08], [FLY_R * 0.5, 0.04], [u(40), 0.04], [u(40), 0.1], [u(25), 0.1]], 64).rotateZ(-Math.PI / 2);
-    fly.add(mk(prof, IRON, 'engine', 'crank', '飛輪'));
-    fly.add(mk(mg(Array.from({ length: 60 }, (_, i) => { const a = i / 60 * TAU; return new THREE.BoxGeometry(0.09, 0.07, 0.05).applyMatrix4(new THREE.Matrix4().makeRotationX(a).setPosition(0.02, Math.cos(a) * (FLY_R + 0.03), Math.sin(a) * (FLY_R + 0.03))); })
+    fly.add(mk(c.cad ? c.cad.geometry('flywheel').clone() : prof, IRON, 'engine', 'crank', '飛輪'));   // 12/22：和傳動系同一份 CAD 飛輪（tr-cad.js）
+    fly.add(mk(c.cad ? c.cad.geometry('ring_gear').clone() : mg(Array.from({ length: 60 }, (_, i) => { const a = i / 60 * TAU; return new THREE.BoxGeometry(0.09, 0.07, 0.05).applyMatrix4(new THREE.Matrix4().makeRotationX(a).setPosition(0.02, Math.cos(a) * (FLY_R + 0.03), Math.sin(a) * (FLY_R + 0.03))); })
       .concat([cylX(FLY_R + 0.005, 0.1, 64).translate(0.02, 0, 0)])), STEEL, 'engine', 'crank', '飛輪齒圈'));
     fly.add(mk(mg(Array.from({ length: 6 }, (_, i) => { const a = i / 6 * TAU; return cylX(0.035, 0.06, 6).translate(0.13, Math.cos(a) * u(38) * 0.75, Math.sin(a) * u(38) * 0.75); })), DARK, 'engine', 'crank', '飛輪螺栓', { outline: false }));
   }

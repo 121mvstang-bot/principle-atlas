@@ -5,16 +5,18 @@
 // 變速箱：教具 Fiat 311R 為 6 前進 2 倒檔（同系列 312R：6F + 2R、2–26 km/h，Koneviesti）。
 // 內部排列查無資料，本頁採同年代小型曳引機常見的「3 速主變速 × 高低速副變速」（推測）：
 //   輸入軸 ─(高速段 inH／低速段 inL，由副變速套筒選一)→ 副軸 ─(1、2、3 檔或倒檔)→ 主軸 → 小齒輪
-// 齒輪比為教學模型估計值：6 檔總比約 1、1 檔 7.95，額定 2,200 rpm 時車速約 2.9–22.8 km/h，幾何級數約 1.5 倍一檔。
+// 齒輪比為教學模型估計值（齒數推測）：6 檔總比 1、1 檔 7.93，額定 2,200 rpm 時車速約 2.9–22.8 km/h，幾何級數約 1.5 倍一檔。
+// 12/22 CAD：比值一律用齒數相除，齒輪轉幾圈都不會錯開齒；幾何見 tr-cad.js（載入失敗時留用本檔的程序幾何）。
 // 2/3 檔畫成同步器（含鎖環、錐面、滑塊），其餘為撥爪套筒（dog clutch）。教具年代推測沒有同步器，本頁用 2/3 檔說明原理。
 import * as THREE from 'three';
 
 const CD = 0.58, Y0 = -2.41, YC = -2.99;   // 同 tractor-drive.js：主軸高度、副軸高度、中心距
 const pair = i => [CD / (1 + i), CD * i / (1 + i)];   // 主動、從動節圓半徑（i = 從動 ÷ 主動）
 // 副變速（輸入軸 → 副軸）：k = 副軸齒輪 ÷ 輸入軸齒輪。低速 1.70（副軸齒輪 0.365，離 PTO 軸只剩 0.02，不能再大）
-export const RANGE = { H: 0.49, L: 1.70 };
+export const TEETH = { inH: 51, cH: 25, inL: 30, cL: 51, m1: 56, c1: 12, m2: 40, c2: 13, m3: 51, c3: 25, mR: 37, cR: 12, idl: 22 };   // 推測（311R 齒數查無資料）
+export const RANGE = { H: TEETH.cH / TEETH.inH, L: TEETH.cL / TEETH.inL };
 // 主變速（副軸 → 主軸）：g = 主軸齒輪 ÷ 副軸齒輪；倒檔經惰輪
-export const MAIN = { '1': 4.67, '2': 3.08, '3': 2.04, R: 3.12 };
+export const MAIN = { '1': TEETH.m1 / TEETH.c1, '2': TEETH.m2 / TEETH.c2, '3': TEETH.m3 / TEETH.c3, R: TEETH.mR / TEETH.cR };
 // 檔位 → [副變速, 主變速]
 export const SEL = { '1': ['L', '1'], '2': ['L', '2'], '3': ['L', '3'], '4': ['H', '1'], '5': ['H', '2'], '6': ['H', '3'], R: ['L', 'R'], R2: ['H', 'R'], N: ['L', null] };
 export const GEAR_I = { N: 0 };
@@ -72,8 +74,8 @@ function helix(r, len, turns, wire, seg = 6) {   // 螺旋彈簧（沿 +x，從 
 const CX = { disc: -5.93, plateF: -5.98, plateB: -6.08, coverB: -6.27, lever: -6.32, brg: -6.405, fork: -6.52 };
 export const LEVER = { rIn: 0.2, rPiv: 0.55, rOut: 0.78 };
 const BRG_TRAVEL = 0.14;
-export function buildClutch(parent, mk, ex = EX) {
-  const C = { parts: [] };
+export function buildClutch(parent, mk0, ex = EX) {
+  const C = { parts: [], old: [] }, mk = (g, k) => { const m = mk0(g, k); C.old.push(m); return m; };   // old：CAD 載入後要換掉的網格（tr-cad.js）
   const grp = (rotWith, ox, oz) => { const g = new THREE.Group(); g.position.set(0, Y0, 0); parent.add(g); C.parts.push({ g, rotWith, ox, oz }); return g; };
   // 摩擦片（跟輸入軸轉）
   const disc = C.disc = grp('in', 0.35, 2.2);
@@ -120,7 +122,7 @@ export function buildClutch(parent, mk, ex = EX) {
   brg.add(mk(merge([alongX(new THREE.CylinderGeometry(0.15, 0.15, 0.22, 20)).translate(CX.brg - 0.16, 0, 0),
     alongZ(new THREE.CylinderGeometry(0.03, 0.03, 0.42, 8)).translate(CX.brg - 0.16, 0, 0)]), 'static'));                         // 軸承座＋兩側耳軸（分離叉推這裡）
   // 輸入軸前段套管（不轉，固定在離合器殼後壁）
-  parent.add(C.quill = mk(alongX(new THREE.CylinderGeometry(0.11, 0.11, 0.3, 16)).translate(CX.brg - 0.33, Y0, 0), 'static'));
+  parent.add(C.quill = mk0(alongX(new THREE.CylinderGeometry(0.11, 0.11, 0.3, 16)).translate(CX.brg - 0.33, Y0, 0), 'static'));
   // 分離叉：橫軸（沿 z，在軸承下方）＋叉臂兩支；外側的拉臂由 tractor-drive.js 的 H.rel 畫
   const FK = C.FK = { x: -6.55, y: -2.85 };
   const fork = C.fork = new THREE.Group(); fork.position.set(FK.x, FK.y, 0); parent.add(fork);
@@ -144,8 +146,8 @@ export function buildClutch(parent, mk, ex = EX) {
 const alongZ = g => g.rotateX(Math.PI / 2);
 
 // ======================= 變速箱 =======================
-export function buildGearbox(parent, mk, gearGeo, ex = EX) {
-  const G = { gears: {}, sleeves: {}, forks: {}, free: {}, sync: {} };
+export function buildGearbox(parent, mk0, gearGeo, ex = EX) {
+  const G = { gears: {}, sleeves: {}, forks: {}, free: {}, sync: {}, old: [] }, mk = (g, k) => { const m = mk0(g, k); G.old.push(m); return m; };
   const grp = (x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
   const gearX = (r, w, x) => alongX(gearGeo(r, w)).translate(x, 0, 0);
   const shaftX = (r, x0, x1) => alongX(new THREE.CylinderGeometry(r, r, x0 - x1, 14)).translate((x0 + x1) / 2, 0, 0);
@@ -168,12 +170,11 @@ export function buildGearbox(parent, mk, gearGeo, ex = EX) {
     if (k !== '1') g.add(mk(lathe([[0.15, x + side * 0.13], [0.19, x + side * 0.13], [0.165, x + side * 0.21], [0.15, x + side * 0.21]], 28), 'gear'));   // 同步錐面（cone）
     G.free['m' + k] = { g, main: MAIN[k] }; }
   // 倒檔：副軸齒輪 → 惰輪（左側）→ 主軸齒輪
-  const RC = 0.09, RM = RC * MAIN.R, RI = 0.17;
+  const RC = 0.09, RM = RC * 3.12, RI = 0.17;   // 位置用的節圓半徑（3.12 固定，不跟齒數比改；CAD 齒輪依這個中心距設計）
   cnt.add(G.gears.cR = mk(gearX(RC, 0.16, X.mR), 'gear'));
   { const g = grp(0, Y0, 0); g.add(G.gears.mR = mk(gearX(RM, 0.16, X.mR), 'gear')); g.add(mk(alongX(gearGeo(0.2, 0.05, { teeth: 18 })).translate(X.mR + 0.105, 0, 0), 'gear')); G.free.mR = { g, main: -MAIN.R }; }
   const d1 = RC + RI, d2 = RM + RI, py = (d1 * d1 - d2 * d2 - CD * CD) / (2 * CD), pz = Math.sqrt(Math.max(0, d2 * d2 - py * py));
   const idl = G.idl = grp(0, Y0 + py, -pz); idl.add(G.gears.idl = mk(gearX(RI, 0.16, X.mR), 'gear')); idl.add(mk(shaftX(0.045, X.mR + 0.15, X.mR - 0.15), 'shaft'));
-  G.RC = RC; G.RI = RI;
   mainS.add(mk(shaftX(0.09, X.mainFront - 0.02, -11.15), 'shaft'));
   mainS.add(mk(alongX(gearGeo(0.11, 0.24, { teeth: 12 })).translate(X.s23, 0, 0), 'shaft'));    // 主軸花鍵（同步器轂）
   mainS.add(mk(alongX(gearGeo(0.11, 0.24, { teeth: 12 })).translate(X.s1R, 0, 0), 'shaft'));
@@ -241,22 +242,42 @@ export function buildGearbox(parent, mk, gearGeo, ex = EX) {
       G.dots.setMatrixAt(i, _m.makeTranslation(_v.x, _v.y, _v.z)); }
     G.dots.instanceMatrix.needsUpdate = true;
   };
-  // 姿態：aIn 輸入軸角、aMain 主軸角、gear 目前檔位、shift 0→1 換檔進度
+  // 姿態：aReq 輸入軸角（只取增量，空檔時用）、aMain 主軸角、gear 目前檔位、shift 0→1 換檔進度、dt 秒、rate 換檔速度（1/s）；回傳輸入軸實際角度
+  // 入檔後由主軸角反推副軸、輸入軸：套筒的內齒要對準撥爪齒，所以相位差固定為整數個齒（n × 齒距）。
+  // 換檔前 70% 是同步：副軸（或輸入軸）從原本的轉速平滑變到新檔的轉速，同時把齒對齊；之後套筒才滑進撥爪齒
   // 換檔分三段（同步器）：0–0.35 套筒推鎖環碰錐面、0.35–0.7 錐面摩擦讓轉速一致（套筒被鎖環擋住）、0.7–1 套筒穿過鎖環咬住齒輪的撥爪齒
   const ph = s => s < 0.35 ? s / 0.35 * 0.45 : s < 0.7 ? 0.45 : 0.45 + (s - 0.7) / 0.3 * 0.55;
   G.syncPhase = s => s < 0.35 ? 'push' : s < 0.7 ? 'sync' : s < 1 ? 'lock' : 'done';
-  G.pose = (aIn, aMain, gear, shift) => {
-    const [r] = SEL[gear] || SEL.N, k = RANGE[r], aC = -aIn / k;
-    inS.rotation.x = aIn; cnt.rotation.x = aC; mainS.rotation.x = aMain;
-    for (const [key, f] of Object.entries(G.free)) {
+  const PD = Math.PI * 2 / 30, PS = Math.PI * 2 / 36;               // 撥爪齒 30、同步器齒 36（一齒的角度）
+  const L = { aC: 0, aI: 0, req: null, main: null, gear: null, m: null, r: 'L', nM: 0, eM: 0, rM: 0, nR: 0, eR: 0, rR: 0, wC: 0, wI: 0, wM: 0 }, slv = {};
+  const err0 = (dw, rate) => Math.max(-9, Math.min(9, -dw * 0.7 / (2 * Math.max(0.3, rate))));   // 起始誤差：讓誤差以平方遞減時，起始轉速正好等於原本的轉速
+  G.pose = (aReq, aMain, gear, shift, dt = 0, rate = 3) => {
+    const [r, m] = SEL[gear] || SEL.N, k = RANGE[r], s = m === 'R' ? 1 : -1, g = m ? MAIN[m] : 0, pM = m === '2' || m === '3' ? PS : PD;
+    const dReq = L.req === null ? 0 : aReq - L.req; L.req = aReq;
+    if (L.main !== null && dt > 1e-4) L.wM = (aMain - L.main) / dt; L.main = aMain;
+    if (gear !== L.gear) {
+      if (m && m !== L.m) { const e = err0(L.wC - s * g * L.wM, rate); L.nM = Math.round((aMain - (L.aC - e) / (s * g)) / pM); L.eM = L.aC - s * g * (aMain - L.nM * pM); }
+      else L.eM = L.rM;
+      if (r !== L.r) { const wC = m ? s * g * L.wM : L.wC, e = err0(L.wI + k * wC, rate); L.nR = Math.round((L.aI - e + L.aC * k) / PD); L.eR = L.aI + L.aC * k - L.nR * PD; }
+      else L.eR = L.rR;
+      L.m = m; L.r = r; L.gear = gear;
+      for (const key of Object.keys(SLV)) { const to = slvTarget(key, gear), S0 = slv[key] ||= { to, move: false }; S0.move = to !== S0.to || (S0.move && !S0.in); S0.to = to; S0.in = false; }
+    }
+    const F = shift < 0.7 ? (1 - shift / 0.7) ** 2 : 0, c0 = L.aC, i0 = L.aI; L.rM = L.eM * F; L.rR = L.eR * F;
+    if (m) { L.aC = s * g * (aMain - L.nM * pM) + L.rM; L.aI = -L.aC * k + L.nR * PD + L.rR; }
+    else { L.aI += dReq; L.aC = -(L.aI - L.nR * PD - L.rR) / k; }
+    if (dt > 1e-4) { L.wC = (L.aC - c0) / dt; L.wI = (L.aI - i0) / dt; }
+    const aC = L.aC;
+    inS.rotation.x = L.aI; cnt.rotation.x = aC; mainS.rotation.x = aMain;
+    for (const f of Object.values(G.free)) {
       if (f.k) f.g.rotation.x = -aC * f.k;                            // 輸入軸空轉齒輪：被副軸帶著
       else f.g.rotation.x = f.main > 0 ? -aC / f.main : aC / -f.main; // 主軸空轉齒輪（倒檔經惰輪同向）
     }
-    idl.rotation.x = -aC * RC / RI;
+    idl.rotation.x = -aC * TEETH.cR / TEETH.idl;
     const e = ex.sync || 0;
-    for (const [key, s] of Object.entries(SLV)) {
-      const to = slvTarget(key, gear), f = key === 's23' ? ph(shift) : shift, want = s.x + (to - s.x) * f;
-      if (key === 's23') { S.off += (want - s.x - S.off) * 0.35; G.forks[key].position.x = s.x + S.off; G.forks[key].visible = e < 0.05; continue; }
+    for (const [key, sv] of Object.entries(SLV)) {
+      const S0 = slv[key], f = !S0.move ? 1 : key === 's23' ? ph(shift) : shift < 0.7 ? 0 : (shift - 0.7) / 0.3, want = sv.x + (S0.to - sv.x) * f; if (shift >= 1) S0.in = true;
+      if (key === 's23') { S.off += (want - sv.x - S.off) * 0.35; G.forks[key].position.x = sv.x + S.off; G.forks[key].visible = e < 0.05; continue; }
       const sl = G.sleeves[key]; sl.position.x += (want - sl.position.x) * 0.35; G.forks[key].position.x = sl.position.x;
     }
     // 同步器組：整組跟主軸轉。推、同步階段：滑塊跟套筒一起把鎖環推向齒輪錐面，鎖環被摩擦帶著稍微轉開（擋住套筒）；之後套筒穿過鎖環咬住撥爪齒
@@ -266,11 +287,12 @@ export function buildGearbox(parent, mk, gearGeo, ex = EX) {
     S.sleeve.position.x = S.off + 0.22 * e; S.keys.position.x = kOff - 0.22 * e; S.hubG.position.x = 0;
     for (const [k, s] of [['3', 1], ['2', -1]]) { const R = S.ring[k], pushed = sel === k ? Math.min(1, Math.abs(kOff) / 0.055) : 0;
       R.position.x = s * (0.085 + 0.025 * pushed) + s * 0.45 * e;
-      R.rotation.x = sel === k && shift < 0.7 ? -0.12 * pushed : 0; }
-    S.phase = sel ? G.syncPhase(shift) : 'idle';
+      R.rotation.x = sel === k && slv.s23.move && shift < 0.7 ? -PS / 2 * pushed : 0; }   // 擋住時錯開半齒
+    S.phase = sel ? slv.s23.move ? G.syncPhase(shift) : 'done' : 'idle';
     // 拆解：整組移到 +z（殼外）並抬高，零件沿 x 拉開；主軸上的 2、3 檔齒輪跟著出來
     syG.position.set(X.s23, Y0 + 0.5 * e, 1.9 * e);
     for (const k of ['3', '2']) G.free['m' + k].g.position.set(k === '3' ? 0.9 * e : -0.9 * e, Y0 + 0.5 * e, 1.9 * e);
+    return L.aI;
   };
   return G;
 }

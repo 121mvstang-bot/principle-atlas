@@ -4,28 +4,29 @@
 // 3D 引擎的活塞、連桿、曲軸尺寸沿用原本的模型比例（GEO），不跟著 ENG 縮小。
 // 3D 引擎內部依這組尺寸換算；連桿長 180 mm 為估計值（原廠未公開），選這個長度讓活塞上死點不穿出缸體頂面（和缸頭、缸套幾何相容）。
 import * as THREE from 'three';
-import { guardLoop } from './loop-guard.js?v=1220';
+import { guardLoop } from './loop-guard.js?v=1230';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { loadTractor, UNIT, buildLeftSide, THR, INJ_WIN, HYDP, HROD, SBOX } from './tractor-model.js?v=1220';
-import * as DT from './tractor-drive.js?v=1220';
-import * as TRC from './tr-trc.js?v=1220';   // 12/22 trc：3.3 差速器、3.4 最終減速與煞車、3.6 PTO 的零件細節與小步
-import * as TL from './tractor-tools.js?v=1220';
-import * as LOOK from './mach-look.js?v=1220';   // 分色／實際外觀切換（和汽車共用）
-import * as MP from './mach-pick.js?v=1220';     // 零件點選與零件介紹面板（和汽車共用）
-import * as MI from './mach-intro.js?v=1220';    // 讀取進度、就緒淡入、開場運鏡（和汽車共用）
-import * as ML from './mach-light.js?v=1220';   // 12/11：均勻打光、地面陰影
-import * as MS from './mach-settings.js?v=1220';   // 12/10：「顯示設定」浮動面板（和汽車共用）
-import * as MO from './mach-orbit.js?v=1220';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和汽車共用）
-import * as MT from './mach-tour.js?v=1220';     // 12/11：「自動講解」播放器（和汽車共用）
-import * as TT from './tractor-tour.js?v=1220';  // 曳引機的講解腳本（先做 1.1、1.2）
-import { tractorFlow } from './tractor-flow.js?v=1220';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、液壓油、齒輪油
-import { createTrbSteps } from './tr-trb-steps.js?v=1220';   // 12/22 幫手 trb：3.1 離合器、3.2 變速箱小步
-import { createSteerPedal } from './tr-tre.js?v=1220';   // 12/22 幫手 tre：5.1 轉向、5.2 踏板的小步與 3D 補件
-import { createTyreLab } from './tr-trf.js?v=1220';   // 12/22 幫手 trf：6.1 車輪與輪胎的小步與 3D 補件（土槽、配重、輪距、氣嘴）
-import { createHydDetail, VALVE } from './tr-trd.js?v=1220';   // 12/22 幫手 trd：4.1–4.3 的小步、齒輪泵剖面、控制閥與釋壓閥、油缸細節
-import * as TRA from './tr-tra.js?v=1220';   // 12/22 幫手 tra：2.4 水泵／節溫器剖面、2.5 起動馬達剖面
-import { createEngineSteps } from './engine-steps.js?v=1220';   // 12/11：2.1、2.2 一步一步組引擎（小步、拖桿、p–V 圖）；精細引擎模型在 engine-detail.js（進入第 2 章才載入）
+import { loadTractor, UNIT, buildLeftSide, THR, INJ_WIN, HYDP, HROD, SBOX } from './tractor-model.js?v=1230';
+import * as DT from './tractor-drive.js?v=1230';
+import * as TRC from './tr-trc.js?v=1230';   // 12/22 trc：3.3 差速器、3.4 最終減速與煞車、3.6 PTO 的零件細節與小步
+import { loadDrivetrain, applyCad } from './tr-cad.js?v=1230';   // 12/22：傳動系 CAD 零件（資料和模型一起延後載入）
+import * as TL from './tractor-tools.js?v=1230';
+import * as LOOK from './mach-look.js?v=1230';   // 分色／實際外觀切換（和汽車共用）
+import * as MP from './mach-pick.js?v=1230';     // 零件點選與零件介紹面板（和汽車共用）
+import * as MI from './mach-intro.js?v=1230';    // 讀取進度、就緒淡入、開場運鏡（和汽車共用）
+import * as ML from './mach-light.js?v=1230';   // 12/11：均勻打光、地面陰影
+import * as MS from './mach-settings.js?v=1230';   // 12/10：「顯示設定」浮動面板（和汽車共用）
+import * as MO from './mach-orbit.js?v=1230';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和汽車共用）
+import * as MT from './mach-tour.js?v=1230';     // 12/11：「自動講解」播放器（和汽車共用）
+import * as TT from './tractor-tour.js?v=1230';  // 曳引機的講解腳本（先做 1.1、1.2）
+import { tractorFlow } from './tractor-flow.js?v=1230';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、液壓油、齒輪油
+import { createTrbSteps } from './tr-trb-steps.js?v=1230';   // 12/22 幫手 trb：3.1 離合器、3.2 變速箱小步
+import { createSteerPedal } from './tr-tre.js?v=1230';   // 12/22 幫手 tre：5.1 轉向、5.2 踏板的小步與 3D 補件
+import { createTyreLab } from './tr-trf.js?v=1230';   // 12/22 幫手 trf：6.1 車輪與輪胎的小步與 3D 補件（土槽、配重、輪距、氣嘴）
+import { createHydDetail, VALVE } from './tr-trd.js?v=1230';   // 12/22 幫手 trd：4.1–4.3 的小步、齒輪泵剖面、控制閥與釋壓閥、油缸細節
+import * as TRA from './tr-tra.js?v=1230';   // 12/22 幫手 tra：2.4 水泵／節溫器剖面、2.5 起動馬達剖面
+import { createEngineSteps } from './engine-steps.js?v=1230';   // 12/11：2.1、2.2 一步一步組引擎（小步、拖桿、p–V 圖）；精細引擎模型在 engine-detail.js（進入第 2 章才載入）
 
 const $ = id => document.getElementById(id);
 const canvas = $('trcanvas'), stage = canvas.parentElement, info = $('trinfo');
@@ -362,7 +363,7 @@ function hullGeoOf(geo, fix = false) { return LOOK.hullGeo(geo, fix); }
 function M(geo, col, sys, opt = {}) {
   const cut = !!opt.cut, mat = typeof col === 'string' ? toon(col, cut ? { side: THREE.DoubleSide } : {}) : col;
   if (cut && typeof col === 'string') applyWin(mat);                     // 缸頭、缸套：和缸體同一組開窗
-  const m = new THREE.Mesh(geo, mat), hull = opt.outline === false ? null : new THREE.Mesh(hullGeoOf(geo), cut ? OUTW : OUT);   // 和模型零件一樣用焊接法線，程序零件的黑邊才連續
+  const m = new THREE.Mesh(geo, mat), hull = opt.outline === false ? null : new THREE.Mesh(opt.hull || hullGeoOf(geo), cut ? OUTW : OUT);   // 和模型零件一樣用焊接法線，程序零件的黑邊才連續
   if (hull) { hull.raycast = () => {}; m.add(hull); }
   if (sys) reg(sys, m, mat, hull);
   return m;
@@ -599,13 +600,12 @@ function driveTrain(dt) {
   const ig = DT.GEAR_I[gear];
   if (ig) da.wIn = dMain * ig / Math.max(dts, 1e-6);                                       // 入檔：輸入軸由車輪反推
   else da.wIn = engaged ? ts.rpm / 60 * TAU : da.wIn * Math.exp(-dt * 0.8);               // 空檔：接合跟引擎，分離慢慢停
-  if (ig && engaged && Math.abs(vM) < 0.05 && !Bn) da.wIn = ts.rpm / 60 * TAU * Math.min(1, da.clutch) * 0.15;   // 起步半離合：摩擦片被拖著慢轉
   da.aIn += da.wIn * dts;
   if (gear !== da.lastGear) { da.lastGear = gear; da.shift = 0; }
   da.shift = Math.min(1, da.shift + dt * TRB.shiftRate());   // 3.2 同步器小步：換檔慢動作
   const brake = dv.keys.has(' ') || dv.autoBrake;
   const bLv = Bn ? Bn.bL || 0 : brake || dv.bL || dv.keys.has('q') ? 1 : 0, bRv = Bn ? Bn.bR || 0 : brake || dv.bR || dv.keys.has('e') ? 1 : 0;
-  drive.pose({ aEng: da.aEng, aIn: da.aIn, aMain, aHL, aHR, aWL: da.aWL, aWR: da.aWR, clutch: da.clutch, gear, shift: da.shift,
+  drive.pose({ aEng: da.aEng, aIn: da.aIn, aMain, aHL, aHR, aWL: da.aWL, aWR: da.aWR, clutch: da.clutch, gear, shift: da.shift, dt: dts > 0 ? dt : 0, rate: TRB.shiftRate(),
     brakeL: bLv, brakeR: bRv, pto: dv.pto && ts.run ? 1 : 0, lock: lockOn ? 1 : 0 });
   trc.pose({ brakeL: bLv, brakeR: bRv });   // 12/22 trc：煞車凸輪、蹄片繞錨銷、PTO 撥叉、安全護罩
   // 排檔桿：H 形檔位（前後 = 繞 z、左右 = 繞 x）；PTO 桿往後扳 = 接合（兩根桿的用途為推測）
@@ -737,10 +737,22 @@ function insetSeam(geo, other, M, d) {
     v.copy(P[i]).addScaledVector(g.clone().normalize(), d).applyMatrix4(Mi); p.setXYZ(i, v.x, v.y, v.z); }
   p.needsUpdate = true; geo.computeBoundingBox(); geo.computeBoundingSphere();
 }
+// 程序傳動零件換成 CAD 零件（tr-cad.js）；換完重設齒輪亮色、點選分組與聚焦
+function useCad(cad) {
+  if (!cad) return;
+  const COL = { ...DCOL, case2: '#9aa3ad', dark: '#5d656e' };
+  try { applyCad({ drive, fly, cad, mk: (geo, kind, sys, hull) => M(geo, COL[kind], sys, { hull }), drop: m => { const L = bySys[m.userData.sys], i = L ? L.findIndex(x => x.mesh === m) : -1; if (i >= 0) L.splice(i, 1); } }); }
+  catch (e) { console.warn('傳動系 CAD 套用失敗，改用程序幾何', e); return; }
+  model.cad = cad; trc.onCad(); litGear = null; pkTagged = false; if (PK) { const s = PK.selected; PK.unpaint(); PK.refresh(); if (s) PK.select(s); }
+  if (DE) DE.setSimple(simpleEngine());
+  applyFocus(); markDirty();
+}
 async function loadModel() {
   if (model.root || loading) return; loading = true;
   try {
+    const cadP = loadDrivetrain().catch(e => { console.warn('傳動系 CAD 載入失敗，改用程序幾何', e); return null; });   // 和車身模型同時下載
     const { root, parts } = await loadTractor();
+    await Promise.race([cadP.then(useCad), new Promise(r => setTimeout(r, 4000))]);   // 最多多等 4 秒；晚到就到時再換上
     const g = root.clone(true); veh.add(g); g.updateMatrixWorld(true);
     const meshes = []; g.traverse(o => { if (o.isMesh) meshes.push(o); });
     const keyOf = o => { let n = o; while (n.parent && /^mesh_/.test(n.name || 'mesh_')) n = n.parent; return n.name; };
@@ -1590,8 +1602,8 @@ const simpleEngine = () => [crank, fly, ...rods, ...pistons, cam, ...liners, ...
 function engSwap(dt) {
   const want = !!(model.root && ts.open && !ts.drive && ENG_CH.has(ts.step));
   if (want && !DE && !deLoading) { deLoading = true;
-    import('./engine-detail.js?v=1220').then(m => {
-      DE = m.buildEngineDetail({ M, P, toon, hullGeo: g => hullGeoOf(g), CR, CYL_X, DECK, HEAD_TOP, CAM, ROCK, FLY_X, FLY_R, PIN, OFF, VT, UNIT, gas, spray, cr: () => LAB.cr,
+    import('./engine-detail.js?v=1230').then(m => {
+      DE = m.buildEngineDetail({ M, P, toon, hullGeo: g => hullGeoOf(g), CR, CYL_X, DECK, HEAD_TOP, CAM, ROCK, FLY_X, FLY_R, PIN, OFF, VT, UNIT, gas, spray, cad: model.cad, cr: () => LAB.cr,
         isGhost: mat => mat === ghostMat || mat === ghostCut || LOOK.isFlowGhost(mat) || !!(ORB && ORB.isFade(mat)) });
       DE.setSimple(simpleEngine()); applyFocus(); if (PK) PK.refresh(); markDirty();
     }).catch(e => { console.error('engine-detail', e); }); }
@@ -1707,10 +1719,10 @@ const STEPS = [
     <p>引擎的工作轉速只有 750–2,200 rpm，車速卻要從田間的 3 km/h 涵蓋到路上的 23 km/h。<b>變速箱</b>（gearbox）用不同的齒輪比把兩者接起來。</p>
     ${labBox(TRB.html(7), '後輪在台架上空轉；駕駛模式也可按 1–6、R')}
     ${fx('i<sub>總</sub> = k<sub>副變速</sub> × g<sub>主變速</sub> × 4 × 6', 'c-ig')}${fx('t<sub>同步</sub> = J Δω ÷ T<sub>錐</sub>，T<sub>錐</sub> = μ F r<sub>c</sub> ÷ sin α', 'c-sy')}
-    ${gloss([['k', '副變速比（range ratio）：高速段 0.49、低速段 1.70（副軸齒輪 ÷ 輸入軸齒輪，估計值）。'], ['g', '主變速比：1 檔 4.67、2 檔 3.08、3 檔 2.04、倒檔 3.12（主軸齒輪 ÷ 副軸齒輪，估計值）。'], ['4 × 6', '盤形齒輪 4 : 1、最終減速 6 : 1（3.3、3.4）。'], ['J', '同步時要改變轉速的輸入側轉動慣量（kg·m²）：摩擦片、輸入軸、副軸組約 0.02（估計值）。'], ['μ、α', '鎖環錐面：黃銅對鋼（油中）μ ≈ 0.10、錐角 α = 7°（估計值）。'], ['r<sub>c</sub>', '錐面平均半徑（m）：0.031 m（估計值）。']])}
+    ${gloss([['k', '副變速比（range ratio）：高速段 25 ÷ 51 ≈ 0.49、低速段 51 ÷ 30 = 1.70（副軸齒輪 ÷ 輸入軸齒輪的齒數，推測）。'], ['g', '主變速比：1 檔 56 ÷ 12 ≈ 4.67、2 檔 40 ÷ 13 ≈ 3.08、3 檔 51 ÷ 25 = 2.04、倒檔 37 ÷ 12 ≈ 3.08（主軸齒輪 ÷ 副軸齒輪的齒數，推測；倒檔惰輪 22 齒只改轉向，不改比值）。'], ['4 × 6', '盤形齒輪 4 : 1、最終減速 6 : 1（3.3、3.4）。'], ['J', '同步時要改變轉速的輸入側轉動慣量（kg·m²）：摩擦片、輸入軸、副軸組約 0.02（估計值）。'], ['μ、α', '鎖環錐面：黃銅對鋼（油中）μ ≈ 0.10、錐角 α = 7°（估計值）。'], ['r<sub>c</sub>', '錐面平均半徑（m）：0.031 m（估計值）。']])}
     <ul class="simple small"><li>311R 的齒輪排列查無資料；「3 速 × 高低速段」是同年代小型曳引機常見作法（推測）。齒輪比依 1 檔約 2.9 km/h、6 檔約 22.8 km/h（額定 2,200 rpm），每檔約 1.5 倍反推（估計值）。</li><li>教具年代推測沒有同步器，換檔要停車或兩段式踩離合（double clutching）；本頁 2/3 檔畫成同步器，說明後來普及的作法。</li></ul>
     ${src(SRC.kv, SRC.ml, 'Bosch Automotive Handbook（同步器錐面摩擦）', '齒輪比與同步器尺寸為估計值')}` },
-  { t: '差速器：轉彎時左右輪不同速', e: 'Bevel Differential', s: '差速器', shot: [[-9.1, 2.6, 6.2], [-11.7, -2.5, 0.2]], html: () => `
+  { t: '差速器：轉彎時左右輪不同速', e: 'Bevel Differential', s: '差速器', shot: [[-8.9, -0.75, 3.7], [-11.6, -2.4, 0]], html: () => `
     <p><b>差速器</b>（differential）把動力平均分給左右半軸，同時允許兩輪以不同轉速轉動：轉彎時外側輪走得較遠，必須轉得較快。</p>
     ${labBox(`${trc.html(8)}${ctl('l-bR', '左轉半徑 R（後軸中心；拉到最右＝直行）', 2.5, 40, 0.5)}${ctl('l-bv', '車速 v', 1, 15, 0.5)}`, '後輪在台架上空轉，依小步與彎道轉動')}
     ${trc.resHTML(8)}
@@ -1721,7 +1733,7 @@ const STEPS = [
     ${fx('T<sub>左</sub> = T<sub>右</sub> = T<sub>殼</sub> ÷ 2（開放式，忽略內摩擦）', 'c-diffT')}
     ${gloss([['v<sub>左</sub>, v<sub>右</sub>', 'v (R ∓ B/2) ÷ R：R 為後軸中心的轉彎半徑，B 為後輪距 ' + fmt(B_REAR, 2) + ' m（輪胎中心，估計值；Fiat 640 可調 1.30–1.99 m）。'], ['z<sub>側</sub>, z<sub>星</sub>', '半軸齒輪 14 齒、行星小齒輪 10 齒（教學模型，估計值）。行星小齒輪的齒數不影響兩輪轉速，只影響它自己轉多快。'], ['扭矩', '行星小齒輪像天平的橫桿，兩端受力相同，所以左右半軸的扭矩永遠相等；一側打滑時，兩側都只拿到打滑那側撐得住的扭矩。'], ['差速鎖', '差速鎖（differential lock）把一側半軸和殼鎖在一起，左右同速（' + gl(12, '5.2') + '）。']])}
     <ul class="simple small"><li>只煞單側後輪（<kbd>Q</kbd>／<kbd>E</kbd>）也是靠差速器：被煞住那側變慢，另一側變快，車子原地小半徑迴轉。</li>
-      <li>311R 的差速器內構沒有公開圖面。本頁以同年代小型曳引機常見的兩個行星小齒輪、直齒錐齒輪示範（推測）。</li></ul>
+      <li>311R 的差速器內構沒有公開圖面。本頁以同年代小型曳引機常見的兩個行星小齒輪、直齒錐齒輪示範（推測）；盤形齒輪畫在差速器左側，也是推測。</li></ul>
     ${src(A('https://en.wikipedia.org/wiki/Differential_(mechanical_device)', 'Wikipedia：Differential (mechanical device)') + '（兩側扭矩相等、殼速為兩輪平均）', 'C. E. Goering, D. W. Hansen, <i>Engine and Tractor Power</i>, 4th ed., ASABE, 2004（曳引機傳動、差速器與差速鎖）', '盤形齒輪減速比與齒數為教學模型的估計值')}` },
   { t: '最終減速與煞車', e: 'Spur-Gear Final Drive & Drum Brakes', s: '輪邊', shot: [[-8.4, 1.4, 12.6], [-12.2, -2.4, 2.3]], html: () => `
     <p><b>最終減速</b>（final drive）在半軸與車輪之間再減速一次（本頁模型 6 : 1，估計值），放大輪軸扭矩；<b>煞車鼓</b>（brake drum）裝在減速之前的半軸上，因此較小的煞車力矩就能煞住車輪。</p>
@@ -1988,13 +2000,13 @@ function pkTag() {   // 程序零件：依建立時的物件分組（第一次�
     T(C.lev, 'clutch', '分離槓桿'); T(C.brg, 'clutch', '分離軸承'); T(C.quill, 'clutch', '分離軸承導套'); T(C.fork, 'clutch', '分離叉'); }   // 12/22 trb（tr-trb.js）
   T(drive.rods.C, 'clutch', '離合器拉桿'); T(drive.rel, 'clutch', '分離叉拉臂');
   for (const k of ['L', 'R']) { const S = drive.side[k], side = k === 'L' ? '左' : '右';
-    S.hs.children.forEach((m, i) => { const drum = Math.abs(pkGeoZ(m) - (k === 'L' ? -1.55 : 1.55)) < 0.3; T(m, drum ? 'brake' : 'diff', side + (drum ? '煞車鼓' : i === 0 ? '半軸齒輪' : '半軸')); });
+    S.hs.children.forEach((m, i) => { const drum = Math.abs(pkGeoZ(m) - (k === 'L' ? -1.55 : 1.55)) < 0.3; T(m, drum ? 'brake' : 'diff', side + (drum ? '煞車鼓' : '半軸')); });
     // 最終減速殼組（tractor-drive.js caseG）：第 0 個是限位鏈吊耳、旋轉體是後軸喇叭管（右側下方開窗的切面條也算喇叭管），其餘是下垂式殼體（只有右側開窗）
     S.case.children.forEach((m, i) => { const g = m.geometry, p = g && g.parameters || {};
       T(m, i === 0 ? 'hitch' : 'final', i === 0 ? side + '限位鏈吊耳' : g.type === 'LatheGeometry' || (g.type === 'BoxGeometry' && p.depth > 0.6 && p.width < 0.1 && p.height < 0.1) ? side + '後軸喇叭管' : side + '最終減速殼' + (k === 'R' ? '（開窗）' : '')); });
     S.bull && S.bull.traverse(m => { if (m.isMesh && !m.userData.pid) { const c = pkC(m), s = pkS(m); T(m, 'final', side + (Math.max(s.x, s.y) < 0.12 ? '輪轂螺栓' : Math.abs(c.z) > 3 ? '輪轂凸緣' : '輪軸')); } }); }
   drive.shoes.forEach(s => T(s.m, 'brake', (pkC(s.m).z < 0 ? '左' : '右') + '煞車蹄片'));
-  T(drive.carrier.children[1], 'diff', '差速器殼'); T(drive.carrier, 'diff', '行星小齒輪'); T(drive.lockG, 'diff', '差速鎖套筒'); T(drive.lockFork, 'diff', '差速鎖撥叉');
+  T(drive.carrier, 'diff', '行星小齒輪'); T(drive.lockG, 'diff', '差速鎖套筒'); T(drive.lockFork, 'diff', '差速鎖撥叉');
   { const G = drive.gb, S = G.sync; T(S.hubG, 'gearbox', '同步器轂'); T(S.keys, 'gearbox', '同步器滑塊'); T(S.sleeve, 'gearbox', '同步器套筒'); Object.values(S.ring).forEach(r => T(r, 'gearbox', '同步鎖環'));
     T(G.sleeves.sRg, 'gearbox', '副變速套筒'); T(G.sleeves.s1R, 'gearbox', '撥爪套筒'); Object.values(G.free).forEach(f => T(f.g, 'gearbox', '撥爪齒圈')); T(G.idl, 'gearbox', '倒檔惰輪'); }   // 12/22 trb
   T(drive.inS, 'gearbox', '輸入軸'); T(drive.cnt, 'gearbox', '副軸'); T(drive.mainS, 'gearbox', '主軸'); Object.values(drive.forks).forEach(f => T(f, 'gearbox', '換檔撥叉'));
@@ -2397,7 +2409,7 @@ const LABELS = [
   () => [['起動馬達', wp(starter, 0.5, 0.3, 0)], ['小齒輪', wp(starter, 0, PO.y - 0.3, PO.z)], ['飛輪齒圈', [FLY_X, CR.y + FLY_R, 0.2]], ['電瓶（左右各一）', [-6.22, 0.5, 0.75]]],
   () => TRB.labels(6),   // 12/22 trb：拆解時標籤跟著零件（tr-trb-steps.js）
   () => [...TRB.labels(7), ...(TRB.S.sub[7] === 1 && TRB.S.sex > 0.3 ? [] : [['PTO 傳動軸', [-11.5, DT.PTO.y, DT.PTO.z + 0.1]]])],
-  () => trc.labels(8, [['盤形齒輪', [DT.DIFF_X, -1.6, 0.25]], ['小齒輪', [DT.DIFF_X + 0.75, -2.2, -0.2]], ['行星小齒輪', [DT.DIFF_X, -2.1, 0.15]], ['半軸', [DT.DIFF_X, -2.3, 1.0]]]),
+  () => trc.labels(8, [['盤形齒輪', [DT.DIFF_X - 0.35, -1.78, -0.15]], ['小齒輪', [DT.DIFF_X + 0.75, -2.2, -0.2]], ['行星小齒輪', [DT.DIFF_X, -2.2, 0.1]], ['半軸', [DT.DIFF_X, -2.3, 1.0]]]),
   () => trc.labels(9, [['煞車鼓', [DT.DIFF_X, DT.HY + 0.65, 1.55]], ['大齒圈', [DT.AX_X - 0.35, -1.55, 2.4 + DT.TRACK_DZ]], ['小齒輪', [DT.DIFF_X, DT.AX_Y + DT.DROP + 0.25, 2.55 + DT.TRACK_DZ]], ['輪軸凸緣', [DT.AX_X, -2.4, 2.75 + DT.TRACK_DZ]], ['喇叭管', [DT.DIFF_X, DT.HY + 0.5, 2.6]], ['半軸', [DT.DIFF_X, DT.HY + 0.1, 0.8]]]),
   () => (TRD && TRD.labels(10)) || [['舉升臂', [-14.8, 0.6, 1.9]], ['提升桿', [-17.2, -1.0, 1.9]], ['下拉桿', [-16.5, -2.9, 1.9]], ['油缸（示意比例）', [-12.3, -1.0, 0.3]], ['搖臂軸', [-13.7, -0.25, 0.5]], ['齒輪泵（引擎前方）', [-2.07, -0.85, 2.0]], ['壓力管', [-9.2, -1.55, 1.3]]],
   () => (SP && SP.labels(11)) || [['轉向搖臂', [-7.42, -1.4, -0.9]], ['直拉桿', [-3.8, -1.95, -1.3]], ['中央轉向臂', [-0.2, -2.3, -0.6]], ['橫拉桿', [-1.27, -2.7, -2.0]], ['轉向節', [-0.3, -3.0, -3.9]]],
@@ -2417,7 +2429,8 @@ function drawLabels(L, k = 0) {
   const lim = w < 600 ? (ts.open ? 3 : 5) : 99, keep = new Set((LPRI[k] || L.map((_, i) => i)).slice(0, lim));
   while (labEls.length < L.length) { const el = document.createElement('div'); el.className = 'slab'; labLayer.appendChild(el); labEls.push(el); }
   labEls.forEach((el, i) => { const it = L[i]; if (!it || !keep.has(i) || tween || !model.root || vcam.chase || ts.drive || (it[2] && ts.iso && !ts.iso.includes(it[2]))) { el.style.display = 'none'; return; }
-    v.set(...it[1]).applyMatrix4(veh.matrixWorld).project(camera); if (v.z > 1) { el.style.display = 'none'; return; }
+    v.set(...it[1]).applyMatrix4(veh.matrixWorld).project(camera); if (v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) {   // 畫面外的零件不標（原本會被推回來黏在畫面邊緣）
+      el.style.display = 'none'; return; }
     const txt = w < 600 ? it[0].replace(/（[^）]*）/g, '') : it[0];   // 窄畫面：括號裡的補充字省略
     el.style.display = ''; if (el.innerHTML !== txt) el.innerHTML = txt; el.className = 'slab'; el.style.transform = `translate(${(v.x * 0.5 + 0.5) * w}px, ${(-v.y * 0.5 + 0.5) * h}px)`; });
   window.fixLabels && window.fixLabels(labEls, w, h);

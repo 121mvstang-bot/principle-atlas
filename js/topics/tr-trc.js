@@ -7,7 +7,8 @@
 // host 由 tractor-lab.js 提供（見 TRC.create 呼叫處）
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as DT from './tractor-drive.js?v=1220';
+import { sliceZ } from './tr-cad.js?v=1230';
+import * as DT from './tractor-drive.js?v=1230';
 
 const css = `
 .trs-sub{margin:2px 0 8px}.trs-sub button{font-size:12.5px;padding:6px 2px;line-height:1.25}
@@ -40,20 +41,21 @@ export function create(host) {
   const mk = (geo, col, pid, sub) => tag(M(geo, col, 'drive'), pid, sub);
 
   // ================= 差速器 =================
+  const old = m => { drive.old.push(m); return m; };   // CAD 載入後換掉（tr-cad.js）
   const C = drive.carrier, STEEL = '#c3c9d1', DARK = '#5d656e', BRG = '#8d96a3';
   {
     // 差速器殼凸緣（盤形齒輪鎖在這裡）與兩端軸頸；跟殼一起轉
-    const fl = new THREE.LatheGeometry([[0.42, 0.06], [0.6, 0.06], [0.6, 0.13], [0.42, 0.13]].map(([r, y]) => new THREE.Vector2(r, y)), 36);
+    const fl = new THREE.LatheGeometry([[0.42, -0.13], [0.6, -0.13], [0.6, -0.06], [0.42, -0.06]].map(([r, y]) => new THREE.Vector2(r, y)), 36);
     const neck = s => { const g = new THREE.CylinderGeometry(0.2, 0.26, 0.16, 24, 1, true); if (s < 0) g.rotateX(Math.PI); return g.translate(0, s * 0.33, 0); };
-    C.add(mk(alongZ(mergeGeometries([fl, neck(1), neck(-1)])), '#9aa3ad', 'diff', '差速器殼'));
-    // 盤形齒輪鎖緊螺栓 10 支：螺栓頭在盤形齒輪外側面（z ≈ 0.31）
-    const bolts = []; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; bolts.push(alongZ(new THREE.CylinderGeometry(0.04, 0.04, 0.05, 6)).translate(Math.cos(a) * 0.52, Math.sin(a) * 0.52, 0.325)); }
-    C.add(mk(mergeGeometries(bolts), DARK, 'diff', '盤形齒輪螺栓'));
+    C.add(old(mk(alongZ(mergeGeometries([fl, neck(1), neck(-1)])), '#9aa3ad', 'diff', '差速器殼')));
+    // 盤形齒輪鎖緊螺栓 10 支：螺栓頭在盤形齒輪外側面（左側，z ≈ −0.31）
+    const bolts = []; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; bolts.push(alongZ(new THREE.CylinderGeometry(0.04, 0.04, 0.05, 6)).translate(Math.cos(a) * 0.52, Math.sin(a) * 0.52, -0.325)); }
+    C.add(old(mk(mergeGeometries(bolts), DARK, 'diff', '盤形齒輪螺栓')));
     // 行星小齒輪背面的球面止推墊片（跟十字軸一起，不自轉）
     const w = []; for (const s of [-1, 1]) w.push(new THREE.CylinderGeometry(0.13, 0.13, 0.025, 20).translate(0, s * 0.27, 0));
-    C.add(mk(mergeGeometries(w), '#d9a42b', 'diff', '止推墊片'));
+    C.add(old(mk(mergeGeometries(w), '#d9a42b', 'diff', '止推墊片')));
     // 十字軸固定銷（穿過殼，鎖住十字軸不讓它滑出）
-    C.add(mk(alongZ(new THREE.CylinderGeometry(0.018, 0.018, 0.2, 6)).translate(0, 0.29, 0), DARK, 'diff', '十字軸固定銷'));
+    C.add(old(mk(alongZ(new THREE.CylinderGeometry(0.018, 0.018, 0.2, 6)).translate(0, 0.29, 0), DARK, 'diff', '十字軸固定銷')));
   }
   // 盤形齒輪改成環形（原本是實心圓盤，從右側看不到殼內的行星小齒輪）：端面的扇形三角形改成從半徑 0.42 開始
   {
@@ -68,7 +70,9 @@ export function create(host) {
   // 不轉：差速器殼兩端的錐形滾子軸承、小齒輪軸的兩個軸承；轉：小齒輪鎖緊螺帽
   {
     const brg = [];
-    for (const s of [-1, 1]) brg.push(alongZ(new THREE.CylinderGeometry(0.3, 0.3, 0.1, 28, 1, true)).translate(DT.DIFF_X, DT.AX_Y, s * 0.47), new THREE.RingGeometry(0.2, 0.3, 28).rotateY(s > 0 ? 0 : Math.PI).translate(DT.DIFF_X, DT.AX_Y, s * 0.52));
+    const side = s => [
+      alongZ(new THREE.CylinderGeometry(0.3, 0.3, 0.1, 28, 1, true)).translate(DT.DIFF_X, DT.AX_Y, s * 0.36), new THREE.RingGeometry(0.2, 0.3, 28).rotateY(s > 0 ? 0 : Math.PI).translate(DT.DIFF_X, DT.AX_Y, s * 0.41)];   // 套在殼的軸頸上（|z| 0.31–0.41）
+    brg.push(...side(-1)); S.brgR = mk(mergeGeometries(side(1).map(g => g.toNonIndexed())), BRG, 'diff', '差速器軸承'); P.add(S.brgR);   // 右軸承分開：剖開差速器殼時一起切掉
     for (const dx of [0.95, 1.2]) brg.push(alongX(new THREE.CylinderGeometry(0.17, 0.17, 0.09, 24, 1, true)).translate(DT.DIFF_X + dx, DT.Y0, 0), new THREE.RingGeometry(0.09, 0.17, 24).rotateY(Math.PI / 2).translate(DT.DIFF_X + dx + 0.045, DT.Y0, 0));
     P.add(mk(mergeGeometries(brg.map(g => g.index ? g.toNonIndexed() : g)), BRG, 'diff', '差速器軸承'));
     const nut = alongX(new THREE.CylinderGeometry(0.11, 0.11, 0.07, 6)).translate(DT.DIFF_X + 1.32, 0, 0);
@@ -101,6 +105,15 @@ export function create(host) {
   drive.side.R.hs.children.forEach(m => { const pr = (m.geometry && m.geometry.parameters) || {}; if (!m.isMesh || (pr.radiusTop !== 0.55 && pr.outerRadius !== 0.55)) return;
     m.material.clippingPlanes = dclip; m.material.side = THREE.DoubleSide; m.material.needsUpdate = true;
     const hull = m.children.find(o => o.isMesh); if (hull && host.outline) hull.material = host.outline(dclip); });
+  // 差速器殼右半剖開（3.3 第 2–4 小步、剖切模式時）：看得到行星小齒輪、十字軸與兩個半軸齒輪；切面塗紅（示意）
+  const Z_CASE = 0.05, CCL0 = new THREE.Plane(V(0, 0, -1), Z_CASE), CCL = new THREE.Plane(V(0, 0, -1), 1e4), cclip = [CCL];
+  let caseCap = null;
+  function clipMesh(m) { const o = m.userData.mat0 || m.material; o.clippingPlanes = cclip; o.side = THREE.DoubleSide; o.needsUpdate = true; delete o.userData.lk;
+    const hull = m.children.find(x => x.isMesh); if (hull && host.outline) hull.material = host.outline(cclip); }
+  function onCad() {   // CAD 零件換上後呼叫（tractor-lab.js useCad）
+    clipMesh(drive.caseM); clipMesh(S.brgR);
+    caseCap = mk(sliceZ(drive.caseM.geometry, Z_CASE - 0.001), '#c22a2a', 'diff', '差速器殼'); caseCap.visible = false; C.add(caseCap);
+  }
   // 原本煞車拉桿接到鼓下方（z = ±1.55），改成每幀接到凸輪臂下端
   const _a = V(0, 0, 0), _e = V(0, -0.4, 0);
 
@@ -139,6 +152,9 @@ export function create(host) {
       const end = _e.clone().set(0, -0.4, 0).applyMatrix4(B.arm.matrix).applyMatrix4(B.cam.matrix).applyMatrix4(B.grp.matrix);
       rod.set(_a, end); }
     if (ts.open && !ts.drive && ts.cut && ts.step === 9) DCL.copy(DCL0).applyMatrix4(P.matrixWorld); else DCL.set(DCL0.normal, 1e4);
+    const open = !!caseCap && ts.open && !ts.drive && ts.cut && ts.step === 8 && S.sub[8] > 0;
+    if (open) CCL.copy(CCL0).applyMatrix4(P.matrixWorld); else CCL.set(CCL0.normal, 1e4);
+    if (caseCap && caseCap.visible !== open) { caseCap.visible = open; host.markDirty(); }
     fork.position.x = drive.ptoDogG.position.x; rail.position.x = drive.ptoDogG.position.x;
     const want = (ts.open && !ts.drive && ts.step === 15 && S.sub[15] === 3) || !!(host.toolPto && host.toolPto());
     if (shield.visible !== want) { shield.visible = want; host.markDirty(); }
@@ -149,11 +165,11 @@ export function create(host) {
   const LAB = () => host.LAB();
   const SUBS = {
     8: [
-      { t: '錐齒輪：轉 90° 並減速', c: '錐齒輪', shot: [[-8.3, 0.4, 5.2], [-11.5, -2.4, 0.1]], hl: 'g:crown', set: L => { L.bR = 40; L.dMode = 'drive'; },
-        p: '主軸末端的<b>小齒輪</b>（pinion）只有 12 齒，咬著 48 齒的<b>盤形齒輪</b>（crown wheel）。動力從縱向轉成橫向，轉速降成 1/4、扭矩放大 4 倍。盤形齒輪用 10 支螺栓鎖在差速器殼上，殼體一起轉。',
+      { t: '錐齒輪：轉 90° 並減速', c: '錐齒輪', shot: [[-8.9, -0.75, 3.7], [-11.6, -2.4, 0]], hl: null, set: L => { L.bR = 40; L.dMode = 'drive'; },
+        p: '主軸末端的<b>小齒輪</b>（pinion）只有 12 齒，咬著 48 齒的<b>盤形齒輪</b>（crown wheel）。動力從縱向轉成橫向，轉速降成 1/4、扭矩放大 4 倍。盤形齒輪用 10 支螺栓鎖在差速器殼左側（推測），殼體一起轉。',
         r: [['trs-a', '小齒輪（主軸）轉速'], ['trs-b', '盤形齒輪（差速器殼）轉速']] },
       { t: '直行：整組一起轉', c: '直行', shot: [[-9.7, -0.9, 3.4], [-11.92, -2.4, 0.1]], hl: 'p:diff:行星小齒輪', set: L => { L.bR = 40; L.dMode = 'drive'; },
-        p: '殼內有一根<b>十字軸</b>（cross shaft），套著兩個<b>行星小齒輪</b>（spider gears），左右各咬一個<b>半軸齒輪</b>（side gear）。直行時兩側阻力相同，行星小齒輪不自轉，像一塊楔子把兩個半軸齒輪一起帶著走。',
+        p: '這幾步把差速器殼的右半剖開（切面紅色，示意）。殼內有一根<b>十字軸</b>（cross shaft），套著兩個<b>行星小齒輪</b>（spider gears），左右各咬一個<b>半軸齒輪</b>（side gear）。直行時兩側阻力相同，行星小齒輪不自轉，像一塊楔子把兩個半軸齒輪一起帶著走。',
         r: [['trs-a', '左右半軸轉速'], ['trs-b', '行星小齒輪自轉']] },
       { t: '轉彎：行星小齒輪自轉', c: '轉彎', shot: [[-9.7, -0.9, 3.4], [-11.92, -2.4, 0.1]], hl: 'p:diff:行星小齒輪', set: L => { L.bR = 4; L.dMode = 'drive'; },
         p: '左轉時外側（右）輪走得遠。殼體轉速仍是兩輪的平均，行星小齒輪開始自轉：右半軸比殼快多少，左半軸就比殼慢多少。拖動下方「左轉半徑」看兩輪轉速差。',
@@ -224,11 +240,12 @@ export function create(host) {
   function enter(k) { if (!has(k)) return; S.cur = k; const st = SUBS[k][S.sub[k]]; S.hl = st.hl; host.hl(st.hl); }
   // 3D 標籤（每幀呼叫）：本節基本標籤＋這一小步的零件
   const EXTRA = {
-    8: [[['小齒輪軸承', [DT.DIFF_X + 1.1, -1.95, 0.2]]], [['十字軸', [DT.DIFF_X, -2.0, 0.35]]], [['半軸齒輪', [DT.DIFF_X, -2.15, 0.45]]], [['差速器殼', [DT.DIFF_X - 0.2, -1.7, 0.5]]]],
+    8: [[['小齒輪軸承', [DT.DIFF_X + 1.1, -1.95, 0.2]]], [['十字軸', [DT.DIFF_X, -2.02, 0.05]]], [['十字軸', [DT.DIFF_X, -2.02, 0.05]], ['半軸齒輪', [DT.DIFF_X, -2.52, 0.2]]], [['差速器殼', [DT.DIFF_X - 0.3, -2.12, 0]]]],
     9: [[], [], [['S 形凸輪', [DT.DIFF_X, DT.HY - 0.45, 1.8]], ['錨銷', [DT.DIFF_X, DT.HY + 0.5, 1.7]], ['回位彈簧', [DT.DIFF_X + 0.1, DT.HY - 0.25, 1.65]], ['凸輪臂', [DT.DIFF_X + 0.15, DT.HY - 0.9, 1.95]]], []],
     15: [[], [['撥叉', [DT.PTO.xDog, DT.PTO.y + 0.45, DT.PTO.z + 0.1]], ['後段固定爪', [DT.PTO.xDog - 0.16, DT.PTO.y - 0.25, DT.PTO.z + 0.2]]], [], [['安全護罩（示意）', [-16.0, DT.PTO.outY + 0.5, 0.3]]]],
   };
-  const labels = (k, base) => (EXTRA[k] && EXTRA[k][S.sub[k]] ? base.concat(EXTRA[k][S.sub[k]]) : base);
+  const labels = (k, base) => k === 8 && S.sub[8] === 0 ? base.filter(l => l[0] !== '行星小齒輪').concat([['差速器殼', [DT.DIFF_X, -2.15, 0.35]]], EXTRA[8][0]) : (   // 第 1 小步殼沒剖開，看不到行星小齒輪
+    EXTRA[k] && EXTRA[k][S.sub[k]] ? base.concat(EXTRA[k][S.sub[k]]) : base);
   // 結果卡讀值（updLab 呼叫）。v：{ vL, vR }（m/s，台架）、rWheel、rpm、pto
   function upd(k, o) {
     if (!has(k)) return; const { put, fmt } = host, i = S.sub[k], rpmOf = v => Math.abs(v) / o.rW * 60 / (Math.PI * 2);
@@ -248,5 +265,5 @@ export function create(host) {
       if (i === 2) { put('trs-a', o.pto ? `${fmt(np)} rpm` : '0（分離）'); put('trs-b', o.pto ? `${np >= 540 ? '+' : '−'}${fmt(Math.abs(np - 540))} rpm`: '—', o.pto && Math.abs(np - 540) > 30); }
       if (i === 3) { put('trs-a', `${fmt(o.T)} N·m`); put('trs-b', `${fmt(o.tau, 0)} MPa`); } }
   }
-  return { pose, html, resHTML, enter, labels, upd, has, sub: k => S.sub[k], mode: () => LAB().dMode };
+  return { pose, onCad, html, resHTML, enter, labels, upd, has, sub: k => S.sub[k], mode: () => LAB().dMode };
 }

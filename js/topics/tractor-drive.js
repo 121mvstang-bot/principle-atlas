@@ -1,6 +1,7 @@
 // 曳引機：傳動系統教學模型（離合器、變速箱與同步器、差速器、最終減速、煞車）
 // 不是實車內構：齒輪比依第 1 節的估計車速反推；外殼用原模型，內部全部程序建立。座標：+x 車頭、+y 上、+z 右，單位同主模型
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ---------- 規格（估計值） ----------
 const MOD = 0.03;                                   // 畫齒用的模數（場景單位），只影響外觀
@@ -10,8 +11,8 @@ const MOD = 0.03;                                   // 畫齒用的模數（場�
 export const Y0 = -2.41, YC = -2.99, CD = Y0 - YC;  // 主軸／輸入軸高度、副軸高度、兩軸中心距 0.58
 export const R_IN = CD * 15 / 37, R_CM = CD * 22 / 37, K = R_CM / R_IN;   // 常嚙合齒輪：輸入軸 → 副軸（0.235、0.345；比例同原本 0.30 : 0.44）
 export const BEVEL = 4, FINAL = 6;                  // 盤形齒輪 ÷ 小齒輪 = 4；最終減速大齒圈 ÷ 小齒輪 = 6
-export { GEAR_I, GEAR_KEYS, GEAR_NAME, gearPath, cntRatio, clampK, EX as TRB_EX } from './tr-trb.js?v=1220';   // 12/22：6 前進 2 倒（3 速 × 高低速段，估計值），見 tr-trb.js
-import { buildClutch, buildGearbox, GEAR_I, EX as TRB_EX } from './tr-trb.js?v=1220';
+export { GEAR_I, GEAR_KEYS, GEAR_NAME, gearPath, cntRatio, clampK, EX as TRB_EX } from './tr-trb.js?v=1230';   // 12/22：6 前進 2 倒（3 速 × 高低速段，估計值），見 tr-trb.js
+import { buildClutch, buildGearbox, GEAR_I, EX as TRB_EX } from './tr-trb.js?v=1230';
 export const AX_X = -12.83, AX_Y = -2.405;          // 後軸（車輪）中心
 // 最終減速（教具照片：右後輪拆下後看得到綠色下垂殼體內的大齒圈）：半軸末端小齒輪 → 輪軸大齒圈，正齒輪外嚙合
 // 12/03 幫手 R2（教具影片 walk2_t18–20）：最終減速殼是「下垂式」（drop box）：喇叭管從後橋殼往外、往下接進圓形殼體上方，
@@ -109,7 +110,8 @@ const shaftX = (r, x0, x1) => alongX(new THREE.CylinderGeometry(r, r, x0 - x1, 1
 
 // mk(geo, kind) → Mesh；kind：gear（轉動齒輪）、shaft、sleeve、disc（摩擦片）、plate、static（不轉）、shoe（煞車片）
 export function buildDrivetrain(parent, mk, opt = {}) {
-  const H = { gears: {}, sleeves: {}, shoes: [] };
+  const H = { gears: {}, sleeves: {}, shoes: [], old: [] };   // old：CAD 載入後要換掉的網格（tr-cad.js）
+  const old = m => { H.old.push(m); return m; }, tag = (m, pid, sub) => { m.userData.pid = pid; m.userData.sub = sub; return m; };
   const grp = (x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
   // ---- 離合器 ----
   // 12/22 幫手 trb：離合器（螺旋彈簧式，含分離槓桿、分離叉）與變速箱（6 前進 2 倒：3 速 × 高低速段，2/3 檔同步器）移到 tr-trb.js
@@ -118,39 +120,42 @@ export function buildDrivetrain(parent, mk, opt = {}) {
   Object.assign(H.gears, GB.gears); H.sleeves = GB.sleeves; H.gb = GB; H.clu = CLU;
   H.disc = CLU.disc; H.plateG = CLU.plate; H.bearing = CLU.brg;
   // 盤形齒輪與小齒輪（錐齒輪，轉 90°）
-  mainS.add(H.gears.pinion = mk(alongX(gearGeo(R_PIN, 0.22, { taper: 0.55, teeth: 12 })).translate(DIFF_X + R_CROWN - 0.02, 0, 0), 'gear'));
+  mainS.add(H.gears.pinion = old(mk(alongX(gearGeo(R_PIN, 0.22, { taper: 0.55, teeth: 12 })).translate(DIFF_X + R_CROWN - 0.02, 0, 0), 'gear')));
   // ---- 差速器 ----
   const carrier = grp(DIFF_X, AX_Y, 0); H.carrier = carrier;
-  carrier.add(H.gears.crown = mk(alongZ(gearGeo(R_CROWN, 0.16, { taper: 0.82, teeth: 48 })).rotateY(Math.PI).translate(0, 0, 0.22), 'gear'));   // 盤形齒輪在右側：最終減速外嚙合會反轉一次，這裡再反一次
-  carrier.add(mk(alongZ(new THREE.CylinderGeometry(0.42, 0.42, 0.5, 24, 1, true)), 'static'));   // 差速器殼
-  const spP = new THREE.Group(); carrier.add(spP); H.spiders = [];
-  spP.add(mk(new THREE.CylinderGeometry(0.04, 0.04, 0.62, 8), 'shaft'));   // 十字軸（沿 y）
-  for (const s of [-1, 1]) { const sp = new THREE.Group(); sp.position.y = s * 0.2; spP.add(sp); sp.add(mk(gearGeo(0.12, 0.1, { taper: 0.6, teeth: 10 }).rotateX(s > 0 ? 0 : Math.PI), 'gear')); H.spiders.push({ g: sp, s }); }
+  // 盤形齒輪在左側（z < 0，齒面朝右）：主軸前進時的轉向與殼的轉向，只有放左側時接觸點兩邊的齒才同向走（12/22 CAD 更正，原本畫在右側，齒會互相逆著跑）
+  carrier.add(H.gears.crown = old(mk(alongZ(gearGeo(R_CROWN, 0.16, { taper: 0.82, teeth: 48 })).rotateY(Math.PI).translate(0, 0, -0.22), 'gear')));
+  carrier.add(old(tag(mk(alongZ(new THREE.CylinderGeometry(0.42, 0.42, 0.5, 24, 1, true)), 'static'), 'diff', '差速器殼')));
+  const spP = H.spP = new THREE.Group(); carrier.add(spP); H.spiders = [];
+  spP.add(old(tag(mk(new THREE.CylinderGeometry(0.04, 0.04, 0.62, 8), 'shaft'), 'diff', '十字軸')));   // 十字軸（沿 y）
+  for (const s of [-1, 1]) { const sp = new THREE.Group(); sp.position.y = s * 0.2; spP.add(sp); sp.add(old(mk(gearGeo(0.12, 0.1, { taper: 0.6, teeth: 10 }).rotateX(s > 0 ? 0 : Math.PI), 'gear'))); H.spiders.push({ g: sp, s }); }
   H.side = {};
   for (const [k, s] of [['L', -1], ['R', 1]]) {   // 半軸齒輪、半軸、煞車鼓、最終減速（正齒輪）
     const hs = grp(DIFF_X, AX_Y, 0); hs.rotation.x = -s * TILT; H.side[k] = { hs };   // 斜軸：Euler XYZ，每幀設的 rotation.z（半軸轉角）是繞斜過的本地 z 軸轉
-    hs.add(mk(alongZ(gearGeo(0.17, 0.1, { taper: 0.6, teeth: 14 })).rotateY(s > 0 ? 0 : Math.PI).translate(0, 0, s * 0.2), 'gear'));
+    // 半軸齒輪與最終減速小齒輪不能跟著半軸傾斜（齒會互相穿插）：各自掛在不傾斜的群組，轉角同半軸（12/22 CAD）
+    const sg = H.side[k].sg = grp(DIFF_X, AX_Y, 0), fg = H.side[k].fg = grp(); fg.position.copy(onAxle(s * Z_HUB));
+    sg.add(old(tag(mk(alongZ(gearGeo(0.17, 0.1, { taper: 0.6, teeth: 14 })).rotateY(s > 0 ? 0 : Math.PI).translate(0, 0, s * 0.2), 'gear'), 'diff', (s < 0 ? '左' : '右') + '半軸齒輪')));
     hs.add(mk(alongZ(new THREE.CylinderGeometry(0.07, 0.07, Z_HUB - 0.2, 10)).translate(0, 0, s * (Z_HUB + 0.2) / 2), 'shaft'));
     hs.add(mk(alongZ(new THREE.CylinderGeometry(0.55, 0.55, 0.22, 32, 1, true)).translate(0, 0, s * Z_DRUM), 'gear'));   // 煞車鼓（跟半軸轉）
     hs.add(mk(alongZ(new THREE.RingGeometry(0.07, 0.55, 32)).rotateX(Math.PI / 2).translate(0, 0, s * (Z_DRUM - 0.11)), 'gear'));
-    hs.add(H.side[k].fp = H.gears['fp' + k] = mk(alongZ(gearGeo(R_FP, 0.24, { teeth: 9 })).translate(0, 0, s * Z_HUB), 'gear'));   // 最終減速小齒輪（在半軸末端）
+    fg.add(H.side[k].fp = H.gears['fp' + k] = old(mk(alongZ(gearGeo(R_FP, 0.24, { teeth: 9 })), 'gear')));   // 最終減速小齒輪（在半軸末端）
     const shoes = new THREE.Group(); shoes.position.copy(onAxle(s * Z_DRUM)); shoes.rotation.x = -s * TILT; parent.add(shoes);   // 煞車蹄片（不轉，踩煞車時向外撐開）
     for (const a of [0, Math.PI]) { const sh = mk(alongZ(new THREE.CylinderGeometry(0.5, 0.5, 0.14, 16, 1, true, a + 0.3, Math.PI - 0.6)), 'shoe'); shoes.add(sh); H.shoes.push({ m: sh, k, a: a + Math.PI / 2 }); }
     // 大齒圈與輪軸（跟車輪轉）：外側灰色輪軸凸緣盤＋8 根螺栓，車輪就鎖在這裡
     const bull = grp(AX_X, AX_Y, s * Z_HUB); H.side[k].bull = bull;
-    bull.add(H.gears['bull' + k] = mk(alongZ(gearGeo(R_BULL, 0.22, { teeth: 54 })), 'gear'));
+    bull.add(H.gears['bull' + k] = old(mk(alongZ(gearGeo(R_BULL, 0.22, { teeth: 54 })), 'gear')));
     // 右側大齒圈齒尖漆黃（教具影片 walk2_t18–19：開窗裡的大齒圈齒頂一圈黃色）：同一齒形略放大，只留外圈（半徑 > R_BULL − 0.01）的三角形
     if (k === 'R') { const tg = alongZ(gearGeo(R_BULL + 0.004, 0.226, { teeth: 54 })).toNonIndexed(), tp = tg.attributes.position, keep = [];
       for (let i = 0; i < tp.count; i += 3) { let ok = true; for (let j = 0; j < 3; j++) if (Math.hypot(tp.getX(i + j), tp.getY(i + j)) < R_BULL - 0.01) ok = false; if (ok) for (let j = 0; j < 3; j++) keep.push(tp.getX(i + j), tp.getY(i + j), tp.getZ(i + j)); }
       const tip = new THREE.BufferGeometry(); tip.setAttribute('position', new THREE.Float32BufferAttribute(keep, 3)); tip.computeVertexNormals();
-      bull.add(H.bullTipR = mk(tip, 'tip')); }
-    bull.add(mk(alongZ(new THREE.CylinderGeometry(0.5, 0.5, 0.26, 28)), 'gear'));
+      bull.add(H.bullTipR = old(mk(tip, 'tip'))); }
+    bull.add(old(tag(mk(alongZ(new THREE.CylinderGeometry(0.5, 0.5, 0.26, 28)), 'gear'), 'final', (s < 0 ? '左' : '右') + '輪軸')));
     bull.add(mk(alongZ(new THREE.CylinderGeometry(0.12, 0.12, 0.6, 12)).translate(0, 0, s * 0.3), 'shaft'));
     // 輪軸凸緣：緊貼殼體外側蓋（0.28）外面，車輪輪心盤內面（原模型量得，Z_HUB + 0.35）直接鎖在凸緣上；螺栓穿過輪心盤
     const FZ = s * 0.32;
     bull.add(mk(alongZ(new THREE.CylinderGeometry(0.72, 0.72, 0.06, 40)).translate(0, 0, FZ), 'flange'));
     bull.add(mk(alongZ(new THREE.CylinderGeometry(0.27, 0.27, 0.06, 28)).translate(0, 0, FZ + s * 0.06), 'flange'));
-    for (let j = 0; j < 8; j++) { const a = j / 8 * Math.PI * 2; bull.add(mk(alongZ(new THREE.CylinderGeometry(0.035, 0.035, 0.2, 6)).translate(Math.cos(a) * 0.6, Math.sin(a) * 0.6, FZ + s * 0.08), 'shaft')); }
+    bull.add(tag(mk(mergeGeometries(Array.from({ length: 8 }, (_, j) => { const a = j / 8 * Math.PI * 2; return alongZ(new THREE.CylinderGeometry(0.035, 0.035, 0.2, 6)).translate(Math.cos(a) * 0.6, Math.sin(a) * 0.6, FZ + s * 0.08); })), 'shaft'), 'final', (s < 0 ? '左' : '右') + '輪轂螺栓'));   // 8 支合併成一個網格
     // 下垂式殼體（綠）：包住小齒輪與大齒圈的跑道形外殼；右側和教具一樣在上前方開一個窗
     // 12/03 R2：殼體外徑 Rb 維持 0.95（殼頂 y −1.455，右擋泥板下緣 −1.40 坐在上面）；小齒輪那一端（半徑 Rp）轉到大齒圈中心的前上方 th（下垂式）
     const Rb = 0.95, Rp = R_FP + 0.3, d = R_FP + R_BULL, th = Math.atan2(DROP, HD), px = d * Math.cos(th), py = d * Math.sin(th), t = Math.asin((Rb - Rp) / d);
@@ -208,7 +213,7 @@ export function buildDrivetrain(parent, mk, opt = {}) {
   ptoR.add(H.gears.ptoC = mk(ptoGear(PTO.rC, 0.14, PTO.xR), 'gear'));
   ptoO.add(H.gears.ptoD = mk(ptoGear(PTO.rD, 0.14, PTO.xR), 'gear'));
   ptoO.add(mk(shaftX(0.12, PTO.xR + 0.08, -16.3), 'shaft'));                               // 後方輸出軸（伸出後蓋）
-  for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; ptoO.add(mk(new THREE.BoxGeometry(0.6, 0.05, 0.05).translate(-16.0, Math.cos(a) * 0.13, Math.sin(a) * 0.13), 'shaft')); }   // 6 條花鍵
+  ptoO.add(mk(mergeGeometries(Array.from({ length: 6 }, (_, k) => { const a = k / 6 * Math.PI * 2; return new THREE.BoxGeometry(0.6, 0.05, 0.05).translate(-16.0, Math.cos(a) * 0.13, Math.sin(a) * 0.13); })), 'shaft'));   // 6 條花鍵
   // 12/03 幫手 S1（影片 walk2_t15–17）：輸出軸從後蓋（x −15.5）伸出的一段套著深色護套，頂上剖開（紅色切口）看得到軸；不轉。尺寸目測（估計值）
   { const pg = grp(0, PTO.outY, 0), GO = 0.6, GX0 = -15.5, GX1 = -15.74, GR = 0.21;
     pg.add(mk(alongX(new THREE.CylinderGeometry(GR, GR, GX0 - GX1, 24, 1, true, Math.PI / 2 + GO, Math.PI * 2 - 2 * GO)).translate((GX0 + GX1) / 2, 0, 0), 'guard'));
@@ -225,7 +230,8 @@ export function buildDrivetrain(parent, mk, opt = {}) {
   for (const s of [-1, 1]) parent.add(mk(tiltG(alongZ(new THREE.CylinderGeometry(0.6, 0.6, 0.03, 36)).translate(0, 0, s * (Z_DRUM - 0.16)), s), 'static'));
   // ---- 差速鎖：右半軸上的撥爪套筒，鎖上時滑向差速器殼，把右半軸和殼鎖在一起 ----
   H.lockG = new THREE.Group(); H.side.R.hs.add(H.lockG);
-  H.lockG.add(mk(alongZ(gearGeo(0.16, 0.12, { teeth: 10 })), 'sleeve')); H.lockG.position.z = 0.6;
+  H.lockG.add(mk(mergeGeometries([alongZ(new THREE.LatheGeometry([[0.075, -0.06], [0.19, -0.06], [0.19, -0.025], [0.15, -0.025], [0.15, 0.025], [0.19, 0.025], [0.19, 0.06], [0.075, 0.06], [0.075, -0.06]].map(([r, y]) => new THREE.Vector2(r, y)), 32)),   // 套筒：中間一圈撥叉溝
+    ...Array.from({ length: 6 }, (_, i) => new THREE.BoxGeometry(0.07, 0.06, 0.05).translate(0.14, 0, -0.08).rotateZ(i / 6 * Math.PI * 2))]), 'sleeve')); H.lockG.position.z = 0.72;   // 朝差速器殼的 6 個爪
   H.lockFork = mk(new THREE.BoxGeometry(0.05, 0.5, 0.05).translate(0, 0.33, 0), 'fork'); H.lockFork.position.set(DIFF_X, AX_Y, 0.6); parent.add(H.lockFork);
   // ---- 踏板與連桿 ----
   const pedal = z => { const g = grp(PED.piv.x, PED.piv.y, z);
@@ -242,7 +248,7 @@ export function buildDrivetrain(parent, mk, opt = {}) {
   H.rel = rod(parent, mk, 0.04, 'pedal');   // 離合器分離叉
   Object.assign(H, { inS, engS, cnt, mainS, ptoF, ptoR, ptoO });
   // 姿態更新：a* 為角度（rad）；clutch 0 = 踩下分離、1 = 接合；sleeve：各同步器套筒目前位置（0–1 的插值由呼叫端處理）
-  H.pose = ({ aEng, aIn, aMain, aHL, aHR, aWL, aWR, clutch = 1, gear = 'N', shift = 1, brakeL = 0, brakeR = 0, pto = 0, lock = 0 }) => {
+  H.pose = ({ aEng, aIn, aMain, aHL, aHR, aWL, aWR, clutch = 1, gear = 'N', shift = 1, dt = 0, rate = 3, brakeL = 0, brakeR = 0, pto = 0, lock = 0 }) => {
     // 踏板角度與連桿
     const pc = -(1 - clutch) * 0.35, pl = -brakeL * 0.22, pr = -brakeR * 0.22;   // 煞車踏板行程 0.22 rad：原本 0.35 時踏板臂（腳踏板下方）會壓進下方的橘色支撐桿（干涉檢查 11/26）
     H.pedC.rotation.z = pc; H.pedBL.rotation.z = pl; H.pedBR.rotation.z = pr; H.levBL.rotation.z = pl;
@@ -252,20 +258,21 @@ export function buildDrivetrain(parent, mk, opt = {}) {
     H.rods.C.set(eC, fk); H.rel.set(V(FK.x, FK.y, -1.3), fk);
     const dl = (z, a) => V(PED.drumLever + Math.sin(-a) * 0.2, onAxle(z).y - 0.75, z);   // 煞車臂下端（跟著斜軸上的煞車鼓）
     H.rods.BL.set(end(-1.62, pl), dl(-Z_DRUM, pl)); H.rods.BR.set(end(PED.zB[1], pr), dl(Z_DRUM, pr));
-    H.lockG.position.z += ((lock ? 0.36 : 0.6) - H.lockG.position.z) * 0.2; H.lockFork.position.z = H.lockG.position.z;
+    H.lockG.position.z += ((lock ? 0.485 : 0.72) - H.lockG.position.z) * 0.2;   // 鎖上：爪面貼到差速器殼軸頸端面（|z| 0.41）
+    H.lockFork.position.z = H.lockG.position.z;
     const P_ = H.ptoState; if (P_.last === null) P_.last = aEng; const dE = aEng - P_.last; P_.last = aEng;
     if (pto > 0.5) P_.acc += dE;                                                              // 撥爪接合時後段才跟著轉
     ptoF.rotation.x = -aEng * PTO.rA / PTO.rB; ptoR.rotation.x = -P_.acc * PTO.rA / PTO.rB; ptoO.rotation.x = P_.acc / PTO.i;
     H.ptoDogG.position.x += ((pto > 0.5 ? PTO.xDog - 0.05 : PTO.xDog + 0.12) - H.ptoDogG.position.x) * 0.2;
     engS.rotation.x = aEng;
-    CLU.pose(aEng, aIn, clutch); GB.pose(aIn, aMain, gear, shift); GB.posePath(gear, TRB_EX.path, performance.now() / 1000);   // 12/22 trb：離合器、變速箱（tr-trb.js）
+    CLU.pose(aEng, GB.pose(aIn, aMain, gear, shift, dt, rate), clutch); GB.posePath(gear, TRB_EX.path, performance.now() / 1000);   // 12/22 trb：離合器、變速箱（tr-trb.js）
     const aC = (aHL + aHR) / 2; carrier.rotation.z = aC;
     H.spiders.forEach(sp => { sp.g.rotation.y = sp.s * (aHL - aHR) / 2 * 14 / 10; });   // 半軸齒輪 14 齒 ÷ 行星小齒輪 10 齒
-    for (const [k, aH, aW] of [['L', aHL, aWL], ['R', aHR, aWR]]) { const S = H.side[k]; S.hs.rotation.z = aH; S.bull.rotation.z = aW; }
+    for (const [k, aH, aW] of [['L', aHL, aWL], ['R', aHR, aWR]]) { const S = H.side[k]; S.hs.rotation.z = S.sg.rotation.z = S.fg.rotation.z = aH; S.bull.rotation.z = aW; }
     H.shoes.forEach(s => { const b = s.k === 'L' ? brakeL : brakeR; s.m.position.set(Math.cos(s.a) * 0.035 * b, Math.sin(s.a) * 0.035 * b, 0); });
   };
   return H;
 }
 // 由車輪角度推算各軸角度：forward 時車輪角度為負（和第 1 節的車輪旋轉方向一致）
-// 最終減速是外嚙合：半軸（小齒輪）和車輪反向轉；盤形齒輪裝在小齒輪另一側，主軸方向因此和原本相同
+// 最終減速是外嚙合：半軸（小齒輪）和車輪反向轉；盤形齒輪在左側，殼的轉向 = 主軸轉角 ÷ 4 才咬合
 export function chain(aWL, aWR) { const aHL = -aWL * FINAL, aHR = -aWR * FINAL; return { aHL, aHR, aMain: (aHL + aHR) / 2 * BEVEL }; }

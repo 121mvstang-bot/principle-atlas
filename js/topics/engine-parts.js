@@ -122,6 +122,7 @@ export const BUILD = {
       { g: merge([shapeOf(L), shapeOf(Rr)].map(s => new THREE.ShapeGeometry(s).translate(0, 0, u(0.15)))), c: 'sec', o: { outline: false, flat: true } }]; },
   // 玻璃缸頭用的整圈缸壁上緣（從上往下看時，前半也看得到汽缸邊界）
   ringF() { return [{ g: lathe([[40.2, 186], [47, 186], [47, 209], [56, 209], [56, 218], [40.2, 218]], { a0: Math.PI, a1: Math.PI * 2, seg: 40 }), c: 'iron' }]; },
+  ccase2() { return BUILD.ccase(); },   // 二行程曲軸箱：CAD 版多了進氣開口與掃氣通道，程序版沿用同一個
   // 透明前壁（汽缸套的前半，讓讀者知道這裡是封住的）
   glassS() { return [{ g: lathe([[40.4, 160], [47, 160], [47, 218], [40.4, 218]], { a0: Math.PI, a1: Math.PI * 2, seg: 32 }), c: 'glass', o: { glass: true } }]; },
   glass() { const { yb, yt } = DIM.liner; return [{ g: lathe([[40.4, yb], [47, yb], [47, yt], [40.4, yt]], { a0: Math.PI, a1: Math.PI * 2, seg: 32 }), c: 'glass', o: { glass: true } }]; },
@@ -140,7 +141,7 @@ export function makePartKit(kit) {
       if (o.ghost) { m.transparent = true; m.opacity = o.ghost; m.depthWrite = false; }
       m.userData.base = m.opacity; m.userData.c0 = new THREE.Color(m.color); mats.add(m); G.userData.mats.push(m);
       const mesh = new THREE.Mesh(g, m); mesh.userData.part = name; mesh.userData.ghost = !!(o.ghost || o.glass); if (o.glass || o.ghost) mesh.renderOrder = 6;
-      if (o.outline !== false && !o.ghost && !o.glass) { const ol = new THREE.Mesh(g, kit.outlineMat); ol.raycast = () => {}; ol.userData.outline = true; mesh.add(ol); }
+      if (o.outline !== false && !o.ghost && !o.glass) { const ol = new THREE.Mesh(o.hull || g, kit.outlineMat); ol.raycast = () => {}; ol.userData.outline = true; mesh.add(ol); }
       if (o.ghost) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 40), new THREE.LineBasicMaterial({ color: '#4b5b6d', transparent: true, opacity: 0.45 })); e.raycast = () => {}; e.renderOrder = 7; mesh.add(e); }
       G.add(mesh);
     }

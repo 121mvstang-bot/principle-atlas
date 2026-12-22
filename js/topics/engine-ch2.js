@@ -1,7 +1,7 @@
 // 原理圖鑑｜引擎 第 2 章「四個行程」：親手換氣 → 四行程 → 凸輪軸 → 氣門正時 → 二行程
-import { Shot, G, P0, R, RAD, VT, slider, solveCycle, valveLift, cv, sample } from './engine-core.js?v=1270';
-import { STROKES } from './engine-cycle.js?v=1270';
-import { PATHS } from './engine-head.js?v=1270';
+import { Shot, G, P0, R, RAD, VT, slider, solveCycle, valveLift, cv, sample } from './engine-core.js?v=1280';
+import { STROKES } from './engine-cycle.js?v=1280';
+import { PATHS } from './engine-head.js?v=1280';
 const bar = p => p / 1e5, mod = (a, b) => ((a % b) + b) % b;
 const SRC = { hey: 'Heywood, J. B.（2018）<i>Internal Combustion Engine Fundamentals</i>, 2nd ed., McGraw-Hill' };
 const BASE = ['liner', 'glass', 'piston', 'rings', 'pin', 'rod', 'crank', 'ccase', 'fly', 'head', 'plug', 'vin', 'vex', 'sprI', 'sprE'], CAM = ['camP', 'camI', 'camE', 'cspr', 'chain'];
@@ -92,12 +92,13 @@ export function chapter2(X) {
         <p>一個循環曲軸轉兩圈，凸輪軸只能轉一圈。所以用<b>正時鏈條</b>（timing chain）連起來時，凸輪軸的鏈輪齒數是曲軸的兩倍：18 齒對 36 齒。轉到背面看兩個黃點。</p>
         ${ui.seg('e-face', [['f', '正面：凸輪與氣門'], ['b', '背面：鏈條']], X.face || 'f')}
         ${ui.chart('氣門升程', 150)}${ui.res([['e-r1', '曲軸轉了'], ['e-r2', '凸輪軸轉了']])}
-        ${adv(`<ul class="simple small"><li>這裡用兩根頂置凸輪軸（DOHC）：鏈條帶動進氣側，再用一對同齒數的齒輪帶動排氣側，所以兩軸反向旋轉。</li><li>凸輪軸也可以放在缸體側邊，用推桿和搖臂傳動作（OHV）：見<a href="#machinery" data-goto="machinery:2">曳引機 2.2</a>。</li><li>凸輪輪廓由升程曲線反推，讓平底挺桿在每個角度都剛好貼著。最大升程 9 mm、齒數與彈簧長度為設定值。</li><li>看背面時飛輪淡化，曲軸鏈輪才看得到。</li></ul>`, '進階：凸輪軸的位置與輪廓')}${src(SRC.hey, '升程與齒數為設定值')}`,
+        ${adv(`<ul class="simple small"><li>這裡用兩根頂置凸輪軸（DOHC）：鏈條帶動進氣側，再用一對同齒數的齒輪帶動排氣側，所以兩軸反向旋轉。</li><li>凸輪軸也可以放在缸體側邊，用推桿和搖臂傳動作（OHV）：見<a href="#machinery" data-goto="machinery:2">曳引機 2.2</a>。</li><li>凸輪輪廓由升程曲線反推，讓平底挺桿在每個角度都剛好貼著。最大升程 9 mm、齒數與彈簧長度為設定值。</li><li>看背面時飛輪淡化、曲軸後端的飛輪凸緣拿掉，曲軸鏈輪才看得到。</li></ul>`, '進階：凸輪軸的位置與輪廓')}${src(SRC.hey, '升程與齒數為設定值')}`,
       next: '氣門正好在上死點、下死點開關，看起來最合理。實際上卻不是這樣。',
       labels: () => (X.face === 'b' ? [['曲軸鏈輪 18 齒', [18, 0, -64]], ['凸輪軸鏈輪 36 齒', [-54, pose.yHead + 128, -64]], ['正時鏈條', [-26, 180, -64]]] : [['進氣凸輪', [-32, pose.yHead + 138, 0], 'l'], ['排氣凸輪', [36, pose.yHead + 138, 0]], ['氣門彈簧', [-30, pose.yHead + 86, 0], 'l'], ['', null]]),
       enter() { X.turn0 = null; cycEnter({ cr: 9, rpm: 2000 }); cyc.rpm = 20; X.chart.set({ ...AX, y: [0, 10], yl: '升程（mm）', yt: [0, 3, 6, 9], zones: ZONES }); X.li = []; X.le = []; for (let a = 0; a <= 720; a += 4) { const l = cyc.lift(a); X.li.push([a, l.in * 1000]); X.le.push([a, l.ex * 1000]); } X.c0 = 0; cyc.c = 0; steps[2].faceGo(); },
-      faceGo() { const b = X.face === 'b'; stage.state.fly.dim = b ? 0.12 : 1; stage.look(b ? { at: [0, 170, -60], az: 152, el: 12, h: 470, w: 420, hm: 470, wm: 300 } : steps[2].view); },
-      leave() { stage.state.fly.dim = 1; cyc.rpm = 24; }, input: { 'e-face': v => { X.face = v; steps[2].faceGo(); } },
+      getView: () => X.face === 'b' ? { at: [0, 170, -60], az: 152, el: 12, h: 470, w: 420, hm: 470, wm: 300 } : steps[2].view,
+      faceGo() { const b = X.face === 'b'; stage.state.fly.dim = b ? 0.12 : 1; X.head.flange(!b); stage.look(steps[2].getView()); },
+      leave() { stage.state.fly.dim = 1; X.head.flange(true); cyc.rpm = 24; }, input: { 'e-face': v => { X.face = v; steps[2].faceGo(); } },
       bar: () => [cyc.playBtn(), { id: 'zero', label: '從頭數', icon: 'reload' }], act: { play: cyc.toggle, zero() { cyc.c = 0; cyc.last = null; cyc.seed(); cyc.play = true; cyc.go = null; } }, hands: () => [cyc.hand],
       tick(dt) { if (Math.abs(cyc.c) > 7200) cyc.c = mod(cyc.c, 720); cyc.tick(dt); cyc.place(dt); ui.set('e-r1', (cyc.c / 360).toFixed(1) + ' 圈'); ui.set('e-r2', (cyc.c / 720).toFixed(1) + ' 圈'); },
       plot(c) { const a = mod(cyc.c, 720), l = cyc.lift(a); c.lines = [{ pts: X.le, c: '#d0622f' }, { pts: X.li, c: '#3f8fdc' }]; c.dots = [{ x: a, y: l.ex * 1000, c: '#d0622f' }, { x: a, y: l.in * 1000, c: '#3f8fdc' }]; } },
@@ -122,7 +123,7 @@ export function chapter2(X) {
 
     // ---------------------------------------------------------------- 2.5
     { s: '二行程', t: '每圈都出力：二行程', prob: '四行程兩圈才推一次，一半以上的時間在換氣。',
-      parts: ['liner2', 'glass', 'piston2', 'rings', 'pin', 'rod', 'crank', 'ccase', 'fly', 'lid', 'plug', 'reed'], fresh: ['liner2', 'piston2', 'reed', 'lid'], ground: () => -134, view: { at: [-8, 90, -10], az: 14, el: 8, h: 420, w: 420, hm: 420, wm: 300, atm: [-4, 82, 0] },
+      parts: ['liner2', 'glass', 'piston2', 'rings', 'pin', 'rod', 'crank', 'ccase2', 'fly', 'lid', 'plug', 'reed'], fresh: ['liner2', 'piston2', 'reed', 'lid'], ground: () => -134, view: { at: [-8, 90, -10], az: 14, el: 8, h: 420, w: 420, hm: 420, wm: 300, atm: [-4, 82, 0] },
       html: () => `<p>拿掉氣門，改在汽缸壁上開洞，讓活塞自己當開關。活塞往下，先露出右邊的<b>排氣口</b>，再露出左邊的<b>掃氣口</b>；新鮮混合氣衝進來，順便把廢氣趕出去，叫<b>掃氣</b>（scavenging）。</p>
         <p>新鮮氣先被吸進曲軸箱，活塞下行時壓一下，才有力氣衝上去。每圈都出力，零件又少；代價是一部分新鮮混合氣直接從排氣口溜走。</p>
         ${ui.chart('兩圈之內的汽缸壓力：二行程與四行程', 170)}${ui.res([['e-r1', '每兩圈出力'], ['e-r2', '直接溜走的混合氣']])}

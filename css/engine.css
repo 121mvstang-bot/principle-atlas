@@ -103,3 +103,4 @@
 #e-cb button[aria-pressed="true"] { background: #1971c2; color: #fff; }
 .en-cmp { table-layout: fixed; font-family: var(--font-body); } .en-cmp th:first-child { width: 72px; text-align: left; } .en-cmp .b { display: block; height: 12px; border-radius: 2px; }
 .enlab .eg-pick { display: grid; overflow: visible; gap: 0; padding: 0; }
+.en-wait { padding: 40px 24px; color: var(--muted); }

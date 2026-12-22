@@ -2,12 +2,12 @@
 // 1 力臂與力矩（扳手）→ 2 齒數比 → 3 扭矩與轉速的交換（砝碼）→ 4 多級減速 → 5 曳引機 1 檔（CAD 傳動系）
 // 單位：1 場景單位 = 0.1 m。齒輪：gear-geo.js（漸開線，即時產生）；第 5 步用曳引機頁的 CAD 齒輪（tr-cad.js），齒數比讀 tr-trb.js、tractor-drive.js。
 import * as THREE from 'three';
-import { createLab, firstVisit, fmt, ctl, box, res, seg, gloss, term } from './lab-kit.js?v=1270';
-import { gearParts, pair, meshPhase, radii } from './gear-geo.js?v=1270';
-import { contactShadow } from './mach-light.js?v=1270';
-import { TEETH, RANGE, MAIN, SEL, GEAR_I, SLV } from './tr-trb.js?v=1270';
-import { BEVEL, FINAL, DIFF_X, AX_X, AX_Y, Y0, YC, DROP } from './tractor-drive.js?v=1270';
-import { loadDrivetrain } from './tr-cad.js?v=1270';
+import { createLab, firstVisit, fmt, ctl, box, res, seg, gloss, term } from './lab-kit.js?v=1280';
+import { gearParts, pair, meshPhase, radii } from './gear-geo.js?v=1280';
+import { contactShadow } from './mach-light.js?v=1280';
+import { TEETH, RANGE, MAIN, SEL, GEAR_I, SLV } from './tr-trb.js?v=1280';
+import { BEVEL, FINAL, DIFF_X, AX_X, AX_Y, Y0, YC, DROP } from './tractor-drive.js?v=1280';
+import { loadDrivetrain } from './tr-cad.js?v=1280';
 
 const TAU = Math.PI * 2, D = Math.PI / 180, M = 0.1, G9 = 9.81;
 const C = { force: '#e8590c', arm: '#1971c2', in: '#f2a33a', out: '#5b8def', mid: '#4dab8c', steel: '#c9d1da', dark: '#8b96a3', board: '#eef1f5', bolt: '#aeb8c4', load: '#6b7785', rubber: '#5c6570' };

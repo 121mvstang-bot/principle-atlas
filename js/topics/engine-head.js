@@ -1,8 +1,8 @@
 // 原理圖鑑｜引擎頁的缸頭與配氣：缸頭（後半、剖開進排氣道）、氣門、彈簧、凸輪、正時鏈條；二行程的汽缸與長裙活塞
 // 樞軸：缸頭零件 = 缸頭底面中心（跟著 headG）；其餘同 engine-parts.js。
 import * as THREE from 'three';
-import { u, DIM, BUILD, COL, lathe, halfLathe, sectionCaps, cyl, box, at, merge, extrude } from './engine-parts.js?v=1270';
-import { valveLift, VT } from './engine-core.js?v=1270';
+import { u, DIM, BUILD, COL, lathe, halfLathe, sectionCaps, cyl, box, at, merge, extrude } from './engine-parts.js?v=1280';
+import { valveLift, VT } from './engine-core.js?v=1280';
 const poly = p => { const s = new THREE.Shape(); p.forEach((q, i) => s[i ? 'lineTo' : 'moveTo'](u(q[0]), u(q[1]))); s.closePath(); return s; };
 const sm = (pts, n = 14) => new THREE.SplineCurve(pts.map(p => new THREE.Vector2(p[0], p[1]))).getPoints(n).map(p => [p.x, p.y]);
 const VI = DIM.valve.in, VE = DIM.valve.ex, DECK = 74;
@@ -72,13 +72,13 @@ export function mountHead(stage) {
   stage.reg('block', pk.make('block'), root, [0, 0, -140]);
   for (const n of ['carb', 'pfi', 'inj', 'headP']) stage.reg(n, pk.make(n), headG, { carb: [-120, 0, 0], pfi: [-120, 0, 0], inj: [0, 110, 0], headP: [0, 110, 0] }[n]);
   stage.reg('liner2', pk.make('liner2'), root, FROM.liner2); stage.reg('piston2', pk.make('piston2'), stage.pistonG, FROM.piston2); stage.reg('reed', pk.make('reed'), root, FROM.reed);
-  const cam = {};
-  for (const [n, kind, x] of [['camI', 'in', VI.x], ['camE', 'ex', VE.x]]) {
-    const spec = [{ g: at(cyl(7.5, 78, 'z', 24), 0, 0, -29), c: 'cam' }, { g: extrude(lobeShape(kind), DC.w, { z: -DC.w / 2 }), c: kind === 'in' ? 'vin' : 'vex' }, { g: at(sprocket(18.6, 24, 7), 0, 0, -50), c: 'cam' }];
-    if (kind === 'in') spec.push({ g: at(sprocket(CH.rs, 36, 8), 0, 0, CH.z), c: 'steel' }, { g: merge([-4.6, 4.6].map(z => at(cyl(3.6, 1, 'z', 16), 0, CH.rs - 8, CH.z + z))), c: 'brass', o: { outline: false } });
-    const inner = pk.make(n, spec), g = new THREE.Group(); g.add(inner); g.userData.mats = inner.userData.mats; stage.reg(n, g, headG, FROM[n]); state[n].home.set(u(x), u(DC.y), 0); cam[kind] = { inner, lobe: inner.children[1] }; }
+  // 凸輪輪廓一律由 lobeShape 依正時產生；軸、齒輪、鏈輪有 CAD 就用 CAD
+  const cam = {}, camSpec = (n, kind, cad, vt) => { const lobe = { g: extrude(lobeShape(kind, vt), DC.w, { z: -DC.w / 2 }), c: kind === 'in' ? 'vin' : 'vex' }; if (cad) return [lobe, ...cad.spec(n, cad.names(n).filter(x => !/^lobe_/.test(x)))];
+    const spec = [lobe, { g: at(cyl(7.5, 78, 'z', 24), 0, 0, -29), c: 'cam' }, { g: at(sprocket(18.6, 24, 7), 0, 0, -50), c: 'cam' }]; if (kind === 'in') spec.push({ g: at(sprocket(CH.rs, 36, 8), 0, 0, CH.z), c: 'steel' }, { g: merge([-4.6, 4.6].map(z => at(cyl(3.6, 1, 'z', 16), 0, CH.rs - 8, CH.z + z))), c: 'brass', o: { outline: false } }); return spec; };
+  const CAMS = [['camI', 'in', VI.x], ['camE', 'ex', VE.x]];
+  for (const [n, kind, x] of CAMS) { const inner = pk.make(n, camSpec(n, kind, null)), g = new THREE.Group(); g.add(inner); g.userData.mats = inner.userData.mats; stage.reg(n, g, headG, FROM[n]); state[n].home.set(u(x), u(DC.y), 0); cam[kind] = { inner, lobe: inner.children[0] }; }
   // 鏈條：鏈節沿兩個鏈輪的外公切線與圓弧走
-  const NL = 84, lm = new THREE.MeshToonMaterial({ color: COL.chain, gradientMap: stage.kit.gradientMap }), lg = new THREE.InstancedMesh(new THREE.BoxGeometry(u(6.6), u(3.4), u(6)), lm, NL), cg = new THREE.Group(); lg.frustumCulled = false; lg.raycast = () => {}; lm.userData.base = 1; cg.add(lg); cg.userData.mats = [lm]; stage.reg('chain', cg, root, FROM.chain);
+  const NMAX = 160, lm = new THREE.MeshToonMaterial({ color: COL.chain, gradientMap: stage.kit.gradientMap }), lg = new THREE.InstancedMesh(new THREE.BoxGeometry(u(6.6), u(3.4), u(6)), lm, NMAX), cg = new THREE.Group(); lg.frustumCulled = false; lg.raycast = () => {}; lm.userData.base = 1; cg.add(lg); cg.userData.mats = [lm]; stage.reg('chain', cg, root, FROM.chain);
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1), V = new THREE.Vector3(), O = new THREE.Vector3(1, 1, 1);
   function chainPath() { const x = VI.x, y = pose.yHead + DC.y, D = Math.hypot(x, y), t = Math.atan2(y, x), b = Math.acos((CH.rs - CH.rc) / D), s = Math.sqrt(D * D - (CH.rs - CH.rc) ** 2), top = 2 * (Math.PI - b), bot = 2 * b; return { x, y, s, nL: t + Math.PI - b, nR: t - Math.PI + b, top, bot, len: 2 * s + CH.rs * top + CH.rc * bot }; }
   const on = (a, r, x, y) => [x + r * Math.cos(a), y + r * Math.sin(a)];
@@ -87,10 +87,25 @@ export function mountHead(stage) {
     if (q < CH.rs * P.top) { const a = P.nL - q / CH.rs; return [...on(a, CH.rs, P.x, P.y), a - Math.PI / 2]; } q -= CH.rs * P.top;
     if (q < P.s) return run(on(P.nR, CH.rs, P.x, P.y), on(P.nR, CH.rc, 0, 0)); q -= P.s;
     const a = P.nR - q / CH.rc; return [...on(a, CH.rc, 0, 0), a - Math.PI / 2]; }
+  // 滾子對齒谷：鏈節以「節」為單位前進（曲軸每圈 18 節），曲軸鏈輪、凸輪軸鏈輪兩段圓弧各自對準齒谷，差額（不到半節）攤在兩段直線上
+  // 齒谷角度（曲軸角 0° 時，從 +x 起算）：CAD 曲軸 0°＋20°k、凸輪軸 5°＋10°k；程序版相反
+  let vly = [10, 0], half = 2.95;
+  function mesh(P) { const n = P.n = Math.min(NMAX, Math.round(P.len / (Math.PI * 2 * CH.rc / 18))), p = P.len / n, D = Math.PI / 180, near = (a, v, st) => (Math.round((a / D - v) / st) * st + v) * D, w = x => ((x % p) + p) % p;
+    const A1 = P.nL - P.top / 2, d1 = P.s + CH.rs * P.top / 2, A0 = P.nR - P.bot / 2, d0 = 2 * P.s + CH.rs * P.top + CH.rc * P.bot / 2;
+    const c1 = w(d1 + (A1 - (near(A1, vly[1], 10) - half / CH.rs)) * CH.rs), c0 = w(d0 + (A0 - (near(A0, vly[0], 20) - half / CH.rc)) * CH.rc); let dl = c1 - c0; if (dl > p / 2) dl -= p; if (dl < -p / 2) dl += p; P.f0 = c0; P.dl = dl; P.p = p; }
+  function linkAt(P, k) { const d = ((k * P.p + P.f0) % P.len + P.len) % P.len, a = P.s, b = P.s + CH.rs * P.top, e = b + P.s, f = d < a ? d / a : d < b ? 1 : d < e ? 1 - (d - b) / P.s : 0; return chainAt(P, d + P.dl * f); }
   let vt0 = JSON.stringify(VT), path = null, y0 = null;
   A.setTiming = vt => { const k = JSON.stringify(vt); if (k === vt0) return; vt0 = k; for (const kind of ['in', 'ex']) { const g = extrude(lobeShape(kind, vt), DC.w, { z: -DC.w / 2 }), m = cam[kind].lobe; m.geometry.dispose(); m.geometry = g; m.children.forEach(o => { o.geometry = g; }); } };
   A.set = (c, l) => { state.vin.home.y = -u(l.in * 1000); state.vex.home.y = -u(l.ex * 1000); parts.sprI.scale.y = (26 - l.in * 1000) / 26; parts.sprE.scale.y = (26 - l.ex * 1000) / 26;
     const a = c / 2 * Math.PI / 180; cam.in.inner.rotation.z = -a; cam.ex.inner.rotation.z = a;
-    if (parts.chain.visible) { if (y0 !== pose.yHead) { y0 = pose.yHead; path = chainPath(); } const off = c * Math.PI / 180 * CH.rc; for (let i = 0; i < NL; i++) { const p = chainAt(path, i / NL * path.len + off); M4.compose(V.set(u(p[0]), u(p[1]), u(CH.z)), Q.setFromAxisAngle(Z, p[2]), O); lg.setMatrixAt(i, M4); } lg.instanceMatrix.needsUpdate = true; } };
+    if (parts.chain.visible) { if (y0 !== pose.yHead) { y0 = pose.yHead; path = chainPath(); mesh(path); lg.count = path.n; } for (let i = 0; i < path.n; i++) { const p = linkAt(path, i + c / 20); M4.compose(V.set(u(p[0]), u(p[1]), u(CH.z)), Q.setFromAxisAngle(Z, p[2]), O); lg.setMatrixAt(i, M4); } lg.instanceMatrix.needsUpdate = true; } };
+  // 看背面的鏈條時，把曲軸後端裝飛輪的凸緣（z < −65.5）拿掉，才看得到曲軸鏈輪
+  const cutGeo = new Map(), cap = pk.make('crankCap', [{ g: at(cyl(13, 1, 'z', 32), 0, 0, -66.6), c: 'crank' }]); cap.visible = false;
+  const noFlange = g => { if (!cutGeo.has(g)) { const src = g.index ? g.toNonIndexed() : g, P = src.attributes.position.array, keep = []; for (let i = 0; i < P.length; i += 9) if (Math.max(P[i + 2], P[i + 5], P[i + 8]) > u(-65.5)) keep.push(i / 3); const n = new THREE.BufferGeometry(); for (const k of ['position', 'normal']) { const S = src.attributes[k].array, a = new Float32Array(keep.length * 9); keep.forEach((v, j) => a.set(S.subarray(v * 3, v * 3 + 9), j * 9)); n.setAttribute(k, new THREE.BufferAttribute(a, 3)); } cutGeo.set(g, n); } return cutGeo.get(g); };
+  A.flange = on => { if (!parts.crank) return; if (!on && cap.parent !== parts.crank) parts.crank.add(cap); cap.visible = !on; parts.crank.traverse(o => { if (!o.isMesh || o.parent === cap || o.parent && o.parent.parent === cap) return; o.userData.g0 = o.userData.g0 || o.geometry; o.geometry = on ? o.userData.g0 : noFlange(o.userData.g0); }); };
+  A.linkAt = k => linkAt(path, k); A.links = () => path.n;
+  // 換成 CAD：凸輪軸、鏈節（其餘零件由 stage.swap 換）
+  A.useCad = cad => { for (const [n, kind] of CAMS) { const inner = pk.make(n, camSpec(n, kind, cad, JSON.parse(vt0))), g = parts[n]; inner.rotation.copy(cam[kind].inner.rotation); g.clear(); g.add(inner); g.userData.mats = inner.userData.mats; state[n].a = state[n].gl = undefined; cam[kind] = { inner, lobe: inner.children[0] }; }
+    lg.geometry = cad.spec('chain')[0].g; vly = [0, 5]; y0 = null; };
   return A;
 }

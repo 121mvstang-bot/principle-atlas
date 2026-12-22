@@ -1,8 +1,8 @@
 // 原理圖鑑｜引擎 第 4 章「轉得更順、更久」：平衡重 → 多缸 → 點火順序與曲柄排列 → 冷卻 → 潤滑
 import * as THREE from 'three';
-import { G, RAD, P0, slider, solveCycle, sample } from './engine-core.js?v=1270';
-import { u, DIM, COL, BUILD, cyl, at, merge, extrude, lathe } from './engine-parts.js?v=1270';
-import { tempColor } from './engine-gas.js?v=1270';
+import { G, RAD, P0, slider, solveCycle, sample } from './engine-core.js?v=1280';
+import { u, DIM, COL, BUILD, cyl, at, merge, extrude, lathe } from './engine-parts.js?v=1280';
+import { tempColor } from './engine-gas.js?v=1280';
 const mod = (a, b) => ((a % b) + b) % b;
 const SRC = { hey: 'Heywood, J. B.（2018）<i>Internal Combustion Engine Fundamentals</i>, 2nd ed., McGraw-Hill', bosch: 'Robert Bosch GmbH（2022）<i>Automotive Handbook</i>, 11th ed.', ham: 'Hamrock, B. J., Schmid, S. R. & Jacobson, B. O.（2004）<i>Fundamentals of Fluid Film Lubrication</i>, 2nd ed., CRC Press' };
 const LOW = ['piston', 'rings', 'pin', 'rod', 'crank', 'ccase', 'fly'], SEC = ['liner', 'glass', ...LOW, 'head', 'plug', 'vin', 'vex', 'sprI', 'sprE', 'camP', 'camI', 'camE', 'cspr', 'chain'];
@@ -13,11 +13,12 @@ const ORDER4 = { a: ['1-3-4-2', [0, 540, 180, 360]], b: ['1-2-4-3', [0, 180, 540
 
 export function chapter4(X) {
   const { stage, ui, cyc } = X, { gas, pose, arrow, root } = stage, adv = window.ADV.box, src = (...a) => `<p class="small muted en-src">延伸閱讀（數值依通用教科書公式，尚未逐條核對原文）：${a.join('；')}</p>`, C = c => new THREE.MeshToonMaterial({ color: COL[c] || c, gradientMap: stage.kit.gradientMap });
-  const mesh = (g, m, par, ol = true) => { const x = new THREE.Mesh(g, m); x.raycast = () => {}; if (ol) { const o = new THREE.Mesh(g, stage.kit.outlineMat); o.raycast = () => {}; x.add(o); } par.add(x); return x; };
+  const mesh = (g, m, par, ol = true) => { const x = new THREE.Mesh(g, m); x.raycast = () => {}; if (ol) { const o = new THREE.Mesh(ol === true ? g : ol, stage.kit.outlineMat); o.raycast = () => {}; x.add(o); } par.add(x); return x; };
 
   // ---------- 多缸排：同一套活塞、連桿、曲柄沿 z 排開，汽缸只畫有顏色的氣體 ----------
   const bank = new THREE.Group(); bank.visible = false; root.add(bank); let units = [], bankN = 0, wheel = null, bankKey = ''; const PITCH = 98;
-  const shared = {}; const partGeo = n => shared[n] || (shared[n] = BUILD[n]().filter(p => !(p.o && p.o.ghost)).map(p => ({ g: p.g, m: C(p.c), ol: !(p.o && p.o.outline === false) })));
+  const shared = {}; const partGeo = n => shared[n] || (shared[n] = BUILD[n]().filter(p => !(p.o && p.o.ghost)).map(p => ({ g: p.g, m: C(p.c), ol: !(p.o && p.o.outline === false) && (p.o && p.o.hull || p.g) })));
+  X.onSwap = () => { for (const k in shared) if (k !== 'web') delete shared[k]; bankKey = ''; };
   function build(fires, same) { const key = fires.join() + (same ? 's' : ''); if (key === bankKey) return; bankKey = key; bank.clear(); units = []; bankN = fires.length; const z0 = (bankN - 1) / 2 * PITCH;
     const crank = new THREE.Group(); bank.add(crank); wheel = crank; const jm = C('crank');
     fires.forEach((F, i) => { const z = z0 - i * PITCH, ph = -F, U = { F, z, p: new THREE.Group(), r: new THREE.Group() }, th = new THREE.Group(); U.p.position.z = U.r.position.z = u(z); bank.add(U.p, U.r);

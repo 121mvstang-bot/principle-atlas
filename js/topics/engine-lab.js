@@ -1,17 +1,19 @@
 // 原理圖鑑｜引擎（#engine）：同一顆單缸引擎從空桶長成完整引擎。章節、小步、說明欄、舞台按鈕、迴圈都在這裡；
 // 物理 engine-core.js、3D engine-stage.js／engine-parts.js／engine-gas.js、各章內容 engine-ch1.js…；第 5 章沿用 engines-lab.js（engine-ch5.js 接上）。
 // 連結：data-goto="engine:3.4" = 第 3 章第 4 步；舊連結 engines:N → 第 5 章第 N 型（router.js 轉過來）。
-import { makeStage, MOBILE } from './engine-stage.js?v=1270';
-import { makeChart } from './engine-chart.js?v=1270';
-import { onFirstVisit } from '../core/first-visit.js?v=1270';
-import { regGauge } from './engine-extra.js?v=1270';
-import { chapter1 } from './engine-ch1.js?v=1270';
-import { chapter2 } from './engine-ch2.js?v=1270';
-import { chapter3 } from './engine-ch3.js?v=1270';
-import { chapter4 } from './engine-ch4.js?v=1270';
-import { chapter5 } from './engine-ch5.js?v=1270';
-import { mountHead } from './engine-head.js?v=1270';
-import { makeCycle } from './engine-cycle.js?v=1270';
+import { makeStage, MOBILE } from './engine-stage.js?v=1280';
+import { makeChart } from './engine-chart.js?v=1280';
+import { onFirstVisit } from '../core/first-visit.js?v=1280';
+import { regGauge } from './engine-extra.js?v=1280';
+import { chapter1 } from './engine-ch1.js?v=1280';
+import { chapter2 } from './engine-ch2.js?v=1280';
+import { chapter3 } from './engine-ch3.js?v=1280';
+import { chapter4 } from './engine-ch4.js?v=1280';
+import { chapter5 } from './engine-ch5.js?v=1280';
+import { mountHead } from './engine-head.js?v=1280';
+import { loadSingle, applySingle } from './engine-cad.js?v=1280';
+import { BUILD } from './engine-parts.js?v=1280';
+import { makeCycle } from './engine-cycle.js?v=1280';
 
 const $ = id => document.getElementById(id), canvas = $('encanvas'), host = canvas && canvas.parentElement, info = $('eninfo'), sec = document.querySelector('[data-view="engine"].view');
 const ICON = { spark: '<path d="M13 3 5 13.5h5.5L10 21l8.5-11H13z"/>', reload: '<path d="M19 12a7 7 0 1 1-2.2-5.1M17 3v4.2h-4.2"/>', lid: '<path d="M4 9h16M7 9V6h10v3M6 13v6h12v-6"/>', play: '<path d="M8 5v14l11-7z"/>', pause: '<path d="M8 5v14M16 5v14"/>', stop: '<path d="M7 7h10v10H7z"/>', view: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>' };
@@ -19,9 +21,13 @@ const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 const active = () => document.body.dataset.view === 'engine';
 if (canvas && info) onFirstVisit('engine', init);
 
-function init() {
+// 單缸引擎的 CAD 零件（約 1 MB）：1.5 秒內到就直接用；晚到先用程序幾何，等讀者換小步時再換；失敗就一直用程序幾何
+async function init() {
+  info.innerHTML = '<p class="en-wait" role="status">載入引擎模型…</p>';
+  const job = loadSingle().catch(e => { console.warn('單缸引擎 CAD 載入失敗，改用程序幾何', e); return null; }), cad = await Promise.race([job, new Promise(ok => setTimeout(ok, window.ENGINE_CAD_WAIT ?? 1500))]);
+  if (cad) applySingle(BUILD, cad);
   const stage = makeStage(canvas, host); regGauge(stage);
-  const X = { stage, hold: false }; X.head = mountHead(stage); X.cyc = makeCycle(X);
+  const X = { stage, hold: false }; X.head = mountHead(stage); if (cad) { X.head.useCad(cad); X.cad = cad; } else job.then(c => { X.late = c; }); X.cyc = makeCycle(X);
   // ---------- 說明欄小元件 ----------
   const fmts = {};
   const ui = X.ui = {
@@ -46,7 +52,7 @@ function init() {
   const barEl = document.createElement('div'); barEl.className = 'en-bar'; barEl.setAttribute('role', 'group'); barEl.setAttribute('aria-label', '操作'); host.appendChild(barEl);
   const msg = document.createElement('div'); msg.className = 'en-msg'; msg.setAttribute('role', 'status'); msg.hidden = true; host.appendChild(msg);
   const slow = document.createElement('div'); slow.className = 'en-slow'; host.appendChild(slow);
-  const rv = document.createElement('button'); rv.type = 'button'; rv.className = 'tool-btn en-view'; rv.title = '重設視角'; rv.setAttribute('aria-label', '重設視角'); rv.innerHTML = svg('view') + '<span>重設視角</span>'; host.appendChild(rv); rv.addEventListener('click', () => stage.look(cur.view));
+  const rv = document.createElement('button'); rv.type = 'button'; rv.className = 'tool-btn en-view'; rv.title = '重設視角'; rv.setAttribute('aria-label', '重設視角'); rv.innerHTML = svg('view') + '<span>重設視角</span>'; host.appendChild(rv); rv.addEventListener('click', () => stage.look(cur.getView ? cur.getView() : cur.view));
   let barKey = '';
   function drawBar() { const L = cur.bar ? cur.bar() : [], k = JSON.stringify(L.map(b => b.html ? 'h' : b)); if (k === barKey) return; barKey = k;
     barEl.innerHTML = L.map(b => b.html || `<button type="button" class="tool-btn${b.primary ? ' go' : ''}" data-act="${b.id}" ${b.off ? 'disabled' : ''} ${b.on !== undefined ? `aria-pressed="${b.on}"` : ''}>${b.icon ? svg(b.icon) : ''}<span>${b.label}</span></button>`).join(''); barEl.hidden = !L.length; }
@@ -69,9 +75,10 @@ function init() {
   function go(c, s, { instant = false } = {}) {
     c = Math.max(0, Math.min(CH.length - 1, c)); s = Math.max(0, Math.min(CH[c].steps.length - 1, s));
     const fwd = !instant && cur && (c === ci && s === si + 1 || c === ci + 1 && s === 0), prev = cur; if (prev && prev.leave) prev.leave();
+    if (X.late) { X.cad = X.late; X.late = null; applySingle(BUILD, X.cad); stage.swap(Object.keys(stage.parts).filter(n => X.cad.keys.includes(n) && !/^cam[IE]$|^chain$/.test(n))); X.head.useCad(X.cad); if (X.onSwap) X.onSwap(); }
     ci = c; si = s; cur = CH[c].steps[s]; X.hold = false; X.flow = 1; stage.gas.S.box = null; stage.clearMarks(); ui.say(''); barKey = ''; stage.gas.S.flash = 0; stage.gas.U.shock.value = 0; stage.gas.U.auto1.value = 0; stage.gas.U.sLen.value = 0; stage.gas.S.pAlpha = 1; stage.pose.sx = stage.pose.sy = 0;
     render(); stage.show(cur.parts, { fresh: fwd ? cur.fresh || [] : [], instant: !fwd }); ui.say(''); cur.enter(prev); stage.apply(); { const cv = info.querySelector('#en-cv'); if (cv) cv.classList.toggle('scrub', !!cur.scrub); }
-    X.chart.obj = info.querySelector('#en-cv') ? X.chart.obj : null; sec.classList.toggle('types', !!X.ext); stage.labels(cur.labels ? cur.labels() : []); labFn = cur.labels; stage.handles(cur.hands ? cur.hands() : []); stage.look(cur.view, instant);
+    X.chart.obj = info.querySelector('#en-cv') ? X.chart.obj : null; sec.classList.toggle('types', !!X.ext); stage.labels(cur.labels ? cur.labels() : []); labFn = cur.labels; stage.handles(cur.hands ? cur.hands() : []); stage.look(cur.getView ? cur.getView() : cur.view, instant);
     slow.textContent = CH[c].slow && CH[c].slow[s] ? '慢動作 ' + CH[c].slow[s] : ''; slow.hidden = !slow.textContent; drawBar(); if (window.MSHEET) window.MSHEET.shown();
     try { sessionStorage.setItem('engine.at', c + '.' + s); } catch (e) {}
   }
@@ -110,5 +117,5 @@ function init() {
   const step = X.dbg.step = dt => { if (X.ext) { if ((cT += dt) > 0.03) { cT = 0; const c = X.chart.obj; if (c) { cur.plot(c); c.draw(); } } if (X.typesLab && X.typesLab.frozen) X.typesLab.tick(dt); return; }
     cur.tick(dt); stage.setGround(cur.ground ? cur.ground() : -102); stage.gas.tick(dt, stage.camera, X.flow || 1); relabel(); stage.render(dt); if ((cT += dt) > 0.03) { cT = 0; const c = X.chart.obj; if (c && c.draw && info.contains(info.querySelector('#en-cv'))) { cur.plot(c); if (!cur.rawPlot) c.draw(); } drawBar(); } };
   X.dbg.freeze = v => { X.freeze = v; if (X.typesLab) X.typesLab.frozen = v; last = performance.now(); };
-  import('./loop-guard.js?v=1270').then(m => m.guardLoop(stage.renderer, canvas, frame));
+  import('./loop-guard.js?v=1280').then(m => m.guardLoop(stage.renderer, canvas, frame));
 }

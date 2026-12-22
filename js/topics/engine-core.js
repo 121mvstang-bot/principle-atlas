@@ -1,8 +1,8 @@
 // 原理圖鑑｜引擎頁（#engine）：單缸引擎的物理模型（不碰 DOM、不碰 three.js，可在 Node 單獨測試）
 // 單位一律 SI（m、kg、s、Pa、K）；角度對外用度。數值是教學用的簡化模型（單區、準穩態），不是特定引擎的量測值。
-// 依據：Heywood（2018）Internal Combustion Engine Fundamentals 2nd ed.
-//   曲柄連桿幾何 式 2.4–2.6；層流火焰速度 §9.3.4；Wiebe 燃燒率 §9.2；爆震：Livengood–Wu 積分＋Douaud–Eyzat（§9.6）；柴油著火延遲：Wolfer 型 τ = 3.45 p^-1.02 exp(2100/T)，十六烷值修正取自 Hardenberg–Hase（§10.6）
-//   熱傳：Hohenberg（1979, SAE 790825）；摩擦平均有效壓力：Heywood 式 13.6（Barnes-Moss）
+// 已開啟核對：汽油層流火焰速度係數（ANSYS Forte 理論手冊）、Douaud–Eyzat 爆震延遲與 Hardenberg–Hase 十六烷值修正（ANSYS Fluent 理論手冊）、
+//   柴油著火延遲 Watson：A = 3.45、C = 2100（Brunel 博士論文）；其中壓力指數 −1.02 未核對。
+// 未核對原文、依通用教科書形式：曲柄連桿幾何、Wiebe 燃燒率、Hohenberg 散熱、Barnes–Moss 摩擦平均有效壓力、Livengood–Wu 積分、預混比例（Watson）。
 export const RAD = Math.PI / 180, P0 = 101325, T0 = 298, R = 287;
 export const GAS = { LHV: 44.0e6, AFR: 14.7 }, DIESEL = { LHV: 43.2e6, AFR: 14.5 };
 // 示範引擎（自訂的整數尺寸，方缸 80 × 80 mm，402 cc）
@@ -14,7 +14,7 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 // 定容比熱（J/kg·K）：空氣到 1500 K 誤差約 3% 內；1800 K 以上加一項代表高溫解離吸熱（估計值，讓定容燃燒溫度落在合理範圍）
 export const cv = T => 718 + 0.19 * (T - 300) + (T > 1800 ? 9e-4 * (T - 1800) ** 2 : 0);
 export const gamma = T => 1 + R / cv(T);
-// 可燃範圍與層流火焰速度（汽油，Heywood 表 9.3 的係數；298 K、1 atm）
+// 可燃範圍與層流火焰速度（汽油，ANSYS Forte 理論手冊的係數；298 K、1 atm）
 export const PHI_MIN = 0.6, PHI_MAX = 1.75;
 export const flameSpeed = (phi, Tu = T0, p = P0) => {
   const s0 = Math.max(0, 0.305 - 0.549 * (phi - 1.21) ** 2);
@@ -189,7 +189,7 @@ export function solveCycle(o = {}) {
           if (canBurn && xb < 0.97 && kA === null && c > 300) { const pat = p / P0; kn += dt * 1000 / (KNOCK_K * 17.68 * Math.pow(q.on / 100, 3.402) * Math.pow(pat, -1.7) * Math.exp(3800 / Tu)); if (kn >= 1 && !q.knockOff && xb < 0.95) { kA = c; xbk = xb; } }
         } else {
           Tu = T;
-          if (canBurn && sinceS >= 0 && soc === null) { const pb = p / 1e5, Ea = 75 / (q.cn + 25);   // 著火延遲（ms，Wolfer 型；活化能隨十六烷值的比例取自 Hardenberg–Hase）
+          if (canBurn && sinceS >= 0 && soc === null) { const pb = p / 1e5, Ea = 75 / (q.cn + 25);   // 著火延遲（ms，Watson；活化能隨十六烷值的比例取自 Hardenberg–Hase）
             idI += dt * 1000 / (3.45 * Math.pow(Math.max(1, pb), -1.02) * Math.exp(2100 * Ea / T) * (q.idi ? 0.8 : 1)); idA = sinceS;
             if (idI >= 1) { soc = c; pre = clamp(1 - 0.9 * Math.pow(Math.max(0.05, q.phi), 0.37) / Math.pow(Math.max(0.1, idA / dps * 1000), 0.26), 0.05, 0.6); if (q.idi) pre *= 0.4; } }   // 預混比例：Watson 關聯式
           if (soc !== null) { const u = c - soc, xp = wiebe(u / (7 * Math.pow(q.rpm / 2000, 0.3)), 1.6, 6), xd = wiebe(u / (34 + 60 * q.phi), 0.25, 5) , xx = Math.max(xb, pre * xp + (1 - pre) * xd); dQ = (xx - xb) * mAir / F.AFR * F.LHV * q.phi * 0.985; xb = xx; }
@@ -208,14 +208,14 @@ export function solveCycle(o = {}) {
       if (p > pmax) { pmax = p; pmaxA = c; } Tmax = Math.max(Tmax, T);
       if (last && i % k === 0) { const j = i / k; out.mi[j] = dmi / dt; out.me[j] = dme / dt; }
     }
-    // 摩擦平均有效壓力（Heywood 式 13.6，汽油；柴油加 0.5 bar 估計）
+    // 摩擦平均有效壓力（Barnes–Moss 型，汽油；柴油加 0.5 bar 估計）
     const kr = q.rpm / 1000, fmep = q.ideal ? 0 : (0.97 + 0.15 * kr + 0.05 * kr * kr + (q.diesel ? 0.5 : 0)) * 1e5;
     const W = Wg + Wp, mf = Qin / F.LHV / (0.97);
     res = { pmax, pmaxA: pmaxA - 360, Tmax, Wg, Wp, W, Qin, Qw, imep: W / G.Vd, imepg: Wg / G.Vd, bmep: W / G.Vd - fmep, fmep, mAir, mFuel: q.motored ? 0 : mAir / F.AFR * q.phi, eta: 0, volEff: mAir / (P0 / (R * T0) * G.Vd), knock: kA, kFrac: kA === null ? 0 : 1 - xbk, kI: kn, soc: soc === null ? null : soc - 360, idA, pre, dur, Tcmp, pcmp, dpm: dpm / 1e5, back, m50, resid: resid / Math.max(ivcM, 1e-9) };
     const E = res.mFuel * F.LHV; res.eta = E ? Wg / E : 0; res.etab = E ? res.bmep * G.Vd / E : 0; res.torque = res.bmep * G.Vd / (4 * Math.PI); res.power = res.torque * w;
   }
   Object.assign(out, res);
-  // 爆震：把末端氣體同時燒掉造成的壓力波疊回曲線（第一圓周模態約 6–7 kHz，Heywood §9.6；振幅依剩餘未燃比例估計）
+  // 爆震：把末端氣體同時燒掉造成的壓力波疊回曲線（第一圓周模態約 6–7 kHz；振幅依剩餘未燃比例估計）
   out.pk = out.p; if (out.knock !== null) { out.pk = Float32Array.from(out.p); const f = 6400, A = Math.min(25e5, 45e5 * out.kFrac); for (let j = 0; j <= N; j++) { const d = j * DA - out.knock; if (d > 0 && d < 60) out.pk[j] += A * Math.exp(-d / 14) * Math.sin(2 * Math.PI * f * d / dps); } }
   return out;
 }

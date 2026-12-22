@@ -4,7 +4,7 @@
 // 座標：場景單位 1 = 0.1535 m；車頭朝 +x、右側 +z。顏色一律寫成螢幕色（sRGB），著色器不再轉換
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { moldboard as board } from './tractor-tools.js?v=1270';
+import { moldboard as board } from './tractor-tools.js?v=1280';
 
 const U = m => m / 0.1535, UNIT = 0.1535;
 export const LOW = Math.min(innerWidth, innerHeight) < 600 || (navigator.hardwareConcurrency || 8) <= 2;

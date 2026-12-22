@@ -2,6 +2,7 @@
 // 曲柄 → 曲軸 → 活塞 → 四行程 → 壓縮比 → 多缸與點火順序；氣門與彈簧 → 凸輪到搖臂 → 正時齒輪 → 氣門正時）。
 // 每一小步都有一個會改 3D 的操作（曲軸角拖桿、壓縮比、平衡重、正時偏差、IVC／EVO）和一張即時重畫的小圖；結果卡只顯示數值，公式放在各節的「進階」框。
 // 3D 用 js/topics/engine-detail.js 的精細引擎（進入第 2 章才載入）。
+// 12/23：通用原理移到引擎頁（#engine），這裡留本機數值與連結；2.3 的小步內容在 tr-fuel.js。
 // host：tractor-lab.js 提供（見 engHost）
 const css = `
 .es-sub{margin:2px 0 10px}.es-sub button{font-size:12.5px;padding:6px 2px;line-height:1.25}
@@ -25,7 +26,7 @@ const ROT_M = 1.6, CW_K = 1.0;   // 每個曲柄的旋轉質量（曲柄銷＋�
 
 export function createEngineSteps(host) {
   const { fmt, put, q, ts, LAB, VT, ENG } = host;
-  const es = { sub: { 1: 0, 2: 0 }, sf0: null, cw: true, ncyl: 4, shift: 0, cur: null };
+  const es = { sub: { 1: 0, 2: 0, 3: 0 }, sf0: null, cw: true, ncyl: 4, shift: 0, cur: null };
 
   // ---------- 簡化的 p–V 循環（雙燃燒：先定容、再定壓；估計值）----------
   // 進氣 1.0 bar、排氣 1.1 bar；壓縮 n = 1.35、膨脹 n = 1.30；燃燒量 λ 依「負載 × 全負載扭矩 ＋ 摩擦 15 N·m」反推（二分法）
@@ -92,40 +93,43 @@ export function createEngineSteps(host) {
   const res = items => `<div class="res">${items.map(([id, l]) => `<div><span>${l}</span><b id="${id}"></b></div>`).join('')}</div>`;
   const ctl = (id, label, min, max, step) => `<div class="ctl"><label for="${id}">${label}</label><output id="o-${id}"></output><input type="range" id="${id}" min="${min}" max="${max}" step="${step}"></div>`;
   const seg = (id, opts, val) => `<div class="seg" id="${id}" role="group" style="grid-template-columns:repeat(${opts.length},1fr)">${opts.map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${String(k) === String(val)}">${l}</button>`).join('')}</div>`;
+  // 通用原理放在引擎頁（#engine）；這裡只講本機的尺寸、位置與數值
+  const link = (st, t) => `<div class="lk-row">${window.LINK.a('engine:' + st, `<i>原理</i>${t}`)}</div>`;
+  const off = (p, x, y, z = 0) => p && [p[0] + x, p[1] + y, p[2] + z];
   const at = (f, ...a) => { const d = host.de(); return d ? d.at[f](...a) : null; };
   const L_ = list => list.filter(x => x[1]);
 
   const SUBS = {
     1: [
       { s: '曲柄', t: '曲柄：把直線變成旋轉', shot: [[0.86, -0.8, 8.7], [-2.86, -2.2, 0.1]], hl: 'p:crank:連桿', body: () => `
-        <p>先看一個曲柄（crank）。<b>連桿</b>（connecting rod）下端套在<b>曲柄銷</b>（crankpin）上，上端接活塞。活塞上下走一趟，曲柄轉半圈。</p>
-        <p>同樣的推力，曲柄轉到水平附近時力臂最長、扭矩最大；在上死點與下死點，力臂是零，推不動曲柄。</p>
+        <p>本機的曲柄半徑 45 mm，<b>連桿</b>（connecting rod）長 150 mm（估計值）。<b>曲柄銷</b>（crankpin）轉到水平附近時力臂最長，到上、下死點時是零。</p>
+        <p>拖動滑桿，看第 1 缸目前的力臂是多少。</p>${link('1.4', '連桿與曲軸')}
         ${scrub()}${cv('es-cv', 140, '有效力臂隨曲軸角變化')}${res([['es-r1', '曲柄轉過上死點'], ['es-r2', '有效力臂']])}`,
         labels: () => L_([['連桿', at('rod', 0)], ['曲柄銷與曲柄臂', at('cw', 0)], ['活塞', at('piston', 0)]]) },
       { s: '曲軸', t: '曲軸、主軸承與平衡重', shot: [[0.75, 0.45, 13.2], [-3.95, -2.45, 0]], hl: 'p:crank:曲柄臂與平衡重', body: () => `
-        <p>四個曲柄串成一根<b>曲軸</b>（crankshaft）。主軸頸（main journal）架在 5 道<b>主軸承</b>（main bearing）上，曲柄銷的相位是 1、4 缸同相，2、3 缸差 180°。</p>
-        <p>曲柄銷和連桿大端繞著曲軸中心轉，會產生離心力。曲柄臂另一側的<b>平衡重</b>（counterweight）把這個力抵銷，主軸承的負荷就小很多。試著拿掉平衡重、再把轉速調高。</p>
+        <p>四個曲柄串成一根<b>曲軸</b>（crankshaft）。主軸頸（main journal）架在 5 道<b>主軸承</b>（main bearing）上，1、4 缸同相，2、3 缸差 180°；後端接飛輪，前端接正時齒輪。</p>
+        <p>曲柄臂另一側的<b>平衡重</b>（counterweight）抵銷曲柄銷甩出去的力。拿掉它、再把轉速調高，看主軸承多承受多少。</p>${link('4.1', '平衡重')}
         ${seg('es-cw', [['1', '有平衡重'], ['0', '拿掉平衡重']], es.cw ? '1' : '0')}${ctl('es-rpm', '引擎轉速', ENG.idle, ENG.rated, 10)}
         ${cv('es-cv', 130, '主軸承負荷與轉速')}${res([['es-r1', '每個曲柄的離心力（估計值）'], ['es-r2', '主軸承負荷（估計值）']])}`,
-        labels: () => L_([['平衡重', at('cw', 1)], ['主軸承蓋', at('main', 2)], ['主軸頸', at('crank')], ['飛輪', at('fly')]]) },
+        labels: () => L_([['平衡重', off(at('cw', 0), -0.45, -0.05)], ['主軸承蓋', off(at('main', 2), 0, -0.25)], ['主軸頸', off(at('main', 3), 0, 0.42)], ['飛輪', at('fly')]]) },
       { s: '活塞', t: '活塞、活塞環與行程', shot: [[-2.3, -0.4, 6.6], [-2.86, -1.15, 0.1]], hl: 'p:crank:活塞環（壓縮環）', body: () => `
-        <p><b>活塞</b>（piston）頂面承受燃燒壓力，經<b>活塞銷</b>（piston pin）傳給連桿。側面有三道環槽：上面兩道是<b>壓縮環</b>（compression ring），封住燃燒氣體；最下面是<b>油環</b>（oil ring），把缸壁上多餘的機油刮回油底殼。</p>
-        <p>活塞在上死點（top dead center, TDC）與下死點（bottom dead center, BDC）之間走 90 mm，這段距離就是<b>行程</b>（stroke）。活塞在中段最快，在兩端停下來換方向。</p>
+        <p>本機缸徑 82 mm、<b>行程</b>（stroke）90 mm（推測，同系列 312R）。<b>活塞</b>（piston）側面有兩道<b>壓縮環</b>（compression ring）和一道<b>油環</b>（oil ring）。</p>
+        <p>活塞在中段最快，在兩端停下來換方向。拖動滑桿看它走到哪、有多快。</p>${link('1.3', '活塞環')}
         ${scrub()}${cv('es-cv', 140, '活塞位置與速度')}${res([['es-r1', '活塞離上死點'], ['es-r2', '活塞速度（目前轉速）']])}`,
-        labels: () => L_([['壓縮環', at('ring', 0)], ['活塞', at('piston', 0)], ['活塞銷', at('pin', 0)], ['連桿', at('rod', 0)]]) },
+        labels: () => L_([['壓縮環', off(at('ring', 0), 0.1, 0)], ['活塞', off(at('piston', 1), 0, -0.15)], ['活塞銷', off(at('pin', 2), 0, 0)], ['連桿', off(at('rod', 0), 0.05, -0.3)]]) },
       { s: '四行程', t: '四行程循環', shot: [[0, 0.9, 10.4], [-3.2, -0.9, 0]], hl: null, body: () => `
-        <p>蓋上缸頭、裝上進氣門與排氣門，就能完成<b>四行程循環</b>（four-stroke cycle）：進氣、壓縮、動力、排氣，曲軸轉兩圈（720°）一次，只有動力行程對外做功。</p>
-        <p>3D 汽缸裡的顏色是目前的行程。右圖是<b>p–V 圖</b>（壓力對容積）：圓點跟著第 1 缸走，曲線圍起來的面積就是一次循環做的功。</p>
+        <p>四個汽缸各做各的<b>四行程循環</b>（four-stroke cycle）：進氣、壓縮、動力、排氣，曲軸轉兩圈一次。3D 汽缸裡的顏色是目前的行程。</p>
+        <p>下圖是第 1 缸的 p–V 圖（壓力對容積），依本機缸徑、行程與負載算出（估計值）。</p>${link('2.2', '四行程循環')}
         ${scrub()}${cv('es-cv', 170, '第 1 缸 p–V 圖')}${res([['es-r1', '第 1 缸行程'], ['es-r2', '汽缸壓力（估計值）']])}`,
-        labels: () => L_([['進氣門', at('valve', 0, 'in')], ['排氣門', at('valve', 0, 'ex')], ['第 1 缸', at('piston', 0)]]) },
+        labels: () => L_([['進氣門', off(at('valve', 0, 'in'), 0.1, 0.25)], ['排氣門', off(at('valve', 1, 'ex'), 0, 0.25)], ['第 1 缸', off(at('piston', 0), 0.1, -0.2)]]) },
       { s: '壓縮比', t: '壓縮比', park: 0, shot: [[-2.55, -0.1, 3.8], [-2.86, -0.66, 0.15]], hl: null, body: () => `
-        <p><b>壓縮比</b>（compression ratio）是汽缸最大容積和最小容積的比值。柴油引擎沒有火星塞，要靠高壓縮把空氣加熱到柴油能自燃；本機約 21（估計值）。</p>
+        <p>本機的<b>壓縮比</b>（compression ratio）約 21（估計值）。柴油引擎沒有火星塞，要壓得這麼緊，空氣才熱到能點燃柴油。</p>${link('3.1', '壓縮比')}
         <p>拖動滑桿：3D 第 1 缸停在上死點，活塞頂和缸頭之間的空間（燃燒室）跟著變大或變小；p–V 圖的壓縮線同步重畫，虛線是 21 的原設定。</p>
         ${ctl('l-cr', '壓縮比', 12, 24, 0.5)}${cv('es-cv', 170, '燃燒室與 p–V 圖')}${res([['es-r1', '壓縮終點壓力（估計值）'], ['es-r2', '壓縮終點溫度（估計值）']])}
         <p class="small muted">本機是預燃室（pre-chamber）柴油：燃燒室容積大部分在缸頭的預燃室裡，3D 把這部分換算成活塞頂上方的高度來畫。</p>`,
         labels: () => L_([['燃燒室', at('piston', 0) && [at('piston', 0)[0], -0.6, 0.3]], ['預燃室', at('pre', 0)], ['噴油嘴', at('inj', 0)], ['汽缸墊', at('gasket')]]) },
       { s: '多缸', t: '四缸與點火順序', shot: [[-1.6, 0.9, 11.3], [-3.95, -1.25, 0]], hl: null, body: () => `
-        <p>單缸引擎每兩圈只有一次動力行程，扭矩忽大忽小。四缸依 <b>1-3-4-2</b> 的順序點火，每 180° 就有一缸做功；再加上<b>飛輪</b>（flywheel）的慣性，轉速就平順得多。</p>
+        <p>本機四缸依 <b>1-3-4-2</b> 的順序點火，每 180° 就有一缸做功。</p>${link('4.2', '多缸')}
         <p>切換 1 缸／4 缸看扭矩曲線；調負載看平均扭矩怎麼變（柴油引擎靠噴油量控制負載，3D 動力行程的橘色會變淡）。</p>
         ${seg('es-ncyl', [['1', '只看第 1 缸'], ['4', '四缸合計']], es.ncyl)}${ctl('l-load', '負載（油門踩多深）', 0, 100, 5)}
         <table class="steps es-tbl" id="t-cyl"></table>${cv('es-cv', 150, '曲軸扭矩隨曲軸角變化')}${res([['es-r1', '平均扭矩'], ['es-r2', '功率']])}`,
@@ -133,28 +137,29 @@ export function createEngineSteps(host) {
     ],
     2: [
       { s: '氣門', t: '氣門與氣門彈簧', shot: [[-0.24, 0.9, 5.15], [-2.86, -0.4, 0.05]], hl: 'p:head:氣門彈簧', body: () => `
-        <p>每缸兩個<b>氣門</b>（valve）：進氣門較大、排氣門較小。氣門關閉時，錐面壓在缸頭的<b>氣門座</b>（valve seat）上密封；氣門桿在<b>氣門導管</b>（valve guide）裡上下滑動。</p>
-        <p><b>氣門彈簧</b>（valve spring）負責把氣門拉回關閉。拖動滑桿：氣門打開時彈簧被壓短，關閉後彈回。</p>
+        <p>每缸一進一排，共 8 支<b>氣門</b>（valve）。氣門桿在缸頭的<b>氣門導管</b>（valve guide）裡滑動，關閉時錐面壓在<b>氣門座</b>（valve seat）上。</p>
+        <p>拖動滑桿：氣門打開時<b>氣門彈簧</b>（valve spring）被壓短約 10 mm，關閉後彈回（估計值）。</p>${link('2.1', '氣門與換氣')}
         ${scrub()}${cv('es-cv', 130, '進排氣門升程')}${res([['es-r1', '第 1 缸進氣門升程'], ['es-r2', '進氣門彈簧長度（估計值）']])}`,
         labels: () => L_([['進氣門', at('valve', 0, 'in')], ['排氣門', at('valve', 0, 'ex')], ['氣門彈簧', at('spring', 0, 'in')], ['搖臂', at('rocker', 0, 'in')]]) },
-      { s: '凸輪', t: '凸輪、挺桿、推桿與搖臂', iso: ['valve'], shot: [[1.95, 1.85, 9.15], [-3.15, -0.85, -0.35]], hl: 'p:head:推桿', body: () => `
-        <p><b>凸輪</b>（cam lobe）轉到凸起處，把<b>挺桿</b>（tappet）和<b>推桿</b>（pushrod）往上頂；<b>搖臂</b>（rocker arm）繞搖臂軸擺動，另一端把氣門往下壓開。凸輪轉回基圓，彈簧再把整串零件推回去。</p>
-        <p>搖臂兩邊長度不同，氣門端約是推桿端的 1.5 倍（估計值）：推桿只走約 6.7 mm，氣門就開 10 mm。這一步 3D 只顯示配氣機構。</p>
+      { s: '凸輪', t: '凸輪、挺桿、推桿與搖臂', iso: ['valve'], noSpring: true, shot: [[1.1, 0.75, 6.6], [-3.1, -0.85, -0.35]], hl: 'p:head:推桿', body: () => `
+        <p><b>凸輪</b>（cam lobe）轉到凸起處，把<b>挺桿</b>（tappet）和<b>推桿</b>（pushrod）往上頂；<b>搖臂</b>（rocker arm）繞搖臂軸擺動，另一端把氣門往下壓開。凸輪轉回基圓，彈簧再把整串零件推回去。</p>${link('2.3', '凸輪軸')}
+        <p>搖臂兩邊長度不同，氣門端約是推桿端的 1.5 倍（估計值）：推桿只走約 6.7 mm，氣門就開 10 mm。這一步 3D 只顯示配氣機構；第 1 缸的彈簧先拿掉，讓氣門桿露出來。</p>
         ${scrub()}${cv('es-cv', 150, '凸輪輪廓與升程')}${res([['es-r1', '推桿升程'], ['es-r2', '氣門升程']])}`,
-        labels: () => L_([['凸輪', at('cam')], ['挺桿', at('tappet', 0, 'in')], ['推桿', at('push', 1, 'in')], ['搖臂', at('rocker', 0, 'in')], ['氣門', at('valve', 0, 'in')]]) },
+        labels: () => L_([['凸輪', at('cam')], ['挺桿', at('tappet', 0, 'in')], ['推桿', at('push', 1, 'in')], ['搖臂', at('rocker', 1, 'in')], ['氣門', off(at('valve', 0, 'in'), 0, 0.05)]]) },
       { s: '正時', t: '正時齒輪', iso: ['engine', 'valve'], park: 300, shot: [[5.75, 0.55, 7.7], [-2.35, -1.95, -0.3]], hl: null, body: () => `
-        <p>曲軸前端的<b>曲軸正時齒輪</b>（20 齒）帶動<b>凸輪軸正時齒輪</b>（40 齒，估計值），凸輪軸轉速是曲軸的一半：曲軸轉兩圈，每個氣門開一次。兩個齒輪直接咬合，所以轉向相反。</p>
+        <p>曲軸前端的<b>曲軸正時齒輪</b>（20 齒）帶動<b>凸輪軸正時齒輪</b>（40 齒，估計值），所以凸輪軸轉得慢一半。兩個齒輪直接咬合，轉向相反。</p>
         <p>按鈕的「早／晚」是錯幾齒。修引擎時齒輪裝錯一齒，氣門就提早或延後約 18°。試試看把正時錯開：太提早時，進氣門會在上死點附近碰到活塞。</p>
         ${seg('es-shift', [[-3, '早3'], [-2, '早2'], [-1, '早1'], [0, '正確'], [1, '晚1'], [2, '晚2'], [3, '晚3']], es.shift)}
         ${scrub()}${cv('es-cv', 150, '上死點附近：活塞與氣門的距離')}${res([['es-r1', '進氣門開啟'], ['es-r2', '氣門與活塞最小距離（估計值）']])}`,
         labels: () => L_([['曲軸正時齒輪（20 齒）', at('gearC')], ['凸輪軸正時齒輪（40 齒）', at('gearK')]]) },
-      { s: '正時圖', t: '氣門正時與有效壓縮比', shot: [[-0.4, 1.65, 12], [-3.6, -0.65, 0]], hl: null, body: () => `
-        <p>進氣門在下死點之後才關（IVC，intake valve closing），排氣門在下死點之前就開（EVO，exhaust valve opening）。氣體有慣性，進氣門晚一點關可以多吸進一些空氣。</p>
-        <p>但進氣門關上以後才真正開始壓縮：IVC 越晚，有效壓縮比越低，冷車越難發動。拖動滑桿，3D 的凸輪形狀和氣門開關時機會跟著改。</p>
+      { s: '正時圖', t: '氣門正時與有效壓縮比', iso: ['valve'], shot: [[-1.1, -0.35, -5.4], [-3.0, -0.95, -0.5]], hl: null, body: () => `
+        <p>鏡頭移到左側，正對凸輪軸。進氣門在下死點之後才關（IVC，intake valve closing），排氣門在下死點之前就開（EVO，exhaust valve opening）。</p>
+        <p>拖動滑桿，凸輪的凸起會變寬或變窄。IVC 越晚，真正開始壓縮的時間越晚，有效壓縮比越低，柴油引擎冷車就越難發動。</p>${link('2.4', '氣門正時')}
         ${ctl('l-ivc', '進氣門關閉 IVC', 10, 80, 1)}${ctl('l-evo', '排氣門開啟 EVO', 20, 80, 1)}${cv('es-cv', 190, '氣門正時圖')}${res([['es-r1', '有效壓縮比'], ['es-r2', '氣門重疊']])}`,
-        labels: () => L_([['進氣道', at('port', 0, 'in')], ['排氣道', at('port', 0, 'ex')], ['進氣門', at('valve', 0, 'in')], ['排氣門', at('valve', 0, 'ex')]]) },
+        labels: () => L_([['進氣凸輪', off(at('tappet', 0, 'in'), 0, -0.42)], ['排氣凸輪', off(at('tappet', 1, 'ex'), 0, -0.42)], ['推桿', off(at('push', 0, 'in'), 0, 0.15)], ['搖臂', at('rocker', 1, 'ex')]]) },
     ],
   };
+  if (host.fuel) SUBS[3] = host.fuel.subs({ scrub, cv, res, ctl, seg, link });   // 2.3 跟著柴油走（tr-fuel.js）
   const cur = step => { const L = SUBS[step]; return L ? L[Math.max(0, Math.min(L.length - 1, es.sub[step]))] : null; };
 
   // ---------- HTML ----------
@@ -183,7 +188,8 @@ export function createEngineSteps(host) {
     const s = cur(step); if (!s) return;
     es.cur = step;
     host.setIso(s.iso || null);
-    const de = host.de(); if (de) { de.P.shift = step === 2 && es.sub[2] === 2 ? es.shift * 18 : 0; de.setCW && de.setCW(step === 1 && es.sub[1] === 1 ? es.cw : true); }
+    const de = host.de(); if (de) { de.P.shift = step === 2 && es.sub[2] === 2 ? es.shift * 18 : 0; de.setCW && de.setCW(step === 1 && es.sub[1] === 1 ? es.cw : true); de.hideSpring && de.hideSpring(!!s.noSpring); }
+    if (host.fuel) host.fuel.show(step === 3 ? es.sub[3] : -1);
     if (s.park != null) { pause(true); host.setTheta(s.park); }
     host.focus();
     host.hl(s.hl || null);
@@ -191,8 +197,8 @@ export function createEngineSteps(host) {
     host.markDirty();
   }
   function leave() {
-    if (es.cur == null) return; es.cur = null;
-    const de = host.de(); if (de) { de.P.shift = 0; de.setCW && de.setCW(true); }
+    if (es.cur == null) return; es.cur = null; if (host.fuel) host.fuel.show(-1);
+    const de = host.de(); if (de) { de.P.shift = 0; de.setCW && de.setCW(true); de.hideSpring && de.hideSpring(false); }
     host.hl(null); if (es.sf0 != null && ts.sf === 0) pause(false);
   }
   function goSub(step, k) {
@@ -229,6 +235,7 @@ export function createEngineSteps(host) {
     const pb = q('es-play'); if (pb) { const t = ts.sf > 0 ? '❚❚ 暫停' : '▶ 播放'; if (pb.textContent !== t) pb.textContent = t; pb.setAttribute('aria-pressed', String(ts.sf > 0)); }
     const rs = q('es-rpm'); if (rs) { if (document.activeElement !== rs) rs.value = ts.target; put('o-es-rpm', fmt(ts.target) + ' rpm'); }
     const n = Math.max(ENG.idle, ts.rpm || 0), w = n * TAU / 60;
+    if (step === 3) { host.fuel.update(es.sub[3], { prep, plot, range, axisDeg, dot }); return; }
     const key = step + ':' + es.sub[step];
     switch (key) {
       case '1:0': { const φ = (ψ % 360) * D2R, arm = armOf(φ) * 1000;
@@ -335,6 +342,6 @@ export function createEngineSteps(host) {
     put('c-cr', `V<sub>c</sub> = ${fmt(Vs1)} ÷ (${fmt(LAB.cr, 1)} − 1) = <b>${fmt(Vc1, 1)} cc</b>；p₂ = 1 × ${fmt(LAB.cr, 1)}<sup>1.35</sup> = <b>${fmt(Math.pow(LAB.cr, 1.35), 0)} bar</b>`);
     { const Vc = Sst / (ENG.cr - 1), reff = (Vc + Rr + Lr - sOf((180 + LAB.ivc) * D2R)) / Vc; put('c-reff', `IVC = 下死點後 ${LAB.ivc}°（曲柄角 ${180 + LAB.ivc}°）→ r<sub>eff</sub> = <b>${fmt(reff, 1)}</b>`); }
   }
-  function labels(step) { const s = cur(step); return s && host.de() ? s.labels() : []; }
+  function labels(step) { const s = cur(step); return s && (step === 3 || host.de()) ? s.labels() : []; }
   return { html, enter, leave, update, labels, shot: step => (cur(step) || {}).shot, get cur() { return es.cur; }, subs: SUBS, state: es };
 }

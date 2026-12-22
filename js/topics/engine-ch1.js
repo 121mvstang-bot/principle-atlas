@@ -1,10 +1,10 @@
 // 原理圖鑑｜引擎 第 1 章「從爆炸到轉動」：密閉燃燒 → 活塞 → 活塞環 → 連桿與曲軸 → 飛輪
-import { Shot, Runner, leakArea, G, P0, RAD, GAS, PHI_MIN, slider } from './engine-core.js?v=1270';
-import { tempColor } from './engine-gas.js?v=1270';
+import { Shot, Runner, leakArea, G, P0, RAD, GAS, PHI_MIN, slider } from './engine-core.js?v=1280';
+import { tempColor } from './engine-gas.js?v=1280';
 import { Color } from 'three';
 const jc = new Color();
 const bar = p => p / 1e5, N0 = 260;
-const SRC = { hey: 'Heywood, J. B.（2018）<i>Internal Combustion Engine Fundamentals</i>, 2nd ed., McGraw-Hill', len: '<a href="https://www.britannica.com/biography/Etienne-Lenoir" target="_blank" rel="noopener">Encyclopaedia Britannica：Étienne Lenoir</a>' };
+const SRC = { forte: '<a href="https://ansyshelp.ansys.com/public/Views/Secured/corp/v242/en/forte_th/pgfId-1082878.html" target="_blank" rel="noopener">ANSYS Forte 理論手冊：層流火焰速度</a>（汽油係數 30.5、−54.9 cm/s、1.21）', hey: 'Heywood, J. B.（2018）<i>Internal Combustion Engine Fundamentals</i>, 2nd ed., McGraw-Hill', len: '<a href="https://www.britannica.com/biography/Etienne-Lenoir" target="_blank" rel="noopener">Encyclopaedia Britannica：Étienne Lenoir</a>' };
 
 export function chapter1(X) {
   const { stage, ui } = X, { gas, pose, arrow, line } = stage;
@@ -32,6 +32,7 @@ export function chapter1(X) {
 
   const base = (o) => ({ mode: 'fixed', fuel, ...o });
   const adv = window.ADV.box, src = (...a) => `<p class="small muted en-src">延伸閱讀（數值依通用教科書公式，尚未逐條核對原文）：${a.join('；')}</p>`;
+  const chk = (...a) => `<p class="small muted en-src">來源（已開啟核對）：${a.join('；')}</p>`;
   const PT = (xm = 150, ym = 10) => ({ x: [0, xm], y: [0, ym], xl: '時間（毫秒）', yl: '壓力（bar）', xt: [0, xm / 3, xm * 2 / 3, xm], yt: ym === 10 ? [0, 2, 4, 6, 8, 10] : [0, 1, 2, 3, 4, 5] });
 
   const steps = [
@@ -45,7 +46,7 @@ export function chapter1(X) {
         ${adv(`<ul class="simple small"><li>容積 201 cm³、一開始 1 bar 與 25 °C，裡面約有 0.24 g 空氣。汽油完全燒掉每 1 g 需要 14.7 g 空氣，所以 16 mg 左右剛好；再多加，氧氣不夠，燒不完。</li>
           <li>定容燃燒的理論壓力約 9–10 bar；這裡算出約 7.5 bar，因為火焰還沒走到底，熱已經從牆壁散掉一部分。</li>
           <li>氣體定律：定容時壓力和絕對溫度成正比，p₂ ÷ p₁ = T₂ ÷ T₁。</li>
-          <li>火焰前緣速度＝層流火焰速度 × 氣體膨脹倍率，靜止氣體約 2–3 m/s；火焰速度公式依 Heywood 教科書的形式。點得著的範圍約是理論混合比的 0.6–1.75 倍（估計值）。</li></ul>`, '進階：容積、理論壓力與火焰速度')}${src(SRC.hey, '散熱係數為估計值；粒子顆數為示意')}`,
+          <li>火焰前緣速度＝層流火焰速度 × 氣體膨脹倍率，靜止氣體約 2–3 m/s；火焰速度公式與汽油係數見下方來源。點得著的範圍約是理論混合比的 0.6–1.75 倍（估計值）。</li></ul>`, '進階：容積、理論壓力與火焰速度')}${chk(SRC.forte)}${src(SRC.hey, '散熱係數為估計值；粒子顆數為示意')}`,
       next: '蓋子和底板都頂得很用力，但沒有東西會動。力氣要怎麼拿出來？',
       labels: () => [['火星塞', [6 + pose.lid * 110, pose.yHead + 46 + pose.lid * 34, 0]], ['蓋子', [-54 + pose.lid * 96, 226 + pose.lid * 70, 0], 'l'], ['密閉容器', [-47, 184, 0], 'l']],
       enter() { old = null; reload(base({ mode: 'fixed' }), false); pose.mode = 'free'; pose.gap = 0; pose.lid = lidT = 0; flush = 0; gas.S.paths = null; X.chart.set(PT()); steps[0].cards(); },

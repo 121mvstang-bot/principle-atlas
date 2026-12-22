@@ -14,8 +14,8 @@
 // 零件點選：每個網格在 userData 標 pid（mach-parts.js 的零件群組）與 sub（專屬零件名稱），由 tractor-lab.js 的 pkClassify 讀取。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { weld, merged, sliceZ } from './tr-cad.js?v=1270';
-import { makeLobeOne } from './cam-lobe.js?v=1270';
+import { weld, merged, sliceZ } from './tr-cad.js?v=1280';
+import { makeLobeOne } from './cam-lobe.js?v=1280';
 
 // c：tractor-lab.js 提供的環境（見 engDetailCtx）
 export function buildEngineDetail(c) {
@@ -293,7 +293,7 @@ export function buildEngineDetail(c) {
     add(root, mk(mg(sseat), DARK, 'valve', 'head', '氣門彈簧座', { outline: false }));
     pm = [mk(mg(pre), DS('#e0a040'), 'fuel', 'head', '預燃室', { outline: false }), mk(mg(inj), STEEL, 'fuel', 'injpump', '噴油嘴')];
     }
-    for (const m of pm) { add(root, m); m.userData.showIn = c.showPre; }   // 2.1「壓縮比」小步也要看得到（平常屬於燃油系統）
+    for (const m of pm) { add(root, m); m.userData.showIn = c.showPre; } for (const sp of c.spray || []) sp.userData.showIn = c.showPre;   // 2.1「壓縮比」小步也要看得到（平常屬於燃油系統）
     add(root, mk(mg(pin), DS('#8fc4ea'), 'engine', 'head', '進氣道', { outline: false }));
     add(root, mk(mg(pex), DS('#c99a73'), 'engine', 'head', '排氣道', { outline: false }));
     // 汽缸墊（head gasket）：缸體與缸頭之間的薄墊片，缸徑處開孔
@@ -423,7 +423,7 @@ export function buildEngineDetail(c) {
     tag(webMesh, 'crank', on ? '曲柄臂與平衡重' : '曲柄臂');
   }
   return {
-    root, pose, setCW, step, at, lift, phaseOf, P: P_, S,
+    root, pose, setCW, step, hideSpring(on) { for (const v of valves) if (v.i === 0) v.spring.visible = !on; }, at, lift, phaseOf, P: P_, S,
     setSimple(list) { simple = list; apply(); },
     get mix() { return mix; }, get on() { return mix > 0.999; },
     dims: { R, L0, CH, hc, RB, u, LIFT_V, LIFT_P, ARM: ARM_V / ARM_P, CAM_RB, SEAT_Y, RET_Y, KS, UNIT },

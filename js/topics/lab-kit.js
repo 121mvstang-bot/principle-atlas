@@ -4,11 +4,14 @@
 //   說明欄：小步列（.stepper）、上一步／下一步、「進階」框、來源、「出現在」；連結跳轉（LINK.take）
 //   3D 直接拖曳：lab.drag(物件, { start, move, end })，move 收到拖曳平面上的座標
 //   標籤：lab.label(文字, 物件或座標, class)
+//   剖切：lab.mesh(…, { cut: true })，切掉的範圍由 lab.setCut([平面…]) 決定，切面自動補成淺紅色
+// firstVisit(view, init)：第一次進到這一頁才執行 init（建立 WebGL、模型），沒看過的頁不占繪圖資源
+// plot(canvas, {…})：說明欄的折線圖
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1250';
-import { evenLights } from './mach-light.js?v=1250';
-import { guardLoop } from './loop-guard.js?v=1250';
+import { limitZoom } from './zoom-limit.js?v=1260';
+import { evenLights } from './mach-light.js?v=1260';
+import { guardLoop } from './loop-guard.js?v=1260';
 
 export const fmt = (x, d = 0) => (+x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 // 說明欄常用片段
@@ -19,12 +22,35 @@ export const seg = (id, label, opts) => `<div class="lab-seg"><span>${label}</sp
 export const gloss = rows => `<table class="gloss lab-gloss">${rows.map(([s, d]) => `<tr><th>${s}</th><td>${d}</td></tr>`).join('')}</table>`;
 export const term = (id, t) => `<span class="term" data-hl="${id}" title="對應的控制">${t}</span>`;   // 內文提到可調的量：點了讓控制項亮一下
 
+export const prob = t => `<p class="lab-prob"><span>問題</span><b>${t}</b></p>`;   // 每一小步的第一行：這一步要解決什麼
+export function firstVisit(view, init) {
+  let done = false; const go = () => { if (done || document.body.dataset.view !== view) return; done = true; removeEventListener('hashchange', go); init(); };
+  addEventListener('hashchange', go); go();
+}
+const C2D = { ink: '#17202b', muted: '#5b6573', line: '#e1e4e9' };
+// plot(canvas, { x: [最小, 最大], y: […], xt, yt: 刻度, xl, yl: 軸名, area: [[x0, x1, 顏色, 文字]], s: [{ p: [[x, y]…], c: 顏色, w, dash }], dots: [[x, y, 顏色]], v: 目前 x })
+export function plot(cv, { x, y, xt = [], yt = [], xl = '', yl = '', area = [], s = [], dots = [], v = null }) {
+  if (!cv || !cv.clientWidth) return; const r = Math.min(devicePixelRatio, 2), W = cv.clientWidth, H = cv.clientHeight; if (cv.width !== Math.round(W * r) || cv.height !== Math.round(H * r)) { cv.width = Math.round(W * r); cv.height = Math.round(H * r); }
+  const g = cv.getContext('2d'), cs = getComputedStyle(document.documentElement), col = k => cs.getPropertyValue('--' + k).trim() || C2D[k]; g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H); g.font = '11px "IBM Plex Mono", "Noto Sans TC", monospace';
+  const L = 46, T = 24, w = W - L - 14, h = H - T - 24, X = a => L + (a - x[0]) / (x[1] - x[0]) * w, Y = a => T + h - (a - y[0]) / (y[1] - y[0]) * h;
+  for (const [a, b, c] of area) { g.fillStyle = c; g.fillRect(X(a), T, X(b) - X(a), h); }
+  g.strokeStyle = col('line'); g.lineWidth = 1; g.fillStyle = col('muted');
+  g.textAlign = 'right'; for (const t of yt) { g.beginPath(); g.moveTo(L, Y(t)); g.lineTo(L + w, Y(t)); g.stroke(); g.fillText(fmt(t), L - 6, Y(t) + 4); }
+  g.textAlign = 'center'; for (const t of xt) g.fillText(String(t), X(t), H - 8);
+  g.textAlign = 'left'; g.fillText(yl, 4, 12); g.textAlign = 'right'; g.fillText(xl, W - 4, 12);
+  g.textAlign = 'center'; for (const [a, b, , t] of area) if (t) g.fillText(t, X((a + b) / 2), T + 12);
+  g.save(); g.beginPath(); g.rect(L, T - 3, w + 4, h + 6); g.clip(); g.lineJoin = 'round';
+  for (const k of s) { g.strokeStyle = k.c; g.lineWidth = k.w || 2.2; g.setLineDash(k.dash || []); g.beginPath(); k.p.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](X(a), Y(b))); g.stroke(); } g.setLineDash([]);
+  if (v !== null) { g.strokeStyle = col('ink'); g.lineWidth = 1; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), T + h); g.stroke(); g.setLineDash([]); } g.restore();
+  for (const [a, b, c] of dots) { g.fillStyle = c; g.beginPath(); g.arc(X(a), Y(b), 4.5, 0, 7); g.fill(); g.strokeStyle = col('bg'); g.lineWidth = 1.5; g.stroke(); }
+}
+
 export function createLab(o) {
   const canvas = document.getElementById(o.canvas), info = document.getElementById(o.info), stage = canvas.parentElement;
   const active = () => document.body.dataset.view === o.view, q = id => info.querySelector('#' + id);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch (e) { info.innerHTML = '<div class="step-body"><p>這個瀏覽器無法顯示 3D 畫面。</p></div>'; throw e; }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.localClippingEnabled = true;
   const scene = new THREE.Scene(); evenLights(scene);
   const camera = new THREE.PerspectiveCamera(18, 1, 0.1, 400), controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true; controls.dampingFactor = 0.1; controls.minDistance = 4; controls.maxDistance = 200; limitZoom(controls, canvas);
@@ -35,6 +61,14 @@ export function createLab(o) {
     vertexShader: `uniform float px; uniform vec2 res; void main() { vec4 c = projectionMatrix * modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal);
       c.xy += normalize((projectionMatrix * vec4(n, 0.0)).xy + 1e-6) * px * 2.0 / res * c.w; gl_Position = c; }`,
     fragmentShader: 'uniform vec3 color; void main() { gl_FragColor = vec4(color, 1.0); }' });
+  // 剖切：同一組平面共用；正面照常畫，背面用淺紅色平塗，看起來就是實心切面
+  const cutP = [], clip = { clippingPlanes: cutP, clipIntersection: true }, cutFace = new THREE.MeshBasicMaterial({ color: '#e59a8b', side: THREE.BackSide, ...clip });
+  const outlineCut = new THREE.ShaderMaterial({ uniforms: outline.uniforms, side: THREE.BackSide, clipping: true, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 6, ...clip,
+    vertexShader: '#include <clipping_planes_pars_vertex>\n' + outline.vertexShader.replace('vec4 c = projectionMatrix * modelViewMatrix * vec4(position, 1.0);', 'vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); vec4 c = projectionMatrix * mvPosition; vClipPosition = -mvPosition.xyz;'),
+    fragmentShader: `uniform vec3 color;\n#include <clipping_planes_pars_fragment>\nvoid main() {\n#include <clipping_planes_fragment>\ngl_FragColor = vec4(color, 1.0); }` });
+  const cutMats = {}, matCut = c => cutMats[c] || (cutMats[c] = new THREE.MeshToonMaterial({ color: c, gradientMap, ...clip }));
+  const cutX = [], cutExtra = m => { m.clippingPlanes = cutP; m.clipIntersection = true; cutX.push(m); };   // clone 出來的剖切材質要登記
+  const setCut = p => { cutP.length = 0; cutP.push(...p); for (const m of [cutFace, outlineCut, ...Object.values(cutMats), ...cutX]) m.needsUpdate = true; };
   const mats = {}, mat = (color, op = 1) => mats[color + op] || (mats[color + op] = new THREE.MeshToonMaterial({ color, gradientMap, transparent: op < 1, opacity: op, depthWrite: op === 1, side: op < 1 ? THREE.DoubleSide : THREE.FrontSide }));
   // 描邊要用平滑法線：同一位置的頂點合併後重算（userData.flatFront：拉伸件的正面不進描邊，避免端蓋三角化的細縫變成黑線）
   function hull(g) { const skip = g.userData.flatFront, nz = g.attributes.normal, p = g.attributes.position, ix = g.index ? g.index.array : null, n = ix ? ix.length : p.count, map = new Map(), id = [], out = [];
@@ -42,7 +76,7 @@ export function createLab(o) {
     const t = []; for (let i = 0; i < n; i += 3) { const a = id[ix ? ix[i] : i], b = id[ix ? ix[i + 1] : i + 1], c = id[ix ? ix[i + 2] : i + 2]; if (a === b || b === c || a === c || (skip && nz.getZ(ix ? ix[i] : i) > 0.99)) continue; const P = j => new THREE.Vector3(out[3 * j], out[3 * j + 1], out[3 * j + 2]), A = P(a), B = P(b).sub(A), Q = P(c).sub(A), e = Math.max(B.length(), Q.length(), B.distanceTo(Q)); if (B.cross(Q).length() / e > 2e-3) t.push(a, b, c); }   // 極細的三角形會翻面成黑線，略過
     const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(out, 3)); h.setIndex(t); h.computeVertexNormals(); return h; }
   // mesh(幾何, 顏色, { op 不透明度, line 描邊, parent, hull 現成的描邊幾何 })
-  function mesh(g, color, { op = 1, line = op === 1, parent = scene, hull: hg } = {}) { const m = new THREE.Mesh(g, mat(color, op)); if (line) { const l = new THREE.Mesh(hg || hull(g), outline); l.raycast = () => {}; l.userData.line = true; m.add(l); } parent.add(m); return m; }
+  function mesh(g, color, { op = 1, line = op === 1, parent = scene, hull: hg, cut = false } = {}) { const m = new THREE.Mesh(g, cut ? matCut(color) : mat(color, op)); if (cut) { const b = new THREE.Mesh(g, cutFace); b.raycast = () => {}; m.add(b); } if (line) { const l = new THREE.Mesh(hg || hull(g), cut ? outlineCut : outline); l.raycast = () => {}; l.userData.line = true; m.add(l); } parent.add(m); return m; }
   const swap = (m, g) => { m.geometry.dispose(); m.geometry = g; const l = m.children.find(c => c.userData.line); if (l) { l.geometry.dispose(); l.geometry = hull(g); } };   // 換幾何（齒數改變時）
 
   // ---------- 標籤 ----------
@@ -79,8 +113,8 @@ export function createLab(o) {
   const hasSrc = s => s.src || o.src;
   function render() { const k = lab.step, S = o.steps[k], n = o.steps.length;
     info.innerHTML = `<div class="ph"><div class="eyebrow">${o.eyebrow}</div><h2>${o.title}</h2>
-      <div class="stepper lab-steps" role="tablist" aria-label="小步">${o.steps.map((s, i) => `<button type="button" role="tab" data-s="${i}" aria-selected="${i === k}"><span>${i + 1}</span>${s.s}</button>`).join('')}</div></div>
-      <div class="step-body"><div class="step-k">${k + 1}／${n}</div><h3>${S.t}</h3>${S.html()}
+      <div class="stepper lab-steps" style="--n:${o.steps.length}" role="tablist" aria-label="小步">${o.steps.map((s, i) => `<button type="button" role="tab" data-s="${i}" aria-selected="${i === k}"><span>${i + 1}</span>${s.s}</button>`).join('')}</div></div>
+      <div class="step-body"><div class="step-k">${k + 1}／${n}</div><h3>${S.t}</h3>${S.prob ? prob(S.prob) : ''}${S.html()}
         ${S.adv ? window.ADV.box(S.adv.html(), S.adv.has) : ''}
         ${hasSrc(S) ? `<details class="more more-src"><summary>來源</summary><div class="more-in"><ul class="refs">${(S.src || o.src).map(x => `<li>${x}</li>`).join('')}</ul></div></details>` : ''}
         ${o.concept ? window.LINK.usedIn(o.concept) : ''}</div>
@@ -100,7 +134,7 @@ export function createLab(o) {
   let need = 3; const dirty = () => { need = 3; };
   controls.addEventListener('change', dirty); new MutationObserver(dirty).observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] });
   function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); stage.classList.toggle('narrow', w < 620); camera.aspect = w / h; camera.updateProjectionMatrix(); outline.uniforms.res.value.set(w, h); if (!userCam) frame(true); dirty(); }
-  const lab = { THREE, scene, camera, renderer, stage, info, step: 0, q, put, mesh, swap, mat, label, bind, bindSeg, go, frame, dirty, reduce, active,
+  const lab = { THREE, scene, camera, renderer, stage, info, step: 0, q, put, mesh, swap, mat, setCut, cutExtra, label, bind, bindSeg, go, frame, dirty, reduce, active,
     sync: () => sync.forEach(f => f()), drag: (obj, h) => { drags.set(obj, h); return obj; }, get dragging() { return cur; } };
   function take() { if (!active()) return; const p = window.LINK.take(o.view); resize(); if (p && p.step != null) go(+p.step || 0, true); dirty(); }
   lab.start = () => { new ResizeObserver(resize).observe(stage); go(0, true); resize(); addEventListener('hashchange', () => setTimeout(take, 0)); take();

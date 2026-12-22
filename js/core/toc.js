@@ -31,7 +31,8 @@
     ...(sub ? [...sub.map(([ty, x], j) => ({ n: n + '.' + (j + 1), t: x, to: ['motor', { type: ty }], deep: 1 })), { t: '四種馬達比較', to: ['motor', { type: 'compare' }], deep: 1 }] : [])];
   // 元件頁、理論頁底下的細項（步驟序號 = 陣列索引）
   const SUB = {
-    engines: ['蒸汽機（外燃機）', '單缸四行程', '單缸二行程', '直列 4 缸', '直列 6 缸', 'V8', 'V12', '水平對臥 4 缸', '轉子引擎'],
+    engine: [[1.1, '從爆炸到轉動'], [2.1, '四個行程'], [3.1, '燃燒與燃料'], [4.1, '轉得更順、更久'], [5.1, '引擎種類']],   // [步驟, 名稱]：第 N 章第 1 步
+    clutch: ['用摩擦連接兩根軸', '摩擦面數與半徑', '乾式單片離合器', '踏板與分離', '起步時的打滑', '離合器的型式'],
     torque: ['力臂與力矩', '齒數比', '扭矩與轉速的交換', '多級減速', '曳引機 1 檔'],
   };
   const REG = window.TOPIC_REG, C = window.CONCEPTS.list, viewOf = c => c.page.split(':')[0];
@@ -39,7 +40,7 @@
   // 有獨立頁的（同一頁的多個條目只列一次），再列只在系統頁說明的
   const pages = n => [...new Set(C.filter(c => c.layer === n && c.page).map(viewOf))];
   const pageRow = v => ({ t: REG.VIEWS[v].name, to: [v, null] });
-  const pageBlock = v => `<div class="toc-pg"><h4><button type="button" data-to='["${v}",null]'>${REG.VIEWS[v].name}</button></h4>${ul(SUB[v].map((t, i) => ({ n: String(i + 1), t, to: [v, { step: i }] })))}</div>`;
+  const pageBlock = v => `<div class="toc-pg"><h4><button type="button" data-to='["${v}",null]'>${REG.VIEWS[v].name}</button></h4>${ul(SUB[v].map((t, i) => ({ n: String(i + 1), t: Array.isArray(t) ? t[1] : t, to: [v, { step: Array.isArray(t) ? t[0] : i }] })))}</div>`;
   const layer = (n, html) => { const L = REG.layer(n); return `<div class="toc-layer" id="toc-l${n}"><h3>${L.name}<small>${L.desc}</small></h3>${html}</div>`; };
   const own = pages(2).filter(v => SUB[v]), drones = pages(2).filter(v => !SUB[v]);
   document.getElementById('toc-cols').innerHTML = `

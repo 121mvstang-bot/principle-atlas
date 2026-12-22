@@ -138,6 +138,7 @@ a.hx-card:hover b { text-decoration: underline; text-underline-offset: 4px; }
 .hx-comps h4 { margin: 0 0 8px; font-size: .84rem; font-weight: 500; color: var(--muted); }
 .hx-comps .lk-row { margin: 0; gap: 8px; }
 .hx-comps .lk { font-size: .86rem; padding: 4px 12px; }
+.hx-card + .hx-card ~ .hx-comps { grid-column: 1 / -1; }
 .hx-comps:first-child { grid-column: 1 / -1; }
 .hx-ct .hx-meta { margin: 0; padding: 0; }
 .hx-plans { display: flex; flex-wrap: wrap; gap: 8px; }

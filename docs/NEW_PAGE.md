@@ -25,7 +25,7 @@
   <aside class="info mpanel"><div class="info-scroll" id="clinfo" aria-live="polite"></div></aside>
 </section>
 <!-- … -->
-<script type="module" src="js/topics/clutch-lab.js?v=1250"></script>
+<script type="module" src="js/topics/clutch-lab.js?v=1260"></script>
 ```
 
 外部模型或照片另外登錄在 `js/core/credits.js`。
@@ -34,11 +34,12 @@
 
 ```js
 import * as THREE from 'three';
-import { createLab, fmt, ctl, box, res, gloss } from './lab-kit.js?v=1250';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, gloss } from './lab-kit.js?v=1260';
 
 const s = { F: 200 };                               // 全頁狀態
 const STEPS = [{
   s: '短名', t: '小步標題',                          // 短名放在步驟列，4 字以內
+  prob: '一行講這一步要解決的問題。',
   html: () => `<p class="lead">一兩句講清楚因果。</p>
     ${box(ctl('cl-f', '壓緊力', 0, 400, 5))}
     ${res([['cl-t', '可傳遞扭矩']])}`,               // 結果卡最多兩張
@@ -46,6 +47,7 @@ const STEPS = [{
   src: ['<a href="…">來源</a>'],
 }];
 
+firstVisit('clutch', () => {                        // 第一次進到這一頁才建立 WebGL 與模型
 const lab = createLab({
   view: 'clutch', canvas: 'clcanvas', info: 'clinfo', concept: 'clutch',
   eyebrow: '元件 · 傳動', title: '離合器', steps: STEPS,
@@ -59,10 +61,13 @@ const disc = lab.mesh(new THREE.CylinderGeometry(2, 2, 0.2, 48), '#f2a33a');   /
 lab.drag(disc, { move: p => { s.F = p.x * 100; lab.sync(); } });               // 直接拖 3D；sync() 讓滑桿跟上
 lab.label('摩擦片', disc);
 lab.start();
+});
 ```
 
 `shot`、`enter`、`tick` 在 `lab.start()` 之後才會被呼叫，模型放在它前面建立即可。
 
+- 剖切：`lab.mesh(…, { cut: true })` 的零件由 `lab.setCut([平面…])` 切開，切面自動補色（幾何必須是封閉實體）。
+- 折線圖：`<canvas class="lab-cv" id="…">` 加 `plot(lab.q('…'), { x, y, s: [{ p, c }] })`。完整例子見 `clutch-lab.js`。
 - 一頁 4–6 小步、一個持續存在的模型；換步只切圖層與鏡頭。
 - 齒數可變的齒輪用 `js/topics/gear-geo.js`；曳引機的 CAD 齒輪用 `tr-cad.js` 的 `loadDrivetrain()`。
 - 公式只放 `adv`。

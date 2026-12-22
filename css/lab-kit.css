@@ -1,6 +1,6 @@
 /* 原理圖鑑｜元件頁、理論頁共用骨架（js/topics/lab-kit.js）；力矩與傳動比的長條圖（tq-） */
 .lab-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-.lab-steps { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.lab-steps { grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); }
 .lab-steps button { padding: 6px 5px; gap: 4px; font-size: .74rem; white-space: nowrap; }
 .eg-note[hidden] { display: none; }
 .lab-l { margin: 0; transform-origin: 0 0; color: var(--ink); line-height: 1.45; background: color-mix(in srgb, var(--bg) 86%, transparent); }
@@ -10,6 +10,9 @@
 .lab-seg .seg { grid-template-columns: none; grid-auto-flow: column; margin: 0; } .lab-seg .seg button { padding: 5px 12px; font-size: .84rem; }
 .lab-seg.hl { background: rgba(246,196,69,.32); }
 .step-body .term { border-bottom: 2px dotted var(--accent); cursor: pointer; }
+/* 每一小步第一行：要解決的問題 */
+.lab-prob { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 12px; line-height: 1.6; } .lab-prob span { flex: none; font: .72rem var(--font-mono); color: var(--accent); border: 1px solid currentColor; border-radius: 2px; padding: 0 7px; }
+.lab-cv { width: 100%; height: 176px; display: block; margin: 8px 0 2px; } .lab-key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .76rem; color: var(--muted); margin: 0 0 10px; } .lab-key i { display: inline-block; width: 16px; height: 3px; margin-right: 6px; vertical-align: middle; background: var(--c); }
 .lab-gloss th { font-size: 1rem; }
 /* 各軸的扭矩、轉速、功率：每列自己的比例尺，數字直接標 */
 .tq-bars { margin: 12px 0; font-size: .78rem; }
@@ -20,3 +23,11 @@
 .tq-c em { font: normal .72rem var(--font-mono); color: var(--ink); white-space: nowrap; }
 .tq-tab { width: 100%; }
 [data-view="torque"] .eg-note { padding: 1px 8px; border-radius: 4px; background: var(--bg); }
+/* 離合器（clutch-lab.js） */
+.cl-cmp { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 10px; align-items: center; margin: 10px 0; font-size: .82rem; } .cl-cmp div { height: 12px; background: var(--line); border-radius: 0 2px 2px 0; } .cl-cmp i { display: block; height: 100%; border-radius: 0 2px 2px 0; } .cl-cmp em { font: normal .78rem var(--font-mono); min-width: 62px; text-align: right; }
+.cl-parts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 8px 0; } .cl-parts button { display: flex; align-items: center; gap: 5px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--ink); font-size: .78rem; cursor: pointer; white-space: nowrap; } .cl-parts span { font: .68rem var(--font-mono); color: var(--accent); } .cl-parts button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); } .cl-parts .off { color: var(--muted); border-style: dashed; }
+.cl-desc { min-height: 4.8em; } .cl-o { color: #c9790a; } .cl-b { color: #3b6fd6; } .cl-p { color: #7a6bc4; }
+.cl-type .seg { width: 100%; grid-auto-columns: 1fr; } .cl-type .seg button { padding: 7px 4px; white-space: nowrap; }
+.eg-bar .tool-btn.cl-next { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); } .eg-bar .cl-next[hidden] { display: none; }
+.lk.plan { color: var(--muted); border-style: dashed; cursor: default; } .lk.plan i { color: inherit; }
+@media (max-width: 420px) { .cl-parts { grid-template-columns: repeat(3, 1fr); } }

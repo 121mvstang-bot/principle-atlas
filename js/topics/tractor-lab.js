@@ -4,31 +4,31 @@
 // 3D 引擎的活塞、連桿、曲軸尺寸沿用原本的模型比例（GEO），不跟著 ENG 縮小。
 // 3D 引擎內部依這組尺寸換算；連桿長 180 mm 為估計值（原廠未公開），選這個長度讓活塞上死點不穿出缸體頂面（和缸頭、缸套幾何相容）。
 import * as THREE from 'three';
-import { guardLoop } from './loop-guard.js?v=1250';
+import { guardLoop } from './loop-guard.js?v=1260';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { loadTractor, UNIT, buildLeftSide, THR, INJ_WIN, HYDP, HROD, SBOX } from './tractor-model.js?v=1250';
-import * as DT from './tractor-drive.js?v=1250';
-import * as TRC from './tr-trc.js?v=1250';   // 12/22 trc：3.3 差速器、3.4 最終減速與煞車、3.6 PTO 的零件細節與小步
-import { loadDrivetrain, loadEngine, applyCad } from './tr-cad.js?v=1250';   // 12/22：傳動系 CAD 零件（資料和模型一起延後載入）
-import { loadMisc } from './tr-cad.js?v=1250';
-import { MISC_STEPS, prepare as prepMisc, kit as miscKit } from './tr-misc.js?v=1250';   // 12/22：PTO、鼓煞、液壓、轉向 CAD 零件（畫面出來後才下載）
-import * as TL from './tractor-tools.js?v=1250';
-import * as LOOK from './mach-look.js?v=1250';   // 分色／實際外觀切換（和汽車共用）
-import * as MP from './mach-pick.js?v=1250';     // 零件點選與零件介紹面板（和汽車共用）
-import * as MI from './mach-intro.js?v=1250';    // 讀取進度、就緒淡入、開場運鏡（和汽車共用）
-import * as ML from './mach-light.js?v=1250';   // 12/11：均勻打光、地面陰影
-import * as MS from './mach-settings.js?v=1250';   // 12/10：「顯示設定」浮動面板（和汽車共用）
-import * as MO from './mach-orbit.js?v=1250';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和汽車共用）
-import * as MT from './mach-tour.js?v=1250';     // 12/11：「自動講解」播放器（和汽車共用）
-import * as TT from './tractor-tour.js?v=1250';  // 曳引機的講解腳本（先做 1.1、1.2）
-import { tractorFlow } from './tractor-flow.js?v=1250';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、液壓油、齒輪油
-import { createTrbSteps } from './tr-trb-steps.js?v=1250';   // 12/22 幫手 trb：3.1 離合器、3.2 變速箱小步
-import { createSteerPedal } from './tr-tre.js?v=1250';   // 12/22 幫手 tre：5.1 轉向、5.2 踏板的小步與 3D 補件
-import { createTyreLab } from './tr-trf.js?v=1250';   // 12/22 幫手 trf：6.1 車輪與輪胎的小步與 3D 補件（土槽、配重、輪距、氣嘴）
-import { createHydDetail, VALVE } from './tr-trd.js?v=1250';   // 12/22 幫手 trd：4.1–4.3 的小步、齒輪泵剖面、控制閥與釋壓閥、油缸細節
-import * as TRA from './tr-tra.js?v=1250';   // 12/22 幫手 tra：2.4 水泵／節溫器剖面、2.5 起動馬達剖面
-import { createEngineSteps } from './engine-steps.js?v=1250';   // 12/11：2.1、2.2 一步一步組引擎（小步、拖桿、p–V 圖）；精細引擎模型在 engine-detail.js（進入第 2 章才載入）
+import { loadTractor, UNIT, buildLeftSide, THR, INJ_WIN, HYDP, HROD, SBOX } from './tractor-model.js?v=1260';
+import * as DT from './tractor-drive.js?v=1260';
+import * as TRC from './tr-trc.js?v=1260';   // 12/22 trc：3.3 差速器、3.4 最終減速與煞車、3.6 PTO 的零件細節與小步
+import { loadDrivetrain, loadEngine, applyCad } from './tr-cad.js?v=1260';   // 12/22：傳動系 CAD 零件（資料和模型一起延後載入）
+import { loadMisc } from './tr-cad.js?v=1260';
+import { MISC_STEPS, prepare as prepMisc, kit as miscKit } from './tr-misc.js?v=1260';   // 12/22：PTO、鼓煞、液壓、轉向 CAD 零件（畫面出來後才下載）
+import * as TL from './tractor-tools.js?v=1260';
+import * as LOOK from './mach-look.js?v=1260';   // 分色／實際外觀切換（和汽車共用）
+import * as MP from './mach-pick.js?v=1260';     // 零件點選與零件介紹面板（和汽車共用）
+import * as MI from './mach-intro.js?v=1260';    // 讀取進度、就緒淡入、開場運鏡（和汽車共用）
+import * as ML from './mach-light.js?v=1260';   // 12/11：均勻打光、地面陰影
+import * as MS from './mach-settings.js?v=1260';   // 12/10：「顯示設定」浮動面板（和汽車共用）
+import * as MO from './mach-orbit.js?v=1260';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和汽車共用）
+import * as MT from './mach-tour.js?v=1260';     // 12/11：「自動講解」播放器（和汽車共用）
+import * as TT from './tractor-tour.js?v=1260';  // 曳引機的講解腳本（先做 1.1、1.2）
+import { tractorFlow } from './tractor-flow.js?v=1260';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、液壓油、齒輪油
+import { createTrbSteps } from './tr-trb-steps.js?v=1260';   // 12/22 幫手 trb：3.1 離合器、3.2 變速箱小步
+import { createSteerPedal } from './tr-tre.js?v=1260';   // 12/22 幫手 tre：5.1 轉向、5.2 踏板的小步與 3D 補件
+import { createTyreLab } from './tr-trf.js?v=1260';   // 12/22 幫手 trf：6.1 車輪與輪胎的小步與 3D 補件（土槽、配重、輪距、氣嘴）
+import { createHydDetail, VALVE } from './tr-trd.js?v=1260';   // 12/22 幫手 trd：4.1–4.3 的小步、齒輪泵剖面、控制閥與釋壓閥、油缸細節
+import * as TRA from './tr-tra.js?v=1260';   // 12/22 幫手 tra：2.4 水泵／節溫器剖面、2.5 起動馬達剖面
+import { createEngineSteps } from './engine-steps.js?v=1260';   // 12/11：2.1、2.2 一步一步組引擎（小步、拖桿、p–V 圖）；精細引擎模型在 engine-detail.js（進入第 2 章才載入）
 
 const $ = id => document.getElementById(id);
 const canvas = $('trcanvas'), stage = canvas.parentElement, info = $('trinfo');
@@ -1652,7 +1652,7 @@ function engSwap(dt) {
   if (want && !DE && !deLoading) { deLoading = true;
     // CAD 零件（約 700 KB）和模組同時下載；失敗或 20 秒內沒到就用 engine-detail.js 的程序幾何。這段時間畫面留在簡化引擎
     const eng = Promise.race([loadEngine(), new Promise((_, no) => setTimeout(() => no(new Error('逾時')), 20000))]).catch(e => { console.warn('引擎 CAD 載入失敗，改用程序幾何', e); return null; });
-    Promise.all([import('./engine-detail.js?v=1250'), eng]).then(([m, eng]) => {
+    Promise.all([import('./engine-detail.js?v=1260'), eng]).then(([m, eng]) => {
       const ctx = { M, P, toon, hullGeo: g => hullGeoOf(g), CR, CYL_X, DECK, HEAD_TOP, CAM, ROCK, FLY_X, FLY_R, PIN, OFF, VT, UNIT, gas, spray, cad: model.cad, cr: () => LAB.cr, cutOn: () => ts.cut && !ts.drive, injAdv: () => INJ.start, showPre: () => ts.open && !ts.drive && !ts.iso && ts.step === 1 && ES.state.sub[1] === 4,
         coverOn: () => { const it = (bySys.engacc || []).find(x => x.mesh.userData.key === 'engine_acc'); return !!it && it.mesh.visible && it.mesh.material !== ghostMat && it.mesh.material !== ghostCut && !LOOK.isFlowGhost(it.mesh.material); },
         isGhost: mat => mat === ghostMat || mat === ghostCut || LOOK.isFlowGhost(mat) || !!(ORB && ORB.isFade(mat)) };
@@ -1706,7 +1706,7 @@ const STEPS = [
     ${fx('有效力臂 = r sin φ [1 + r cos φ ÷ √(L² − r² sin² φ)]；扭矩 = (p − p₀) A × 有效力臂', 'c-arm')}
     ${fx('離心力 F = m r ω²（m：曲柄銷與連桿大端的旋轉質量，約 1.6 kg，估計值）', 'c-fc')}
     ${gloss([['s', '活塞銷到曲軸中心的距離（m）。'], ['r', '曲柄半徑（crank radius，m）= 行程 ÷ 2 = 45 mm。'], ['L', '連桿長度（connecting rod length，m）：150 mm（估計值，原廠未公開）。'], ['φ', '曲柄角（crank angle，°）：0° 為上死點（top dead center, TDC）。'], ['B, S', '缸徑（bore）82 mm、行程（stroke）90 mm（Fiat 605 引擎，同 312R；推測）。'], ['r<sub>c</sub>', '壓縮比（compression ratio）：21:1（預燃室柴油的典型值，估計值）。'], ['n', '多變指數（polytropic index）：壓縮 1.35、膨脹 1.30（估計值）；p₁ = 1 bar、排氣背壓 1.1 bar。'], ['V<sub>s</sub>', '單缸行程容積（swept volume）= π/4 · B² · S = 475 cc。'], ['p–V 圖', '簡化的雙燃燒循環（先定容、再定壓）：燃燒量依「負載 × 全負載扭矩 ＋ 摩擦 15 N·m」反推，讓一次循環的功和本頁扭矩一致（估計值）。'], ['扭矩曲線', '只算氣體壓力；實機還有活塞與連桿的往復慣性力，高轉速時會改變曲線形狀。']])}
-    <ul class="simple small"><li>點火順序 1-3-4-2：1、4 缸曲柄銷同相，2、3 缸反相，所以兩兩一起上下，但行程錯開。</li><li>四缸引擎每 180° 就有一缸點火，扭力比單缸平順得多。</li><li>其他汽缸數與排列（直列 6 缸、V8、V12、水平對臥）及二行程、轉子引擎見<a href="#engines" data-goto="engines:3">引擎種類</a>。</li><li>柴油引擎不用節氣門：「負載」就是每次噴多少油，空氣量幾乎不變（見 2.3）。</li>
+    <ul class="simple small"><li>點火順序 1-3-4-2：1、4 缸曲柄銷同相，2、3 缸反相，所以兩兩一起上下，但行程錯開。</li><li>四缸引擎每 180° 就有一缸點火，扭力比單缸平順得多。</li><li>其他汽缸數與排列（直列 6 缸、V8、V12、水平對臥）及二行程、轉子引擎見<a href="#engine" data-goto="engine:5.1">引擎種類</a>。</li><li>柴油引擎不用節氣門：「負載」就是每次噴多少油，空氣量幾乎不變（見 2.3）。</li>
       <li>潤滑：機油泵從油底殼吸油，送到曲軸與凸輪軸軸承；引擎左前方的<b>機油濾清器</b>（oil filter，教具為 Tecnocar 濾芯、開窗展示）濾掉金屬屑與積碳（全流式或旁通式待查）。</li>
       <li>3D 精細引擎依 82 × 90 mm、連桿 150 mm 建立，再放大 1.22 倍放進外觀模型的缸體（外觀模型 Fiat / Someca 640 比 311R 大一號）。活塞壓縮高度、環槽位置、軸頸與曲柄銷直徑、平衡重形狀是估計值；預燃室與噴油嘴的位置為示意（推測）。</li>
       <li>3D 零件的外形（曲柄臂、活塞裙、連桿、搖臂、挺桿、軸承、機油泵等）以 CAD 依常見構造繪製，不是 Fiat 311R 的實測尺寸（推測）；為了讓零件在放大的缸體裡不互相穿插，凸輪軸頸畫成 4 個、缸套壁較薄。</li>
@@ -1722,7 +1722,7 @@ const STEPS = [
       <li>精細引擎的凸輪軸由正時齒輪直接帶動，轉向和曲軸相反；推桿在氣門外側約 15 mm，讓出缸頭左側的進排氣道（位置為示意）。</li></ul>
     ${src('氣門正時、升程、搖臂比與齒數為估計值（原廠未公開）', SRC.hey, A('https://ciechanow.ski/internal-combustion-engine/', 'Bartosz Ciechanowski：Internal Combustion Engine'))}` },
   { t: '燃油與進氣：噴油與壓縮點火', e: 'Diesel Injection & Compression Ignition', s: '燃油', shot: [[0.5, 0.6, 9], [-3.4, -0.9, 0.6]], html: () => `
-    <p>柴油引擎只吸空氣，壓縮到約 1/${ENG.cr} 體積時，空氣溫度升到 500 °C 以上；在上死點前由<b>噴油泵</b>（injection pump）把柴油高壓噴進汽缸，柴油遇熱自燃。轉速與出力由噴油量控制，不像汽油引擎用節氣門限制進氣。</p>
+    ${window.LINK.pills(['diesel'])}<p>柴油引擎只吸空氣，壓縮到約 1/${ENG.cr} 體積時，空氣溫度升到 500 °C 以上；在上死點前由<b>噴油泵</b>（injection pump）把柴油高壓噴進汽缸，柴油遇熱自燃。轉速與出力由噴油量控制，不像汽油引擎用節氣門限制進氣。</p>
     <p>燃油路線（「實際外觀」下 3D 油管依用途上色）：${TRA_CHIP('#e3a812')}<b>低壓供油</b>：油箱 → <b>輸油泵</b>（lift pump）→ <b>雙聯柴油濾清器</b>（fuel filter）→ 噴油泵；${TRA_CHIP('#c2337f')}<b>高壓</b>：噴油泵 → 4 支<b>高壓油管</b>（high-pressure line）→ <b>噴油嘴</b>（injector）；${TRA_CHIP('#2f9a5c')}<b>回油</b>：噴油嘴多出的柴油 → <b>回油管</b>（leak-off line）→ 油箱。</p>
     ${labBox(`${ctl('l-q', '每次噴油量 q', 5, 60, 1)}${ctl('l-inj', '噴油提前角', 5, 30, 1)}`, '3D 黃色噴油錐會變大或提早出現（流體外觀改看高壓油管在噴油時亮起）')}
     ${res([['r-lam', '過量空氣係數 λ', 'm<sub>空氣</sub> ÷ (14.5 q)'], ['r-Tq', '這個噴油量的扭矩（估計值）', 'n<sub>cyl</sub> η q LHV ÷ 4π'], ['r-soc', '著火點', '噴油提前角 − 著火延遲'], ['r-qinj', '額定時每次噴油量（估計值）', 'P · BSFC ÷ 每秒噴油次數'], ['r-tair', '壓縮終點空氣溫度（估計值）', 'T₁ · r<sub>c</sub><sup>n−1</sup>，n = 1.35'], ['r-inj', '每缸每秒噴油次數', 'n ÷ 120'], ['r-pumpn', '噴油泵凸輪軸轉速', 'n ÷ 2']])}

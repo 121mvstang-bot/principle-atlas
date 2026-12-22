@@ -7,22 +7,22 @@
 //   轉速、相位可用慢動作（sf）播放；讀值一律用實際轉速。
 // 車殼：js/data/car-glb.js（開發期暫用的 Countach 模型，loadCarBody 自動對齊）；載不到時用程序建立的示意外形。
 import * as THREE from 'three';
-import { guardLoop } from './loop-guard.js?v=1250';
+import { guardLoop } from './loop-guard.js?v=1260';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as EN from './car-engine.js?v=1250';
-import * as CD from './car-drive.js?v=1250';
-import * as BD from './car-body.js?v=1250';
-import * as LOOK from './mach-look.js?v=1250';   // 分色／實際外觀切換（和曳引機共用）
-import * as MP from './mach-pick.js?v=1250';     // 零件點選與零件介紹面板（和曳引機共用）
-import * as MI from './mach-intro.js?v=1250';    // 讀取進度、就緒淡入、開場運鏡（和曳引機共用）
-import * as ML from './mach-light.js?v=1250';   // 12/11：均勻打光、地面陰影
-import * as MS from './mach-settings.js?v=1250';   // 12/10：「顯示設定」浮動面板（和曳引機共用）
-import * as MO from './mach-orbit.js?v=1250';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和曳引機共用）
-import { carFlow } from './car-flow.js?v=1250';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、齒輪油
-import * as MT from './mach-tour.js?v=1250';     // 12/11：「自動講解」播放器（和曳引機共用）
-import * as TT from './car-tour.js?v=1250';      // 汽車的講解腳本（先做第 1 章：1.1、1.2）
-import { createCarEngineSteps } from './car-engine-steps.js?v=1250';   // 12/11：2.1、2.2 一步一步組 V12（小步、曲軸角拖桿、即時小圖；同曳引機 engine-steps.js）
+import * as EN from './car-engine.js?v=1260';
+import * as CD from './car-drive.js?v=1260';
+import * as BD from './car-body.js?v=1260';
+import * as LOOK from './mach-look.js?v=1260';   // 分色／實際外觀切換（和曳引機共用）
+import * as MP from './mach-pick.js?v=1260';     // 零件點選與零件介紹面板（和曳引機共用）
+import * as MI from './mach-intro.js?v=1260';    // 讀取進度、就緒淡入、開場運鏡（和曳引機共用）
+import * as ML from './mach-light.js?v=1260';   // 12/11：均勻打光、地面陰影
+import * as MS from './mach-settings.js?v=1260';   // 12/10：「顯示設定」浮動面板（和曳引機共用）
+import * as MO from './mach-orbit.js?v=1260';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和曳引機共用）
+import { carFlow } from './car-flow.js?v=1260';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、齒輪油
+import * as MT from './mach-tour.js?v=1260';     // 12/11：「自動講解」播放器（和曳引機共用）
+import * as TT from './car-tour.js?v=1260';      // 汽車的講解腳本（先做第 1 章：1.1、1.2）
+import { createCarEngineSteps } from './car-engine-steps.js?v=1260';   // 12/11：2.1、2.2 一步一步組 V12（小步、曲軸角拖桿、即時小圖；同曳引機 engine-steps.js）
 
 const $ = id => document.getElementById(id);
 const canvas = $('carcanvas'), stage = canvas.parentElement, info = $('carinfo');
@@ -503,7 +503,7 @@ const STEPS = [
     ${gloss([['s', '活塞銷到曲軸中心的距離（piston pin height，m）。'], ['ψ', '第 1 缸曲軸角（crank angle，°）：0° 為壓縮上死點（點火），720° 為一個循環。'], ['r, L', '曲柄半徑（crank radius，m）31 mm；連桿長（connecting rod length，m）150 mm（估計值）。'], ['B, S', '缸徑（bore）82 mm、行程（stroke）62 mm、3,929 cc、壓縮比 10.5（lambocars）。'], ['r<sub>c</sub>', '壓縮比（compression ratio，無單位）：原廠 10.5（lambocars）；滑桿可改，看效率和爆震的取捨。'], ['γ', '比熱比（ratio of specific heats，無單位）：取 1.35（估計值）。'], ['p–V 圖', '簡化的定容燃燒循環：進氣壓力 0.3 + 0.7 × 負載 bar；多變指數壓縮 1.35、膨脹 1.3；燃燒量依「負載 × 全負載扭矩 ＋ 摩擦 30 N·m」反推（估計值）。'], ['T<sub>全</sub>(n)', '全負載扭力曲線（full-load torque，N·m）：365 N·m @ 5,000 rpm（lambocars），曲線形狀為估計值。'], ['曲柄排列', '6 個曲柄銷 0°、240°、120°、120°、240°、0°，和直列 6 缸相同（推測：常見 60° V12 配置，實際曲軸查無）；主軸承 7 道（推測）。'], ['點火順序', '本頁編號（1–6 一排、7–12 另一排）：' + EN.ORDER.join('-') + '（推測，由曲柄排列推得）。'], ['扭矩曲線', '只算氣體壓力；實機還有活塞與連桿的往復慣性力，高轉速時會改變曲線形狀。']])}
     <ul class="simple small"><li>每排本身就是一個直列 6 缸，往復慣性力和力矩都互相抵消，所以 V12 天生平衡、震動很小。</li><li>短行程（S ÷ B ≈ 0.76）：同樣的平均活塞速度，轉速可以比長行程的曳引機（100 × 110 mm）高很多。額定轉速時的平均活塞速度：Countach ${fmt(2 * ENG.stroke * ENG.rated / 60, 1)} m/s（8,000 rpm）、曳引機 ${fmt(2 * TR.stroke * TR.rated / 60, 1)} m/s（2,400 rpm）。</li>
       <li>單缸排氣量 ${fmt(Vd / 12 * 1e6)} cc，曳引機 ${fmt(TR.Vd1 * 1e6)} cc；點火間隔 60°，曳引機 4 缸 180°。</li><li>汽油引擎靠火星塞點火（2.6），壓縮比 10.5；柴油曳引機靠壓縮自燃，壓縮比 17（TractorData）。</li>
-      <li>3D 是依 LP400 規格建立的教學模型，不是實車內構；第 5 小步的燃燒室高度放大 5 倍。其他汽缸數與排列見<a href="#engines" data-goto="engines:3">引擎種類</a>。</li></ul>
+      <li>3D 是依 LP400 規格建立的教學模型，不是實車內構；第 5 小步的燃燒室高度放大 5 倍。其他汽缸數與排列見<a href="#engine" data-goto="engine:5.2">引擎種類</a>。</li></ul>
     ${src(SRC.lambo + '（缸徑、行程、壓縮比、最大扭力）', '<a href="https://ciechanow.ski/internal-combustion-engine/" target="_blank" rel="noopener">Bartosz Ciechanowski：Internal Combustion Engine</a>（一步一步組引擎的教學順序參考）', '扭力曲線、p–V 循環與連桿長為估計值；曲柄排列與點火順序為推測')}` },
   { t: '配氣：雙頂置凸輪軸 DOHC', e: 'Double Overhead Camshafts', s: 'DOHC', get shot() { return (CES && CES.shot(2)) || [[9, 15, 9], [4.8, 6.8, 0]]; }, html: () => `
     <p>配氣機構（valvetrain）決定混合氣什麼時候進、廢氣什麼時候出。Countach 每排缸頭有兩支凸輪軸，由正時鏈帶動，每缸 2 氣門（${SRC.lambo}）。下面分三小步。</p>

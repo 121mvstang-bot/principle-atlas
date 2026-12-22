@@ -9,16 +9,19 @@
 (() => {
   const SAME_PAGE = new Set(['tractor', 'car']);   // 同一頁、用下拉選單切換的模型
   const CONCEPTS = [
-    { id: 'four-stroke', layer: 2, name: '四行程引擎', en: 'Four-Stroke Cycle', page: 'engines:1', 出現處: [
+    { id: 'four-stroke', layer: 2, name: '四行程引擎', en: 'Four-Stroke Cycle', page: 'engine:2.2', 出現處: [
       { topic: 'tractor', num: '2.1', label: '引擎本體：曲柄連桿與四行程', goto: 'machinery:1' },
       { topic: 'car', num: '2.1', label: 'V12 引擎本體：60° V 型 12 缸（Countach，汽油、火星塞點火、8,000 rpm）', goto: 'car:1' },
     ] },
     // 配氣：原理在曳引機 2.2（OHV 推桿）說明；汽車 2.2 只講 DOHC 的差別
-    { id: 'valvetrain', layer: 2, name: '配氣機構', en: 'Valvetrain', 出現處: [
+    { id: 'valvetrain', layer: 2, name: '配氣機構', en: 'Valvetrain', page: 'engine:2.3', 出現處: [
       { topic: 'tractor', num: '2.2', label: '配氣機構：凸輪、推桿與氣門（OHV）', goto: 'machinery:2' },
       { topic: 'car', num: '2.2', label: '配氣：雙頂置凸輪軸 DOHC', goto: 'car:2' },
     ] },
-    { id: 'cooling', layer: 2, name: '水冷', en: 'Liquid Cooling', 出現處: [
+    { id: 'diesel', layer: 2, name: '柴油與壓燃', en: 'Compression Ignition', page: 'engine:3.6', 出現處: [
+      { topic: 'tractor', num: '2.3', label: '燃油與進氣：噴油與壓縮點火（預燃室柴油）', goto: 'machinery:3' },
+    ] },
+    { id: 'cooling', layer: 2, name: '水冷', en: 'Liquid Cooling', page: 'engine:4.4', 出現處: [
       { topic: 'tractor', num: '2.4', label: '冷卻：散熱器、水泵與風扇', goto: 'machinery:4' },
       { topic: 'car', num: '2.4', label: '冷卻：引擎兩側水箱與電動風扇', goto: 'car:4' },
     ] },
@@ -26,7 +29,7 @@
       { topic: 'tractor', num: '2.5', label: '啟動與電瓶：起動馬達與飛輪齒圈', goto: 'machinery:5' },
       { topic: 'car', num: '2.5', label: '啟動：起動馬達', goto: 'car:5' },
     ] },
-    { id: 'clutch', layer: 2, name: '離合器', en: 'Friction Clutch', 出現處: [
+    { id: 'clutch', layer: 2, name: '離合器', en: 'Friction Clutch', page: 'clutch:0', theory: ['friction', 'torque'], 出現處: [
       { topic: 'tractor', num: '3.1', label: '離合器：摩擦傳遞扭矩', goto: 'machinery:6' },
       { topic: 'car', num: '3.1', label: '離合器：乾式單片、液壓操作', goto: 'car:7' },
     ] },
@@ -42,11 +45,11 @@
       { topic: 'tractor', num: '5.1', label: '轉向機構：中央轉向臂與阿克曼', goto: 'machinery:11' },
       { topic: 'car', num: '5.1', label: '轉向機構：齒條齒輪與阿克曼', goto: 'car:11' },
     ] },
-    { id: 'brake', layer: 2, name: '煞車', en: 'Brakes', theory: ['torque'], 出現處: [
+    { id: 'brake', layer: 2, name: '煞車', en: 'Brakes', theory: ['torque', 'friction'], 出現處: [
       { topic: 'tractor', num: '3.4', label: '最終減速與煞車', goto: 'machinery:9' },
       { topic: 'car', num: '6.3', label: '四輪碟煞', goto: 'car:13' },
     ] },
-    { id: 'tyre', layer: 2, name: '輪胎與附著', en: 'Tyres & Traction', 出現處: [
+    { id: 'tyre', layer: 2, name: '輪胎與附著', en: 'Tyres & Traction', theory: ['friction'], 出現處: [
       { topic: 'tractor', num: '6.1', label: '車輪與輪胎：滑轉率與牽引力', goto: 'machinery:18' },
       { topic: 'car', num: '6.1', label: '輪胎與性能', goto: 'car:14' },
     ] },
@@ -63,6 +66,7 @@
     { id: 'frame', layer: 2, name: '機架', en: 'Frame', page: 'frame:0', 出現處: [{ topic: 'drone', num: '10', label: '機架', goto: 'frame:0' }] },
     { id: 'camera', layer: 2, name: '相機與雲台', en: 'Camera & Gimbal', page: 'camera:0', 出現處: [{ topic: 'drone', num: '11', label: '相機與雲台', goto: 'camera:0' }] },
     // ---------- 第 3 層 ----------
+    { id: 'friction', layer: 3, name: '摩擦', en: 'Friction', 出現處: [] },   // 規劃中：沒有 page，膠囊顯示灰色
     { id: 'torque', layer: 3, name: '力矩與傳動比', en: 'Torque & Gear Ratio', page: 'torque:0', 出現處: [
       { topic: 'tractor', num: '3.4', label: '最終減速與煞車：9 齒帶 54 齒', goto: 'machinery:9', short: '最終減速' },
       { topic: 'tractor', num: '3.6', label: 'PTO 動力輸出：引擎轉速降到 540 rpm', goto: 'machinery:15', short: 'PTO' },

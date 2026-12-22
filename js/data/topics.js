@@ -29,11 +29,12 @@
     battery: { name: '鋰電池', layer: 2, parent: 'drone' }, pm: { name: '分電板', layer: 2, parent: 'drone' }, sensor: { name: '感測器', layer: 2, parent: 'drone' },
     control: { name: '飛行控制', layer: 2, parent: 'drone' }, comms: { name: '通訊與定位', layer: 2, parent: 'drone' }, vtx: { name: '圖傳', layer: 2, parent: 'drone' },
     frame: { name: '機架', layer: 2, parent: 'drone' }, camera: { name: '相機與雲台', layer: 2, parent: 'drone' },
-    engines: { name: '引擎種類', layer: 2 },
+    engine: { name: '引擎', layer: 2 },
+    clutch: { name: '離合器', layer: 2 },
     torque: { name: '力矩與傳動比', layer: 3 },
   };
   // 別名與舊網址：自動導向（#pdb → 分電板 #pm、#fc → 飛行控制 #control …）
-  const REDIRECT = { pdb: 'pm', fc: 'control', flight: 'control', propeller: 'prop', tractor: 'machinery', engine: 'engines', uav: 'drone', moment: 'torque', gear: 'torque', index: 'home', '': 'home' };
+  const REDIRECT = { pdb: 'pm', fc: 'control', flight: 'control', propeller: 'prop', tractor: 'machinery', engines: 'engine', uav: 'drone', moment: 'torque', gear: 'torque', index: 'home', '': 'home' };
   const DOMAINS = [
     { id: 'vehicle', name: '載具與機械' }, { id: 'computing', name: '電子與計算' }, { id: 'optics', name: '光學與影像' }, { id: 'physics', name: '物理' }, { id: 'energy', name: '能源' },
   ];
@@ -49,10 +50,13 @@
       blurb: '以 Countach LP400 為例：V12 DOHC 引擎、縱置中置佈局與五速手排傳動。', meta: '6 章 16 節',
       keys: 'car lamborghini countach v12 dohc 化油器 點火 懸吊 碟煞',
       own: [['點火系統', '2.6', 'car:6'], ['縱置中置佈局', '3.5', 'car:10'], ['懸吊', '6.2', 'car:12']] },
-    { id: 'engines', layer: 2, name: '引擎種類', en: 'Engine Types', domain: 'vehicle', status: 'ok', hash: '#engines', thumb: 'img/topics/engines.webp',
-      blurb: '外燃與內燃、四行程與二行程、直列、V 型、水平對臥與轉子引擎：以剖切 3D 比較曲柄排列與點火時序。', meta: '9 種型式',
-      keys: 'engine types steam two-stroke four-stroke inline v8 v12 boxer wankel rotary 蒸汽機 外燃機 內燃機 二行程 四行程 直列 對臥 轉子 點火順序',
-      own: [['蒸汽機（外燃機）', '1', 'engines:0'], ['二行程', '2', 'engines:2'], ['曲柄排列與點火順序', '3', 'engines:3'], ['轉子引擎', '4', 'engines:8']] },
+    { id: 'engine', layer: 2, name: '引擎', en: 'Engine', domain: 'vehicle', status: 'ok', hash: '#engine', thumb: 'img/topics/engines.webp',
+      blurb: '從一次燃燒開始，一件一件組出單缸引擎：四行程、壓縮比、爆震、辛烷值與柴油，最後比較九種引擎。', meta: '5 章 27 小步',
+      keys: 'engine types steam two-stroke four-stroke inline v8 v12 boxer wankel rotary diesel octane knock piston crankshaft flywheel cam valve 蒸汽機 外燃機 內燃機 二行程 四行程 直列 對臥 轉子 點火順序 活塞 曲軸 飛輪 凸輪軸 辛烷值 爆震 壓縮比 混合比 柴油 十六烷值 預燃室 潤滑 平衡重',
+      own: [['爆震', '3.4', 'engine:3.4'], ['辛烷值', '3.5', 'engine:3.5'], ['二行程', '2.5', 'engine:2.5'], ['點火順序', '4.3', 'engine:4.3'], ['轉子引擎', '5.4', 'engine:5.4'], ['蒸汽機（外燃機）', '5.5', 'engine:5.5']] },
+    { id: 'clutch', layer: 2, name: '離合器', en: 'Clutch', domain: 'vehicle', status: 'ok', hash: '#clutch', thumb: 'img/topics/clutch.webp',
+      blurb: '從兩片壓緊的圓盤開始，一件一件組成乾式單片離合器，再看起步打滑與四種型式。', meta: '6 小步',
+      keys: 'clutch friction disc pressure plate diaphragm spring dual two-stage wet multi-plate slip 摩擦片 壓板 來令片 膜片彈簧 半離合 打滑 濕式 踏板 分離軸承' },
     { id: 'torque', layer: 3, name: '力矩與傳動比', en: 'Torque & Gear Ratio', domain: 'physics', status: 'ok', hash: '#torque', thumb: 'img/topics/torque.webp',
       blurb: '從一支扳手的力臂，到兩個齒輪的扭矩與轉速交換，再到曳引機 1 檔的四級減速。', meta: '5 小步',
       keys: 'torque moment lever arm gear ratio reduction power involute 力臂 槓桿 扭矩 扭力 齒輪比 減速比 功率 效率 漸開線' },
@@ -60,6 +64,7 @@
     { id: 'camera', layer: 1, name: '相機', en: 'Camera', domain: 'optics', status: 'plan', keys: 'camera lens 鏡頭 感光元件' },
     { id: 'nuclear', layer: 1, name: '核能', en: 'Nuclear Energy', domain: 'energy', status: 'plan', keys: 'nuclear fission 核分裂 反應爐' },
     { id: 'semiconductor', layer: 2, name: '半導體', en: 'Semiconductor', domain: 'computing', status: 'plan', keys: 'semiconductor transistor 電晶體 晶片' },
+    { id: 'friction', layer: 3, name: '摩擦', en: 'Friction', domain: 'physics', status: 'plan', keys: 'friction 摩擦係數 打滑' },
     { id: 'relativity', layer: 3, name: '相對論', en: 'Relativity', domain: 'physics', status: 'plan', keys: 'relativity einstein' },
   ];
   window.TOPIC_REG = { LAYERS, VIEWS, REDIRECT, DOMAINS, TOPICS, get: id => TOPICS.find(t => t.id === id), layer: n => LAYERS[n - 1], byView: v => TOPICS.find(t => t.hash === '#' + v) };

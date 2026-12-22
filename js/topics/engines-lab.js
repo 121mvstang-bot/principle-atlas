@@ -1,23 +1,20 @@
-// 原理圖鑑｜引擎種類（#engines）：程序化 3D 引擎圖鑑
+// 原理圖鑑｜引擎頁第 5 章：引擎種類的 3D 舞台（engine-lab.js 第一次進第 5 章時才載入）
 // 一個 3D 舞台，切換型號時換模型（模型第一次用到才建立、之後快取）；舞台下方是播放、轉速、剖切、重設視角；點零件顯示名稱。
 // 說明欄：型號選單（分組）、說明、結果卡、點火時序（曲柄前視圖＋各缸行程時序，可拖曳時序圖轉動曲軸）、重點、來源。
 // 模型：js/topics/engines-models.js；文字：js/topics/engines-data.js；網址 #engines、data-goto="engines:N"（N = TYPES 索引）。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1250';
-import { evenLights, contactShadow } from './mach-light.js?v=1250';
-import { makeKit, recip, steam, rotary, SPECS, PARTS, PH, PH_NAME, TAU, DEG } from './engines-models.js?v=1250';
-import { TYPES, SRC } from './engines-data.js?v=1250';
+import { limitZoom } from './zoom-limit.js?v=1260';
+import { evenLights, contactShadow } from './mach-light.js?v=1260';
+import { makeKit, recip, steam, rotary, SPECS, PARTS, PH, PH_NAME, TAU, DEG } from './engines-models.js?v=1260';
+import { TYPES, SRC } from './engines-data.js?v=1260';
 
-const $ = id => document.getElementById(id);
-const canvas = $('egcanvas'), stage = canvas && canvas.parentElement, info = $('eginfo');
-if (canvas && info) init();
 
-function init() {
-  const active = () => document.body.dataset.view === 'engines';
+// 由 engine-lab.js 在第一次進第 5 章時呼叫。host：{ canvas, info（說明欄）, active() }
+export function mountTypes({ canvas, info, active }) {
+  const stage = canvas.parentElement;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // 型號選單的分組（索引對應 TYPES）
-  const GROUPS = [['外燃與內燃', [0, 1]], ['行程', [2]], ['汽缸數與排列', [3, 4, 5, 6, 7]], ['轉子', [8]]];
+  let set = [3, 5, 7];   // 這一小步可選的型號
 
   // ---------- 渲染器、燈光、鏡頭 ----------
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -55,11 +52,10 @@ function init() {
     else tween = { k: 0, p0: camera.position.clone(), t0: controls.target.clone(), p, t };
   }
   function show(i, instant) {
-    st.idx = Math.max(0, Math.min(TYPES.length - 1, i));
-    if (cur) scene.remove(cur.group);
+    st.idx = Math.max(0, Math.min(TYPES.length - 1, i)); pair = null; for (const k in cache) scene.remove(cache[k].group); for (const g of twins) scene.remove(g);
+    if (cur) { cur.group.scale.setScalar(1); cur.group.position.set(0, 0, 0); }
     cur = model(st.idx); scene.add(cur.group); cur.setCut(st.cut);
     pickSel(null); buildLabels(); frame(instant);
-    const sub = $('eg-sub'); if (sub) sub.textContent = TYPES[st.idx].t;
     render();
   }
 
@@ -76,7 +72,7 @@ function init() {
   bPlay.addEventListener('click', () => { st.play = !st.play; syncBar(); });
   rpmIn.addEventListener('input', () => { st.rpm = +rpmIn.value; if (!st.play) st.play = true; syncBar(); });
   bCut.addEventListener('click', () => { st.cut = !st.cut; if (cur) cur.setCut(st.cut); pickSel(null); syncBar(); });
-  bar.querySelector('.eg-reset').addEventListener('click', () => frame(false));
+  bar.querySelector('.eg-reset').addEventListener('click', () => { if (pair && api.recompare) api.recompare(); else frame(false); });
   syncBar();
   const note = document.createElement('div'); note.className = 'eg-note'; note.textContent = '慢動作：實際引擎怠速約 600–900 rpm（估計值）'; stage.appendChild(note);
 
@@ -132,33 +128,26 @@ function init() {
   const q = id => info.querySelector('#' + id);
   function render() {
     const T = TYPES[st.idx], n = TYPES.length, m = cur, multi = m.cyls && m.cyls.length > 1;
-    const pick = GROUPS.map(([g, ids]) => `<div class="eg-g"><span class="eg-gl">${g}</span><div class="eg-gb">${ids.map(i => `<button type="button" data-e="${i}" aria-pressed="${i === st.idx}">${TYPES[i].s}</button>`).join('')}</div></div>`).join('');
+    const pick = set.length > 1 ? `<div class="seg en-seg eg-pick" role="group" aria-label="選擇引擎型式" style="grid-template-columns:repeat(${set.length},1fr)">${set.map(i => `<button type="button" data-e="${i}" aria-pressed="${i === st.idx}">${TYPES[i].s}</button>`).join('')}</div>` : '';
     const lg = m.legend.map(k => `<span style="--c:${PH[k]}">${PH_NAME[k]}</span>`).join('');
-    info.innerHTML = `<div class="ph"><div class="eyebrow">陸上動力 · 引擎種類</div><h2>引擎種類</h2>
-      <div class="eg-pick" role="group" aria-label="選擇引擎型式">${pick}</div></div>
-      <div class="step-body"><div class="step-k">${st.idx + 1}／${n}</div><h3>${T.t}</h3><p class="eg-sub">${T.sub}</p>
-        <p>${T.lead}</p>
-        <div class="res">${T.facts.map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>
+    const box = info.querySelector('#eg-body'); if (!box) return;
+    box.innerHTML = `${pick}<h4 class="eg-t">${T.t}</h4>
+        <dl class="eg-why"><dt>解決</dt><dd>${T.sol}</dd><dt class="c">代價</dt><dd>${T.cost}</dd></dl>
+        <div class="res">${T.facts.slice(0, 2).map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>
         <h4 class="eg-h">${T.kind === 'steam' ? '進汽時序' : T.kind === 'rotary' ? '三個工作室的行程' : multi ? '曲柄排列與點火時序' : '行程時序'}</h4>
         <div class="eg-tm${m.cyls ? '' : ' nocrank'}">${m.cyls ? '<canvas id="eg-crank" aria-label="曲柄前視圖：曲柄銷位置與缸排方向"></canvas>' : ''}<canvas id="eg-tl" aria-label="各缸行程時序；可拖曳轉動曲軸"></canvas></div>
         <div class="legend-row eg-lg">${lg}<span class="eg-cur">▏ 目前曲軸角</span></div>
         ${multi ? `<div class="eg-fo" aria-label="點火順序">${m.rows.map(r => `<i data-n="${r.c.n}">${r.c.n}</i>`).join('<b>→</b>')}</div>` : ''}
-        <p class="small muted eg-tip">${T.kind === 'rotary' ? '橫軸為偏心軸轉角（轉子轉 1 圈 = 1080°）' : '橫軸為曲軸轉角'}；在時序圖上拖曳可轉動曲軸。</p>
-        <ul class="simple">${T.pts.map(p => `<li>${p}</li>`).join('')}</ul>
-        <p class="small muted tr-ctl-src">來源：${T.src.map(k => SRC[k]).join('；')}；3D 為示意比例，非特定機型尺寸。</p></div>
-      <div class="step-nav"><button type="button" class="tool-btn" id="eg-prev" ${st.idx ? '' : 'disabled'}>← ${st.idx ? TYPES[st.idx - 1].s : '上一個'}</button>
-        <button type="button" class="tool-btn primary" id="eg-next" ${st.idx < n - 1 ? '' : 'disabled'}>${st.idx < n - 1 ? `下一個：${TYPES[st.idx + 1].s} →` : '最後一個'}</button></div>`;
-    info.querySelectorAll('[data-e]').forEach(b => b.addEventListener('click', () => show(+b.dataset.e)));
-    q('eg-prev').addEventListener('click', () => show(st.idx - 1)); q('eg-next').addEventListener('click', () => show(st.idx + 1));
+        ${window.ADV.box(`<p>${T.lead}</p><ul class="simple small">${T.facts.slice(2).map(([l, v]) => `<li>${l}：${v}</li>`).join('')}${T.pts.map(p => `<li>${p}</li>`).join('')}<li>${T.kind === 'rotary' ? '時序圖橫軸為偏心軸轉角（轉子轉 1 圈 = 1080°）' : '時序圖橫軸為曲軸轉角'}，可以直接拖動。</li></ul>`, '進階：構造、運作與實例')}
+        <p class="small muted en-src">來源：${T.src.map(k => SRC[k]).join('；')}；3D 為示意比例，非特定機型尺寸</p>`;
+    box.querySelectorAll('[data-e]').forEach(b => b.addEventListener('click', () => show(+b.dataset.e)));
     // 時序圖拖曳：設定曲軸角並暫停
     const tl = q('eg-tl');
     const scrub = e => { const r = tl.getBoundingClientRect(), L = 46; const u = Math.max(0, Math.min(1, (e.clientX - r.left - L) / (r.width - L - 6)));
       st.th = u * cur.span * DEG; if (st.play) { st.play = false; syncBar(); } };
     tl.addEventListener('pointerdown', e => { tl.setPointerCapture(e.pointerId); scrub(e); tl.onpointermove = scrub; });
     tl.addEventListener('pointerup', () => { tl.onpointermove = null; });
-    const ab = info.querySelector('.eg-gb [aria-pressed="true"]'), pk = info.querySelector('.eg-pick');   // 手機：型號列可左右滑，選中的捲到可見處
-    if (ab && pk && pk.scrollWidth > pk.clientWidth) pk.scrollLeft = Math.max(0, ab.offsetLeft - pk.offsetLeft - pk.clientWidth / 2 + ab.offsetWidth / 2);
-    info.scrollTop = 0; drawPanel();
+    drawPanel();
   }
   // 2D 畫布
   function prep(c) { const dpr = Math.min(devicePixelRatio, 2), w = c.clientWidth, h = c.clientHeight; if (!w || !h) return null;
@@ -210,21 +199,26 @@ function init() {
   // ---------- 迴圈、尺寸、連結 ----------
   function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); kit.outlineMat.uniforms.res.value.set(w, h); }
   new ResizeObserver(resize).observe(stage); resize();
-  function takeLink() { if (!active()) return; const p = window.LINK && window.LINK.take('engines');
-    if (p && p.step != null) show(+p.step || 0, true); else if (!cur) show(st.idx, true); else { resize(); frame(true); } }
-  addEventListener('hashchange', () => setTimeout(takeLink, 0));
-  show(st.idx, true); takeLink();
+  // ---------- 並排比較（同排氣量：每缸縮小成 1/n 的容積） ----------
+  let pair = null; const twins = new Set();
+  function compare(a, b) { for (const k in cache) scene.remove(cache[k].group); pair = null; st.idx = a; cur = model(a); const ms = [a, b].map(i => model(i)), out = []; let x = 0; const info2 = [];
+    ms.forEach((m, k) => { if (k && a === b) return; const n = m.cyls.length, s = Math.cbrt(4 / n), bb = m.bounds, w = (bb.max.x - bb.min.x) * s; m.group.scale.setScalar(s); scene.add(m.group); m.setCut(st.cut); out.push({ m, s, w, n }); });
+    const gap = 1.3, W = out.reduce((t, o) => t + o.w, 0) + gap * (out.length - 1); x = -W / 2; for (const o of out) { const bb = o.m.bounds; o.m.group.position.set(x - bb.min.x * o.s, -bb.min.y * o.s, -(bb.min.z + bb.max.z) / 2 * o.s); x += o.w + gap; const z = bb.getSize(new THREE.Vector3()); o.L = o.w; o.B = z.z * o.s; o.H = z.y * o.s; }
+    pair = out; lab.innerHTML = ''; labs = out.map((o, k) => { const d = document.createElement('div'); d.className = 'slab eg-cn'; d.textContent = TYPES[k ? b : a].s; lab.appendChild(d); const an = new THREE.Object3D(); an.position.set((o.m.bounds.min.x + o.m.bounds.max.x) / 2, o.m.bounds.max.y + 0.4, 0); o.m.group.children.filter(c => c.userData.an).forEach(c => o.m.group.remove(c)); an.userData.an = 1; o.m.group.add(an); return { el: d, obj: an, n: -1 }; });
+    const H = Math.max(...out.map(o => o.H)); for (const o of out) twins.add(o.m.group); const asp = camera.aspect || 1, f = Math.tan(camera.fov * DEG / 2), d = Math.max(H / 2 / f, W / 2 / (f * asp)) * 1.25, t = new THREE.Vector3(0, H * 0.46, 0), p = t.clone().add(new THREE.Vector3(-0.42, 0.36, 1).normalize().multiplyScalar(d)); tween = { k: 0, p0: camera.position.clone(), t0: controls.target.clone(), p, t };
+    return out.map(o => ({ L: o.L, B: o.B, H: o.H, n: o.n, fires: o.m.cyls.map(c => c.F / DEG) })); }
   const clock = new THREE.Clock(); let pT = 0;
-  renderer.setAnimationLoop(() => {
-    const dt = Math.min(clock.getDelta(), 0.05);
-    if (document.hidden || !active()) return;
+  const tick = dt => {
     renderer.setClearColor(document.documentElement.dataset.mode === 'dark' ? 0x161b22 : 0xffffff, 1);
     if (st.play) st.th += dt * st.rpm / 60 * TAU;
-    cur.update(st.th, st.play ? dt : 0, camera);
+    if (pair) pair.forEach(o => o.m.update(st.th, st.play ? dt : 0, camera)); else cur.update(st.th, st.play ? dt : 0, camera);
     if (tween) { tween.k = Math.min(1, tween.k + dt / 0.9); const e = 1 - Math.pow(1 - tween.k, 3);
       camera.position.lerpVectors(tween.p0, tween.p, e); controls.target.lerpVectors(tween.t0, tween.t, e); if (tween.k >= 1) tween = null; }
     controls.update(); renderer.render(scene, camera);
-    let f = null; if ((pT += dt) > 0.05 || !st.play) { pT = 0; f = drawPanel(); } else f = firingNow();
+    let f = null; if (pair) { drawLabels(-9); return; } if ((pT += dt) > 0.05 || !st.play) { pT = 0; f = drawPanel(); } else f = firingNow();
     drawLabels(f);
-  });
+  };
+  renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.05); if (document.hidden || !active() || api.frozen) return; tick(dt); });
+  const api = { show(list, i, instant) { set = list; show(i, instant); }, compare, tick, resize: () => { resize(); if (cur && !pair) frame(true); }, get th() { return st.th; }, set th(v) { st.th = v; }, get idx() { return st.idx; }, frozen: false };
+  return api;
 }

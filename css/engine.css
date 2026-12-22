@@ -1,0 +1,105 @@
+/* 原理圖鑑｜引擎（#engine，js/topics/engine-lab.js）：左 3D 舞台、右說明欄；手機為下方面板 */
+#encanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+#encanvas:active { cursor: grabbing; }
+.enlab .en-drag, .enlab .en-drag * { cursor: grabbing !important; }
+/* 舞台按鈕：主要動作放在畫面下方中央 */
+.en-bar { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.en-bar[hidden] { display: none; }
+.en-bar .tool-btn, .en-view { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 8px 16px; font-size: .9rem; }
+.en-bar svg, .en-view svg, .en-hand svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.en-bar .tool-btn.go { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; padding: 8px 24px; }
+.en-bar .tool-btn.go svg { fill: currentColor; stroke-width: 1; }
+.en-bar .tool-btn.go [d^="M19"], .en-bar .tool-btn.go svg:has([d^="M19"]) { fill: none; stroke-width: 2; }
+.en-bar .tool-btn.go:hover { filter: brightness(1.08); }
+.en-bar .tool-btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.en-bar label { display: flex; align-items: center; gap: 8px; font-size: .82rem; color: var(--muted); }
+.en-bar input[type=range] { width: 150px; accent-color: var(--accent); }
+.en-view { position: absolute; right: 16px; bottom: 20px; z-index: 4; }
+.en-view span { font-size: .85rem; }
+.en-slow { position: absolute; right: 16px; top: 20px; z-index: 3; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--muted); font: .74rem/1.6 var(--font-mono); pointer-events: none; }
+.en-slow[hidden] { display: none; }
+.en-msg { position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%); z-index: 5; max-width: min(88%, 460px); padding: 7px 14px; border-radius: 6px; background: var(--ink); color: var(--bg); font-size: .86rem; line-height: 1.5; text-align: center; }
+.en-msg[hidden] { display: none; }
+/* 拖曳把手：第一次用過就縮成小圓點 */
+.en-hand { position: absolute; left: 0; top: 0; z-index: 4; display: flex; align-items: center; gap: 6px; margin: -20px 0 0 -20px; padding: 0; border: 0; background: none; color: var(--ink); cursor: grab; touch-action: none; }
+.en-hand i { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--bg); border: 2px solid var(--accent); color: var(--accent); box-shadow: 0 2px 10px rgba(0,0,0,.18); }
+.en-hand span { padding: 2px 9px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: .78rem; font-weight: 600; white-space: nowrap; }
+.en-hand:not(.used) i { animation: enPulse 1.6s ease-in-out infinite; }
+.en-hand.used span { display: none; }
+.en-hand.used i { opacity: .78; } .en-hand.on i, .en-hand:hover i { opacity: 1; background: var(--accent); color: var(--accent-ink); }
+@keyframes enPulse { 50% { box-shadow: 0 0 0 9px rgba(217,72,15,.16); } }
+.en-labels .slab { margin: -10px 0 0 6px; }
+.en-labels .slab.l { margin-left: 0; }
+/* 章與小步 */
+.en-ph { padding-bottom: 0 !important; }
+.en-ch { display: grid; grid-template-columns: repeat(5, auto); justify-content: start; gap: 4px; margin: 8px 0 10px; }
+.en-ch button { display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 3px 9px 3px 4px; border: 1px solid transparent; border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: .84rem; cursor: pointer; }
+.en-ch i { width: 26px; height: 26px; display: grid; place-items: center; border: 1.5px solid currentColor; border-radius: 50%; font: 500 .8rem var(--font-mono); }
+.en-ch span { display: none; }
+.en-ch button[aria-current] { color: var(--ink); border-color: var(--line); background: var(--bg); font-weight: 700; }
+.en-ch button[aria-current] span { display: inline; }
+.en-ch button[aria-current] i { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.en-ch button.done { color: var(--accent); }
+.en-ch button:hover:not(:disabled) { color: var(--ink); } .en-ch button:disabled { opacity: .4; cursor: default; }
+.en-steps { display: flex; margin: 0 -4px; padding-bottom: 8px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.en-steps button { position: relative; flex: 1 0 auto; min-width: 56px; display: grid; justify-items: center; gap: 5px; padding: 6px 4px 2px; border: 0; background: none; color: var(--muted); font: inherit; font-size: .78rem; white-space: nowrap; cursor: pointer; }
+.en-steps button::before { content: ""; position: absolute; left: -50%; width: 100%; top: 11px; height: 2px; background: var(--line); }
+.en-steps button:first-child::before { display: none; }
+.en-steps i { position: relative; z-index: 1; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line); background: var(--panel); }
+.en-steps button.done i { background: var(--accent); border-color: var(--accent); } .en-steps button.done + button::before { background: var(--accent); }
+.en-steps button[aria-selected="true"] { color: var(--ink); font-weight: 700; } .en-steps button[aria-selected="true"] i { border-color: var(--accent); background: var(--bg); box-shadow: 0 0 0 3px rgba(217,72,15,.18); }
+.enlab .step-body { padding-top: 14px; }
+.enlab .step-body h3 { margin: 2px 0 10px; }
+.en-prob, .en-next { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; font-size: .92rem; line-height: 1.7; }
+.enlab .step-body > p.en-prob { font-weight: 600; }
+.en-prob span, .en-next span { flex: none; padding: 0 7px; border: 1px solid var(--accent); border-radius: 2px; color: var(--accent); font: 500 .7rem/1.7 var(--font-body); }
+.enlab .step-body > p.en-next { margin: 16px 0 4px; padding-top: 12px; border-top: 1px solid var(--line); font-weight: 600; }
+.en-fig { margin: 10px 0 8px; padding: 8px 8px 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.en-fig figcaption { padding: 0 2px 2px; font-size: .78rem; color: var(--muted); }
+.en-fig canvas { width: 100%; display: block; }
+.enlab .res b small { display: block; font: 400 .72rem/1.4 var(--font-body); color: var(--muted); }
+.en-seg { margin: 8px 0; } .en-seg button { min-height: 36px; font-size: .86rem; }
+.en-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; } .en-chips .tool-btn { padding: 5px 11px; font-size: .82rem; } .en-chips .tool-btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.en-jump { padding: 0; border: 0; border-bottom: 1px dotted var(--accent); background: none; color: inherit; font: inherit; cursor: pointer; }
+.en-src { margin-top: 8px; }
+.enlab .step-nav .tool-btn { min-height: 40px; }
+@media (max-width: 860px) {
+  .en-bar { bottom: 10px; gap: 6px; } .en-bar .tool-btn { padding: 6px 12px; min-height: 40px; font-size: .84rem; } .en-bar .tool-btn.go { padding: 6px 18px; }
+  .en-view { top: 8px; right: 8px; bottom: auto; min-height: 34px; padding: 6px 8px; } .en-view span { display: none; }
+  .en-slow { left: 8px; right: auto; top: 10px; font-size: .66rem; }
+  .en-msg { bottom: 58px; font-size: .78rem; width: max-content; }
+  .en-ch { margin: 2px 0 6px; } .en-ch button { min-height: 30px; font-size: .8rem; }
+  aside.info .en-ph .eyebrow { display: none; }
+  .en-steps button { min-width: 62px; }
+  .enlab.msheet-on[data-sheet="full"] .en-bar, .enlab.msheet-on[data-sheet="full"] .en-msg { display: none; }
+  .en-bar input[type=range] { width: 96px; }
+}
+/* 第 2 章：四個行程的按鈕、換氣步驟 */
+.en-strokes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 10px 0; }
+.en-strokes button { display: grid; gap: 1px; padding: 7px 4px; border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: 4px; background: var(--bg); color: var(--muted); font: inherit; text-align: center; cursor: pointer; }
+.en-strokes b { font-size: .9rem; font-weight: 500; } .en-strokes span { font-size: .68rem; }
+.en-strokes button[aria-pressed="true"] { background: var(--c); border-color: var(--c); color: #fff; } .en-strokes button[aria-pressed="true"] b { font-weight: 700; }
+.en-task { margin: 8px 0 10px; padding: 0; list-style: none; counter-reset: t; }
+.en-task li { counter-increment: t; display: flex; align-items: center; gap: 10px; padding: 5px 8px; border-radius: 6px; font-size: .9rem; color: var(--muted); }
+.en-task li::before { content: counter(t); flex: none; width: 22px; height: 22px; display: grid; place-items: center; border: 1.5px solid currentColor; border-radius: 50%; font: 500 .74rem var(--font-mono); }
+.en-task li.now { color: var(--ink); font-weight: 700; background: rgba(217,72,15,.09); } .en-task li.now::before { color: var(--accent); }
+.en-task li.ok { color: var(--ink); } .en-task li.ok::before { content: "✓"; background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+@media (max-width: 860px) { .en-hidem { display: none; } }
+.en-fig canvas.scrub { cursor: ew-resize; touch-action: pan-y; }
+/* 第 4 章：點火順序列、熱量分配 */
+.en-labels .slab.fire { background: var(--accent); color: var(--accent-ink); }
+.en-fire { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 8px 0; }
+.en-fire i { display: grid; place-items: center; padding: 6px 2px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); font-style: normal; font-size: .8rem; text-align: center; }
+.en-fire i small { font: .68rem var(--font-mono); color: var(--muted); } .en-fire i.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); } .en-fire i.on small { color: inherit; }
+.en-heat { display: flex; gap: 2px; margin: 8px 0 12px; } .en-heat i { min-width: 0; padding: 7px 8px; color: #fff; font: 500 .84rem/1.4 var(--font-mono); font-style: normal; } .en-heat b { display: block; font: 500 .72rem var(--font-body); }
+/* 第 5 章：引擎種類的舞台與說明 */
+.en-types { position: absolute; inset: 0; z-index: 6; background: var(--stage-bg); } .en-types[hidden] { display: none; }
+.enlab.types .stage-title { z-index: 7; } .enlab.types .en-bar, .enlab.types .en-view, .enlab.types .en-slow, .enlab.types .en-msg, .enlab.types .en-labels, .enlab.types .en-hand { display: none !important; }
+.enlab .pfold-btn { z-index: 8; }
+.eg-t { margin: 14px 0 6px; font-size: 1rem; }
+.eg-why { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; margin: 0 0 10px; font-size: .9rem; line-height: 1.65; }
+.eg-why dt { align-self: start; margin-top: 3px; padding: 0 7px; border: 1px solid #2f9e44; border-radius: 2px; color: #2f9e44; font-size: .7rem; line-height: 1.7; } .eg-why dt.c { border-color: var(--accent); color: var(--accent); } .eg-why dd { margin: 0; }
+.enlab .eg-pick { margin: 8px 0; } .enlab .eg-pick button, #e-ca button, #e-cb button { padding: 5px 2px; font-size: .8rem; }
+#e-cb button[aria-pressed="true"] { background: #1971c2; color: #fff; }
+.en-cmp { table-layout: fixed; font-family: var(--font-body); } .en-cmp th:first-child { width: 72px; text-align: left; } .en-cmp .b { display: block; height: 12px; border-radius: 2px; }
+.enlab .eg-pick { display: grid; overflow: visible; gap: 0; padding: 0; }

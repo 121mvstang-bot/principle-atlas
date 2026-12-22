@@ -2,12 +2,12 @@
 // 1 力臂與力矩（扳手）→ 2 齒數比 → 3 扭矩與轉速的交換（砝碼）→ 4 多級減速 → 5 曳引機 1 檔（CAD 傳動系）
 // 單位：1 場景單位 = 0.1 m。齒輪：gear-geo.js（漸開線，即時產生）；第 5 步用曳引機頁的 CAD 齒輪（tr-cad.js），齒數比讀 tr-trb.js、tractor-drive.js。
 import * as THREE from 'three';
-import { createLab, fmt, ctl, box, res, seg, gloss, term } from './lab-kit.js?v=1250';
-import { gearParts, pair, meshPhase, radii } from './gear-geo.js?v=1250';
-import { contactShadow } from './mach-light.js?v=1250';
-import { TEETH, RANGE, MAIN, SEL, GEAR_I, SLV } from './tr-trb.js?v=1250';
-import { BEVEL, FINAL, DIFF_X, AX_X, AX_Y, Y0, YC, DROP } from './tractor-drive.js?v=1250';
-import { loadDrivetrain } from './tr-cad.js?v=1250';
+import { createLab, firstVisit, fmt, ctl, box, res, seg, gloss, term } from './lab-kit.js?v=1260';
+import { gearParts, pair, meshPhase, radii } from './gear-geo.js?v=1260';
+import { contactShadow } from './mach-light.js?v=1260';
+import { TEETH, RANGE, MAIN, SEL, GEAR_I, SLV } from './tr-trb.js?v=1260';
+import { BEVEL, FINAL, DIFF_X, AX_X, AX_Y, Y0, YC, DROP } from './tractor-drive.js?v=1260';
+import { loadDrivetrain } from './tr-cad.js?v=1260';
 
 const TAU = Math.PI * 2, D = Math.PI / 180, M = 0.1, G9 = 9.81;
 const C = { force: '#e8590c', arm: '#1971c2', in: '#f2a33a', out: '#5b8def', mid: '#4dab8c', steel: '#c9d1da', dark: '#8b96a3', board: '#eef1f5', bolt: '#aeb8c4', load: '#6b7785', rubber: '#5c6570' };
@@ -30,21 +30,21 @@ const go = (k, t) => `<a href="#machinery" data-goto="machinery:${k}">${t}</a>`;
 // ---------- 說明欄 ----------
 const bars = (rows, cols) => `<div class="tq-bars" style="--n:${cols.length}"><div class="tq-r tq-hd"><span></span>${cols.map(c => `<b>${c}</b>`).join('')}</div>${rows.map(([id, l]) => `<div class="tq-r" data-k="${id}"><span>${l}</span>${cols.map((_, i) => `<div class="tq-c"><i id="${id}${i}"></i><em id="${id}${i}v"></em></div>`).join('')}</div>`).join('')}</div>`;
 const STEPS = [
-  { s: '力臂', t: '力臂與力矩', src: [SRC.torque],
+  { s: '力臂', t: '力臂與力矩', prob: '螺栓鎖得很緊，手的力氣有限。', src: [SRC.torque],
     html: () => `<p class="lead">力矩（torque）是力讓物體轉動的效果，由兩件事決定：${term('tq-f', '施力')}的大小，以及<b>力臂</b>（lever arm）——轉軸到力作用線的垂直距離。</p>
       ${box(ctl('tq-l', '握點到螺栓的距離', 0.08, 0.5, 0.01) + ctl('tq-f', '施力', 20, 400, 5) + ctl('tq-a', '施力方向與扳手的夾角', 0, 90, 1))}
       ${res([['tq-m', '力矩'], ['tq-r', '力臂']])}
       <p id="tq-say"></p>
       <ul class="simple"><li>這顆螺栓的力矩要超過 ${NEED} N·m 才會轉（示例值）。</li><li>方向對準轉軸時力臂是 0，再大的力也轉不動。</li><li>握點移到兩倍遠，需要的力減半，但手要走兩倍的路。</li></ul>`,
     adv: { has: '進階：公式、符號表、作功', html: () => `<div class="fx"><span class="main">τ = F · d = F · L · sin φ</span></div>${gloss([['τ', '力矩（torque，N·m）：使物體轉動的效果。'], ['F', '施力（force，N）。'], ['d', '力臂（lever arm，m）：轉軸到力作用線的垂直距離。'], ['L', '握點到轉軸的距離（m）。'], ['φ', '施力方向與扳手的夾角（°）。']])}<p class="small">作功 = 力矩 × 轉角（弧度）= 力 × 手走過的弧長，所以長扳手省力但不省功。向量形式為 τ = r × F。</p>` } },
-  { s: '齒數比', t: '齒數比', src: [SRC.gear],
+  { s: '齒數比', t: '齒數比', prob: '引擎轉得快，輪子要轉得慢。', src: [SRC.gear],
     html: () => `<p class="lead">兩個齒輪的齒一個對一個通過嚙合點，同一段時間內轉過的<b>齒數相同</b>，所以齒數多的轉得慢。</p>
       ${box(ctl('tq-z1', '左齒輪齒數', 12, 30, 1) + ctl('tq-z2', '右齒輪齒數', 12, 60, 1) + ctl('tq-n', '左齒輪轉速', 0, 40, 1))}
       ${res([['tq-i', '傳動比'], ['tq-turn', '轉過的圈數']])}
       <p id="tq-say"></p>
       <ul class="simple"><li>外嚙合的兩個齒輪轉向相反。</li><li>兩輪的齒大小必須相同（同模數）才能咬合，所以齒數多的輪子一定比較大。</li></ul>`,
     adv: { has: '進階：公式、符號表、漸開線齒形', html: () => `<div class="fx"><span class="main">i = n₁ ÷ n₂ = z₂ ÷ z₁</span></div>${gloss([['i', '傳動比（gear ratio）：輸入轉速 ÷ 輸出轉速。大於 1 是減速。'], ['z', '齒數（number of teeth）。'], ['n', '轉速（rotational speed，rpm）。'], ['m', '模數（module，mm）：節圓直徑 ÷ 齒數，決定齒的大小。']])}<p class="small">齒形是漸開線（involute），壓力角 20°。接觸點沿一條固定直線移動，傳動比因此時時相同；齒數少於 17 的齒輪加了正轉位（profile shift），避免齒根被切掉。</p>` } },
-  { s: '交換', t: '扭矩與轉速的交換', src: [SRC.power, SRC.gear],
+  { s: '交換', t: '扭矩與轉速的交換', prob: '引擎扭矩不夠，拉不動重物。', src: [SRC.power, SRC.gear],
     html: () => `<p class="lead">嚙合點上，兩輪受到<b>大小相同、方向相反</b>的力。大齒輪的力臂較長，得到的扭矩就較大；代價是轉得較慢。</p>
       ${box(ctl('tq-z2', '右齒輪齒數', 12, 60, 1) + ctl('tq-w', '右側重物', 10, 60, 1) + ctl('tq-e', '嚙合效率', 90, 100, 0.5))}
       ${res([['tq-wi', '左側需要的重物'], ['tq-way', '左邊下降：右邊上升']])}
@@ -52,7 +52,7 @@ const STEPS = [
       <p id="tq-say"></p>
       <ul class="simple"><li>齒輪放大的是扭矩，不是功率。</li><li>損失的功率變成齒面摩擦熱；效率 100% 時兩軸功率相等。</li></ul>`,
     adv: { has: '進階：公式、符號表、效率範圍', html: () => `<div class="fx"><span class="main">T₂ = T₁ · i · η　　P = T · ω</span></div>${gloss([['T', '扭矩（torque，N·m）：軸上的力矩。'], ['P', '功率（power，W）。'], ['ω', '角速度（angular velocity，rad/s）：轉速 × 2π ÷ 60。'], ['η', '效率（efficiency）：輸出功率 ÷ 輸入功率。']])}<p class="small">正齒輪在額定功率下的效率約 97–99.5%；負載很輕時，攪油與軸承的損失占比變大，效率會更低。兩側捲筒半徑都是 5 cm。</p>` } },
-  { s: '多級', t: '多級減速', src: [SRC.gear],
+  { s: '多級', t: '多級減速', prob: '一對齒輪減速太多，大齒輪會大到裝不下。', src: [SRC.gear],
     html: () => `<p class="lead">一對齒輪的減速有限：傳動比越大，大齒輪越大。把幾對齒輪串起來，總傳動比是<b>各級相乘</b>，尺寸只是相加。</p>
       ${box(ctl('tq-zb', '第一級大齒輪齒數', 15, 60, 1) + ctl('tq-zd', '第二級大齒輪齒數', 15, 60, 1) + seg('tq-g', '單級做到同樣傳動比', [['0', '隱藏'], ['1', '顯示']]))}
       ${res([['tq-it', '總傳動比'], ['tq-dia', '最大齒輪直徑']])}
@@ -60,7 +60,7 @@ const STEPS = [
       <p id="tq-say"></p>
       <ul class="simple"><li>中間軸上的兩個齒輪鎖在一起，轉速相同。</li><li>兩級之後，輸出軸的轉向又和輸入軸相同。</li></ul>`,
     adv: { has: '進階：公式、效率累乘', html: () => `<div class="fx"><span class="main">i = i₁ · i₂ · …　　η = η₁ · η₂ · …</span></div><p class="small">效率也是相乘：每級 98%，四級約 92%。所以級數夠用就好；圖中每級以 98% 計（估計值）。左邊兩個小齒輪都是 15 齒。</p>` } },
-  { s: '曳引機', t: '曳引機 1 檔', src: [SRC.eng, '齒數、總效率 0.85、附著係數 0.7、後軸荷重 65%、輪胎半徑 0.66 m 為教學模型的推測與估計值，與曳引機頁相同'],
+  { s: '曳引機', t: '曳引機 1 檔', prob: '108 N·m 的引擎，要拉得動田裡的犁。', src: [SRC.eng, '齒數、總效率 0.85、附著係數 0.7、後軸荷重 65%、輪胎半徑 0.66 m 為教學模型的推測與估計值，與曳引機頁相同'],
     html: () => `<p class="lead">Fiat 311R 教具從引擎到後輪經過<b>四級減速</b>。引擎只有 ${ENG.Tmax} N·m，1 檔到後輪軸放大成約 1.7 萬 N·m（估計值）。</p>
       ${box(seg('tq-gr', '檔位', ['1', '2', '3', '4', '5', '6'].map(g => [g, g])) + ctl('tq-en', '引擎轉速', 750, 2200, 10))}
       ${res([['tq-tw', '後輪軸扭矩（兩輪合計，估計值）'], ['tq-nw', '車速']])}
@@ -71,11 +71,11 @@ const STEPS = [
 ];
 
 let lab; const $c = document.getElementById('tqcanvas');
-if ($c) init();
+if ($c) firstVisit('torque', init);
 
 function init() {
   lab = createLab({ view: 'torque', canvas: 'tqcanvas', info: 'tqinfo', eyebrow: '理論 · 力學', title: '力矩與傳動比', concept: 'torque', steps: STEPS, enter, tick,
-    shot: k => [{ c: [2, 0.2, 0], w: 9.6, h: 6.6 }, { c: [center().x, 0, 0], w: center().w, h: center().h }, { c: [center().x, (center().h / 2 - 6.4) / 2, 0], w: center().w, h: center().h / 2 + 6.4 + (lab.stage.clientWidth < 620 ? 1 : 0) }, { c: shot4().c, w: shot4().w, h: shot4().h, dir: [0.35, 0.3, 1] }, { c: [0.7, -2, 0], w: 15.4, h: 9.6, dir: [-0.22, 0.24, 1] }][k] });
+    shot: k => [{ c: [2, 0.2, 0], w: 9.6, h: 6.6 }, { c: [center().x, 0, 0], w: center().w, h: center().h }, { c: [center().x, (center().h / 2 - 6.4) / 2, 0], w: center().w, h: center().h / 2 + 6.4 + (lab.stage.clientWidth < 620 ? 1 : 0) }, { c: shot4().c, w: shot4().w, h: shot4().h, dir: [0.35, 0.3, 1] }, { c: [0.7, -2, 0], w: lab && lab.stage.clientWidth < 620 ? 17.4 : 15.4, h: 9.6, dir: [-0.22, 0.24, 1] }][k] });
   const { scene, mesh, label } = lab, V = (x, y, z = 0) => new THREE.Vector3(x, y, z), grp = (p = scene) => { const g = new THREE.Group(); p.add(g); return g; };
   const cylZ = (r, l, n = 28) => new THREE.CylinderGeometry(r, r, l, n).rotateX(Math.PI / 2);
 

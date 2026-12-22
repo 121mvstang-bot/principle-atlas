@@ -17,7 +17,9 @@
   function go() {
     let h = (location.hash || '#home').slice(1);
     const raw = decodeURIComponent(h), base = raw.split(':')[0].toLowerCase();
-    if (REDIRECT[base] !== undefined && !VIEWS.includes(base)) { history.replaceState(null, '', '#' + REDIRECT[base]); h = REDIRECT[base]; }
+    if (REDIRECT[base] !== undefined && !VIEWS.includes(base)) {
+      if (/:\d/.test(raw)) try { sessionStorage.setItem('link:' + base, JSON.stringify({ step: +raw.split(':')[1] })); } catch (e) {}   // #engines:6 這類舊章節網址
+      history.replaceState(null, '', '#' + REDIRECT[base]); h = REDIRECT[base]; }
     else if (!VIEWS.includes(h) && !TODO[h]) {
       if (VIEWS.includes(base)) h = base;   // #machinery:3 這類章節網址：先進到主題頁
       else { toast(`找不到「#${raw}」這個頁面，已回到首頁。`); history.replaceState(null, '', '#home'); h = 'home'; }

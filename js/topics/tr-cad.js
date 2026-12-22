@@ -7,8 +7,8 @@ import * as THREE from 'three';
 
 const load = p => p.then(async m => make(await unpack(m.DATA), m.GEOS, m.PARTS));
 let drv = null, eng = null;
-export function loadDrivetrain() { return drv || (drv = load(import('../data/drivetrain-cad.js?v=1240'))); }
-export function loadEngine() { return eng || (eng = load(import('../data/engine-cad.js?v=1240'))); }
+export function loadDrivetrain() { return drv || (drv = load(import('../data/drivetrain-cad.js?v=1250'))); }
+export function loadEngine() { return eng || (eng = load(import('../data/engine-cad.js?v=1250'))); }
 
 async function unpack(DATA) {
   const bin = Uint8Array.from(atob(DATA), c => c.charCodeAt(0));
@@ -119,4 +119,19 @@ export function applyCad({ drive: H, fly, cad, mk, drop }) {
   for (const m of [...G.old, ...C.old, ...H.old, ...flyOld]) { m.removeFromParent(); drop(m); m.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
   G.old = []; C.old = []; H.old = [];
   for (const [par, m, after] of plan) { par.add(m); if (after) after(m); }
+}
+
+// ---------- 第三批：PTO、鼓煞、液壓、轉向（js/data/misc-cad.js，約 900 KB）；換上的規則在 tr-misc.js ----------
+// 比傳動系多兩個欄位：tilt_z_deg、quat（在 offset 之前轉）；mirror(n) 是左側用的鏡像（z → −z，三角形繞向一併反過來）
+let msc = null;
+export function loadMisc() { return msc || (msc = load(import('../data/misc-cad.js?v=1250')).then(turned)); }
+function turned(cad) {
+  const own = {}, left = {}, geometry = n => { const p = cad.part(n); if (!p || (!p.tilt_z_deg && !p.quat)) return cad.geometry(n); if (own[n]) return own[n];
+    const o = p.offset, g = cad.geometry(n).clone().translate(-o[0], -o[1], -o[2]); if (p.tilt_z_deg) g.rotateZ(p.tilt_z_deg * Math.PI / 180); if (p.quat) g.applyQuaternion(new THREE.Quaternion(...p.quat));
+    return own[n] = g.translate(...o); };
+  const mirror = n => { if (left[n]) return left[n]; const g = geometry(n).clone(), p = g.attributes.position.array, m = g.attributes.normal.array, i = g.index.array;
+    for (let k = 2; k < p.length; k += 3) { p[k] = -p[k]; m[k] = -m[k]; }
+    for (let k = 0; k < i.length; k += 3) { const t = i[k]; i[k] = i[k + 1]; i[k + 1] = t; }
+    g.boundingBox = g.boundingSphere = null; return left[n] = g; };
+  return { ...cad, geometry, mirror };
 }

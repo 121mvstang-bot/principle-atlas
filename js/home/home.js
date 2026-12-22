@@ -1,4 +1,4 @@
-// 原理圖鑑｜首頁：上方精選主題（即時 3D 封面，進站隨機、定時自動輪換，圓點可手動切換）＋下方主題一覽（卡片格、搜尋）
+// 原理圖鑑｜首頁：上方精選主題（即時 3D 封面，進站隨機、定時自動輪換，圓點可手動切換）＋下方主題一覽（三層、搜尋）
 // 資料：js/data/topics.js（主題）；搜尋另外比對 js/core/concepts.js 的共用原理與各主題的 own 原理
 (() => {
   const R = window.TOPIC_REG; if (!R) return;
@@ -39,28 +39,34 @@
   }
   document.querySelectorAll('[data-next]').forEach(b => b.addEventListener('click', () => { const t = document.querySelector(b.dataset.next); if (t) t.scrollIntoView({ behavior: 'smooth' }); }));
 
-  // ── 主題一覽 ──
+  // ── 主題一覽：依三層分區（系統、元件、理論）；元件區另列各元件的小膠囊（有獨立頁的連到該頁，沒有的連到系統頁那一節） ──
   const C = window.CONCEPTS;
   const dom = id => (R.DOMAINS.find(d => d.id === id) || {}).name || '';
-  const princOf = id => [...(C ? C.list.filter(c => c.出現處.some(o => o.topic === id)).map(c => c.name + ' ' + c.en) : []), ...((R.get(id) || {}).own || []).map(o => o[0])].join(' ');
+  const princOf = id => [...C.list.filter(c => c.出現處.some(o => o.topic === id) || (c.theory || []).includes(id)).map(c => c.name + ' ' + c.en), ...((R.get(id) || {}).own || []).map(o => o[0])].join(' ');
   const hay = t => [t.name, t.en, t.blurb, t.keys, princOf(t.id), dom(t.domain)].join(' ').toLowerCase();
   const match = (txt, q) => !q || q.split(/\s+/).every(w => txt.includes(w));
   function card(t) {
     const ok = t.status === 'ok', tag = ok ? 'a' : 'div';
     const thumb = t.thumb ? `<img src="${esc(t.thumb)}" alt="" loading="lazy">` : `<span class="hx-en">${esc(t.en)}</span>`;
-    const blurb = ok || !/^［/.test(t.blurb) ? t.blurb : '';   // 規劃中、還沒寫介紹的不顯示佔位字
     return `<${tag} class="hx-card${ok ? '' : ' plan'}"${ok ? ` href="${esc(t.hash)}"` : ` role="button" tabindex="0" aria-disabled="true" data-plan="${esc(t.name)}" title="尚未開放"`}>
-      <div class="hx-th">${thumb}</div>
-      <div class="hx-cb"><span class="hx-dom">${esc(dom(t.domain))}</span><div class="hx-ct"><b>${esc(t.name)}</b><span class="hx-st${ok ? ' ok' : ''}">${ok ? '可用' : '規劃中'}</span></div>
-      ${blurb ? `<p>${esc(blurb)}</p>` : ''}${t.meta ? `<span class="hx-meta">${esc(t.meta)}</span>` : ''}</div></${tag}>`;
+      ${ok ? `<div class="hx-th">${thumb}</div>` : ''}
+      <div class="hx-cb"><div class="hx-ct"><b>${esc(t.name)}</b>${ok ? (t.meta ? `<span class="hx-meta">${esc(t.meta)}</span>` : '') : '<span class="hx-st">規劃中</span>'}</div>
+      ${t.blurb ? `<p>${esc(t.blurb)}</p>` : ''}</div></${tag}>`;
   }
-  const order = R.DOMAINS.map(d => d.id);
+  // 元件膠囊：依所在系統分組
+  const comps = q => C.list.filter(c => c.layer === 2 && !(c.page && R.byView(c.page.split(':')[0])) && match([c.name, c.en, ...c.出現處.map(o => C.topicName(o.topic) + ' ' + o.label)].join(' ').toLowerCase(), q));
+  const chip = c => { const o = c.出現處[0]; return `<a class="lk" href="#${esc(o.goto.split(':')[0])}" data-goto="${esc(o.goto)}" title="${esc(o.label)}">${esc(c.name)}</a>`; };
+  const placeOf = c => [...new Set(c.出現處.map(o => C.topicName(o.topic)))].join('、');
+  const groupsOf = cs => [...new Set(cs.map(placeOf))].map(p => `<div><h4>${esc(p)}</h4><div class="lk-row">${cs.filter(c => placeOf(c) === p).map(chip).join('')}</div></div>`).join('');
   function render(q) {
     q = (q || '').trim().toLowerCase();
-    const ts = R.TOPICS.filter(t => match(hay(t), q))
-      .sort((a, b) => (a.status === 'ok' ? 0 : 1) - (b.status === 'ok' ? 0 : 1) || order.indexOf(a.domain) - order.indexOf(b.domain));   // 可用的排前面，再依領域
-    $('hx-groups').innerHTML = `<div class="hx-grid">${ts.map(card).join('')}</div>`;
-    $('hx-empty').hidden = ts.length > 0;
+    const ts = R.TOPICS.filter(t => match(hay(t), q)), cs = comps(q);
+    $('hx-groups').innerHTML = R.LAYERS.map(L => {
+      const cards = ts.filter(t => t.layer === L.id), ok = cards.filter(t => t.status === 'ok'), plan = cards.filter(t => t.status !== 'ok'), pills = L.id === 2 ? cs : [];
+      if (!cards.length && !pills.length) return '';
+      return `<section class="hx-layer" id="layer-${L.id}"><div class="hx-lh"><h3>${L.name}</h3><span>${L.desc}</span></div>
+        <div class="hx-lb"><div class="hx-grid">${ok.map(card).join('')}${pills.length ? `<div class="hx-comps">${groupsOf(pills)}</div>` : ''}</div>${plan.length ? `<div class="hx-plans">${plan.map(card).join('')}</div>` : ''}</div></section>`; }).join('');
+    $('hx-empty').hidden = ts.length + cs.length > 0;
   }
   // 規劃中的卡片：點了顯示「尚未開放」（router.js 的 SITE_TOAST）
   const planMsg = e => { const c = e.target.closest('[data-plan]'); if (!c) return; if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault();

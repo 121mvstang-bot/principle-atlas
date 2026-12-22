@@ -7,8 +7,8 @@
 // host 由 tractor-lab.js 提供（見 TRC.create 呼叫處）
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { sliceZ } from './tr-cad.js?v=1240';
-import * as DT from './tractor-drive.js?v=1240';
+import { sliceZ } from './tr-cad.js?v=1250';
+import * as DT from './tractor-drive.js?v=1250';
 
 const css = `
 .trs-sub{margin:2px 0 8px}.trs-sub button{font-size:12.5px;padding:6px 2px;line-height:1.25}
@@ -86,9 +86,9 @@ export function create(host) {
     // 蹄片腹板（鋼，跟蹄片一起擺）：前蹄 x > 0、後蹄 x < 0
     for (const sh of shoes) { const front = sh.a < Math.PI;   // a = π/2：前蹄（x > 0）；3π/2：後蹄
       const g = front ? sector(0.38, 0.5, -Math.PI / 2 + 0.3, Math.PI / 2 - 0.3, 0.04) : sector(0.38, 0.5, Math.PI / 2 + 0.3, 3 * Math.PI / 2 - 0.3, 0.04);
-      const web = tag(M(g, '#9aa3ad', 'drive'), 'brake', side + '煞車蹄片'); sh.m.add(web); sh.front = front; }
+      const web = tag(M(g, '#9aa3ad', 'drive'), 'brake', side + '煞車蹄片'); sh.m.add(web); sh.front = front; sh.web = web; }
     // 錨銷（上方，蹄片繞它擺）
-    grp.add(mk(alongZ(new THREE.CylinderGeometry(0.055, 0.055, 0.2, 12)).translate(0, 0.44, 0), DARK, 'brake', side + '煞車錨銷'));
+    const pin = mk(alongZ(new THREE.CylinderGeometry(0.055, 0.055, 0.2, 12)).translate(0, 0.44, 0), DARK, 'brake', side + '煞車錨銷'); grp.add(pin);
     // S 形凸輪（下方，凸輪軸往外伸出，外端是凸輪臂）
     const cam = new THREE.Group(); cam.position.set(0, -0.44, 0); grp.add(cam);
     cam.add(mk(mergeGeometries([new THREE.BoxGeometry(0.2, 0.06, 0.12), alongZ(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 12)), alongZ(new THREE.CylinderGeometry(0.035, 0.035, 0.36, 10)).translate(0, 0, s * 0.16)]), '#7d8894', 'brake', side + '煞車凸輪'));
@@ -96,9 +96,9 @@ export function create(host) {
     arm.add(mk(new THREE.BoxGeometry(0.07, 0.46, 0.04).translate(0, -0.2, 0), '#3a3f45', 'brake', side + '煞車凸輪臂'));
     // 回位彈簧：下方（凸輪旁）一條、上方（錨銷旁）一條，跨在兩片蹄片之間
     const sg = springGeo(0.025, 7, 0.009);
-    const spD = mk(sg, '#2f6fb0', 'brake', side + '蹄片回位彈簧'); spD.position.set(0, -0.33, 0); spD.scale.x = 0.24; grp.add(spD);
-    const spU = mk(sg.clone(), '#2f6fb0', 'brake', side + '蹄片回位彈簧'); spU.position.set(0, 0.33, 0); spU.scale.x = 0.2; grp.add(spU);
-    BR[k] = { grp, shoes, cam, arm, spD, s };
+    const spD = mk(sg, '#2f6fb0', 'brake', side + '蹄片回位彈簧'); spD.position.set(0, -0.28, 0); spD.scale.x = 0.24; grp.add(spD);
+    const spU = mk(sg.clone(), '#2f6fb0', 'brake', side + '蹄片回位彈簧'); spU.position.set(0, 0.3, 0); spU.scale.x = 0.2; grp.add(spU);
+    BR[k] = { grp, shoes, cam, arm, spD, spU, pin, s, LD: 1, LU: 1 };   // LD、LU：彈簧幾何的原長（程序幾何是 1，CAD 換上後是 rest_length）
   }
   // 右煞車鼓前半剖開（只在 3.4 說明欄打開、剖切模式時）：從前方看得到蹄片、凸輪、錨銷與彈簧。教具右側拆掉車輪與煞車蓋，這裡再把鼓剖開一半（示意）
   const DCL0 = new THREE.Plane(V(-1, 0, 0), DT.DIFF_X - 0.02), DCL = new THREE.Plane(V(-1, 0, 0), 1e4), dclip = [DCL];
@@ -139,22 +139,63 @@ export function create(host) {
     shield.add(mk(mergeGeometries([hood.toNonIndexed(), ...lip.map(g => g.toNonIndexed())]), '#e8590c', 'pto', 'PTO 安全護罩（示意）'));
   }
 
+  // ================= CAD 零件（PTO、煞車）：tr-misc.js 載入後呼叫一次 =================
+  let drumCap = null, awayOn = false;
+  const away = drive.side.R.case.children.filter(m => m.isMesh && (m.geometry.type === 'LatheGeometry' || (m.geometry.parameters || {}).depth > 0.6));   // away：3.4 第 3 小步拿開的零件（右喇叭管、切口、底板），看得到整組煞車
+  function onMisc(K) {
+    const H = drive, G = H.gears, kids = g => g.children.filter(m => m.isMesh), pto = sub => ({ pid: 'pto', sub });
+    // ---- PTO ----
+    const [shF] = kids(H.ptoF).filter(m => m !== G.ptoB), oldR = kids(H.ptoR).filter(m => m !== G.ptoC), [shO, ...oldO] = kids(H.ptoO).filter(m => m !== G.ptoD);
+    for (const k of ['ptoA', 'ptoB', 'ptoD']) K.swap(G[k], k); K.swap(G.ptoC, 'pto_shaft_rear'); K.drop(oldR, oldO);   // 後段軸、固定爪、20 齒小齒輪是一整支
+    K.swap(shF, 'pto_shaft_front', pto('PTO 軸（前段）')); K.swap(shO, 'pto_shaft_output', pto('PTO 輸出軸'));
+    K.swap(H.ptoDog, 'pto_dog_sleeve', pto('PTO 撥爪離合器')); K.swap(kids(fork)[0], 'pto_shift_fork', pto('PTO 撥叉')); K.swap(rail, 'pto_shift_rail', pto('PTO 撥叉軸'));
+    const [tube, flange] = kids(H.ptoGuard); K.swap(tube, 'pto_guard_sleeve', { col: null, ...pto('PTO 輸出軸護套') }); K.drop(flange);   // 顏色照教具（深色），開口兩側的紅切口沿用
+    K.swap(kids(shield)[0], 'pto_master_shield', { col: null, ...pto('PTO 安全護罩（示意）') });
+    // ---- 煞車 ----
+    K.drop(H.brkOld); tag(H.brkCover, 'brake', '左煞車鼓外蓋');
+    for (const [k, left] of [['L', true], ['R', false]]) {
+      const B = BR[k], side = left ? '左' : '右', brk = n => ({ pid: 'brake', sub: side + n, left });
+      for (const sh of B.shoes) { const f = sh.front ? 'front' : 'rear', two = { ...brk('煞車蹄片'), left: false };   // 蹄片左右通用
+        K.drop(sh.web); K.swap(sh.m, 'brake_shoe_' + f, two); K.put(sh.m, 'brake_lining_' + f, { ...two, sub: side + '來令片' }); }
+      K.swap(B.pin, 'brake_anchor_pin', brk('煞車錨銷')); K.swap(kids(B.cam)[0], 'brake_cam', brk('煞車凸輪')); K.swap(kids(B.arm)[0], 'brake_cam_lever', { ...brk('煞車凸輪臂'), left: false });
+      if (!left) {   // 左側包在外蓋裡看不到，彈簧沿用程序幾何（省 1.7 萬個三角形）
+        K.swap(B.spD, 'brake_spring_lower', { ...brk('蹄片回位彈簧'), left: false }); K.swap(B.spU, 'brake_spring_upper', { ...brk('蹄片回位彈簧'), left: false });
+        B.spD.position.set(0, 0, 0); B.spU.position.set(0, 0, 0); B.LD = K.cad.part('brake_spring_lower').rest_length; B.LU = K.cad.part('brake_spring_upper').rest_length;
+        // 底板：剖開時前半開窗（看得到蹄片），駕駛模式或剖切關閉時換成整片
+        K.put(B.grp, 'brake_backing_plate_open', brk('煞車底板')).userData.cutOnly = true; const full = K.put(B.grp, 'brake_backing_plate', brk('煞車底板')); full.userData.cutCloser = true; full.visible = false;
+      } else K.put(B.grp, 'brake_backing_plate', brk('煞車底板'));
+      // 鼓：同一個網格換幾何，右側的剖切面與描邊（dclip）照舊
+      const drum = kids(H.side[k].hs).find(m => (m.geometry.parameters || {}).radiusTop === 0.55), web = kids(H.side[k].hs).find(m => (m.geometry.parameters || {}).outerRadius === 0.55);
+      K.swap(drum, 'brake_drum', brk('煞車鼓')); K.drop(web);
+    }
+    // 凸輪臂穿出喇叭管的地方：鑄件上的凸包＋槽口（推測；原本臂直接穿過管壁）。右側下方剖開，只在蓋板補上時顯示
+    for (const [k, s] of [['L', -1], ['R', 1]]) { const z = s * 0.31, g = [alongZ(new THREE.CylinderGeometry(0.125, 0.125, 0.2, 24)).translate(0, -0.45, z).toNonIndexed()];
+      const boss = tag(M(mergeGeometries(g), '#86b99a', 'drive'), 'final', (s < 0 ? '左' : '右') + '後軸喇叭管'), slot = tag(M(new THREE.BoxGeometry(0.2, 0.012, 0.1).translate(0, -0.572, z), '#2b2f33', 'drive', { outline: false }), 'final', (s < 0 ? '左' : '右') + '後軸喇叭管');
+      for (const m of [boss, slot]) { BR[k].grp.add(m); if (s > 0) { m.userData.cutCloser = true; m.visible = false; } } }
+    away.push(...BR.R.grp.children.filter(m => /^cad_brake_backing/.test(m.name))); awayOn = null;
+    // 右煞車鼓的切面（紅）：在 x = −0.02 切開；鼓會轉、切面不動
+    const xc = -0.021, flat = sliceZ(K.cad.geometry('brake_drum').clone().rotateY(-Math.PI / 2), xc).rotateY(Math.PI / 2), g = new THREE.Group(); g.position.set(DT.DIFF_X, DT.AX_Y, 0); g.rotation.x = -DT.TILT; P.add(g);
+    drumCap = tag(M(flat, '#c22a2a', 'drive', { outline: false }), 'brake', '右煞車鼓'); drumCap.visible = false; g.add(drumCap);
+  }
+
   // ---------- 每幀：煞車凸輪與蹄片、PTO 撥叉、護罩 ----------
   function pose({ brakeL = 0, brakeR = 0 }) {
     for (const [k, b] of [['L', brakeL], ['R', brakeR]]) { const B = BR[k], psi = b * PSI_MAX, phi = b * 0.55;
       B.cam.rotation.z = phi;   // 凸輪轉 → 撐開蹄片下端
       for (const sh of B.shoes) { const r = sh.front ? psi : -psi, c = Math.cos(r), sn = Math.sin(r);
         sh.m.rotation.z = r; sh.m.position.set(0.44 * sn, 0.44 - 0.44 * c, 0); }   // 繞錨銷（0, 0.44）擺：position = A − R·A
-      B.spD.scale.x = 0.24 + 2 * 0.44 * Math.sin(psi) * 0.9;
+      B.spD.scale.x = (0.24 + 2 * 0.72 * Math.sin(psi)) / B.LD; B.spU.scale.x = (0.2 + 2 * 0.14 * Math.sin(psi)) / B.LU;   // 離錨銷 0.72／0.14：蹄片擺開時拉長
       // 拉桿：起點不變（踏板臂下端），終點改到凸輪臂下端
       const rod = k === 'L' ? drive.rods.BL : drive.rods.BR; _a.copy(rod.position);
       B.grp.updateMatrix(); B.cam.updateMatrix(); B.arm.updateMatrix();
       const end = _e.clone().set(0, -0.4, 0).applyMatrix4(B.arm.matrix).applyMatrix4(B.cam.matrix).applyMatrix4(B.grp.matrix);
       rod.set(_a, end); }
-    if (ts.open && !ts.drive && ts.cut && ts.step === 9) DCL.copy(DCL0).applyMatrix4(P.matrixWorld); else DCL.set(DCL0.normal, 1e4);
+    if (ts.open && !ts.drive && ts.cut && ts.step === 9 && S.sub[9] !== 2) DCL.copy(DCL0).applyMatrix4(P.matrixWorld); else DCL.set(DCL0.normal, 1e4);
     const open = !!caseCap && ts.open && !ts.drive && ts.cut && ts.step === 8 && S.sub[8] > 0;
     if (open) CCL.copy(CCL0).applyMatrix4(P.matrixWorld); else CCL.set(CCL0.normal, 1e4);
     if (caseCap && caseCap.visible !== open) { caseCap.visible = open; host.markDirty(); }
+    { const on = !!ts.open && !ts.drive && ts.step === 9 && S.sub[9] === 2; if (on !== awayOn) { awayOn = on; for (const m of away) m.traverse(o => o.layers.set(on ? 1 : 0)); host.markDirty(); } }   // 用 layers：不動 visible（剖切開關在管）
+    if (drumCap) { const on = !!ts.open && !ts.drive && !!ts.cut && ts.step === 9 && S.sub[9] !== 2; if (drumCap.visible !== on) { drumCap.visible = on; host.markDirty(); } }
     fork.position.x = drive.ptoDogG.position.x; rail.position.x = drive.ptoDogG.position.x;
     const want = (ts.open && !ts.drive && ts.step === 15 && S.sub[15] === 3) || !!(host.toolPto && host.toolPto());
     if (shield.visible !== want) { shield.visible = want; host.markDirty(); }
@@ -183,10 +224,10 @@ export function create(host) {
         p: '半軸末端 9 齒的<b>小齒輪</b>（pinion）帶動輪軸上 54 齒的<b>大齒圈</b>（bull gear），再減速 6 倍。教具右後輪拆掉，殼體開窗、齒尖漆黃，就是這一對齒輪。外嚙合，所以車輪和半軸反向轉。',
         r: [['trs-a', '半軸轉速'], ['trs-b', '車輪轉速']] },
       { t: '煞車鼓裝在減速之前', c: '煞車鼓位置', shot: [[-8.6, -0.9, 2.3], [-11.9, -2.3, 1.5]], hl: 'p:brake:右煞車鼓', set: L => { L.pedF = 0; L.brk = 'both'; },
-        p: '<b>煞車鼓</b>（brake drum）在半軸上，位於差速器和最終減速之間。半軸轉速是車輪的 6 倍、扭矩只有 1/6，所以小小的鼓就能煞住車輪：鼓上 1 N·m，到車輪變成 6 N·m。',
+        p: '<b>煞車鼓</b>（brake drum）在半軸上，位於差速器和最終減速之間。半軸轉速是車輪的 6 倍、扭矩只有 1/6，所以小小的鼓就能煞住車輪：鼓上 1 N·m，到車輪變成 6 N·m。鼓的前半剖開（切面紅色，示意）；開口朝外，由不轉的<b>底板</b>（backing plate）蓋住。',
         r: [['trs-a', '煞車鼓轉速'], ['trs-b', '車輪轉速']] },
-      { t: '踩煞車：凸輪撐開蹄片', c: '踩煞車', shot: [[-8.7, -1.1, 2.1], [-11.9, -2.4, 1.5]], hl: 'p:brake:右煞車凸輪', set: L => { L.pedF = 150; L.brk = 'both'; },
-        p: '踏板經拉桿拉動鼓外的<b>凸輪臂</b>（cam lever），下方的 <b>S 形凸輪</b>（S-cam）轉一個角度，把兩片<b>蹄片</b>（brake shoe）的下端撐開；蹄片繞上方的<b>錨銷</b>（anchor pin）擺出去，來令片壓住鼓內面。放開踏板，<b>回位彈簧</b>把蹄片拉回。拖動「煞車踏板力」看凸輪轉角。',
+      { t: '踩煞車：凸輪撐開蹄片', c: '踩煞車', shot: [[-10.6, -1.75, 3.7], [-11.92, -2.38, 1.55]], hl: 'p:brake:右煞車凸輪', set: L => { L.pedF = 150; L.brk = 'both'; },
+        p: '這一步先拿開右側的喇叭管與底板（示意），直接看到鼓裡。踏板經拉桿拉動鼓外的<b>凸輪臂</b>（cam lever），下方的 <b>S 形凸輪</b>（S-cam）轉一個角度，把兩片<b>蹄片</b>（brake shoe）的下端撐開；蹄片繞上方的<b>錨銷</b>（anchor pin）擺出去，來令片壓住鼓內面。放開踏板，<b>回位彈簧</b>把蹄片拉回。拖動「煞車踏板力」看凸輪轉角。',
         r: [['trs-a', '蹄片撐開力（估計值）'], ['trs-b', '每側煞車鼓力矩（估計值）']] },
       { t: '單邊煞車：原地小半徑迴轉', c: '單邊煞車', shot: [[-6.5, 4.5, 9.5], [-12.0, -2.4, 0.4]], hl: 'p:brake:右煞車凸輪', set: L => { L.pedF = 150; L.brk = 'R'; },
         p: '左右各一個煞車踏板。田間掉頭時只踩內側踏板：被煞住的輪停住，差速器把轉速都給另一側，車子繞著停住的輪轉。上路前要用連接片把兩片踏板扣在一起，否則急煞會甩尾。',
@@ -194,13 +235,13 @@ export function create(host) {
     ],
     15: [
       { t: '動力路徑：不經過變速箱', c: '動力路徑', shot: [[-6.6, 1.6, 9.5], [-10.6, -2.9, 0.4]], hl: 'p:pto:PTO 軸（前段）', set: L => { L.pto = 'on'; L.tool = 'none'; },
-        p: '飛輪後方的引擎側齒輪 → 變速箱右側的 PTO 傳動軸 → 後方減速齒輪 → 輸出軸。PTO 軸在離合器之前取力（本頁簡化），所以停車、空檔時農具照樣轉；轉速只跟引擎轉速有關。',
+        p: '飛輪後方的引擎側齒輪（36 齒）→ 同為 36 齒的 PTO 傳動軸齒輪 → 後方 20 齒小齒輪帶 73 齒大齒輪減速 → 輸出軸（齒數為推測）。PTO 軸在離合器之前取力（本頁簡化），所以停車、空檔時農具照樣轉；轉速只跟引擎轉速有關。',
         r: [['trs-a', 'PTO 轉速'], ['trs-b', '引擎轉速']] },
       { t: '撥爪離合：接合與分離', c: '撥爪離合', fade: true, shot: [[-15.0, -1.9, 3.2], [-13.9, -2.95, 0.45]], hl: 'p:pto:PTO 撥爪離合器', set: L => { L.pto = 'off'; L.tool = 'none'; },
-        p: 'PTO 操作桿經<b>撥叉軸</b>推動<b>撥叉</b>，撥叉把前段軸上的<b>撥爪套筒</b>（dog clutch）往後推，套筒的爪咬進後段軸的固定爪，後段才跟著轉。撥爪沒有摩擦面，要在引擎怠速、農具停住時才扳。按「PTO 接合」看套筒滑過去。',
+        p: 'PTO 操作桿經<b>撥叉軸</b>推動<b>撥叉</b>，撥叉把前段軸上的<b>撥爪套筒</b>（dog clutch）往後推，套筒的爪咬進後段軸的固定爪，後段才跟著轉。兩邊各 6 個爪，要對齊才滑得進去；撥爪沒有摩擦面，要在引擎怠速、農具停住時才扳。按「PTO 接合」看套筒滑過去。',
         r: [['trs-a', 'PTO 狀態'], ['trs-b', '後段軸轉速']] },
       { t: '540 rpm：手油門固定轉速', c: '540 rpm', shot: [[-20.2, -0.7, 3.8], [-15.9, -2.7, 0]], hl: 'p:pto:PTO 輸出軸', set: L => { L.pto = 'on'; L.tool = 'none'; }, rpm: 1970,
-        p: '農具的刀軸、齒輪都依 <b>540 rpm</b> 設計。PTO 減速比固定，所以要用手油門把引擎定在 1,970 rpm（PTO 540 rpm），作業中靠換檔改變車速，不改引擎轉速。按下方的引擎轉速鈕比較。',
+        p: '農具的刀軸、齒輪都依 <b>540 rpm</b> 設計。PTO 減速比固定（73 ÷ 20 = 3.65，估計值），所以要用手油門把引擎定在 1,970 rpm（PTO 540 rpm），作業中靠換檔改變車速，不改引擎轉速。按下方的引擎轉速鈕比較。',
         r: [['trs-a', 'PTO 轉速'], ['trs-b', '和 540 rpm 相差']] },
       { t: '接農具與安全護罩', c: '接農具', shot: [[-23.5, 1.2, 7.5], [-17.2, -2.6, 0]], hl: 'p:pto:PTO 安全護罩（示意）', set: L => { L.pto = 'on'; L.tool = 'tiller'; },
         p: '農具的<b>萬向傳動軸</b>（PTO drive shaft）套上 6 齒花鍵、扣住鎖銷。輸出軸上方要有<b>安全護罩</b>（master shield，橘色，教具沒有裝，這裡示意），傳動軸本身也要有會自由轉的塑膠護管：轉動的軸會捲入衣物，是農機重大傷害的常見原因。',
@@ -241,10 +282,10 @@ export function create(host) {
   // 3D 標籤（每幀呼叫）：本節基本標籤＋這一小步的零件
   const EXTRA = {
     8: [[['小齒輪軸承', [DT.DIFF_X + 1.1, -1.95, 0.2]]], [['十字軸', [DT.DIFF_X, -2.02, 0.05]]], [['十字軸', [DT.DIFF_X, -2.02, 0.05]], ['半軸齒輪', [DT.DIFF_X, -2.52, 0.2]]], [['差速器殼', [DT.DIFF_X - 0.3, -2.12, 0]]]],
-    9: [[], [], [['S 形凸輪', [DT.DIFF_X, DT.HY - 0.45, 1.8]], ['錨銷', [DT.DIFF_X, DT.HY + 0.5, 1.7]], ['回位彈簧', [DT.DIFF_X + 0.1, DT.HY - 0.25, 1.65]], ['凸輪臂', [DT.DIFF_X + 0.15, DT.HY - 0.9, 1.95]]], []],
-    15: [[], [['撥叉', [DT.PTO.xDog, DT.PTO.y + 0.45, DT.PTO.z + 0.1]], ['後段固定爪', [DT.PTO.xDog - 0.16, DT.PTO.y - 0.25, DT.PTO.z + 0.2]]], [], [['安全護罩（示意）', [-16.0, DT.PTO.outY + 0.5, 0.3]]]],
+    9: [[], [], [['S 形凸輪', [DT.DIFF_X, DT.HY - 0.45, 1.8]], ['錨銷', [DT.DIFF_X, DT.HY + 0.5, 1.7]], ['來令片', [DT.DIFF_X + 0.54, DT.HY + 0.2, 1.7]], ['回位彈簧', [DT.DIFF_X, DT.HY - 0.08, 1.65]], ['凸輪臂', [DT.DIFF_X + 0.15, DT.HY - 0.7, 1.95]]], []],
+    15: [[], [['撥叉', [DT.PTO.xDog, DT.PTO.y + 0.45, DT.PTO.z + 0.1]], ['後段固定爪', [DT.PTO.xDog - 0.16, DT.PTO.y - 0.2, DT.PTO.z + 0.1]], ['20 齒小齒輪', [DT.PTO.xR, DT.PTO.y - 0.2, DT.PTO.z + 0.1]], ['73 齒大齒輪', [DT.PTO.xR, DT.PTO.outY + 0.5, 0.1]]], [], [['安全護罩（示意）', [-16.0, DT.PTO.outY + 0.5, 0.3]]]],
   };
-  const labels = (k, base) => k === 8 && S.sub[8] === 0 ? base.filter(l => l[0] !== '行星小齒輪').concat([['差速器殼', [DT.DIFF_X, -2.15, 0.35]]], EXTRA[8][0]) : (   // 第 1 小步殼沒剖開，看不到行星小齒輪
+  const labels = (k, base) => k === 9 && S.sub[9] === 2 ? base.filter(l => !/喇叭管|大齒圈|小齒輪|凸緣/.test(l[0])).concat(EXTRA[9][2]) : k === 8 && S.sub[8] === 0 ? base.filter(l => l[0] !== '行星小齒輪').concat([['差速器殼', [DT.DIFF_X, -2.15, 0.35]]], EXTRA[8][0]) : (   // 第 1 小步殼沒剖開，看不到行星小齒輪
     EXTRA[k] && EXTRA[k][S.sub[k]] ? base.concat(EXTRA[k][S.sub[k]]) : base);
   // 結果卡讀值（updLab 呼叫）。v：{ vL, vR }（m/s，台架）、rWheel、rpm、pto
   function upd(k, o) {
@@ -265,5 +306,5 @@ export function create(host) {
       if (i === 2) { put('trs-a', o.pto ? `${fmt(np)} rpm` : '0（分離）'); put('trs-b', o.pto ? `${np >= 540 ? '+' : '−'}${fmt(Math.abs(np - 540))} rpm`: '—', o.pto && Math.abs(np - 540) > 30); }
       if (i === 3) { put('trs-a', `${fmt(o.T)} N·m`); put('trs-b', `${fmt(o.tau, 0)} MPa`); } }
   }
-  return { pose, onCad, html, resHTML, enter, labels, upd, has, sub: k => S.sub[k], mode: () => LAB().dMode };
+  return { pose, onCad, onMisc, html, resHTML, enter, labels, upd, has, sub: k => S.sub[k], mode: () => LAB().dMode };
 }

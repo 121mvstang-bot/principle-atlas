@@ -1,4 +1,5 @@
-// 全書目錄：每個主題獨立編號（無人機、曳引機、汽車），最後一欄是共用原理索引（資料在 js/core/concepts.js）；原理放在第一次出現的零件底下（例：無人機 3.1）
+// 全書目錄：依三層分區——系統（每台機器一欄、獨立編號）、元件（各頁＋「在系統頁裡說明」的元件）、理論
+// 系統的章節：無人機在下面的 drone，曳引機與汽車由 js/core/chapters.js 產生；元件與理論由 js/core/concepts.js 產生，細項在 SUB
 (() => {
   const motor = [['brushed', '有刷馬達'], ['bldc', '無刷馬達'], ['servo', '伺服馬達'], ['stepper', '步進馬達']];
   const propSteps = ['動量理論', '葉素理論', '翼型與失速', '效率與螺距', '槳尖速度與噪音', '地面效應'];
@@ -18,71 +19,53 @@
     ['9', '通訊與定位', [['9', 'gps:main', '通訊與定位原理', null, null, comSteps, 'comms'], ['9.1', 'gps:main', 'GPS'], ['9.2', 'rx:main', '接收機'], ['9.3', 'telem:main', '數傳'], ['9.4', '#vtx', '圖傳原理', null, null, ['類比與數位圖傳', '頻段與頻道', '天線與極化', '發射功率與距離', '延遲鏈'], 'vtx']]],
     ['10', '機架', [['10', 'frame:main', '機架', null, null, frSteps, 'frame']]],
     ['11', '相機與雲台', [['11', '#camera', '相機與雲台原理', null, null, ['感光元件與鏡頭', '快門與果凍效應', '曝光三要素', '雲台', 'FPV 相機與空拍相機'], 'camera']]]];
-  // 陸上動力頁（曳引機／汽車同一頁，章節編號共用）：列由 js/core/chapters.js 產生；不適用目前模型的章節灰色（標「不適用」或「製作中」）
-  const MCH = window.MACH_CH;
-  // 引擎種類（#engines）：[分組編號, 分組名稱, [[步驟序號（js/topics/engines-data.js 的 TYPES 索引）, 名稱]]]
-  const eng = [['1', '外燃與內燃', [[0, '蒸汽機（外燃機）'], [1, '單缸四行程（內燃機）']]], ['2', '行程', [[2, '單缸二行程']]],
-    ['3', '汽缸數與排列', [[3, '直列 4 缸'], [4, '直列 6 缸'], [5, 'V8'], [6, 'V12'], [7, '水平對臥 4 缸']]], ['4', '轉子', [[8, '轉子引擎']]]];
-  // 和無人機欄同一種層級：章（系統）是粗體標題、底下列小節（零件）；整章不適用目前模型時只留灰色標題
-  const liM = (m, attr) => ([n, t, k, deep, st, cid]) => `<li><button type="button" ${k == null ? 'class="dis" disabled' : `${attr}="${k}"`}><span class="n">${n}</span>${t}${cid && k != null ? shTag : ''}${k == null ? `<span class="st">${MCH.TAG[st]}</span>` : ''}</button></li>`;
-  const secM = (m, attr) => { const R = MCH.rows(m), out = [];
-    R.forEach((r, i) => { if (r[3]) return; const subs = []; for (let j = i + 1; j < R.length && R[j][3]; j++) subs.push(R[j]);
-      const dis = r[2] == null;
-      out.push(`<div class="toc-sec"><b${dis ? ' class="dis"' : ''}><span class="n">${r[0]}</span>${r[1]}${dis ? `<span class="st">${MCH.TAG[r[4]]}</span>` : ''}</b>${dis ? '' : `<ul>${(subs.length ? subs : [r]).map(liM(m, attr)).join('')}</ul>`}</div>`); });
-    return out.join(''); };
-  const li = (n, t, attrs, dis, cls = '') => `<li class="${cls}"><button type="button" ${attrs} ${dis ? 'class="dis" disabled' : ''}><span class="n">${n}</span>${t}${dis ? '<span class="st">待製作</span>' : ''}</button></li>`;
-  const C = window.CONCEPTS || { list: [], topicName: t => t };
-  const shTag = '<span class="st sh">共用原理</span>';
-  // 共用原理索引：每個原理一列，列出所有出現處（按了直接跳到該節）
-  const conceptCol = `<section class="toc-concepts"><div class="toc-k">跨主題</div><h3>共用原理索引</h3>
-      <ul>${C.list.map(c => `<li><b>${c.name}</b><div class="occ">${c.出現處.map(o => `<button type="button" data-cgo="${o.goto}" title="${o.label}">${C.topicName(o.topic)} ${o.num}</button>`).join('')}</div></li>`).join('')}</ul>
-      <p class="toc-note">同一個原理在不同主題出現時，原理只寫一次；各主題那一節保留自己的機型數據與 3D。</p></section>`;
+  // 一列：{ n, t, to: [網址, payload], deep, tag }；沒有 to = 灰色
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const li = r => `<li${r.deep ? ' class="deep"' : ''}><button type="button" ${r.to ? `data-to="${esc(JSON.stringify(r.to))}"` : 'class="dis" disabled'}><span class="n">${r.n || ''}</span>${r.t}${r.tag ? `<span class="st">${r.tag}</span>` : ''}</button></li>`;
+  const ul = rows => rows.length ? `<ul>${rows.map(li).join('')}</ul>` : '';
+  const chap = c => `<div class="toc-sec"><b${c.dis ? ' class="dis"' : ''}><span class="n">${c.n}</span>${c.t}${c.dis ? `<span class="st">${c.tag}</span>` : ''}</b>${ul(c.items)}</div>`;
+  const sys = (v, name, chaps) => `<section class="toc-sys" data-sys="${v}"><h4><button type="button" data-to='["${v}",null]'>${name}</button></h4>${chaps.map(chap).join('')}</section>`;
+  const partRows = ([n, k, t, sub, tab, ps, pk]) => [
+    { n, t, to: k[0] === '#' ? [k.slice(1), { step: 0 }] : ['drone', { open: k, tab: tab || undefined }] },   // # = 沒有對應零件的原理頁
+    ...(ps || []).map((x, j) => ({ n: String(j + 1), t: x, to: [pk || 'prop', { step: j }], deep: 1 })),
+    ...(sub ? [...sub.map(([ty, x], j) => ({ n: n + '.' + (j + 1), t: x, to: ['motor', { type: ty }], deep: 1 })), { t: '四種馬達比較', to: ['motor', { type: 'compare' }], deep: 1 }] : [])];
+  // 元件頁、理論頁底下的細項（步驟序號 = 陣列索引）
+  const SUB = {
+    engines: ['蒸汽機（外燃機）', '單缸四行程', '單缸二行程', '直列 4 缸', '直列 6 缸', 'V8', 'V12', '水平對臥 4 缸', '轉子引擎'],
+    torque: ['力臂與力矩', '齒數比', '扭矩與轉速的交換', '多級減速', '曳引機 1 檔'],
+  };
+  const REG = window.TOPIC_REG, C = window.CONCEPTS.list, viewOf = c => c.page.split(':')[0];
+  const occ = c => `<span class="occ">${c.出現處.map(o => `<button type="button" data-to="${esc(JSON.stringify([o.goto.split(':')[0], { step: +o.goto.split(':')[1] }]))}" title="${esc(o.label)}">${window.CONCEPTS.topicName(o.topic)} ${o.num}</button>`).join('')}</span>`;
+  // 有獨立頁的（同一頁的多個條目只列一次），再列只在系統頁說明的
+  const pages = n => [...new Set(C.filter(c => c.layer === n && c.page).map(viewOf))];
+  const pageRow = v => ({ t: REG.VIEWS[v].name, to: [v, null] });
+  const pageBlock = v => `<div class="toc-pg"><h4><button type="button" data-to='["${v}",null]'>${REG.VIEWS[v].name}</button></h4>${ul(SUB[v].map((t, i) => ({ n: String(i + 1), t, to: [v, { step: i }] })))}</div>`;
+  const layer = (n, html) => { const L = REG.layer(n); return `<div class="toc-layer" id="toc-l${n}"><h3>${L.name}<small>${L.desc}</small></h3>${html}</div>`; };
+  const own = pages(2).filter(v => SUB[v]), drones = pages(2).filter(v => !SUB[v]);
   document.getElementById('toc-cols').innerHTML = `
-    <section><div class="toc-k">飛行載具</div><h3><button type="button" data-go="#drone">無人機</button></h3>
-      ${drone.map(([n, t, parts]) => `<div class="toc-sec"><b><span class="n">${n}</span>${t}</b><ul>${parts.map(([pn, k, nm, sub, tab, ps, pk]) => li(pn, nm, `data-open="${k}"${tab ? ` data-tab="${tab}"` : ''}`)
-        + (ps ? ps.map((t, j) => li(String(j + 1), t, pk ? `data-${pk}="${j}"` : `data-prop="${j}"`, false, 'deep')).join('') : '')
-        + (sub ? sub.map(([ty, sn], j) => li(pn + '.' + (j + 1), sn, `data-motor="${ty}"`, false, 'deep')).join('') + li('', '四種馬達比較', 'data-motor="compare"', false, 'deep') : '')).join('')}</ul></div>`).join('')}</section>
-    <div class="toc-col"><section><div class="toc-k">陸上動力</div><h3><button type="button" data-go="#machinery">曳引機</button></h3>
-      ${secM('tractor', 'data-mach')}</section>
-    <section class="toc-car"><div class="toc-k">陸上動力</div><h3><button type="button" data-go="#car">汽車（Countach）</button></h3>
-      ${secM('car', 'data-car')}</section>
-    <section class="toc-eng"><div class="toc-k">陸上動力</div><h3><button type="button" data-go="#engines">引擎種類</button></h3>
-      ${eng.map(([n, t, items]) => `<div class="toc-sec"><b><span class="n">${n}</span>${t}</b><ul>${items.map(([i, nm]) => li('', nm, `data-eng="${i}"`)).join('')}</ul></div>`).join('')}</section></div>
-    ${conceptCol}`;
+    ${layer(1, `<div class="toc-syss">${sys('machinery', '曳引機', window.MACH_CH.tocRows('tractor', 'machinery'))}${sys('car', '汽車', window.MACH_CH.tocRows('car', 'car'))}${sys('drone', '無人機', drone.map(([n, t, parts]) => ({ n, t, items: parts.flatMap(partRows) })))}</div>`)}
+    <div class="toc-side">${layer(2, `${own.map(pageBlock).join('')}
+      <div class="toc-pg"><h4>無人機元件</h4><ul class="two">${drones.map(v => li(pageRow(v))).join('')}</ul></div>
+      <div class="toc-pg"><h4>在系統頁裡說明</h4><ul class="toc-in-sys">${C.filter(c => c.layer === 2 && !c.page).map(c => `<li><span>${c.name}</span>${occ(c)}</li>`).join('')}</ul></div>`)}
+    ${layer(3, pages(3).map(pageBlock).join(''))}</div>`;
   const toc = document.getElementById('toc');
   let lastFocus = null;
   // 開啟目錄的按鈕：aria-expanded 跟著目錄開關同步（頂欄「目錄」與首頁「全書目錄」）
   const tocBtns = () => document.querySelectorAll('[data-toc]');
   tocBtns().forEach(b => { b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'toc'); });
-  // 從曳引機／汽車頁打開時，捲到該主題的欄（手機是單欄，否則要先滑過整個無人機目錄）
-  const open = trigger => { lastFocus = trigger || document.activeElement; toc.hidden = false; if (trigger) trigger.setAttribute('aria-expanded', 'true'); toc.querySelector('[data-toc-close]').focus();
-    const B = document.body.dataset, sec = B.view === 'machinery' ? toc.querySelector(B.model === 'car' ? '.toc-car' : '.toc-col > section') : null;
+  // 打開時捲到目前所在的主題（手機是單欄，否則要先滑過前面的系統）；層級跳轉鈕在目錄頁首
+  const open = trigger => { lastFocus = trigger || document.activeElement; toc.hidden = false; if (trigger) trigger.setAttribute('aria-expanded', 'true'); toc.querySelector('[data-toc-close]').focus(); toc.scrollTop = 0;
+    const h = (location.hash || '#home').slice(1).split(':')[0], V = REG.VIEWS[h] || {}, sec = toc.querySelector(`[data-sys="${h}"]`) || (V.layer > 1 ? document.getElementById('toc-l' + V.layer) : null);
     if (sec && sec.getBoundingClientRect().top > innerHeight * 0.6) sec.scrollIntoView({ block: 'start' }); };
   const close = () => { toc.hidden = true; tocBtns().forEach(b => b.setAttribute('aria-expanded', 'false')); if (lastFocus && typeof lastFocus.focus === 'function') setTimeout(() => lastFocus.focus(), 0); };
   document.addEventListener('click', e => {
     const trigger = e.target.closest('[data-toc]');
     if (trigger) { open(trigger); return; }
     if (e.target.closest('[data-toc-close]') || e.target === toc) { close(); return; }
-    const b = e.target.closest('#toc [data-open], #toc [data-motor], #toc [data-go], #toc [data-prop], #toc [data-esc], #toc [data-battery], #toc [data-pm], #toc [data-sensor], #toc [data-control], #toc [data-comms], #toc [data-vtx], #toc [data-frame], #toc [data-camera], #toc [data-mach], #toc [data-car], #toc [data-eng], #toc [data-cgo]'); if (!b) return;
-    close();
-    if (b.dataset.cgo) { const [v, st] = b.dataset.cgo.split(':'); window.LINK.go(v, { step: +st || 0 }); }
-    else if (b.dataset.mach != null) window.LINK.go('machinery', { step: +b.dataset.mach });
-    else if (b.dataset.car != null) window.LINK.go('car', { step: +b.dataset.car });
-    else if (b.dataset.eng != null) window.LINK.go('engines', { step: +b.dataset.eng });
-    else if (b.dataset.open && b.dataset.open[0] === '#') window.LINK.go(b.dataset.open.slice(1), { step: 0 });   // 沒有對應零件的原理頁（#camera）
-    else if (b.dataset.open) window.LINK.go('drone', { open: b.dataset.open, tab: b.dataset.tab });
-    else if (b.dataset.motor) window.LINK.go('motor', { type: b.dataset.motor });
-    else if (b.dataset.prop) window.LINK.go('prop', { step: +b.dataset.prop });
-    else if (b.dataset.esc) window.LINK.go('esc', { step: +b.dataset.esc });
-    else if (b.dataset.battery) window.LINK.go('battery', { step: +b.dataset.battery });
-    else if (b.dataset.pm) window.LINK.go('pm', { step: +b.dataset.pm });
-    else if (b.dataset.sensor) window.LINK.go('sensor', { step: +b.dataset.sensor });
-    else if (b.dataset.control) window.LINK.go('control', { step: +b.dataset.control });
-    else if (b.dataset.comms) window.LINK.go('comms', { step: +b.dataset.comms });
-    else if (b.dataset.vtx) window.LINK.go('vtx', { step: +b.dataset.vtx });
-    else if (b.dataset.frame) window.LINK.go('frame', { step: +b.dataset.frame });
-    else if (b.dataset.camera) window.LINK.go('camera', { step: +b.dataset.camera });
-    else location.hash = b.dataset.go;
+    const j = e.target.closest('#toc [data-jump]'); if (j) { document.getElementById('toc-l' + j.dataset.jump).scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    const b = e.target.closest('#toc [data-to]'); if (!b) return;
+    close(); const [v, p] = JSON.parse(b.dataset.to);
+    if (p) window.LINK.go(v, p); else location.hash = v;
   });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !toc.hidden) { e.preventDefault(); close(); } });
 })();

@@ -31,7 +31,7 @@ export function createSteerPedal(host) {
       sh.lineTo(0, 0);
       const sec = M(new THREE.ExtrudeGeometry(sh, { depth: 0.1, bevelEnabled: false }).translate(0, 0, -0.05), '#c9cdd2', 'steer'); tagP(sec, 'steering', '轉向扇形齒');
       g.add(sec);
-      const shaft = M(new THREE.CylinderGeometry(0.05, 0.05, 0.75, 14).rotateX(Math.PI / 2).translate(0, 0, -0.33), '#b9bdc0', 'steer'); tagP(shaft, 'steering', '搖臂軸'); g.add(shaft); }
+      const shaft = M(new THREE.CylinderGeometry(0.05, 0.05, 0.75, 14).rotateX(Math.PI / 2).translate(0, 0, -0.33), '#b9bdc0', 'steer'); tagP(shaft, 'steering', '搖臂軸（轉向）'); g.add(shaft); X.secM = [sec, shaft]; }
     // (2) 主銷：轉向節繞它轉（W.front[].kp），垂直銷＋上端黃油嘴（教具照片 frontaxle：轉向節上下各一個銷座）
     X.kp = [];
     for (const f of W.front) { const c = f.kp, geo = [new THREE.CylinderGeometry(0.06, 0.06, 1.25, 14).translate(c.x, -3.1, c.z), new THREE.CylinderGeometry(0.1, 0.1, 0.08, 6).translate(c.x, -2.44, c.z),
@@ -63,7 +63,41 @@ export function createSteerPedal(host) {
       const knurl = M(host.merge([-0.06, 0, 0.06].flatMap(d => [new THREE.BoxGeometry(0.2, 0.015, 0.02).translate(0, 0.35, d).toNonIndexed(), new THREE.BoxGeometry(0.02, 0.015, 0.2).translate(d, 0.35, 0).toNonIndexed()])), '#5a5f66', 'pedal', { outline: false }); tagP(knurl, 'pedal', '差速鎖踏鈕'); g.add(knurl);
       const stem = M(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 8).translate(0, -0.15, 0), '#b9bdc0', 'pedal'); tagP(stem, 'pedal', '差速鎖踏鈕'); g.add(stem);
     }
-    host.refresh();
+    if (X.K) try { cadSteer(); } catch (e) { console.warn('轉向 CAD 套用失敗', e); } host.refresh();
+  }
+  // ---- CAD 零件（tr-misc.js）：扇形齒與搖臂軸、主銷、黃油嘴、球頭。資料先到就在 build() 裡一起換；後到就等到時再換 ----
+  function onMisc(K) { X.K = K; if (S.built) cadSteer(); }
+  // 球頭位置：由原模型拉桿端的外框量得（車身座標、直行時）。c 球心、n 球銷方向（指向臂）、gap 臂比 CAD 錐孔厚多少（槽形螺帽往外移）
+  const JOINTS = () => { const kn = l => (W.front.find(f => f.left === l) || {}).steerP; return [
+    { rod: LK.drag, arm: LK.pit, c: [-7.418, -1.86, -1.458], n: [0, 0, 1], gap: 0.065 }, { rod: LK.drag, arm: LK.bell, c: [-0.138, -1.953, -1.044], n: [0, -1, 0], gap: 0.04 },
+    { rod: LK.tie.L, arm: LK.bell, c: [-1.278, -2.546, -0.286], n: [0, -1, 0], gap: 0.056 }, { rod: LK.tie.L, arm: kn(true), c: [-1.227, -2.696, -3.63], n: [0, -1, 0], gap: 0 },
+    { rod: LK.tie.R, arm: LK.bell, c: [-1.282, -2.546, 0.26], n: [0, -1, 0], gap: 0.056 }, { rod: LK.tie.R, arm: kn(false), c: [-1.295, -2.696, 3.607], n: [0, -1, 0], gap: 0 }]; };
+  function cadSteer() {
+    const K = X.K, pr = host.model.parts, st = sub => ({ sys: 'steer', pid: 'steering', sub }); if (X.cad || !K) return; X.cad = true;
+    // 搖臂繞斜軸擺（連桿簡化），和搖臂軸不同軸：軸只伸到搖臂孔裡（z −0.56），打滿時才不會從螺帽旁穿出來
+    const sg = K.cad.geometry('steering_sector').clone(), sp = sg.attributes.position; for (let i = 0; i < sp.count; i++) if (sp.getZ(i) < -0.615) sp.setZ(i, -0.615);
+    K.drop(X.secM); K.put(X.sector, 'steering_sector', { ...st('轉向扇形齒'), geo: sg });
+    // 主銷：原模型前軸端座裡已有一支光滑的銷，換成有油槽與鎖銷平面的主銷；中心對齊端座（x −0.1）
+    K.drop(X.kp); for (const m of pr.steering || []) K.trim(m, v => v.every(p => Math.hypot(p.x + 0.1, Math.abs(p.z) - 3.62) < 0.085));
+    const pin = K.cad.geometry('kingpin').clone(), pp = pin.attributes.position; for (let i = 0; i < pp.count; i++) if (pp.getY(i) < -3.3) pp.setY(i, pp.getY(i) + 0.2);   // 下端縮短：端座下緣在 y −3.45，再長會插進轉向節
+    X.kp = W.front.map(f => { const g = new THREE.Group(); g.position.set(-0.1, 0, f.kp.z); P.add(g); K.put(g, 'kingpin', { ...st('主銷'), geo: pin }); K.put(g, 'grease_nipple', st('黃油嘴')); return g; });
+    // 球頭：座與防塵套跟著拉桿、球銷跟著臂（先擺回直行姿勢再掛上，之後各自跟著父群組走）
+    const J = JOINTS(); K.drop(X.balls); X.balls = J.map(() => { const g = new THREE.Group(); P.add(g); return g; });
+    const cs = J.map(j => V3(...j.c)), near = (p, r) => cs.some(c => p.distanceTo(c) < r);
+    host.atRest(() => {
+      for (const k of ['draglink', 'tie_L', 'tie_R', 'knuckle_L', 'knuckle_R']) (pr[k] || []).slice(1).forEach(m => K.trim(m, v => v.every(p => near(p, 0.42))));   // 原模型的防塵套與螺帽
+      // 桿身（第 0 個網格）：原本和端頭連成一體，換成兩個球頭之間的直管（同一個網格，顏色與點選不變）
+      ['draglink', 'tie_L', 'tie_R'].forEach((k, i) => { const m = (pr[k] || [])[0]; if (!m) return; const a = cs[2 * i], b = cs[2 * i + 1], L = a.distanceTo(b) - 0.5;
+        m.updateWorldMatrix(true, false); const g = new THREE.CylinderGeometry(0.075, 0.075, L, 20).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), b.clone().sub(a).normalize())).translate(...a.clone().add(b).multiplyScalar(0.5).toArray());
+        K.swap(m, k, { col: null, geo: g.applyMatrix4(host.veh.matrixWorld).applyMatrix4(m.matrixWorld.clone().invert()) }); });
+      const long = {}; J.forEach((j, i) => { if (!j.rod || !j.arm) return; const n = V3(...j.n), x = cs[i ^ 1].clone().sub(cs[i]).normalize(), y = n.clone().addScaledVector(x, -n.dot(x)).normalize(), z = x.clone().cross(y);
+        const at = (par, q) => { const g = new THREE.Group(); P.add(g); g.position.copy(cs[i]); g.quaternion.copy(q); g.updateMatrixWorld(true); par.updateWorldMatrix(true, false); par.attach(g); return g; };
+        const rod = at(j.rod, new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z))), nx = x.clone().addScaledVector(n, -x.dot(n)).normalize();
+        const arm = at(j.arm, new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(nx, n, nx.clone().cross(n))));
+        K.put(rod, 'ball_socket', st('拉桿端球頭座')); K.put(rod, 'ball_boot', st('球頭防塵套'));
+        const geo = long[j.gap] ||= (() => { const g = K.cad.geometry('ball_stud').clone(), p = g.attributes.position; for (let k = 0; k < p.count; k++) { const h = p.getY(k); if (h > 0.1) p.setY(k, h + j.gap * Math.min(1, (h - 0.1) / 0.1)); } return g; })();
+        K.put(arm, 'ball_stud', { ...st('球頭銷'), geo }); });
+    });
   }
   function tagP(m, pid, sub) { m.traverse(o => { if (o.isMesh) { o.userData.pid = pid; o.userData.sub = sub; } }); }
 
@@ -78,7 +112,8 @@ export function createSteerPedal(host) {
     if (hs) { if (gh && hs.material !== X.ghostM) { X.houseM = hs.material; if (!X.ghostM) { X.ghostM = hs.material.clone(); X.ghostM.transparent = true; X.ghostM.opacity = 0.28; X.ghostM.depthWrite = false; } hs.material = X.ghostM; host.markDirty(); }
       else if (!gh && X.houseM && hs.material === X.ghostM) { hs.material = X.houseM; host.markDirty(); } }
     const ends = [segEnds(LK.drag, LK.Ld), segEnds(LK.tie && LK.tie.L, LK.Lt && LK.Lt.L), segEnds(LK.tie && LK.tie.R, LK.Lt && LK.Lt.R)].flat();
-    X.balls.forEach((b, i) => { const e = ends[i]; b.visible = !!e; if (e) b.position.copy(e); });
+    X.balls.forEach((b, i) => { const e = ends[i];   // CAD 換上後只當標籤的定位點
+      b.visible = !!e; if (e) b.position.copy(e); });
     if (X.link) { const want = linked() ? 0 : -2.75; const d = want - S.linkA; S.linkA += Math.abs(d) < 0.01 ? d : d * Math.min(1, dt * 7);
       X.link.rotation.x = X.linkDir * S.linkA; if (Math.abs(d) > 0.005) host.markDirty(); }
     if (X.btn) { const want = LAB.dl === 'lock' && ts.step === 12 && S.sub[12] === 3 ? -0.12 : 0; S.btn += (want - S.btn) * Math.min(1, dt * 8); X.btn.position.y = X.btnY + S.btn; if (Math.abs(want - S.btn) > 0.003) host.markDirty(); }
@@ -92,25 +127,25 @@ export function createSteerPedal(host) {
       { s: '轉向機', t: '方向盤與蝸桿轉向機', shot: shot([-6.6, 0.05, 2.3], [-7.65, -0.8, 0.05]), hl: null, ghost: true, body: () => `
         <p>方向盤經轉向柱帶動<b>蝸桿</b>（worm）。蝸桿的螺紋推著<b>扇形齒</b>（sector）慢慢轉，搖臂軸就跟著擺。方向盤要轉很多圈，前輪才轉一點，所以手很省力。</p>
         <p>拖動方向盤角度，看 3D 剖開的轉向機（右側開窗）：灰色蝸桿一直轉，扇形齒只擺一小角度。</p>
-        ${ctl('l-sw', '方向盤角度（正＝左轉）', -680, 680, 10)}${cv('sp-cv', 170, '蝸桿與扇形齒示意圖')}
+        ${ctl('l-sw', '方向盤角度（正＝左轉）', -680, 640, 10)}${cv('sp-cv', 170, '蝸桿與扇形齒示意圖')}
         ${res([['sp-r1', '方向盤圈數'], ['sp-r2', '搖臂擺角'], ['sp-r3', '角度比（方向盤 ÷ 搖臂）']])}`,
-        labels: () => [['方向盤', [-9.05, 2.6, 0.06]], ['轉向柱', [-8.5, 1.0, 0.06]], ['蝸桿（開窗）', [-7.75, -0.55, 0.3]], ['扇形齒', [LK.PP.x - 0.2, LK.PP.y - 0.2, 0.3]], ['轉向搖臂', [-7.42, -1.4, -0.9]]] },
+        labels: () => [['方向盤', [-9.05, 2.6, 0.06]], ['轉向柱', [-8.5, 1.0, 0.06]], ['蝸桿（開窗）', [-7.75, -0.55, 0.3]], ['扇形齒（18 齒取 7 齒）', [LK.PP.x - 0.2, LK.PP.y - 0.2, 0.3]], ['轉向搖臂', [-7.42, -1.4, -0.9]]] },
       { s: '連桿', t: '搖臂、直拉桿與中央轉向臂', shot: shot([4.5, -0.8, -10], [-3.2, -2.4, -1.2]), hl: 'm:draglink', body: () => `
         <p>搖臂擺動時推拉<b>直拉桿</b>（drag link）。直拉桿沿車身往前，接到前軸中央的<b>中央轉向臂</b>（bell crank）。轉向臂把前後的推拉，轉成左右兩支<b>橫拉桿</b>（tie rod）的推拉。</p>
         <p>每支連桿兩端都是<b>球頭</b>（ball joint），可以同時擺動和轉動。前軸上下擺時，連桿也不會卡住。</p>
-        ${ctl('l-sw', '方向盤角度（正＝左轉）', -680, 680, 10)}${cv('sp-cv', 210, '連桿俯視圖（由 3D 連桿姿態即時畫出）')}
+        ${ctl('l-sw', '方向盤角度（正＝左轉）', -680, 640, 10)}${cv('sp-cv', 210, '連桿俯視圖（由 3D 連桿姿態即時畫出）')}
         ${res([['sp-r1', '搖臂擺角 ψ'], ['sp-r2', '中央轉向臂角 φ'], ['sp-r3', '直拉桿長度（不變）']])}`,
         labels: () => [['轉向搖臂', [-7.42, -1.4, -0.9]], ['直拉桿', [-3.8, -1.95, -1.3]], ['中央轉向臂', [-0.2, -2.3, -0.6]], ['橫拉桿', [-1.27, -2.7, -2.0]], ['球頭', ballAt(0)]] },
       { s: '主銷', t: '轉向節與主銷', shot: shot([4.6, 0.4, -7.2], [-0.2, -3.1, -3.6]), hl: 'm:knuckle_L', body: () => `
         <p>前輪裝在<b>轉向節</b>（steering knuckle）上。轉向節用一支<b>主銷</b>（kingpin）鉸在前軸兩端，轉向時整個輪子繞主銷轉。主銷上端有黃油嘴，要定期打黃油。</p>
         <p>轉向節上伸出一支<b>轉向節臂</b>（steering arm），橫拉桿就接在這裡。拉動方向盤，看左右轉向節轉的角度不一樣。</p>
-        ${ctl('l-sw', '方向盤角度（正＝左轉）', -680, 680, 10)}${cv('sp-cv', 170, '左右前輪俯視（實線：連桿解出的輪向）')}
+        ${ctl('l-sw', '方向盤角度（正＝左轉）', -680, 640, 10)}${cv('sp-cv', 170, '左右前輪俯視（實線：連桿解出的輪向）')}
         ${res([['sp-r1', '左前輪角'], ['sp-r2', '右前輪角'], ['sp-r3', '內外輪角差']])}`,
         labels: () => [['主銷', [W.front[0] ? W.front[0].kp.x : -0.1, -2.25, Math.sign(W.front[0] ? W.front[0].kp.z : -1) * 3.62]], ['轉向節', [-0.3, -3.0, -3.9]], ['橫拉桿', [-1.27, -2.7, -2.0]], ['前軸樑', [-0.1, -3.9, -1.8]]] },
       { s: '阿克曼', t: '阿克曼幾何與轉彎半徑', shot: shot([-6.5, 24, 0.6], [-6.5, -3, 0]), hl: null, body: () => `
         <p>轉彎時四個輪子要繞同一個中心，輪胎才不會側滑。內側輪的轉彎半徑小，要轉得比外側輪多，這就是<b>阿克曼轉向</b>（Ackermann steering）。</p>
         <p>下圖把兩個前輪的輪軸線延長：理想時兩條線和後軸延長線交在同一點。拖到大角度，看連桿解出的交點和理想點差多少。</p>
-        ${ctl('l-sw', '方向盤角度（正＝左轉）', -680, 680, 10)}${cv('sp-cv', 180, '阿克曼俯視圖')}
+        ${ctl('l-sw', '方向盤角度（正＝左轉）', -680, 640, 10)}${cv('sp-cv', 180, '阿克曼俯視圖')}
         ${res([['r-ack', '前輪轉角（連桿解）', '橫拉桿長度不變'], ['r-ackI', '理想阿克曼的內輪角'], ['r-Rturn', '轉彎半徑（後軸中心）'], ['r-dmean', '轉向機輸出（平均前輪角指令）'], ['r-psi', '轉向搖臂擺角']])}`,
         labels: () => [['左前輪', [-0.1, -0.6, -4.3]], ['右前輪', [-0.1, -0.6, 4.3]], ['後軸', [DT.AX_X, 0.5, 0]]] },
     ],
@@ -348,5 +383,5 @@ export function createSteerPedal(host) {
     }
   }
   function labels(step) { const s = cur(step); return s && S.cur === step ? s.labels() : null; }
-  return { html, enter, leave, update, labels, bench, clutch, hb, pose3D, shot: step => (cur(step) || {}).shot, get cur() { return S.cur; }, state: S, parts: X, build };
+  return { html, enter, leave, update, labels, bench, clutch, hb, pose3D, onMisc, shot: step => (cur(step) || {}).shot, get cur() { return S.cur; }, state: S, parts: X, build };
 }

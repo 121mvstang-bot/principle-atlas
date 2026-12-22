@@ -29,17 +29,32 @@ nav.top a small { font-family: var(--font-mono); font-size: .66rem; color: var(-
 .toc .n { font-family: var(--font-mono); font-size: .74rem; color: var(--muted); min-width: 40px; padding-top: 2px; }
 .toc .dis { color: var(--muted); cursor: default; }
 .toc .st { margin-left: auto; font-family: var(--font-mono); font-size: .66rem; color: var(--muted); padding-top: 3px; }
-/* 三欄：無人機｜曳引機＋汽車｜共用原理索引 */
-.toc-cols { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, .85fr); gap: 36px; }
-.toc-col > section + section { margin-top: 28px; }
-.toc h3 .dis { color: var(--muted); }
-.toc .st.sh { color: var(--accent); }
-.toc-concepts ul li { padding: 6px 0 6px 4px; font-size: .88rem; border-bottom: 1px solid rgba(23,32,43,.12); }
-:root[data-mode="dark"] .toc-concepts ul li { border-bottom-color: var(--line); }
-.toc-concepts li > b { font-weight: 500; }
-.toc-concepts .occ { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 2px; }
-.toc-concepts .occ button { all: unset; cursor: pointer; font-family: var(--font-mono); font-size: .76rem; color: var(--muted); }
-.toc-concepts .occ button:hover { color: var(--accent); }
-.toc-note { font-size: .76rem; line-height: 1.6; color: var(--muted); margin: 10px 0 0; }
-@media (max-width: 1080px) and (min-width: 861px) { .toc-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 860px) { .toc-cols { grid-template-columns: 1fr; } .toc-in { padding: 20px; } .toc-btn, nav.top a.toc-btn { padding: 4px 8px; font-size: .8rem; } }
+/* 三層：左側是系統（每台機器一欄），右側是元件與理論 */
+.toc:not(.credits) .toc-in { width: min(1320px, 100%); }
+.toc-jump { display: flex; gap: 6px; margin: 0 16px 4px auto; align-self: flex-end; }
+.toc-jump button { font: inherit; font-size: .84rem; padding: 4px 14px; border: 1px solid rgba(23,32,43,.24); border-radius: 999px; background: none; color: inherit; cursor: pointer; }
+.toc-jump button:hover { border-color: var(--accent); color: var(--accent); }
+.toc-cols { grid-template-columns: minmax(0, 3fr) minmax(0, 1.12fr); gap: 40px; }
+.toc-syss { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+.toc-layer > h3 { display: flex; align-items: baseline; gap: 12px; margin: 0 0 14px; }
+.toc-layer > h3 small { font: 400 .76rem var(--font-body); color: var(--muted); }
+.toc-side { display: grid; gap: 32px; align-content: start; }
+.toc h4 { margin: 0 0 8px; font-size: 1.02rem; font-weight: 700; }
+.toc h4 button { all: unset; cursor: pointer; } .toc h4 button:hover { color: var(--accent); }
+.toc-pg h4 button { color: var(--accent); }
+.toc-pg + .toc-pg { margin-top: 18px; }
+.toc-side .toc-pg h4 { margin-bottom: 4px; padding-bottom: 5px; border-bottom: 1px solid rgba(23,32,43,.16); font-size: .95rem; }
+.toc-side .n { min-width: 22px; }
+.toc ul.two { display: grid; grid-template-columns: 1fr 1fr; } .toc ul.two .n { display: none; }
+.toc-in-sys li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 10px; padding: 5px 0 5px 4px; font-size: .88rem; }
+.toc-in-sys .occ { display: flex; gap: 10px; }
+.toc .toc-in-sys .occ button { all: unset; cursor: pointer; font-family: var(--font-mono); font-size: .74rem; color: var(--muted); }
+.toc .toc-in-sys .occ button:hover { color: var(--accent); }
+:root[data-mode="dark"] .toc-sec > b, :root[data-mode="dark"] .toc-side .toc-pg h4, :root[data-mode="dark"] .toc-jump button { border-color: var(--line); }
+@media (max-width: 1080px) { .toc-cols { grid-template-columns: 1fr; } }
+@media (max-width: 860px) {
+  .toc-syss { grid-template-columns: 1fr; gap: 24px; } .toc-in { padding: 20px; }
+  .toc-btn, nav.top a.toc-btn { padding: 4px 8px; font-size: .8rem; }
+  .toc-h { flex-wrap: wrap; } .toc-jump { order: 3; width: 100%; margin: 10px 0 0; }
+  .toc-layer { scroll-margin-top: 130px; }
+}

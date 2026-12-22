@@ -1,11 +1,11 @@
 // 首頁曳引機封面：和無人機同一種線稿風格——固定零件白色、可動件橘色
 // 右半邊殼體剖開，看得到曲軸、連桿、活塞、飛輪在轉；車輪與風扇也一起轉。只展示，點擊進入曳引機頁
 import * as THREE from 'three';
-import { evenLights } from '../topics/mach-light.js?v=1240';
+import { evenLights } from '../topics/mach-light.js?v=1250';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { loadTractor, UNIT, buildLeftSide } from '../topics/tractor-model.js?v=1240';
-import * as DT from '../topics/tractor-drive.js?v=1240';
-import { hullGeo } from '../topics/mach-look.js?v=1240';
+import { loadTractor, UNIT, buildLeftSide } from '../topics/tractor-model.js?v=1250';
+import * as DT from '../topics/tractor-drive.js?v=1250';
+import { hullGeo } from '../topics/mach-look.js?v=1250';
 
 const canvas = document.getElementById('ecanvas');
 if (canvas) {
@@ -133,5 +133,3 @@ if (canvas) {
     CUT.copy(CUT0).applyMatrix4(veh.matrixWorld);
     renderer.render(scene, camera); });
 }
-// 首頁 2.x 清單：帶步驟跳到曳引機頁
-document.addEventListener('click', e => { const a = e.target.closest('[data-goto^="machinery:"]'); if (!a || !window.LINK) return; e.preventDefault(); window.LINK.go('machinery', { step: +a.dataset.goto.split(':')[1] }); });

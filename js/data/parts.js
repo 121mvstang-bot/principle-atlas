@@ -13,16 +13,4 @@ window.PARTS = {
   battery: { cells: 6, chem: 'Li-ion 21700', mah: 4000, vnom: 3.7, vmax: 4.2, vmin: 3.0, Rcell: 0.018, Icont: 40, model: 'AeroEgg 6S1P 4000 mAh', cell: '21700（型號未公開）' },
   prop: { d: 8, p: 3.8, blades: 2 },
 };
-
-// 頁面間跳轉並帶參數：LINK.go('motor', {...})，目的頁用 LINK.take('motor') 取出（只取一次）
-window.LINK = {
-  go(view, payload) {
-    try { sessionStorage.setItem('link:' + view, JSON.stringify(payload || {})); } catch (e) {}
-    if (location.hash === '#' + view) window.dispatchEvent(new HashChangeEvent('hashchange'));
-    else location.hash = view;
-  },
-  take(view) {
-    try { const s = sessionStorage.getItem('link:' + view); if (s) { sessionStorage.removeItem('link:' + view); return JSON.parse(s); } } catch (e) {}
-    return null;
-  },
-};
+// 頁面間跳轉（LINK）在 js/core/links.js

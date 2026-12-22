@@ -13,7 +13,7 @@ if (!document.getElementById('trd-css')) { const s = document.createElement('sty
 
 // 舉升器內的控制閥（車身座標，場景單位；示意位置：油缸正上方、搖臂軸前方）
 export const VALVE = { x0: -12.62, x1: -11.72, y: -0.24, z: 0, r: 0.075, h: 0.36, d: 0.36, relX: -11.98 };
-VALVE.P = [VALVE.x1 + 0.06, VALVE.y, 0.06];   // P 口（壓力管接進來）：閥體前端面
+VALVE.P = [VALVE.x1 + 0.06, VALVE.y, -0.114];   // P 口（壓力管接進來）：閥體前端面，在後半（z < 0；前半剖開）
 
 export function createHydDetail(h) {
   const { THREE, M, hyd, HYDP, HK, HY, CYL, pist, q, fmt, info, goShot, mergeGeometries, liftGeo, VEH, plowDraft } = h;
@@ -34,7 +34,7 @@ export function createHydDetail(h) {
   const gG = new THREE.ExtrudeGeometry(gearShape(), { depth: 0.03, bevelEnabled: false, curveSegments: 4 });
   pumpWin.add(tag(M(new THREE.BoxGeometry(HYDP.x1 - HYDP.x0 - 0.06, HYDP.y1 - HYDP.y0 - 0.04, 0.01).translate(PC.x, PC.y, PC.z), '#3a3f45', 'hitch', { outline: false }), '液壓泵齒輪室'));
   // 吸油側（後半，藍）、出油側（前半，橘）：只塗齒輪外圍的一圈 8 字形（齒頂外 0.012），像殼內真正有油的空間
-  const half = (a0) => { const gs = [1, -1].map(s => { const sh = new THREE.Shape(), R = GR + 0.03; sh.moveTo(0, s * (GR + 0.004)); sh.absarc(0, s * (GR + 0.004), R, a0, a0 + Math.PI, false); sh.lineTo(0, s * (GR + 0.004)); return new THREE.ShapeGeometry(sh, 16); });
+  const half = (a0, R = GR + 0.03) => { const gs = [1, -1].map(s => { const sh = new THREE.Shape(); sh.moveTo(0, s * (GR + 0.004)); sh.absarc(0, s * (GR + 0.004), R, a0, a0 + Math.PI, false); sh.lineTo(0, s * (GR + 0.004)); return new THREE.ShapeGeometry(sh, 16); });
     return mergeGeometries(gs).translate(PC.x, PC.y, PC.z + 0.008); };
   const inZ = new THREE.Mesh(half(Math.PI / 2), basic('#3d9be0', 0.6)), outZ = new THREE.Mesh(half(-Math.PI / 2), basic('#ff7a1a', 0.6));
   inZ.raycast = outZ.raycast = () => {}; pumpWin.add(inZ, outZ);
@@ -42,7 +42,7 @@ export function createHydDetail(h) {
     pumpWin.add(tag(M(new THREE.CylinderGeometry(0.02, 0.02, 0.06, 10).rotateX(Math.PI / 2).translate(PC.x, PC.y + s * (GR + 0.004), PC.z + 0.03), '#6b737c', 'hitch', { outline: false }), '液壓泵齒輪')); return g; });
   gears[1].rotation.z = Math.PI / GN;   // 下齒輪錯半齒，齒和齒間咬合
 
-  // ---------- 2. 控制閥（滑閥）＋ 釋壓閥：閥體做成朝 +z 開口的槽（看得到閥芯），閥芯三個凸肩、兩個油室 ----------
+  // ---------- 2. 控制閥（滑閥）＋ 釋壓閥：閥體做成朝 +z 開口的槽（看得到閥芯），閥芯兩個凸肩 ----------
   const V = VALVE, vx = (V.x0 + V.x1) / 2, L = V.x1 - V.x0, GOLD = '#c9a43a';
   const vb = new THREE.Group(); hyd.add(vb);
   const body = [new THREE.BoxGeometry(L, V.h, 0.06).translate(vx, V.y, -V.d / 2 + 0.03),                 // 背板
@@ -50,19 +50,23 @@ export function createHydDetail(h) {
     new THREE.BoxGeometry(0.06, V.h, V.d).translate(V.x0 + 0.03, V.y, 0), new THREE.BoxGeometry(0.06, V.h, V.d).translate(V.x1 - 0.03, V.y, 0)];   // 兩端蓋        // 兩端蓋
   vb.add(tag(M(mergeGeometries(body), GOLD, 'hitch'), '控制閥（滑閥）'));
   vb.add(tag(M(mergeGeometries([new THREE.BoxGeometry(L - 0.02, 0.06, 0.015).translate(vx, V.y + V.h / 2 - 0.03, -V.d / 2 + 0.145), new THREE.BoxGeometry(L - 0.02, 0.02, 0.015).translate(vx, V.y - V.h / 2 + 0.01, V.d / 2)]), '#c0392b', 'hitch', { outline: false }), '控制閥（滑閥）'));   // 切口紅（同教具）
-  // 油室（閥孔裡兩段）：後段 A 室（通油缸）、前段 P 室（通泵）；顏色依狀態
-  const chA = new THREE.Mesh(cylX(V.r - 0.012, 0.26, 16).translate(vx - 0.16, V.y, 0), basic('#9aa1a8', 0.8)), chP = new THREE.Mesh(cylX(V.r - 0.012, 0.26, 16).translate(vx + 0.16, V.y, 0), basic('#ff8a3d', 0.8));
-  chA.raycast = chP.raycast = () => {}; vb.add(chA, chP);
+  // 油室：環槽 A（−0.16，通油缸）與 T（−0.33，通殼內）固定在閥體上；P 室在兩個凸肩之間、T 室在後凸肩後面，跟著閥芯走。只畫 z < 0 的半圈（前半剖開）
+  const ringX = (r0, r1, a, b) => { const s = new THREE.Shape(); s.absarc(0, 0, r1, -Math.PI / 2, Math.PI / 2, false); s.absarc(0, 0, r0, Math.PI / 2, -Math.PI / 2, true);
+    return new THREE.ExtrudeGeometry(s, { depth: b - a, bevelEnabled: false, curveSegments: 14 }).rotateY(Math.PI / 2).translate(a, 0, 0); };   // 半圈環（x 從 a 到 b、開口朝 +z）
+  const oilM = (g, c) => { const m = new THREE.Mesh(g, basic(c, 0.85)); m.raycast = () => {}; return m; };
+  const chA = oilM(ringX(V.r + 0.002, 0.111, -0.2, -0.12).translate(vx, V.y, 0), '#9aa1a8'), chT = oilM(ringX(V.r + 0.002, 0.111, -0.37, -0.29).translate(vx, V.y, 0), '#3d9be0'); vb.add(chA, chT);
   const spool = new THREE.Group(); spool.position.set(vx, V.y, 0); vb.add(spool);
-  spool.add(tag(M(mergeGeometries([cylX(0.03, L + 0.34, 12).translate(-0.17, 0, 0), ...[-0.32, 0, 0.32].map(x => cylX(V.r, 0.1, 18).translate(x, 0, 0))]), '#dfe3e8', 'hitch'), '控制閥閥芯'));
+  const chP = oilM(ringX(0.04, V.r - 0.002, -0.1, 0.155), '#ff8a3d'), chR = oilM(ringX(0.032, V.r - 0.002, -0.4, -0.24), '#3d9be0'); spool.add(chP, chR);   // chR：下降時 A → T 的油
+  spool.add(tag(M(mergeGeometries([cylX(0.03, L + 0.34, 12).translate(-0.17, 0, 0), cylX(V.r, 0.14, 18).translate(-0.17, 0, 0), cylX(V.r, 0.1, 18).translate(0.21, 0, 0)]), '#dfe3e8', 'hitch'), '控制閥閥芯'));
   spool.add(tag(M(new THREE.SphereGeometry(0.045, 12, 8).translate(-L / 2 - 0.34, 0, 0), '#dfe3e8', 'hitch'), '控制閥閥芯'));   // 後端球頭：控制桿與回饋連桿推這裡
   // 接口：P（前端面，壓力管）、A（底面，接油缸）、T（頂面開口，直接洩進殼內）
-  const ports = [cylX(0.045, 0.08, 10).translate(V.x1 + 0.03, V.y, 0.06), new THREE.CylinderGeometry(0.045, 0.045, 0.1, 10).translate(vx - 0.16, V.y - V.h / 2 - 0.04, 0),
+  const ports = [cylX(0.045, 0.08, 10).translate(V.x1 + 0.03, V.y, V.P[2]), new THREE.CylinderGeometry(0.045, 0.045, 0.1, 10).translate(vx - 0.16, V.y - V.h / 2 - 0.04, 0),
     new THREE.CylinderGeometry(0.05, 0.05, 0.07, 10).translate(vx + 0.02, V.y + V.h / 2 + 0.03, -0.06)];
   vb.add(tag(M(mergeGeometries(ports), GOLD, 'hitch'), '控制閥（滑閥）'));
   // A 口油管：閥底 → 油缸前端蓋
-  const aCurve = new THREE.CatmullRomCurve3([V3(vx - 0.16, V.y - V.h / 2 - 0.09, 0), V3(vx - 0.1, V.y - V.h / 2 - 0.2, 0.0), V3(CYL.front + 0.05, -0.5, 0), V3(CYL.front + 0.2, CYL.y + 0.15, 0), V3(CYL.front + 0.12, CYL.y, 0)], false, 'centripetal');
+  const aCurve = new THREE.CatmullRomCurve3([V3(vx - 0.16, V.y - V.h / 2 + 0.01, 0), V3(vx - 0.16, V.y - V.h / 2 - 0.09, 0), V3(vx - 0.1, V.y - V.h / 2 - 0.2, 0.0), V3(CYL.front + 0.05, -0.5, 0), V3(CYL.front + 0.2, CYL.y + 0.15, 0), V3(CYL.front + 0.12, CYL.y, 0)], false, 'centripetal');
   vb.add(tag(M(new THREE.TubeGeometry(aCurve, 40, 0.035, 8), '#c3c7cb', 'hitch'), '控制閥 A 口油管'));
+  vb.add(tag(M(new THREE.CylinderGeometry(0.054, 0.054, 0.07, 6).translate(vx - 0.16, V.y - V.h / 2 - 0.036, 0), '#d3d7db', 'hitch'), '液壓管接頭'));   // A 口接頭
   const aOil = new THREE.Mesh(new THREE.TubeGeometry(aCurve, 40, 0.038, 8), basic('#ff8a3d', 0)); aOil.raycast = () => {}; vb.add(aOil);
   // 釋壓閥：閥體頂上，閥座 → 鋼珠 → 彈簧 → 調整螺帽；外殼只畫兩根立柱與頂蓋（看得到裡面）
   const RX = V.relX, RY = V.y + V.h / 2, RZ = -V.d / 2 + 0.07;   // 釋壓閥裝在頂板後段上
@@ -92,17 +96,17 @@ export function createHydDetail(h) {
       { s: '油管', t: '壓力管與回油管', shot: [[-7.6, 1.4, 18.5], [-7.6, -2.2, 0.8]],
         body: () => `<p>兩支銀色鋼管沿車身右側往後。<b>壓力管</b>（pressure line）把油送到舉升器（橘色油珠）；<b>回油管</b>（return line）從殼內把油吸回泵（藍色油珠）。</p><p>舉升時壓力管的油珠變紅、變大。</p>` },
       { s: '控制閥', t: '控制閥：閥芯決定油往哪裡走', shot: [[-9.75, 2.35, 1.75], [-12.15, -0.4, 0.0]],
-        body: () => `<p>控制閥是一支<b>滑閥</b>（spool valve）：閥芯（spool）上有三個凸肩，前後移動就接通不同的油口。</p>
-          <table class="steps"><tr><th>閥芯</th><th>油路</th></tr><tr><td>往後（舉升）</td><td>P 口 → A 口 → 油缸</td></tr><tr><td>中間（中立）</td><td>P 口 → 殼內；A 口封住</td></tr><tr><td>往前（下降）</td><td>A 口 → 殼內</td></tr></table>
+        body: () => `<p>控制閥是一支<b>滑閥</b>（spool valve）：閥芯（spool）上有兩個<b>凸肩</b>（land），前後移動就遮住或打開閥孔裡的環槽，接通不同的油口。</p>
+          <table class="steps"><tr><th>閥芯</th><th>油路</th></tr><tr><td>往後（舉升）</td><td>P 口 → A 口 → 油缸</td></tr><tr><td>中間（中立）</td><td>P 口 → 殼內；A 口封住</td></tr><tr><td>往前（下降）</td><td>A 口 → 殼內；P 口也通殼內</td></tr></table>
           <p>拉控制桿看閥芯移動；到位後回饋把閥芯推回中間。</p>` },
       { s: '釋壓閥', t: '釋壓閥：壓力太高就洩油', shot: [[-11.45, 1.35, 1.75], [-11.98, 0.02, -0.08]],
         body: () => `<p><b>釋壓閥</b>（relief valve）是彈簧壓住的鋼珠。油壓推鋼珠的力超過彈簧力，鋼珠被頂開，油直接洩回殼內。</p><p>按住「舉升到底」：舉升臂到頂後油缸不能再動，泵還在送油，壓力升到設定值，鋼珠被頂開。</p>
           <div class="trc-ped tr-ctl-hold"><button type="button" class="tool-btn" data-labhold="hold16">按住舉升到底</button></div>` } ],
     10: [
       { s: '油缸', t: '單動油缸：油只推一邊', shot: [[-11.6, -1.5, 4.3], [-12.35, -0.9, 0]],
-        body: () => `<p>油從前端蓋進入油缸，推活塞往後。活塞上兩道<b>密封環</b>（seal）擋住油不漏到後面。</p><p>只有舉升靠油壓；下降時閥把油缸的油放回殼內，農具靠自重下來，所以叫<b>單動</b>（single-acting）。</p>` },
+        body: () => `<p>油從前端蓋進入油缸，推活塞往後。活塞在缸裡只走直線，後面的<b>推桿</b>（push rod）兩端都是球頭，跟著曲柄小幅擺動。活塞上兩道<b>密封環</b>（seal）擋住油不漏到後面。</p><p>只有舉升靠油壓；下降時閥把油缸的油放回殼內，農具靠自重下來，所以叫<b>單動</b>（single-acting）。</p>` },
       { s: '搖臂軸', t: '曲柄把直線推力變成轉動', shot: [[-19.5, 3.6, 11.5], [-14.4, -0.4, 0]],
-        body: () => `<p>活塞桿推<b>曲柄</b>（crank），曲柄轉動<b>搖臂軸</b>（rockshaft），軸兩端的<b>舉升臂</b>（lift arm）一起往上擺。</p>
+        body: () => `<p>推桿推<b>曲柄</b>（crank），曲柄轉動<b>搖臂軸</b>（rockshaft），軸兩端的<b>舉升臂</b>（lift arm）一起往上擺。</p>
           <canvas class="trd-fig" id="trd-cap" aria-label="舉升能力與舉升位置"></canvas><p class="trd-cap"><span class="trd-key" style="background:#e8590c"></span>舉升能力<span class="trd-key" style="background:#495057"></span>農具重量<span class="trd-key" style="background:#4dabf7"></span>目前位置。曲柄角度一變，槓桿比就變，所以能力不是定值（曲線形狀依 3D 連桿，示意）。</p>` },
       { s: '提升桿', t: '提升桿拉起下拉桿', shot: [[-26, 4, 15], [-15.0, -1.8, 0]],
         body: () => `<p>舉升臂末端經<b>提升桿</b>（lift rod）拉起左右<b>下拉桿</b>（lower link）。下拉桿末端走的距離比活塞行程大好幾倍：力變小、行程變大。</p><p>按住舉升或下降，看三組連桿一起動。</p>` } ],
@@ -203,10 +207,27 @@ export function createHydDetail(h) {
     return { over: over / 101 };
   }
 
+  // ---------- CAD 零件（tr-misc.js 載入後呼叫一次） ----------
+  function onMisc(K) {
+    const hit = (g, sub) => g.children.filter(m => m.isMesh && m.userData.sub === sub), L_ = sub => ({ sys: 'hitch', pid: 'lift', sub }), cut = { sys: 'hitch', pid: 'lift', outline: false, pick: false };
+    // 齒輪泵：底板與兩支軸 → 有油道的齒輪室；齒輪換漸開線齒形，轉角公式不變
+    K.drop(hit(pumpWin, '液壓泵齒輪室'), hit(pumpWin, '液壓泵齒輪').filter(m => !gears.includes(m))); K.put(pumpWin, 'pump_housing', L_('液壓泵齒輪室'));
+    inZ.geometry = half(Math.PI / 2, 0.1032); outZ.geometry = half(-Math.PI / 2, 0.1032);   // 油色塊縮到齒輪室內徑
+    K.swap(gears[0], 'pump_gear_drive', L_('液壓泵齒輪')); K.swap(gears[1], 'pump_gear_driven', L_('液壓泵齒輪'));
+    // 滑閥
+    K.drop(hit(vb, '控制閥（滑閥）'), hit(spool, '控制閥閥芯')); K.put(vb, 'valve_body', L_('控制閥（滑閥）')); K.put(vb, 'valve_cut_face', { ...cut, sub: '控制閥（滑閥）' }); K.put(spool, 'valve_spool', L_('控制閥閥芯'));
+    // 釋壓閥
+    K.swap(hit(relief, '釋壓閥')[0], 'relief_body', L_('釋壓閥')); K.swap(hit(relief, '釋壓閥調整螺絲')[0], 'relief_adjuster', L_('釋壓閥調整螺絲'));
+    K.swap(ball, 'relief_ball', L_('釋壓閥鋼珠')); K.swap(spring, 'relief_spring', L_('釋壓閥彈簧')); st.cad = true;
+    // 油缸端蓋、螺栓、擋圈、密封環（缸筒、活塞、推桿、曲柄在 tractor-lab.js useMisc）
+    K.drop(hit(hyd, '舉升油缸端蓋'), hit(hyd, '舉升油缸導套')); K.put(hyd, 'cylinder_cap', L_('舉升油缸端蓋')); K.put(hyd, 'cylinder_cap_bolts', L_('舉升油缸端蓋')); K.put(hyd, 'cylinder_stop_ring', L_('活塞擋圈'));
+    K.swap(seals, 'piston_seals', L_('活塞密封環'));
+  }
+
   // ---------- 每幀 ----------
   // s：{ step, open, drive, run, up, dn, blocked, endStop, rpm, dt, load, pMax, lift, toolM, dTool }
   function update(s) {
-    const here = k => s.open && !s.drive && s.step === k;
+    const here = k => !!s.open && !s.drive && s.step === k;   // 要是布林值：three.js 只有 visible === false 才不畫（open 初始是 null）
     pumpWin.visible = here(16) || here(10);
     if (s.run && s.dt) { st.gearA += s.dt * 9 * s.rpm / 2400; gears[0].rotation.z = -st.gearA; gears[1].rotation.z = Math.PI / GN + st.gearA; }
     const state = !s.run ? (s.dn ? 'down' : 'off') : s.up ? (s.blocked || s.endStop ? 'relief' : 'up') : s.dn ? 'down' : 'mid';
@@ -215,10 +236,10 @@ export function createHydDetail(h) {
     st.spool += (want - st.spool) * Math.min(1, (s.dt || 0) * 10 || 1);
     spool.position.x = vx + st.spool;
     const bw = state === 'relief' ? 1 : 0; st.ball += (bw - st.ball) * Math.min(1, (s.dt || 0) * 12 || 1);
-    ball.position.y = RY + 0.065 + 0.05 * st.ball; spring.scale.y = 0.17 * (1 - 0.3 * st.ball); spring.position.y = RY + 0.1 + 0.05 * st.ball;
+    ball.position.y = RY + 0.065 + 0.05 * st.ball; spring.scale.y = st.cad ? 1 - 0.05 * st.ball / 0.1626 : 0.17 * (1 - 0.3 * st.ball); spring.position.y = RY + (st.cad ? 0.0873 : 0.1) + 0.05 * st.ball;   // 彈簧下端跟著鋼珠、上端不動
     const showOil = here(16) || here(10);
     const P = { off: '#9aa1a8', mid: '#ffb27a', up: '#ff6a1a', relief: '#e8340c', down: '#ffb27a' }[state], A = { off: '#9aa1a8', mid: '#9aa1a8', up: '#ff6a1a', relief: '#ff6a1a', down: '#3d9be0' }[state];
-    chP.material.color.set(P); chA.material.color.set(A); chP.visible = chA.visible = showOil;
+    chP.material.color.set(P); chA.material.color.set(A); chP.visible = chA.visible = showOil; chT.visible = chR.visible = showOil && state === 'down';
     aOil.material.color.set(A); aOil.material.opacity = showOil && (state === 'up' || state === 'down') ? 0.55 : 0;
     relJet.material.opacity = showOil ? 0.85 * st.ball : 0;
     inZ.visible = outZ.visible = s.run; outZ.material.color.set(state === 'relief' || state === 'up' ? '#e8340c' : '#ff8a3d');
@@ -238,10 +259,10 @@ export function createHydDetail(h) {
       [['閥芯', [vx + 0.32, V.y + 0.02, 0.12]], ['P 口（壓力管）', [V.x1 + 0.12, V.y + 0.1, 0.1]], ['A 口 → 油缸', [vx - 0.3, V.y - V.h / 2 - 0.15, 0.1]], ['控制閥（滑閥）', [vx - 0.1, V.y + V.h / 2 + 0.12, 0.2]]],
       [['釋壓閥鋼珠', [RX - 0.1, RY + 0.07, RZ + 0.08]], ['彈簧', [RX + 0.1, RY + 0.22, RZ + 0.06]], ['控制閥', [vx - 0.2, V.y, 0.2]]]][k];
     if (step === 10) return [[['油缸（剖開）', [CYL.front - 0.4, CYL.y + CYL.ro + 0.08, 0.2]], ['活塞與密封環', [pist.position.x, pist.position.y - 0.25, 0.3]], ['端蓋（油從這裡進）', [CYL.front + 0.1, CYL.y - 0.45, 0.2]], ['控制閥', [vx, V.y + 0.25, 0.2]]],
-      [['舉升臂', [-14.8, 0.6, 1.9]], ['搖臂軸', [-13.7, -0.25, 0.6]], ['曲柄', [-13.6, -0.65, 0.25]], ['活塞桿', [-12.9, -0.95, 0.3]]], null][k];
+      [['舉升臂', [-14.8, 0.6, 1.9]], ['搖臂軸', [-13.7, -0.25, 0.6]], ['曲柄', [-13.6, -0.65, 0.25]], ['活塞推桿', [-13.3, -0.95, 0.3]]], null][k];
     if (step === 17) return [[['上拉桿（收起）', [-15.9, 0.6, 0.3]], ['下拉桿球頭（左右）', [-18.4, -2.5, 1.9]], ['提升桿', [-17.2, -1.0, 1.9]], ['舉升臂', [-14.8, 0.6, 1.9]]],
       [['限位鏈', [-14.6, -2.75, 2.4]], ['下拉桿', [-16.5, -2.9, 1.9]], ['吊耳（最終減速殼）', [HK.CA.x, HK.CA.y, HK.CA.z]]], null, null][k];
     return null;
   }
-  return { html, update, labels, shot: step => { const c = cur(step); return c ? c.shot : null; }, sub: st.sub, get state() { return st.state; } };
+  return { html, update, onMisc, labels, shot: step => { const c = cur(step); return c ? c.shot : null; }, sub: st.sub, get state() { return st.state; } };
 }

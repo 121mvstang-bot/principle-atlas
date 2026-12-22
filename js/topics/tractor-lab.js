@@ -4,29 +4,31 @@
 // 3D 引擎的活塞、連桿、曲軸尺寸沿用原本的模型比例（GEO），不跟著 ENG 縮小。
 // 3D 引擎內部依這組尺寸換算；連桿長 180 mm 為估計值（原廠未公開），選這個長度讓活塞上死點不穿出缸體頂面（和缸頭、缸套幾何相容）。
 import * as THREE from 'three';
-import { guardLoop } from './loop-guard.js?v=1240';
+import { guardLoop } from './loop-guard.js?v=1250';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { loadTractor, UNIT, buildLeftSide, THR, INJ_WIN, HYDP, HROD, SBOX } from './tractor-model.js?v=1240';
-import * as DT from './tractor-drive.js?v=1240';
-import * as TRC from './tr-trc.js?v=1240';   // 12/22 trc：3.3 差速器、3.4 最終減速與煞車、3.6 PTO 的零件細節與小步
-import { loadDrivetrain, loadEngine, applyCad } from './tr-cad.js?v=1240';   // 12/22：傳動系 CAD 零件（資料和模型一起延後載入）
-import * as TL from './tractor-tools.js?v=1240';
-import * as LOOK from './mach-look.js?v=1240';   // 分色／實際外觀切換（和汽車共用）
-import * as MP from './mach-pick.js?v=1240';     // 零件點選與零件介紹面板（和汽車共用）
-import * as MI from './mach-intro.js?v=1240';    // 讀取進度、就緒淡入、開場運鏡（和汽車共用）
-import * as ML from './mach-light.js?v=1240';   // 12/11：均勻打光、地面陰影
-import * as MS from './mach-settings.js?v=1240';   // 12/10：「顯示設定」浮動面板（和汽車共用）
-import * as MO from './mach-orbit.js?v=1240';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和汽車共用）
-import * as MT from './mach-tour.js?v=1240';     // 12/11：「自動講解」播放器（和汽車共用）
-import * as TT from './tractor-tour.js?v=1240';  // 曳引機的講解腳本（先做 1.1、1.2）
-import { tractorFlow } from './tractor-flow.js?v=1240';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、液壓油、齒輪油
-import { createTrbSteps } from './tr-trb-steps.js?v=1240';   // 12/22 幫手 trb：3.1 離合器、3.2 變速箱小步
-import { createSteerPedal } from './tr-tre.js?v=1240';   // 12/22 幫手 tre：5.1 轉向、5.2 踏板的小步與 3D 補件
-import { createTyreLab } from './tr-trf.js?v=1240';   // 12/22 幫手 trf：6.1 車輪與輪胎的小步與 3D 補件（土槽、配重、輪距、氣嘴）
-import { createHydDetail, VALVE } from './tr-trd.js?v=1240';   // 12/22 幫手 trd：4.1–4.3 的小步、齒輪泵剖面、控制閥與釋壓閥、油缸細節
-import * as TRA from './tr-tra.js?v=1240';   // 12/22 幫手 tra：2.4 水泵／節溫器剖面、2.5 起動馬達剖面
-import { createEngineSteps } from './engine-steps.js?v=1240';   // 12/11：2.1、2.2 一步一步組引擎（小步、拖桿、p–V 圖）；精細引擎模型在 engine-detail.js（進入第 2 章才載入）
+import { loadTractor, UNIT, buildLeftSide, THR, INJ_WIN, HYDP, HROD, SBOX } from './tractor-model.js?v=1250';
+import * as DT from './tractor-drive.js?v=1250';
+import * as TRC from './tr-trc.js?v=1250';   // 12/22 trc：3.3 差速器、3.4 最終減速與煞車、3.6 PTO 的零件細節與小步
+import { loadDrivetrain, loadEngine, applyCad } from './tr-cad.js?v=1250';   // 12/22：傳動系 CAD 零件（資料和模型一起延後載入）
+import { loadMisc } from './tr-cad.js?v=1250';
+import { MISC_STEPS, prepare as prepMisc, kit as miscKit } from './tr-misc.js?v=1250';   // 12/22：PTO、鼓煞、液壓、轉向 CAD 零件（畫面出來後才下載）
+import * as TL from './tractor-tools.js?v=1250';
+import * as LOOK from './mach-look.js?v=1250';   // 分色／實際外觀切換（和汽車共用）
+import * as MP from './mach-pick.js?v=1250';     // 零件點選與零件介紹面板（和汽車共用）
+import * as MI from './mach-intro.js?v=1250';    // 讀取進度、就緒淡入、開場運鏡（和汽車共用）
+import * as ML from './mach-light.js?v=1250';   // 12/11：均勻打光、地面陰影
+import * as MS from './mach-settings.js?v=1250';   // 12/10：「顯示設定」浮動面板（和汽車共用）
+import * as MO from './mach-orbit.js?v=1250';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和汽車共用）
+import * as MT from './mach-tour.js?v=1250';     // 12/11：「自動講解」播放器（和汽車共用）
+import * as TT from './tractor-tour.js?v=1250';  // 曳引機的講解腳本（先做 1.1、1.2）
+import { tractorFlow } from './tractor-flow.js?v=1250';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、液壓油、齒輪油
+import { createTrbSteps } from './tr-trb-steps.js?v=1250';   // 12/22 幫手 trb：3.1 離合器、3.2 變速箱小步
+import { createSteerPedal } from './tr-tre.js?v=1250';   // 12/22 幫手 tre：5.1 轉向、5.2 踏板的小步與 3D 補件
+import { createTyreLab } from './tr-trf.js?v=1250';   // 12/22 幫手 trf：6.1 車輪與輪胎的小步與 3D 補件（土槽、配重、輪距、氣嘴）
+import { createHydDetail, VALVE } from './tr-trd.js?v=1250';   // 12/22 幫手 trd：4.1–4.3 的小步、齒輪泵剖面、控制閥與釋壓閥、油缸細節
+import * as TRA from './tr-tra.js?v=1250';   // 12/22 幫手 tra：2.4 水泵／節溫器剖面、2.5 起動馬達剖面
+import { createEngineSteps } from './engine-steps.js?v=1250';   // 12/11：2.1、2.2 一步一步組引擎（小步、拖桿、p–V 圖）；精細引擎模型在 engine-detail.js（進入第 2 章才載入）
 
 const $ = id => document.getElementById(id);
 const canvas = $('trcanvas'), stage = canvas.parentElement, info = $('trinfo');
@@ -587,6 +589,7 @@ function lightGears(g) {   // 目前咬合傳力的齒輪亮橘色
   if (PK) PK.paint();
 }
 function driveTrain(dt) {
+  if (!miscP && model.root && ts.open && MISC_STEPS.has(ts.step)) useMisc();   // 用得到的小節：不等背景下載
   const dts = reduceMotion ? 0 : dt * ts.sf, w = VEH.rRear, B = B_REAR, yaw = dv.yaw || 0;
   // 台架模擬（說明欄的檔位、轉彎半徑、煞車、差速鎖控制）：左右輪速度由 bench() 給，車子不動；其餘情況由駕駛模型的車速與偏航率算
   const Bn = bench(), gear = Bn ? Bn.gear : dv.gear, lockOn = Bn ? !!Bn.lock : dv.lock;
@@ -749,6 +752,28 @@ function useCad(cad) {
   if (DE) DE.setSimple(simpleEngine());
   applyFocus(); markDirty();
 }
+// 第三批 CAD 零件（tr-misc.js）：第一個畫面出來後 2.5 秒在背景下載，或打開 3.4、3.6、第 4、5 章時立刻下載；失敗時保留程序幾何
+var miscP = null;   // var：driveTrain() 在這之前就可能被呼叫
+function useMisc() {
+  if (miscP) return; miscP = loadMisc().then(async cad => {
+    const hull = await prepMisc(cad), K = miscKit(cad, hull, { M, hullGeo: hullGeoOf, tint: (m, c) => LOOK.tint(m, c), root: () => veh,
+      drop: m => { const L = bySys[m.userData.sys], i = L ? L.findIndex(x => x.mesh === m) : -1; if (i >= 0) L.splice(i, 1); } });
+    if (PK) PK.unpaint();
+    trc.onMisc(K); TRD.onMisc(K); SP.onMisc(K);
+    // 油缸、活塞、推桿、曲柄、搖臂軸
+    const L_ = sub => ({ sys: 'hitch', pid: 'lift', sub });
+    K.drop(cylOld); K.put(hyd, 'lift_cylinder', L_('舉升油缸')); K.put(hyd, 'cylinder_cut_face', { ...L_('舉升油缸'), outline: false, pick: false });
+    K.swap(pist, 'lift_piston', L_('舉升油缸活塞')); K.swap(prod, 'lift_push_rod', L_('舉升油缸活塞推桿')); prod.scale.x = 1; HY.cadRod = true;
+    K.swap(crankG.children[0], 'lift_crank', L_('舉升曲柄')); K.swap(crankG.children[1], 'rockshaft', L_('舉升搖臂軸')); K.put(crankG, 'lift_crank_pin', L_('舉升曲柄銷'));
+    // 原模型舉升器殼裡有幾片肋板穿過控制閥與油缸：拿掉碰到這兩件的三角形；剖切關閉、駕駛模式時補回來（蓋板）
+    for (const m of model.parts.cut_lift || []) K.trim(m, K.hits([[-12.64, -0.44, -0.17, -11.7, -0.05, 0.4], [-13.2, -1.33, -0.36, -11.5, -0.57, 0.4]]), true);
+    // 蝸桿：原本的網格換幾何（樞軸仍是 SBOX.c）
+    if (model.worm) { const w = model.parts.steerworm[0]; w.position.set(0, 0, 0); w.quaternion.identity(); w.scale.set(1, 1, 1); K.swap(w, 'steering_worm', { col: null }); }
+    model.misc = cad; halfCut.list = null; litGear = null; pkTagged = false;
+    if (PK) { const s = PK.selected; PK.refresh(); if (s) PK.select(s); }
+    applyFocus(); markDirty();
+  }).catch(e => console.warn('PTO、煞車、液壓、轉向 CAD 載入失敗，改用程序幾何', e));
+}
 async function loadModel() {
   if (model.root || loading) return; loading = true;
   try {
@@ -794,7 +819,7 @@ async function loadModel() {
     setupWheels(g); setupWindows();
     applyFocus(); resize(); markDirty();
     const st = $('tr-status'); if (st) st.remove();
-    showReady();
+    showReady(); setTimeout(useMisc, 2500);
   } catch (e) { const st = $('tr-status'); if (st) st.textContent = '模型載入失敗：' + e.message; console.error(e); showReady('模型載入失敗：' + e.message); }
 }
 
@@ -876,6 +901,13 @@ function poseLinkage(δ) {
   const ψ = bisect(a => PE(a).distanceTo(D) - LK.Ld, -0.9, 0.9) ?? 0;
   if (LK.pit) LK.pit.quaternion.setFromAxisAngle(LK.pAx, ψ);
   segSet(LK.drag, PE(ψ), D); LK.psi = ψ;
+}
+// 方向盤角（度）→ 搖臂角 ψ = −θ ÷ 18 → 直拉桿長度不變，反推中央轉向臂角（＝平均前輪角，rad）
+let swMemo = [0, 0];
+function swToSteer(sw) {
+  if (!LK.Ld) return sw / 18 * D2R; if (swMemo[0] === sw) return swMemo[1];
+  const E = rotAbout(LK.PE0, LK.PP, LK.pAx, -sw / 18 * D2R), φ = bisect(a => rotAbout(LK.D0, LK.CR, Y_, a).distanceTo(E) - LK.Ld, -0.8, 0.8) ?? sw / 18 * D2R;
+  swMemo = [sw, φ]; return φ;
 }
 // ---------- 三點懸吊（液壓舉升）：搖臂軸 → 舉升臂 → 提升桿 → 下拉桿；限位鏈跟著下拉桿 ----------
 const HK = { RS: V3(-13.7, -0.25, 0), A0: V3(-15.5, 0.45, 0), LP: V3(-13.95, -3.2, 0), B0: V3(-18.45, -2.5, 0), lift: 0.3, target: 0.3, a: 0 };
@@ -1048,6 +1080,7 @@ function poseHitch() {
 //   3D 油缸仍照原本 90 mm 的比例畫（CYL_R），計算用 HY.bore
 const HY = { disp: 8.3, bore: 0.06, stroke: 0.135, etaV: 0.9, etaM: 0.9, hEnd: 0.65, tDown: 2.2, pMax: 150, load: 300, rCrank: 0.7, rodL: 1.0 };
 HY.A = Math.PI / 4 * HY.bore ** 2;
+const ROD_L = 0.9675;   // 推桿兩球心距離（3D，場景單位；misc-cad.js lift_push_rod.length）
 const hyd = new THREE.Group(); P.add(hyd);
 const crankG = new THREE.Group(); crankG.position.copy(HK.RS); hyd.add(crankG);
 crankG.add(M(new THREE.BoxGeometry(0.1, HY.rCrank, 0.14).translate(0, -HY.rCrank / 2, 0), STEEL, 'hitch'));
@@ -1057,13 +1090,15 @@ crankG.add(M(cylX(0.09, 1.0).rotateY(Math.PI / 2), STEEL, 'hitch'));            
 // 缸筒後端留到活塞最高舉升位置（約 x −13.04）之後，活塞全程都在缸筒裡。
 const CYL_R = U(0.045), CYL_RO = U(0.055), PIST_W = U(0.03);
 const CYL0 = HK.RS.x + HY.rodL + 0.05, cylLen = 1.15, cylRear = HK.RS.x + HY.rodL - HY.rCrank * Math.sin(0.5) - PIST_W / 2 - 0.08, cylFront = CYL0 + cylLen - 0.1;
+const cylOld = [];   // 程序缸筒：CAD 換上後拿掉（useMisc）
 // 12/22 trd：缸筒右上 1/4 剖開（同教具剖面：內壁、切口紅），看得到活塞、密封環與油；端蓋、導套、密封環在 tr-trd.js
 { const cx = (cylRear + cylFront) / 2, cy = HK.RS.y - HY.rCrank, len = cylFront - cylRear, cut = r => new THREE.CylinderGeometry(r, r, len, 28, 1, true, Math.PI / 2, Math.PI * 1.5).rotateZ(Math.PI / 2).translate(cx, cy, 0);
-  hyd.add(M(cut(CYL_RO), toon('#8d96a3', { side: THREE.DoubleSide }), 'hitch'));   // 油缸筒（外徑 110 mm）
-  hyd.add(M(cut(CYL_R + 0.004), toon('#d9c27a', { side: THREE.BackSide }), 'hitch', { outline: false }));   // 內壁（黃，同舉升器殼內側）
-  hyd.add(M(mergeGeometries([new THREE.BoxGeometry(len, 0.02, CYL_RO - CYL_R).translate(cx, cy, (CYL_RO + CYL_R) / 2), new THREE.BoxGeometry(len, CYL_RO - CYL_R, 0.02).translate(cx, cy + (CYL_RO + CYL_R) / 2, 0)]), '#c0392b', 'hitch', { outline: false })); }   // 切口紅
+  const add = m => { hyd.add(m); cylOld.push(m); };
+  add(M(cut(CYL_RO), toon('#8d96a3', { side: THREE.DoubleSide }), 'hitch'));   // 油缸筒（外徑 110 mm）
+  add(M(cut(CYL_R + 0.004), toon('#d9c27a', { side: THREE.BackSide }), 'hitch', { outline: false }));   // 內壁（黃，同舉升器殼內側）
+  add(M(mergeGeometries([new THREE.BoxGeometry(len, 0.02, CYL_RO - CYL_R).translate(cx, cy, (CYL_RO + CYL_R) / 2), new THREE.BoxGeometry(len, CYL_RO - CYL_R, 0.02).translate(cx, cy + (CYL_RO + CYL_R) / 2, 0)]), '#c0392b', 'hitch', { outline: false })); }   // 切口紅
 const pist = M(cylX(CYL_R - 0.01, PIST_W, 24), '#c3c9d1', 'hitch'); hyd.add(pist);
-const prod = M(cylX(U(0.018), 1).translate(-0.5, 0, 0), STEEL, 'hitch'); hyd.add(prod);
+const prod = M(cylX(U(0.018), 1).translate(0.5, 0, 0), STEEL, 'hitch'); hyd.add(prod);   // 原點在曲柄銷、往 +x 伸到活塞
 const oil = new THREE.Mesh(cylX(CYL_R - 0.02, 1, 24).translate(0.5, 0, 0), new THREE.MeshBasicMaterial({ color: '#f0a020', transparent: true, opacity: 0.75 })); hyd.add(oil); reg('hitch', oil, oil.material, null);
 // 齒輪泵：用原模型引擎右前方的灰色圓筒（engine_acc 拆出的 hydpump 群組，x −2.14～−1.61、y −2.28～−1.70、z 0.86～1.51）：
 // 後端貼在正時齒輪室前面，由正時齒輪帶動，前端是 4 螺栓端蓋；原模型的兩支橘色油管就是從變速箱下方沿油底殼右側往前接到它（頂上凸緣＋底部），
@@ -1132,8 +1167,10 @@ function hydraulics(dt, poseOnly) {
   }
   poseHitch();
   const a = HK.a, E = rotAbout(V3(HK.RS.x, HK.RS.y - HY.rCrank, 0), HK.RS, Z_, a);
-  crankG.rotation.z = a; pist.position.set(E.x + HY.rodL, E.y, 0); prod.position.copy(pist.position); prod.scale.x = HY.rodL;
-  const front = cylFront - 0.02, pf = pist.position.x + PIST_W / 2; oil.position.set(pf, E.y, 0); oil.scale.x = Math.max(0.01, front - pf);
+  // 12/22 CAD：活塞留在油缸軸線上走直線，推桿（兩端球頭）跟著曲柄銷上下擺 0.3°～5°；原本活塞跟著曲柄銷升降，舉到底會穿出缸壁
+  const yc = HK.RS.y - HY.rCrank, th = Math.asin((yc - E.y) / ROD_L);
+  crankG.rotation.z = a; prod.position.set(E.x, E.y, 0); prod.rotation.z = th; if (!HY.cadRod) prod.scale.x = ROD_L; pist.position.set(E.x + ROD_L * Math.cos(th) + 5 / 154, yc, 0);
+  const front = cylFront - 0.02, pf = pist.position.x + PIST_W / 2; oil.position.set(pf, yc, 0); oil.scale.x = Math.max(0.01, front - pf);
   oil.material.color.set(up && run ? '#ff8c1a' : '#d08a20');
   // 油管內的油流（只在 4.1、4.2 說明欄打開時顯示）：泵在轉就一直送油（中立時經開中心閥流回殼內），所以兩支管都在流；舉升時壓力管的油珠變紅、變大
   const showF = !ts.drive && ts.open && (ts.step === 16 || ts.step === 10) && !(FLW && FLW.on);   // 流體外觀已有液壓油管的光點：不再疊 4.1／4.2 的油珠
@@ -1192,7 +1229,7 @@ function driveStep(dt) {
   const i = ratioOf(dv.gear), engaged = i !== 0 && !dv.clutch && ts.run && ts.crankT <= 0, r = VEH.rRear, g0 = 9.81;
   // 方向：A/D 轉向，放開回正
   const want = (dv.keys.has('a') || dv.keys.has('arrowleft') ? 1 : 0) - (dv.keys.has('d') || dv.keys.has('arrowright') ? 1 : 0);
-  if (want) dv.steerT = want; else if (!dv.dragging) dv.steerT = !ts.drive && ts.open && ts.step === 11 ? Math.max(-1, Math.min(1, LAB.sw / VEH.swRatio * D2R / VEH.dMax)) : 0;   // 5.1 的方向盤角度滑桿
+  if (want) dv.steerT = want; else if (!dv.dragging) dv.steerT = !ts.drive && ts.open && ts.step === 11 ? Math.max(-1, Math.min(1, swToSteer(LAB.sw) / VEH.dMax)) : 0;   // 5.1 的方向盤角度滑桿
   dv.steer += Math.max(-dt * 1.6, Math.min(dt * 1.6, dv.steerT - dv.steer));
   const brake = dv.keys.has(' ') || dv.autoBrake, bL = brake || dv.bL || dv.keys.has('q'), bR = brake || dv.bR || dv.keys.has('e');
   const Froll = VEH.crr * VEH.m * g0 * Math.sign(dv.v);
@@ -1228,8 +1265,9 @@ function driveStep(dt) {
   const Lu = AX_R.x - AX_F.x;   // 負值（後軸在 -x）
   poseLinkage(δ);                                                              // 轉向搖臂 → 直拉桿 → 中央轉向臂 → 橫拉桿 → 轉向節：左右輪角度由連桿幾何解出（阿克曼）
   W.front.forEach(f => { f.spin.rotation.z = dv.rotF; });
-  if (W.sw) W.sw.quaternion.setFromAxisAngle(W.swAxis, δ * VEH.swRatio);
-  if (model.worm) model.worm.quaternion.setFromAxisAngle(WORM_AX, δ * VEH.swRatio);   // 轉向機蝸桿跟著方向盤轉（12/04 G3）
+  const θw = -(LK.psi || 0) * VEH.swRatio;   // 12/22 CAD：蝸桿單線、扇形齒 18 齒，方向盤轉角 = 搖臂角 × 18（跟前輪平均角走的話齒會穿插）
+  if (W.sw) W.sw.quaternion.setFromAxisAngle(W.swAxis, θw);
+  if (model.worm) model.worm.quaternion.setFromAxisAngle(WORM_AX, θw);   // 轉向機蝸桿跟著方向盤轉（12/04 G3）
   dv.yaw = yaw; dv.delta = δ;
   // 地面格線跟著車子平移（看起來無限大）
   grid.visible = !(ts.drive && field && field.type);
@@ -1427,7 +1465,7 @@ function dlCalc() {
   return { N, Fopen, Flock, need, F, slip, kL: lock || !slip ? 1 : 2, kR: lock || !slip ? 1 : 0 };
 }
 function steerCalc() {   // 方向盤角 → 平均前輪角（轉向機減速比 18:1）→ 理想阿克曼內外輪角
-  const d = Math.min(VEH.dMax, Math.abs(LAB.sw) / VEH.swRatio * D2R), Rr = d > 1e-3 ? VEH.L / Math.tan(d) : Infinity, Bk = 8.6 * UNIT;
+  const d = Math.min(VEH.dMax, Math.abs(swToSteer(LAB.sw))), Rr = d > 1e-3 ? VEH.L / Math.tan(d) : Infinity, Bk = 8.6 * UNIT;
   return { d, Rr, din: d > 1e-3 ? Math.atan(VEH.L / (Rr - Bk / 2)) : 0, dout: d > 1e-3 ? Math.atan(VEH.L / (Rr + Bk / 2)) : 0 };
 }
 // 1.1 作業所需引擎功率：農具阻力 × 速度 ÷ (牽引效率 × 傳動效率) + PTO 功率 ÷ PTO 傳動效率（農具阻力、功率同 tractor-tools.js；效率為估計值）
@@ -1594,6 +1632,7 @@ var TRB = createTrbSteps({ info, q, put, fmt, ts, LAB, ENG, VEH, CL, Tfull: n =>
 var SP = createSteerPedal({ THREE, M, P, LK, W, VEH, DT, LAB, dv, ts, ENG, BK, fmt, put, q, ctl, res, labSeg, info, UNIT, B_REAR, model, veh,
   ready: () => !!(model.root && W.front.length), merge: gs => mergeGeometries(gs), refresh: () => { if (PK) PK.refresh(); applyFocus(); }, markDirty: () => markDirty(),
   setIso: f => { if (String(f) !== String(ts.iso)) { ts.iso = f; applyFocus(); } }, fly: s => flyShot(s), setThr: v => setThr(v), vAt: (g, n) => vAt(g, n), dlCalc: () => dlCalc(),
+  atRest: f => { const δ = dv.steer * VEH.dMax; poseLinkage(0); veh.updateMatrixWorld(true); f(); poseLinkage(δ); },   // 直行姿勢下把球頭掛到拉桿與臂上
   hl: gk => { if (!PK) return; const g = gk && PK.groups().get(gk); PK.select(g ? gk : null); } });
 // 12/22 幫手 trf：6.1 的小步（tr-trf.js）；氣嘴在模型載入後建立，土槽、配重、輪距示意只在 6.1 顯示
 const TY = createTyreLab({ info, q, put, fmt, ts, LAB, VEH, STAB, SOIL, M, toon, veh, model, W, AX_R, AX_F, UNIT, labSeg, labRpm,
@@ -1613,7 +1652,7 @@ function engSwap(dt) {
   if (want && !DE && !deLoading) { deLoading = true;
     // CAD 零件（約 700 KB）和模組同時下載；失敗或 20 秒內沒到就用 engine-detail.js 的程序幾何。這段時間畫面留在簡化引擎
     const eng = Promise.race([loadEngine(), new Promise((_, no) => setTimeout(() => no(new Error('逾時')), 20000))]).catch(e => { console.warn('引擎 CAD 載入失敗，改用程序幾何', e); return null; });
-    Promise.all([import('./engine-detail.js?v=1240'), eng]).then(([m, eng]) => {
+    Promise.all([import('./engine-detail.js?v=1250'), eng]).then(([m, eng]) => {
       const ctx = { M, P, toon, hullGeo: g => hullGeoOf(g), CR, CYL_X, DECK, HEAD_TOP, CAM, ROCK, FLY_X, FLY_R, PIN, OFF, VT, UNIT, gas, spray, cad: model.cad, cr: () => LAB.cr, cutOn: () => ts.cut && !ts.drive, injAdv: () => INJ.start, showPre: () => ts.open && !ts.drive && !ts.iso && ts.step === 1 && ES.state.sub[1] === 4,
         coverOn: () => { const it = (bySys.engacc || []).find(x => x.mesh.userData.key === 'engine_acc'); return !!it && it.mesh.visible && it.mesh.material !== ghostMat && it.mesh.material !== ghostCut && !LOOK.isFlowGhost(it.mesh.material); },
         isGhost: mat => mat === ghostMat || mat === ghostCut || LOOK.isFlowGhost(mat) || !!(ORB && ORB.isFade(mat)) };
@@ -1758,7 +1797,7 @@ const STEPS = [
     ${res([['r-bkT', '每側煞車鼓力矩（估計值）', 'BF μ F<sub>蹄</sub> r<sub>鼓</sub>'], ['r-bkF', '地面煞車力（估計值）', 'Σ T<sub>鼓</sub> i<sub>最終</sub> ÷ r<sub>輪</sub>，上限 μ W<sub>後</sub>'], ['r-bka', '減速度（估計值）', 'F ÷ m'], ['r-bkS', '蹄片撐開力', 'F<sub>腳</sub> × 踏板比 × 凸輪比 × η'], ['r-ipl', '最終減速比', fmt(DT.R_BULL, 2) + ' ÷ ' + fmt(DT.R_FP, 2)], ['r-itot', '總減速比 i', '變速箱 × ' + DT.BEVEL + ' × ' + DT.FINAL], ['r-Tw', '每個後輪扭矩（估計值）', 'T<sub>e</sub> i η ÷ 2'], ['r-brk', '煞車', '']])}
     ${fx('T<sub>鼓</sub> = BF · μ · F<sub>蹄</sub> · r<sub>鼓</sub>', 'c-bk')}
     ${fx('i<sub>最終</sub> = z<sub>大齒圈</sub> ÷ z<sub>小齒輪</sub>', 'c-pl')}
-    ${gloss([['踏板比', '踏板長臂 0.48 m ÷ 下方短臂 0.05 m ≈ 9.6（由模型比例估計）。'], ['凸輪比', '煞車臂把拉桿力轉成凸輪撐開蹄片的力，約 4 倍（估計值）；連桿效率 0.8。'], ['BF, μ', '蹄片增力係數（brake factor）：兩片蹄合計取 BF = 2；來令片摩擦係數 μ = 0.35（皆估計值）。'], ['r<sub>鼓</sub>', '煞車鼓內半徑 0.085 m（由模型量得，估計值）。煞車裝在半軸上，力矩還要乘最終減速比 6 才到車輪，所以小煞車就夠力。'], ['S 形凸輪', '凸輪轉角 0–30°（示意）；蹄片繞上方錨銷擺開，下端外移約 6 mm（估計值）就碰到鼓。前蹄（leading shoe）被鼓的摩擦力往鼓上帶、壓得更緊，後蹄（trailing shoe）相反，兩片合計 BF ≈ 2。'], ['z', `齒數；同模數時和節圓半徑成正比：大齒圈 ${fmt(DT.R_BULL, 2)}、小齒輪 ${fmt(DT.R_FP, 2)}（場景單位）。`], ['中心距', `小齒輪與大齒圈中心距 ${fmt(DT.R_FP + DT.R_BULL, 2)} 單位（約 ${fmt((DT.R_FP + DT.R_BULL) * UNIT * 100)} cm，估計值）。下垂式殼體：小齒輪比輪軸高約 ${fmt(DT.DROP * UNIT * 100)} cm（教具影片）。實車半軸水平、整個後橋殼比車輪中心高；本頁模型的後橋殼沿用原模型、沒有空間抬高，改成半軸往外微微上斜約 ${fmt(DT.TILT / Math.PI * 180)}° 做出高低差（示意）。`], ['η', '傳動效率 0.85（估計值）。'], ['T<sub>e</sub>', `引擎扭矩：最大 ${ENG.Tmax} N·m、額定點 ${fmt(Trated)} N·m（2.1）。`]])}
+    ${gloss([['踏板比', '踏板長臂 0.48 m ÷ 下方短臂 0.05 m ≈ 9.6（由模型比例估計）。'], ['凸輪比', '煞車臂把拉桿力轉成凸輪撐開蹄片的力，約 4 倍（估計值）；連桿效率 0.8。'], ['BF, μ', '蹄片增力係數（brake factor）：兩片蹄合計取 BF = 2；來令片摩擦係數 μ = 0.35（皆估計值）。'], ['r<sub>鼓</sub>', '煞車鼓內半徑 0.085 m（由模型量得，估計值；鼓的外形、散熱肋、底板與彈簧為推測）。煞車裝在半軸上，力矩還要乘最終減速比 6 才到車輪，所以小煞車就夠力。'], ['S 形凸輪', '凸輪轉角 0–30°（示意）；蹄片繞上方錨銷擺開，下端外移約 6 mm（估計值）就碰到鼓。前蹄（leading shoe）被鼓的摩擦力往鼓上帶、壓得更緊，後蹄（trailing shoe）相反，兩片合計 BF ≈ 2。'], ['z', `齒數；同模數時和節圓半徑成正比：大齒圈 ${fmt(DT.R_BULL, 2)}、小齒輪 ${fmt(DT.R_FP, 2)}（場景單位）。`], ['中心距', `小齒輪與大齒圈中心距 ${fmt(DT.R_FP + DT.R_BULL, 2)} 單位（約 ${fmt((DT.R_FP + DT.R_BULL) * UNIT * 100)} cm，估計值）。下垂式殼體：小齒輪比輪軸高約 ${fmt(DT.DROP * UNIT * 100)} cm（教具影片）。實車半軸水平、整個後橋殼比車輪中心高；本頁模型的後橋殼沿用原模型、沒有空間抬高，改成半軸往外微微上斜約 ${fmt(DT.TILT / Math.PI * 180)}° 做出高低差（示意）。`], ['η', '傳動效率 0.85（估計值）。'], ['T<sub>e</sub>', `引擎扭矩：最大 ${ENG.Tmax} N·m、額定點 ${fmt(Trated)} N·m（2.1）。`]])}
     <ul class="simple small"><li>地面煞車力超過後輪抓地力（μ W<sub>後</sub> ≈ 6.3 kN）時輪胎鎖死打滑，再用力也不會停得更快。</li><li>同系列 312R 的煞車為鼓式（Koneviesti）；凸輪式蹄片、錨銷與回位彈簧依一般機械式鼓煞構造示範（推測，311R 內構待查教具）。</li>
       <li>曳引機只煞後輪：前輪沒有煞車，下坡拖重物時要用低檔，靠引擎煞車。</li></ul>
     ${src(SRC.kv + '（煞車形式）', 'C. E. Goering, D. W. Hansen, <i>Engine and Tractor Power</i>, 4th ed., ASABE, 2004（最終減速與煞車位置）', A('https://en.wikipedia.org/wiki/Drum_brake', 'Wikipedia：Drum brake') + '（領蹄、從蹄、S 形凸輪）', '踏板、凸輪、鼓的尺寸與係數為估計值')}
@@ -1778,7 +1817,7 @@ const STEPS = [
     <p>整條路徑：方向盤 → 轉向柱 → <b>轉向機</b>（steering box，蝸桿＋扇形齒）→ <b>轉向搖臂</b>（pitman arm）→ <b>直拉桿</b>（drag link）→ 前軸中央的<b>中央轉向臂</b>（bell crank）→ 左右<b>橫拉桿</b>（tie rod）→ <b>轉向節</b>（steering knuckle）繞<b>主銷</b>（kingpin）轉。轉向節臂朝後內側傾斜，內側輪因此轉得較多。</p>
     ${fx('cot δ<sub>外</sub> − cot δ<sub>內</sub> = B<sub>主銷</sub> ÷ L', 'c-ack')}
     ${fx('前輪角 ≈ 方向盤角 ÷ 18；轉彎半徑 R = L ÷ tan δ', 'c-sp11')}
-    ${gloss([['L', '軸距（wheelbase，m）：1.95（由 3D 模型量得；312R 實車 1.78 m，Koneviesti）。'], ['B<sub>主銷</sub>', '主銷距（kingpin spacing，m）：1.32（由模型量得，估計值）。'], ['減速比', '轉向機減速比（steering ratio）：18:1、前輪最大轉角 38°（估計值），方向盤轉約 1.9 圈打到底。'], ['蝸桿與扇形齒', '教具轉向機開窗看得到粗螺紋蝸桿；嚙合件是扇形齒或滾輪看不到（推測為扇形齒）。'], ['球頭', '球頭（ball joint）：連桿兩端的球窩關節，可擺可轉。'], ['關節點', '各連桿的關節位置由模型零件外框估計，實際尺寸待量測教具。']])}
+    ${gloss([['L', '軸距（wheelbase，m）：1.95（由 3D 模型量得；312R 實車 1.78 m，Koneviesti）。'], ['B<sub>主銷</sub>', '主銷距（kingpin spacing，m）：1.32（由模型量得，估計值）。'], ['減速比', '轉向機減速比（steering ratio）：單線蝸桿帶 18 齒的扇形齒，方向盤轉一圈、搖臂擺 20°，所以是 18:1；前輪最大轉角 38°（估計值），方向盤轉約 1.8～1.9 圈打到底。搖臂到前輪之間的連桿不是等比，所以前輪角只是約等於方向盤角 ÷ 18。'], ['蝸桿與扇形齒', '教具轉向機開窗看得到粗螺紋蝸桿；嚙合件是扇形齒或滾輪看不到（推測為扇形齒）。'], ['球頭', '球頭（ball joint）：連桿兩端的球窩關節，可擺可轉。'], ['關節點', '各連桿的關節位置由模型零件外框估計，實際尺寸待量測教具。']])}
     <ul class="simple small"><li>同系列 312R 為人力（機械）轉向（Koneviesti）；311R 推測相同。</li><li>理想阿克曼只在低速成立；連桿只能近似，大角度時內輪角會和理想值差幾度。</li></ul>
     ${src(SRC.tdm, SRC.kv, A('https://en.wikipedia.org/wiki/Ackermann_steering_geometry', 'Wikipedia：Ackermann steering geometry'), A('https://en.wikipedia.org/wiki/Steering#Worm_and_sector', 'Wikipedia：Steering（worm and sector）'), A('https://en.wikipedia.org/wiki/Kingpin_(automotive_part)', 'Wikipedia：Kingpin'), '連桿尺寸與減速比為估計值')}` },
   { t: '踏板、煞車連桿與差速鎖', e: 'Pedals, Brake Linkage & Differential Lock', s: '踏板', get shot() { return SP.shot(12) || [[-3.5, -0.2, 10.5], [-9.2, -2.6, 0.4]]; }, html: () => `
@@ -1827,7 +1866,7 @@ const STEPS = [
     <p>動力路徑：飛輪後方的引擎側齒輪 → 變速箱右側的 PTO 傳動軸 → 後方減速齒輪 → <b>撥爪離合</b>（dog clutch）→ 輸出軸。PTO 不經過變速箱檔位，因此停車或換檔時，農具轉速只取決於引擎轉速。</p>
     ${res([['r-ptoS', 'PTO 狀態', ''], ['r-ptoN', 'PTO 轉速', 'n ÷ 3.65'], ['r-ptoStd', '標準 540 rpm 需要的引擎轉速', '540 × 3.65'], ['r-ptoT', 'PTO 軸扭矩', 'P ÷ ω<sub>PTO</sub>'], ['r-ptoTe', '引擎需要的扭矩', 'P ÷ (η ω<sub>引擎</sub>)'], ['r-ptoTau', '花鍵軸剪應力（估計值）', '16 T ÷ (π d³)']])}
     ${fx('T<sub>PTO</sub> = P ÷ ω<sub>PTO</sub>，ω = 2π n ÷ 60', 'c-pto')}
-    ${gloss([['3.65', 'PTO 總減速比：本頁設定引擎 1,970 rpm 時 PTO 540 rpm，1,970 ÷ 540 ≈ 3.65（311R 原廠值未查到，估計值）；本頁齒輪依這個比例建立。'], ['540', '國際標準 ISO 500（美國原為 ASAE S203，ASABE 後來採用 ISO 500）：Type 1 是 6 齒直花鍵、直徑 1-3/8 吋（約 35 mm）、540 rpm；大馬力車另有 Type 2（1-3/8 吋、21 齒漸開線花鍵、1,000 rpm）與 Type 3（1-3/4 吋、20 齒、1,000 rpm）。540 rpm 源自 1927 年美國 ASAE 的第一個 PTO 標準（536 ± 10 rpm）（' + WK.pto + '、' + WK.ptot + '）。'], ['P', '農具吸收功率（kW）：旋耕機約 12 kW、割草機約 6 kW（估計值，同駕駛模式）。'], ['η', 'PTO 齒輪效率 0.9（估計值）。'], ['τ', '剪應力（shear stress，MPa）：實心圓軸 τ = 16 T ÷ (π d³)，d 取花鍵小徑附近 34.9 mm（簡化）；一般合金鋼可承受數百 MPa。']])}
+    ${gloss([['3.65', 'PTO 總減速比：前對齒輪 36 : 36（1 : 1）、後對 20 : 73，73 ÷ 20 = 3.65；引擎 1,970 rpm 時 PTO 約 540 rpm。311R 原廠齒數未查到，齒數為推測、減速比為估計值。'], ['540', '國際標準 ISO 500（美國原為 ASAE S203，ASABE 後來採用 ISO 500）：Type 1 是 6 齒直花鍵、直徑 1-3/8 吋（約 35 mm）、540 rpm；大馬力車另有 Type 2（1-3/8 吋、21 齒漸開線花鍵、1,000 rpm）與 Type 3（1-3/4 吋、20 齒、1,000 rpm）。540 rpm 源自 1927 年美國 ASAE 的第一個 PTO 標準（536 ± 10 rpm）（' + WK.pto + '、' + WK.ptot + '）。'], ['P', '農具吸收功率（kW）：旋耕機約 12 kW、割草機約 6 kW（估計值，同駕駛模式）。'], ['η', 'PTO 齒輪效率 0.9（估計值）。'], ['τ', '剪應力（shear stress，MPa）：實心圓軸 τ = 16 T ÷ (π d³)，d 取花鍵小徑附近 34.9 mm（簡化）；一般合金鋼可承受數百 MPa。']])}
     <ul class="simple small"><li>PTO 轉速太高（手油門開到 2,200 rpm 時約 600 rpm），旋耕刀與割草刀會超速；所以 PTO 作業時把引擎固定在約 1,970 rpm。</li>
       <li>Koneviesti 列出同系列 312R 的 PTO 有「540 rpm／隨車速（ground speed）」兩種模式：隨車速模式由變速箱輸出端帶動，農具轉速跟著車速走（本頁只做 540 rpm 模式）。</li>
       <li>安全：轉動的 PTO 傳動軸會捲入衣物，是農機重大傷害的常見原因；輸出軸上方要有安全護罩（master shield），傳動軸要有護管，下車前先分離 PTO、熄火。教具沒有裝護罩，3D 的橘色護罩是示意（ISO 500-1）。</li>
@@ -1993,7 +2032,7 @@ const KEY_SUB = { tank: '油箱', cowl: '儀表蓋板（電瓶上方）', tank_i
   oilfilter: '機油濾清器', oilfilter_in: '機油濾芯', coolhose: '水箱上水管', hydpump: '液壓齒輪泵', battery_L: '左電瓶', battery_R: '右電瓶', radcut: '水箱（剖面）', coolpipe: '水箱下水管（鋼管）', injcut: '噴油泵（剖面）', liftpump: '輸油泵', batbrk: '電瓶固定橫板', batcable: '電瓶線', hub_RR: '右後輪轂', steering: '前軸樑', chassis: '踏台支架桿?', steerbox: '轉向機', steerworm: '轉向蝸桿', hoodrod: '引擎蓋支撐桿' };
 const GEAR_SUB = { inH: '高速段輸入齒輪', inL: '低速段輸入齒輪', cH: '高速段副軸齒輪', cL: '低速段副軸齒輪', c1: '1 檔副軸齒輪', m1: '1 檔主軸齒輪', c2: '2 檔副軸齒輪', m2: '2 檔主軸齒輪', c3: '3 檔副軸齒輪', m3: '3 檔主軸齒輪',
   cR: '倒檔副軸齒輪', idl: '倒檔惰輪', mR: '倒檔主軸齒輪', pinion: '小齒輪（錐齒輪）', crown: '盤形齒輪', fpL: '左最終減速小齒輪', fpR: '右最終減速小齒輪', bullL: '左大齒圈', bullR: '右大齒圈',
-  ptoA: 'PTO 齒輪（引擎側）', ptoB: 'PTO 中間齒輪', ptoC: 'PTO 後段小齒輪', ptoD: 'PTO 輸出齒輪' };
+  ptoA: 'PTO 齒輪（引擎側）', ptoB: 'PTO 中間齒輪', ptoC: 'PTO 後段軸與小齒輪', ptoD: 'PTO 輸出齒輪' };
 const GEAR_PID = k => /^(pinion|crown)$/.test(k) ? 'diff' : /^(fp|bull)/.test(k) ? 'final' : /^pto/.test(k) ? 'pto' : 'gearbox';
 const SYS_PID = { engine: 'block', engacc: 'block', valve: 'head', fuel: 'injpump', cooling: 'radiator', electric: 'starter', steer: 'steering', wheel: 'tyre', pedal: 'pedal', body: 'body' };
 var PK = null, pkPart = null, pkTagged = false, ORB = null;   // var：applyFocus、lightGears、render、goShot 在這之前就可能被呼叫（ORB：mach-orbit.js）
@@ -2031,7 +2070,7 @@ function pkTag() {   // 程序零件：依建立時的物件分組（第一次�
   REAR.hb.traverse(m => { if (m.isMesh) T(m, 'pedal', pkHb(m)); });
   T(QUAD.lever, 'lift', '液壓升降控制桿'); T(QUAD.lever.parent, 'lift', '液壓控制扇形板');
   // 液壓：曲柄組、油缸、兩支油管與接頭（齒輪泵是原模型的 hydpump 群組，名稱見 KEY_SUB）
-  T(crankG.children[0], 'lift', '舉升曲柄'); T(crankG.children[1], 'lift', '舉升搖臂軸'); T(pist, 'lift', '舉升油缸活塞'); T(prod, 'lift', '舉升油缸活塞桿');
+  T(crankG.children[0], 'lift', '舉升曲柄'); T(crankG.children[1], 'lift', '舉升搖臂軸'); T(pist, 'lift', '舉升油缸活塞'); T(prod, 'lift', '舉升油缸活塞推桿');
   T(hose, 'lift', '液壓壓力油管'); T(ret, 'lift', '液壓回油管'); FIT.forEach(f => T(f, 'lift', '液壓管接頭'));
   T(hyd.children.find(c => c.isMesh && c.geometry.type === 'CylinderGeometry' && !c.userData.pid && !(c.material && c.material.isMeshBasicMaterial)), 'lift', '舉升油缸');
   T(topLink.g, 'hitch', '上拉桿'); T(topLink.pin, 'hitch', '上拉桿插銷');

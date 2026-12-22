@@ -1,14 +1,13 @@
-// 原理圖鑑｜路由：#home / #drone / #motor / #prop / #esc / #machinery / 待製作頁
+// 原理圖鑑｜路由與麵包屑（網址表在 js/data/topics.js 的 VIEWS）
 (function () {
   const TODO = {
   };
-  const VIEWS = ['home', 'drone', 'motor', 'prop', 'esc', 'battery', 'pm', 'sensor', 'control', 'comms', 'vtx', 'frame', 'camera', 'machinery', 'car', 'engines'];
+  // 網址、別名、名稱、層級都登錄在 js/data/topics.js
+  const REG = window.TOPIC_REG, VIEWS = Object.keys(REG.VIEWS), REDIRECT = REG.REDIRECT;
   // 陸上動力頁：#machinery = 曳引機、#car = 同一頁切到汽車（模型存在 body[data-model]）
-  const ALIAS = { car: 'machinery' };
+  const ALIAS = Object.fromEntries(VIEWS.filter(v => REG.VIEWS[v].section).map(v => [v, REG.VIEWS[v].section]));
   // 12/11：曳引機／汽車的模型下拉選單已移除，兩頁由首頁卡片、目錄、#machinery／#car 連結進入
   const mtitle = document.getElementById('mach-title');
-  // 常見的別名／舊網址：自動導向正確的頁面（#pdb → 分電板 #pm、#fc → 飛行控制 #control …）
-  const REDIRECT = { pdb: 'pm', fc: 'control', flight: 'control', propeller: 'prop', tractor: 'machinery', engine: 'engines', uav: 'drone', index: 'home', '': 'home' };
   function toast(msg) {
     let t = document.getElementById('route-toast');
     if (!t) { t = document.createElement('div'); t.id = 'route-toast'; t.className = 'route-toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
@@ -33,25 +32,21 @@
       document.getElementById('todo-k').textContent = k; document.getElementById('todo-t').textContent = t;
       document.getElementById('todo-d').textContent = d || '這個專題還在製作中。';
       document.getElementById('todo-list').innerHTML = items.map(i => `<div class="card dis"><span class="st">待製作</span><b>${i}</b></div>`).join(''); }
+    crumbs(h);
     window.dispatchEvent(new Event('resize'));
   }
-  // 麵包屑：每個主題頁的標題上方加「首頁 / 無人機 / 馬達」路徑（名稱取自各頁的 h1）
-  const NAMES = { drone: '無人機', motor: '馬達', prop: '螺旋槳', esc: '電子調速器', battery: '鋰電池', pm: '分電板', sensor: '感測器', control: '飛行控制', comms: '通訊與定位', vtx: '圖傳', frame: '機架', camera: '相機與雲台', engines: '引擎種類' };   // 各頁 h1 會隨小節改變，麵包屑用固定名稱
-  const DRONE_SUB = ['motor', 'prop', 'esc', 'battery', 'pm', 'sensor', 'control', 'comms', 'vtx', 'frame', 'camera'];
-  function crumbs() {
-    document.querySelectorAll('.view[data-view]').forEach(v => {
-      const k = v.dataset.view; if (k === 'home' || k === 'todo') return;
-      const tt = v.querySelector('.stage-title'); if (!tt || tt.querySelector('.crumbs')) return;
-      const h1 = tt.querySelector('h1'), name = NAMES[k] || (h1 ? h1.textContent.trim() : '');
-      const nav = document.createElement('nav'); nav.className = 'crumbs'; nav.setAttribute('aria-label', '目前位置');
-      const parts = [['#home', '首頁']];
-      if (DRONE_SUB.includes(k)) parts.push(['#drone', '無人機']);
-      nav.innerHTML = parts.map(([u, t]) => `<a href="${u}">${t}</a>`).join('<span aria-hidden="true">/</span>') + `<span aria-hidden="true">/</span><span aria-current="page" class="cur">${name}</span>`;
-      tt.insertBefore(nav, tt.firstChild);
-      if (k === 'machinery' && h1) new MutationObserver(() => { nav.querySelector('.cur').textContent = h1.textContent.trim(); }).observe(h1, { childList: true, characterData: true, subtree: true });
-    });
+  // 麵包屑：首頁 / 系統｜元件｜理論（無人機的元件頁：無人機）/ 本頁；層級連到首頁的那一區。從別頁的連結過來時，最前面多一顆「← 回到曳引機 3.2」
+  function crumbs(v) {
+    const V = REG.VIEWS[v]; if (!V || !V.layer) return;
+    const sec = document.querySelector(`.view[data-view="${V.section || v}"]`), tt = sec && sec.querySelector('.stage-title'); if (!tt) return;
+    let nav = tt.querySelector('.crumbs');
+    if (!nav) { nav = document.createElement('nav'); nav.className = 'crumbs'; nav.setAttribute('aria-label', '目前位置'); tt.prepend(nav); }
+    const o = window.LINK.origin(v), L = REG.layer(V.layer), sep = '<span aria-hidden="true">/</span>', P = V.parent && REG.VIEWS[V.parent];
+    nav.innerHTML = `${o ? `<button type="button" class="lk back" data-back>← 回到${o.label}</button>` : ''}<span class="cr">${[`<a href="#home">首頁</a>`, P ? `<a href="#${V.parent}">${P.name}</a>` : `<a href="#home" data-layer="${L.id}">${L.name}</a>`, `<span aria-current="page" class="cur">${V.name}</span>`].join(sep)}</span>`;
   }
-  crumbs();
+  // 層級連結：回首頁並捲到那一區
+  document.addEventListener('click', e => { const a = e.target.closest('a[data-layer]'); if (!a) return; e.preventDefault(); location.hash = 'home';
+    setTimeout(() => { const t = document.getElementById('layer-' + a.dataset.layer); if (t) t.scrollIntoView({ block: 'start' }); }, 60); });
   addEventListener('hashchange', go); go();
 
   // 字體大小：改根元素字級（版面多用 rem，會一起縮放），存在 localStorage

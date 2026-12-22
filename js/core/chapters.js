@@ -65,5 +65,9 @@
   const numOf = (m, step) => { const s = leafOf(m, step); return s ? s.n : ''; };
   const nameOf = (m, step) => { const s = leafOf(m, step); return s ? nm(s, m) : ''; };
   const chapOf = (m, step) => CH.find(g => (g.subs || [g]).some(s => s[m] === step));
-  window.MACH_CH = { CH, MODELS, state, TAG, nm, rows, order, numOf, nameOf, chapOf };
+  // 全書目錄的列（js/core/toc.js）：章是標題、小節是列；不適用目前模型的灰色
+  const tocRows = (m, view) => CH.map(g => {
+    const subs = (g.subs || [g]).map(s => { const st = state(s, m); return { n: s.n, t: nm(s, m), to: st === 'ok' ? [view, { step: s[m] }] : null, tag: TAG[st] || '' }; });
+    const ok = subs.some(s => s.to); return { n: g.n, t: nm(g, m), items: ok ? subs : [], dis: !ok, tag: ok ? '' : subs[0].tag }; });
+  window.MACH_CH = { CH, MODELS, state, TAG, nm, rows, order, numOf, nameOf, chapOf, tocRows };
 })();

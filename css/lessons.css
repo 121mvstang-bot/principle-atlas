@@ -3,6 +3,21 @@
 .topic-link { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 10px; padding: 3px 10px; background: none; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; font: inherit; font-size: .76rem; }
 .topic-link b { color: var(--accent); font-weight: 500; }
 .topic-link:hover { border-color: var(--accent); color: var(--ink); }
+/* 三層之間的連結膠囊（js/core/links.js）：前面小字是層級或位置 */
+.lk-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; }
+.lk-t { font-size: .78rem; color: var(--muted); margin-right: 2px; }
+.lk { display: inline-flex; align-items: baseline; gap: 6px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--ink); font: inherit; font-size: .78rem; line-height: 1.6; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.lk i { font: normal .68rem var(--font-mono); color: var(--accent); }
+.lk:hover, .lk:focus-visible { border-color: var(--accent); }
+.shared-badge .lk-row { flex-basis: 100%; margin: 2px 0 0; }
+.stage-title .crumbs .cr { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.stage-title .crumbs .lk.back { color: var(--accent); border-color: currentColor; pointer-events: auto; flex: none; }
+.stage-title .crumbs:has(.back) { flex-direction: column; align-items: flex-start; }
+.trlab .crumbs:has(.back) { margin: -4px 0 6px; } .trlab .crumbs:has(.back) .cr { display: none; }   /* 陸上動力頁標題下方有固定按鈕，返回鈕取代路徑，不增加高度 */
+@media (max-width: 860px) {   /* 手機不顯示標題，只留返回鈕 */
+  .mstage .stage-title:has(.back) { display: block; top: 10px; left: 10px; max-width: none; }
+  .mstage .stage-title:has(.back) > :not(.crumbs), .mstage .stage-title:has(.back) .cr { display: none; }
+}
 /* 元件專題：循序漸進的步驟 */
 .stepper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 6px 0 12px; }
 .stepper button { display: flex; align-items: center; gap: 6px; text-align: left; font-size: .78rem; padding: 6px 8px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); border-radius: 3px; cursor: pointer; }
@@ -102,7 +117,7 @@ button.pre:hover, button.pre[aria-expanded="true"] { border-style: solid; border
   .mstage .stage-tools.mtools { bottom: auto; top: 8px; right: 8px; }
   .mlegend { top: 48px; right: 8px; padding: 5px 7px; font-size: .68rem; gap: 2px; }
   .mstage .stage-labels .slab { font-size: 10px; padding: 1px 4px; }
-  .mstage .stage-title { display: none; }
+  .mstage .stage-title:not(:has(.back)) { display: none; }
   aside.info .ph { position: static; padding: 10px 16px 0; }
   aside.info .ph .sub, aside.info .ph .from-sys { display: none; }
   aside.info .ph h2 { font-size: 1.12rem; margin: 2px 0 8px; }

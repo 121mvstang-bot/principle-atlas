@@ -124,8 +124,9 @@ function header(part, id, sub, specTxt, tabs) {
 // 零件說明欄講「這台機上的這一顆」；原理放在它底下的小節（例：3.1–3.4）
 const PART_TOPIC = { motor: ['motor', '3 馬達原理', '從有刷馬達開始：磁場與受力、換向、無刷、伺服、步進'], prop: ['prop', '2 螺旋槳原理', '動量理論、葉素理論、翼型與失速、效率、噪音、地面效應'], esc: ['esc', '4 電子調速器原理', '三相橋、PWM、換相時機、DShot、韌體、四合一、損耗'], battery: ['battery', '5 電池原理', '鋰離子遷移、充電、放電曲線、內阻、電池種類'], pm: ['pm', '6 分電板原理', '銅箔配電、分壓器、分流電阻、降壓轉換器、電量估計'], fc: ['sensor', '7 感測器原理', 'MEMS 加速度計與陀螺儀、姿態估計、氣壓計、磁力計、振動濾波'], fcctl: ['control', '8 飛行控制原理', '串級 PID、擾動與延遲、混控、卡爾曼濾波'], gps: ['comms', '9 GNSS 定位原理', '偽距、精度因子、誤差來源、RTK', 1], rx: ['comms', '9 遙控鏈路原理', '鏈路預算、展頻跳頻、SBUS、失控保護', 4], telem: ['comms', '9 數傳原理', '鏈路預算、資料率、MAVLink 頻寬', 3], frame: ['frame', '10 機架原理', '構型、軸距與槳、材料、共振、重心、推重比'] };
 window.droneSpec = spec;
-document.addEventListener('click', e => { const g = e.target.closest('[data-goto]'); if (g && window.LINK) { const [v, st] = g.dataset.goto.split(':'); if (v === 'intro') window.LINK.go('drone', { open: 'intro:main', tab: st || undefined }); else window.LINK.go(v, { step: +st || 0 }); e.preventDefault(); return; }
-  const b = e.target.closest('.topic-link'); if (!b || !window.LINK) return;
+// data-goto 的跳轉在 js/core/links.js；這裡只處理零件說明欄的「深入原理」（data-topic）
+document.addEventListener('click', e => {
+  const b = e.target.closest('.topic-link[data-topic]'); if (!b || !window.LINK) return;
   const v = PART_TOPIC[b.dataset.topic][0]; window.LINK.go(v, v === 'motor' ? { type: 'brushed', from: b.dataset.id, step: 0 } : { from: b.dataset.id, part: b.dataset.topic, step: PART_TOPIC[b.dataset.topic][3] || 0 }); });
 // 全站共用的本機工作點：原理頁只讀這裡，不自己重算
 window.droneMotorOps = () => { const L = motorLoads(), pf = L.pf, D = spec.D * IN, H = hoverOps(), B = BAT();

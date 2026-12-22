@@ -1,0 +1,22 @@
+/* 原理圖鑑｜元件頁、理論頁共用骨架（js/topics/lab-kit.js）；力矩與傳動比的長條圖（tq-） */
+.lab-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.lab-steps { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.lab-steps button { padding: 6px 5px; gap: 4px; font-size: .74rem; white-space: nowrap; }
+.eg-note[hidden] { display: none; }
+.lab-l { margin: 0; transform-origin: 0 0; color: var(--ink); line-height: 1.45; background: color-mix(in srgb, var(--bg) 86%, transparent); }
+.lab-l.tq-f b { color: #d9480f; } .lab-l.tq-a b { color: #1971c2; } .lab-l.tq-tick { background: none; color: var(--muted); font-size: 11px; }
+.mstage.narrow .tq-tick2 { display: none !important; }
+.lab-seg { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: .85rem; }
+.lab-seg .seg { grid-template-columns: none; grid-auto-flow: column; margin: 0; } .lab-seg .seg button { padding: 5px 12px; font-size: .84rem; }
+.lab-seg.hl { background: rgba(246,196,69,.32); }
+.step-body .term { border-bottom: 2px dotted var(--accent); cursor: pointer; }
+.lab-gloss th { font-size: 1rem; }
+/* 各軸的扭矩、轉速、功率：每列自己的比例尺，數字直接標 */
+.tq-bars { margin: 12px 0; font-size: .78rem; }
+.tq-r { display: grid; grid-template-columns: 2.6em repeat(var(--n), minmax(0, 1fr)); gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--line); }
+.tq-hd { border-top: 0; color: var(--muted); } .tq-hd b { font-weight: 500; }
+.tq-c i { display: block; height: 10px; border-radius: 0 2px 2px 0; background: #e8590c; transition: width .15s; }
+.tq-r[data-k="bN"] .tq-c i { background: #1971c2; } .tq-r[data-k="bP"] .tq-c i { background: #868e96; }
+.tq-c em { font: normal .72rem var(--font-mono); color: var(--ink); white-space: nowrap; }
+.tq-tab { width: 100%; }
+[data-view="torque"] .eg-note { padding: 1px 8px; border-radius: 4px; background: var(--bg); }

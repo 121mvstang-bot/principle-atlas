@@ -8,9 +8,10 @@
 // 座標的出處寫在各段；tractor-model.js／tractor-lab.js 改了幾何時要一起改。
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { createFlow, crankClock, valveFlow } from './mach-flow.js?v=1200';
-import * as DT from './tractor-drive.js?v=1200';
-import { LIFT as LIFT_M } from './tractor-model.js?v=1200';   // 輸油泵位置（同一份模組，曳引機頁已載入）；低壓油管實體點 FUEL_PIPES 只作參考（12/04 F3 改成示意路線）
+import { createFlow, crankClock, valveFlow } from './mach-flow.js?v=1220';
+import * as DT from './tractor-drive.js?v=1220';
+import { FUEL_ROUTE as FR, TANK_TAP, filletCurve } from './tr-tra.js?v=1220';   // 12/22 tra：燃油示意走線
+import { LIFT as LIFT_M } from './tractor-model.js?v=1220';   // 輸油泵位置（同一份模組，曳引機頁已載入）；低壓油管實體點 FUEL_PIPES 只作參考（12/04 F3 改成示意路線）
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // 流體顏色（12/03 F2 重整）：七種色相分開（黃、藍、紅→灰、青綠、棕、橘、紫），明度相近，淺色背景上都清楚。
@@ -59,24 +60,25 @@ export function tractorFlow(ctx) {
   //   油箱 → 右後方往下 → 泵下方往前 → 輸油泵（後 → 前）→ 從泵下方往後 → 右後角往上 → 缸頭後端上方橫到左側 → 濾清器後杯 → 前杯（直通）→
   //   左前角往上 → 缸頭前端上方橫回右側 → 噴油泵前端 → 泵內油道（前 → 後）→ 4 支高壓油管（同一形狀、平行排開）→ 噴油嘴；
   //   噴油嘴回油管（細、只在聚焦燃油時顯示）直接往上回油箱。
+  //   12/22 tra：上面這段走法已由 tr-tra.js 的示意走線取代（實體管與流體線同一條曲線；三條低壓管都在缸頭後端橫越，噴油泵改由後端進油）。
   //   實體油管（FUEL_PIPES）從缸頭中段橫過、在輸油泵前後繞 U 形；流體線為了清楚，橫越改在缸頭前後兩端（避開 4 支高壓油管），
   //   油箱出口、濾清器內流向（後 → 前，同實體）、泵內油道流向為示意（推測，mach-parts.js fl_fuel 註明）
   const YM = (LIFT_M.y0 + LIFT_M.y1) / 2, ZB = LIFT_M.z1 - 0.06, XR = -5.0, XF = -2.62, YT = 0.6;   // XR、XF：缸頭上方在這兩處有空隙（避開後端吊耳、油箱托架）   // 輸油泵接頭高度／z；後、前橫越的 x；缸頭上方橫越高度
   defs.push({ id: 'fuel', ...FLUIDS.fuel, space: { hp0: 0.5, hp1: 0.5, hp2: 0.5, hp3: 0.5 }, paths: [
-    { pts: [[-3.7, 0.76, 0.25], [-4.4, 0.76, 0.6], [-4.66, 0.72, 1.05], [-4.68, 0.4, 1.6], [-4.68, -0.6, 1.8], [-4.6, -1.3, 1.8], [-4.3, -1.36, ZB], [LIFT_M.x0 - 0.03, YM, ZB]], r: 0.024 },   // 油箱 → 輸油泵後端
-    { pts: [[LIFT_M.x0 - 0.03, YM, ZB], [LIFT.x, YM, ZB], [LIFT_M.x1 + 0.03, YM, ZB]], r: 0.03, arrows: false },                                                            // 輸油泵內（後 → 前）
-    { pts: [[LIFT_M.x1 + 0.03, YM, ZB], [-2.98, -1.5, ZB], [-3.1, -1.62, 1.8], [-3.6, -1.62, 1.8], [-4.6, -1.62, 1.8], [XR, -1.45, 1.72], [XR, -0.6, 1.6], [XR, 0.3, 1.35],
-      [XR, YT, 0.7], [XR, YT, -0.7], [XR, 0.3, -1.4], [-4.8, -0.4, -1.6], [-4.72, -0.88, -1.6]], r: 0.024 },                                                                  // 輸油泵 → 右後角往上 → 缸頭後端上方 → 濾清器後杯
-    { pts: [[-4.72, -0.88, -1.6], [-4.45, -1.05, -1.66], [-3.47, -1.05, -1.66], [-3.2, -0.88, -1.6]], r: 0.03 },                                                              // 雙聯濾清器（後杯 → 前杯）
-    { pts: [[-3.2, -0.88, -1.6], [XF - 0.06, -0.4, -1.6], [XF, 0.3, -1.4], [XF, YT, -0.7], [XF, YT, 0.7], [XF, 0.3, 1.32], [XF - 0.06, -0.6, PZ], [-2.95, PY0 + 0.12, PZ], [-2.98, PY0, PZ]], r: 0.024 },   // 濾清器 → 缸頭前端上方 → 噴油泵前端
-    { pts: [[-2.98, PY0, PZ], [-3.98, PY0, PZ]], r: 0.034 },                                                                                                                  // 泵內低壓油道（前 → 後，柱塞下方）
-    ...PX.map((x, i) => ({ pts: [[x, PY0, PZ], [x, PY1, PZ], [x, -0.42, 1.36], [x + (INJ[i] - x) * 0.55, 0.3, 0.98], [INJ[i], 0.44, 0.72], [INJ[i], 0.16, 0.54]], r: 0.018, sp: 'hp' + i })),   // 柱塞 → 高壓油管 → 噴油嘴（每缸一段：噴油時才流）
-    { pts: [[-2.91, 0.3, 0.5], [-4.3, 0.3, 0.5], [-4.3, 0.76, 0.45]], r: 0.012, sp: 'fuelRet', minor: true, arrows: false },                                                  // 回油管（細；只在聚焦燃油時顯示）
+    // 12/22 幫手 tra：實體油管改成示意走線（tr-tra.js FUEL_ROUTE），流體線直接沿同一條圓角曲線走（實體與流體一致）
+    { curve: filletCurve([[TANK_TAP[0], 0.8, TANK_TAP[2]], ...FR.lp1]), r: 0.02 },                                                                 // 油箱 → 輸油泵後端
+    { pts: [[LIFT_M.x0 - 0.03, YM, ZB], [LIFT.x, YM, ZB], [LIFT_M.x1 + 0.03, YM, ZB]], r: 0.03, arrows: false },                                     // 輸油泵內（後 → 前）
+    { curve: filletCurve(FR.lp2), r: 0.02 },                                                                                                         // 輸油泵 → 右後方往上 → 缸頭後端上方 → 濾清器後接頭
+    { pts: [[-4.8, -0.98, -1.6], [-4.45, -1.05, -1.66], [-3.47, -1.05, -1.66], [-3.12, -0.98, -1.6]], r: 0.03 },                                   // 雙聯濾清器（後杯 → 前杯）
+    { curve: filletCurve(FR.lp3), r: 0.02 },                                                                                                         // 濾清器 → 沿左側往後 → 缸頭後端上方 → 噴油泵後端進油接頭
+    { pts: [[-4.2, -0.88, 1.32], [-4.02, -1.0, PZ], [-3.98, PY0, PZ], [-2.98, PY0, PZ]], r: 0.034 },                                                // 泵內低壓油道（後 → 前，柱塞下方）
+    ...PX.map((x, i) => ({ curve: filletCurve([[x, PY0, PZ], ...FR.hp[i], [INJ[i], 0.12, 0.57]], 0.08), r: 0.016, sp: 'hp' + i })),              // 柱塞 → 高壓油管 → 噴油嘴（每缸一段：噴油時才流）
+    { curve: filletCurve([[INJ[0], 0.22, 0.6], [INJ[0], 0.3, 0.75], ...FR.ret.slice(1), [-2.6, 0.85, 0.75]], 0.07), r: 0.012, sp: 'fuelRet', minor: true, arrows: false },   // 回油管（細；只在聚焦燃油時顯示）
   ], fills: [
     // 油箱（tractor-model.js：RoundedBox 3.3 × 0.87 × 2.7、圓角 0.3、中心 (−3.85, 1.105, 0)），內面內縮 0.05，約六分滿
     { geo: new RoundedBoxGeometry(3.2, 0.77, 2.6, 4, 0.25).translate(-3.85, 1.105, 0), level: 1.2, opacity: 0.24 },
   ], st: [{ t: '油箱', at: [-2.6, 1.45, 1.1], main: true }, { t: '輸油泵', at: [LIFT.x, LIFT.y - 0.1, LIFT.z + 0.15] }, { t: '柴油濾清器', at: [-3.96, -1.75, -1.75] },
-    { t: '噴油泵', at: [-3.4, -1.05, PZ + 0.1], main: true }, { t: '噴油嘴', at: [INJ[1], 0.3, 0.6] }, { t: '回油管', at: [-3.6, 0.42, 0.5] }] });
+    { t: '噴油泵', at: [-3.4, -1.05, PZ + 0.1], main: true }, { t: '噴油嘴', at: [INJ[1], 0.3, 0.6] }, { t: '回油管', at: [-3.6, 0.42, 0.75] }] });
   // ---- 進氣：進氣斗 → 頂蓋 → 中央管往下衝到油面 → 轉向往上穿過濾網 → 出口 → 進氣管橫過引擎前端 → 左側進氣歧管 → 各缸進氣門 ----
   // 空濾（tractor-model.js airAndHoses）：中心 (−2.04, z 1.55)、筒半徑 0.38、整組抬高 OY 0.25；進氣斗朝 66°（+x 量起）、高 SY 1.12 + 0.25、口在中心外 0.58
   const OB = { x: -2.04, z: 1.55, kr: 0.38 / 0.26, oy: 0.25 }, SA = 66 * Math.PI / 180, sd = [Math.cos(SA), Math.sin(SA)];

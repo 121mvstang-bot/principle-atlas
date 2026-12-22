@@ -1,0 +1,247 @@
+// 原理圖鑑｜曳引機 4.1 液壓泵與控制閥、4.2 油缸與舉升臂、4.3 三點懸吊與農具：零件細節與小步（12/22 幫手 trd）
+// 3D：齒輪泵剖面窗（兩個咬合齒輪跟引擎轉、吸油側藍、出油側橘）、舉升器內的滑閥（spool valve：閥芯依控制閥狀態前後移動、油室變色）、
+//     釋壓閥（鋼珠＋彈簧，超壓時頂開）、油缸剖開（缸筒開 1/4 窗、端蓋與螺栓、活塞兩道密封環）、閥到油缸的 A 口油管。
+// 內容：三節各分 3–4 小步（鏡頭跟著小步），4.2 加「舉升能力隨位置變化」小圖，4.3 加「前軸荷重比」與「位置控制／牽引力控制」小圖。
+// 尺寸與位置：舉升器內部構造查無 311R 資料，閥的位置、尺寸、閥芯行程都是示意（推測）；計算用的數值見 tractor-lab.js HY。
+// host：tractor-lab.js 提供（見 TRD 建立處）
+const css = `
+.trd-fig{width:100%;display:block;margin:6px 0 4px;height:150px}
+.trd-cap{font-size:12px;color:var(--muted);margin:0 0 8px}
+.trd-key{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 3px 0 8px;vertical-align:-1px}
+`;
+if (!document.getElementById('trd-css')) { const s = document.createElement('style'); s.id = 'trd-css'; s.textContent = css; document.head.appendChild(s); }
+
+// 舉升器內的控制閥（車身座標，場景單位；示意位置：油缸正上方、搖臂軸前方）
+export const VALVE = { x0: -12.62, x1: -11.72, y: -0.24, z: 0, r: 0.075, h: 0.36, d: 0.36, relX: -11.98 };
+VALVE.P = [VALVE.x1 + 0.06, VALVE.y, 0.06];   // P 口（壓力管接進來）：閥體前端面
+
+export function createHydDetail(h) {
+  const { THREE, M, hyd, HYDP, HK, HY, CYL, pist, q, fmt, info, goShot, mergeGeometries, liftGeo, VEH, plowDraft } = h;
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const cylX = (r, len, seg = 20) => new THREE.CylinderGeometry(r, r, len, seg).rotateZ(Math.PI / 2);
+  const tag = (o, sub) => { o.traverse(m => { if (m.isMesh && !m.userData.pid) { m.userData.pid = 'lift'; m.userData.sub = sub; } }); return o; };
+  const basic = (c, op = 0.85) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, depthWrite: false });
+  const st = { sub: { 16: 0, 10: 0, 17: 0 }, mode: 'pos', amp: 0.5, spool: 0, ball: 0, gearA: 0, state: 'mid', key: '' };
+
+  // ---------- 1. 齒輪泵剖面窗（4.1 才顯示）：上下兩個外嚙合齒輪，從外側（+z）看上齒輪順時針、下齒輪逆時針，油沿殼壁從後（吸油側）帶到前（出油側） ----------
+  const pumpWin = new THREE.Group(); pumpWin.visible = false; hyd.add(pumpWin);
+  const PC = { x: (HYDP.x0 + HYDP.x1) / 2, y: (HYDP.y0 + HYDP.y1) / 2, z: HYDP.z1 + 0.045 }, GR = 0.082, GN = 10;   // 節圓半徑（單位）≈ 13 mm、10 齒（示意）
+  const gearShape = () => { const s = new THREE.Shape(), ro = GR + 0.017, ri = GR - 0.019;
+    for (let i = 0; i < GN; i++) { const a = i / GN * Math.PI * 2, w = Math.PI / GN;
+      const pts = [[ri, a - w * 0.55], [ro, a - w * 0.28], [ro, a + w * 0.28], [ri, a + w * 0.55]];
+      pts.forEach(([r, t], k) => (i === 0 && k === 0 ? s.moveTo : s.lineTo).call(s, r * Math.cos(t), r * Math.sin(t))); }
+    s.closePath(); s.holes.push(new THREE.Path().absarc(0, 0, 0.022, 0, Math.PI * 2, true)); return s; };
+  const gG = new THREE.ExtrudeGeometry(gearShape(), { depth: 0.03, bevelEnabled: false, curveSegments: 4 });
+  pumpWin.add(tag(M(new THREE.BoxGeometry(HYDP.x1 - HYDP.x0 - 0.06, HYDP.y1 - HYDP.y0 - 0.04, 0.01).translate(PC.x, PC.y, PC.z), '#3a3f45', 'hitch', { outline: false }), '液壓泵齒輪室'));
+  // 吸油側（後半，藍）、出油側（前半，橘）：只塗齒輪外圍的一圈 8 字形（齒頂外 0.012），像殼內真正有油的空間
+  const half = (a0) => { const gs = [1, -1].map(s => { const sh = new THREE.Shape(), R = GR + 0.03; sh.moveTo(0, s * (GR + 0.004)); sh.absarc(0, s * (GR + 0.004), R, a0, a0 + Math.PI, false); sh.lineTo(0, s * (GR + 0.004)); return new THREE.ShapeGeometry(sh, 16); });
+    return mergeGeometries(gs).translate(PC.x, PC.y, PC.z + 0.008); };
+  const inZ = new THREE.Mesh(half(Math.PI / 2), basic('#3d9be0', 0.6)), outZ = new THREE.Mesh(half(-Math.PI / 2), basic('#ff7a1a', 0.6));
+  inZ.raycast = outZ.raycast = () => {}; pumpWin.add(inZ, outZ);
+  const gears = [1, -1].map((s, i) => { const g = tag(M(gG, '#c9ced4', 'hitch'), '液壓泵齒輪'); g.position.set(PC.x, PC.y + s * (GR + 0.004), PC.z + 0.01); pumpWin.add(g);
+    pumpWin.add(tag(M(new THREE.CylinderGeometry(0.02, 0.02, 0.06, 10).rotateX(Math.PI / 2).translate(PC.x, PC.y + s * (GR + 0.004), PC.z + 0.03), '#6b737c', 'hitch', { outline: false }), '液壓泵齒輪')); return g; });
+  gears[1].rotation.z = Math.PI / GN;   // 下齒輪錯半齒，齒和齒間咬合
+
+  // ---------- 2. 控制閥（滑閥）＋ 釋壓閥：閥體做成朝 +z 開口的槽（看得到閥芯），閥芯三個凸肩、兩個油室 ----------
+  const V = VALVE, vx = (V.x0 + V.x1) / 2, L = V.x1 - V.x0, GOLD = '#c9a43a';
+  const vb = new THREE.Group(); hyd.add(vb);
+  const body = [new THREE.BoxGeometry(L, V.h, 0.06).translate(vx, V.y, -V.d / 2 + 0.03),                 // 背板
+    new THREE.BoxGeometry(L, 0.06, V.d).translate(vx, V.y + V.h / 2 - 0.03, 0), new THREE.BoxGeometry(L, 0.06, V.d).translate(vx, V.y - V.h / 2 + 0.03, 0),   // 上下板
+    new THREE.BoxGeometry(0.06, V.h, V.d).translate(V.x0 + 0.03, V.y, 0), new THREE.BoxGeometry(0.06, V.h, V.d).translate(V.x1 - 0.03, V.y, 0)];   // 兩端蓋        // 兩端蓋
+  vb.add(tag(M(mergeGeometries(body), GOLD, 'hitch'), '控制閥（滑閥）'));
+  vb.add(tag(M(mergeGeometries([new THREE.BoxGeometry(L - 0.02, 0.06, 0.015).translate(vx, V.y + V.h / 2 - 0.03, -V.d / 2 + 0.145), new THREE.BoxGeometry(L - 0.02, 0.02, 0.015).translate(vx, V.y - V.h / 2 + 0.01, V.d / 2)]), '#c0392b', 'hitch', { outline: false }), '控制閥（滑閥）'));   // 切口紅（同教具）
+  // 油室（閥孔裡兩段）：後段 A 室（通油缸）、前段 P 室（通泵）；顏色依狀態
+  const chA = new THREE.Mesh(cylX(V.r - 0.012, 0.26, 16).translate(vx - 0.16, V.y, 0), basic('#9aa1a8', 0.8)), chP = new THREE.Mesh(cylX(V.r - 0.012, 0.26, 16).translate(vx + 0.16, V.y, 0), basic('#ff8a3d', 0.8));
+  chA.raycast = chP.raycast = () => {}; vb.add(chA, chP);
+  const spool = new THREE.Group(); spool.position.set(vx, V.y, 0); vb.add(spool);
+  spool.add(tag(M(mergeGeometries([cylX(0.03, L + 0.34, 12).translate(-0.17, 0, 0), ...[-0.32, 0, 0.32].map(x => cylX(V.r, 0.1, 18).translate(x, 0, 0))]), '#dfe3e8', 'hitch'), '控制閥閥芯'));
+  spool.add(tag(M(new THREE.SphereGeometry(0.045, 12, 8).translate(-L / 2 - 0.34, 0, 0), '#dfe3e8', 'hitch'), '控制閥閥芯'));   // 後端球頭：控制桿與回饋連桿推這裡
+  // 接口：P（前端面，壓力管）、A（底面，接油缸）、T（頂面開口，直接洩進殼內）
+  const ports = [cylX(0.045, 0.08, 10).translate(V.x1 + 0.03, V.y, 0.06), new THREE.CylinderGeometry(0.045, 0.045, 0.1, 10).translate(vx - 0.16, V.y - V.h / 2 - 0.04, 0),
+    new THREE.CylinderGeometry(0.05, 0.05, 0.07, 10).translate(vx + 0.02, V.y + V.h / 2 + 0.03, -0.06)];
+  vb.add(tag(M(mergeGeometries(ports), GOLD, 'hitch'), '控制閥（滑閥）'));
+  // A 口油管：閥底 → 油缸前端蓋
+  const aCurve = new THREE.CatmullRomCurve3([V3(vx - 0.16, V.y - V.h / 2 - 0.09, 0), V3(vx - 0.1, V.y - V.h / 2 - 0.2, 0.0), V3(CYL.front + 0.05, -0.5, 0), V3(CYL.front + 0.2, CYL.y + 0.15, 0), V3(CYL.front + 0.12, CYL.y, 0)], false, 'centripetal');
+  vb.add(tag(M(new THREE.TubeGeometry(aCurve, 40, 0.035, 8), '#c3c7cb', 'hitch'), '控制閥 A 口油管'));
+  const aOil = new THREE.Mesh(new THREE.TubeGeometry(aCurve, 40, 0.038, 8), basic('#ff8a3d', 0)); aOil.raycast = () => {}; vb.add(aOil);
+  // 釋壓閥：閥體頂上，閥座 → 鋼珠 → 彈簧 → 調整螺帽；外殼只畫兩根立柱與頂蓋（看得到裡面）
+  const RX = V.relX, RY = V.y + V.h / 2, RZ = -V.d / 2 + 0.07;   // 釋壓閥裝在頂板後段上
+  const relief = new THREE.Group(); vb.add(relief);
+  relief.add(tag(M(mergeGeometries([new THREE.CylinderGeometry(0.06, 0.07, 0.04, 14).translate(RX, RY + 0.02, RZ),
+    ...[-1, 1].map(s => new THREE.BoxGeometry(0.02, 0.26, 0.02).translate(RX + s * 0.065, RY + 0.15, RZ - 0.03)), new THREE.CylinderGeometry(0.075, 0.075, 0.03, 14).translate(RX, RY + 0.29, RZ)]), GOLD, 'hitch'), '釋壓閥'));
+  relief.add(tag(M(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 6).translate(RX, RY + 0.325, RZ), '#d3d7db', 'hitch'), '釋壓閥調整螺絲'));
+  const ball = tag(M(new THREE.SphereGeometry(0.036, 14, 10), '#e9ecef', 'hitch'), '釋壓閥鋼珠'); ball.position.set(RX, RY + 0.065, RZ); relief.add(ball);
+  const springCurve = n => new THREE.CatmullRomCurve3(Array.from({ length: 6 * 12 + 1 }, (_, i) => { const t = i / 72, a = t * 6 * Math.PI * 2; return V3(0.032 * Math.cos(a), t, 0.032 * Math.sin(a)); }));
+  const spring = tag(M(new THREE.TubeGeometry(springCurve(), 140, 0.007, 5), '#9aa1a8', 'hitch', { outline: false }), '釋壓閥彈簧'); spring.position.set(RX, RY + 0.1, RZ); relief.add(spring);
+  const relJet = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 10).rotateZ(-Math.PI / 2).translate(RX + 0.13, RY + 0.08, RZ), basic('#ff3b1a', 0)); relJet.raycast = () => {}; relief.add(relJet);   // 洩油（超壓時噴回殼內）
+
+  // ---------- 3. 油缸細節：前端蓋＋6 顆螺栓、後端導套、活塞兩道密封環 ----------
+  const capG = [cylX(CYL.ro + 0.04, 0.07, 28).translate(CYL.front + 0.035, CYL.y, 0)];
+  for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + 0.3; capG.push(cylX(0.03, 0.05, 6).translate(CYL.front + 0.09, CYL.y + Math.sin(a) * (CYL.ro - 0.02), Math.cos(a) * (CYL.ro - 0.02))); }
+  hyd.add(tag(M(mergeGeometries(capG), '#7d8691', 'hitch'), '舉升油缸端蓋'));
+  // 12/22 tri：油缸筒切掉上前方 1/4（tractor-lab.js cut()），導套原本是整圈，上半圈浮在切口上像一條灰色彎管。改成 3/4 圈，缺口對齊切口
+  hyd.add(tag(M(new THREE.TorusGeometry(CYL.ro - 0.02, 0.035, 8, 21, Math.PI * 1.5).rotateZ(Math.PI).rotateY(Math.PI / 2).translate(CYL.rear + 0.02, CYL.y, 0), '#7d8691', 'hitch'), '舉升油缸導套'));
+  const seals = tag(M(mergeGeometries([-1, 1].map(s => cylX(CYL.r - 0.004, 0.028, 24).translate(s * CYL.pw * 0.28, 0, 0))), '#24272b', 'hitch', { outline: false }), '活塞密封環');
+  hyd.add(seals);
+
+  // ---------- 小步 ----------
+  const SUBS = {
+    16: [
+      { s: '齒輪泵', t: '齒輪泵：轉一圈送固定油量', shot: [[-0.6, -0.35, 6.2], [-2.07, -1.12, 1.9]],
+        body: () => `<p>剖面窗裡是兩個互相咬合的<b>外嚙合齒輪</b>（external gears）。油卡在齒間，沿殼壁從<span style="color:#3d9be0">吸油側</span>帶到<span style="color:#e8590c">出油側</span>；中間咬合處把油擠出去，不會倒流。</p><p>換引擎轉速：齒輪轉速、油管油珠與泵流量一起變。熄火時齒輪停住。</p>` },
+      { s: '油管', t: '壓力管與回油管', shot: [[-7.6, 1.4, 18.5], [-7.6, -2.2, 0.8]],
+        body: () => `<p>兩支銀色鋼管沿車身右側往後。<b>壓力管</b>（pressure line）把油送到舉升器（橘色油珠）；<b>回油管</b>（return line）從殼內把油吸回泵（藍色油珠）。</p><p>舉升時壓力管的油珠變紅、變大。</p>` },
+      { s: '控制閥', t: '控制閥：閥芯決定油往哪裡走', shot: [[-10.5, 2.4, 2.7], [-12.15, -0.35, 0.0]],
+        body: () => `<p>控制閥是一支<b>滑閥</b>（spool valve）：閥芯（spool）上有三個凸肩，前後移動就接通不同的油口。</p>
+          <table class="steps"><tr><th>閥芯</th><th>油路</th></tr><tr><td>往後（舉升）</td><td>P 口 → A 口 → 油缸</td></tr><tr><td>中間（中立）</td><td>P 口 → 殼內；A 口封住</td></tr><tr><td>往前（下降）</td><td>A 口 → 殼內</td></tr></table>
+          <p>拉控制桿看閥芯移動；到位後回饋把閥芯推回中間。</p>` },
+      { s: '釋壓閥', t: '釋壓閥：壓力太高就洩油', shot: [[-11.45, 1.35, 1.75], [-11.98, 0.02, -0.08]],
+        body: () => `<p><b>釋壓閥</b>（relief valve）是彈簧壓住的鋼珠。油壓推鋼珠的力超過彈簧力，鋼珠被頂開，油直接洩回殼內。</p><p>按住「舉升到底」：舉升臂到頂後油缸不能再動，泵還在送油，壓力升到設定值，鋼珠被頂開。</p>
+          <div class="trc-ped tr-ctl-hold"><button type="button" class="tool-btn" data-labhold="hold16">按住舉升到底</button></div>` } ],
+    10: [
+      { s: '油缸', t: '單動油缸：油只推一邊', shot: [[-11.6, -1.5, 4.3], [-12.35, -0.9, 0]],
+        body: () => `<p>油從前端蓋進入油缸，推活塞往後。活塞上兩道<b>密封環</b>（seal）擋住油不漏到後面。</p><p>只有舉升靠油壓；下降時閥把油缸的油放回殼內，農具靠自重下來，所以叫<b>單動</b>（single-acting）。</p>` },
+      { s: '搖臂軸', t: '曲柄把直線推力變成轉動', shot: [[-19.5, 3.6, 11.5], [-14.4, -0.4, 0]],
+        body: () => `<p>活塞桿推<b>曲柄</b>（crank），曲柄轉動<b>搖臂軸</b>（rockshaft），軸兩端的<b>舉升臂</b>（lift arm）一起往上擺。</p>
+          <canvas class="trd-fig" id="trd-cap" aria-label="舉升能力與舉升位置"></canvas><p class="trd-cap"><span class="trd-key" style="background:#e8590c"></span>舉升能力<span class="trd-key" style="background:#495057"></span>農具重量<span class="trd-key" style="background:#4dabf7"></span>目前位置。曲柄角度一變，槓桿比就變，所以能力不是定值（曲線形狀依 3D 連桿，示意）。</p>` },
+      { s: '提升桿', t: '提升桿拉起下拉桿', shot: [[-26, 4, 15], [-15.0, -1.8, 0]],
+        body: () => `<p>舉升臂末端經<b>提升桿</b>（lift rod）拉起左右<b>下拉桿</b>（lower link）。下拉桿末端走的距離比活塞行程大好幾倍：力變小、行程變大。</p><p>按住舉升或下降，看三組連桿一起動。</p>` } ],
+    17: [
+      { s: '三個掛點', t: '三個掛點：Category I', shot: [[-33, 6, -14], [-18.5, -2.5, 0.5]],
+        body: () => `<p>兩支下拉桿末端各一個球頭，上方一支<b>上拉桿</b>（top link）。三點決定農具的高度與前後傾角。沒掛農具時，上拉桿往上收在舉升器後方。</p>
+          <table class="steps"><tr><th>ISO 730</th><th>Category 1</th><th>Category 2</th></tr><tr><td>功率</td><td>15–34 kW</td><td>30–75 kW</td></tr><tr><td>上拉桿銷</td><td>19 mm</td><td>25 mm</td></tr><tr><td>下拉桿銷</td><td>22 mm</td><td>29 mm</td></tr><tr><td>下掛點間距</td><td>710 mm</td><td>860 mm</td></tr></table>
+          <p class="small">本機約 22 kW，屬 Category 1（312R 為 Category I；311R 推測相同）。</p>` },
+      { s: '限位鏈', t: '限位鏈：限制左右擺動', shot: [[-23, 9, -6], [-15.4, -2.7, 0]],
+        body: () => `<p><b>限位鏈</b>（check chain）一端掛在最終減速殼的吊耳，一端掛在下拉桿中段。作業時放鬆，讓農具跟著地形左右擺；運輸時拉緊，農具不會甩到後輪。</p><p>按住舉升或下降，看鏈條跟著下拉桿擺。</p>
+          <div class="trc-ped tr-ctl-hold"><button type="button" class="tool-btn" data-labhold="liftUp">按住舉升</button><button type="button" class="tool-btn" data-labhold="liftDn">按住下降</button></div>` },
+      { s: '前軸荷重', t: '農具會把車頭抬輕', shot: [[-27, 5, 22], [-11, -2.5, 0]],
+        body: () => `<p>舉起的農具在後軸後方，像蹺蹺板把前軸往上抬。選農具、拉滑桿，看前軸剩多少重量。</p>
+          <canvas class="trd-fig" id="trd-front" aria-label="前軸荷重比與農具質量"></canvas><p class="trd-cap"><span class="trd-key" style="background:#e8590c"></span>前軸荷重比<span class="trd-key" style="background:#e03131"></span>20% 下限<span class="trd-key" style="background:#4dabf7"></span>目前農具</p>` },
+      { s: '控制方式', t: '位置控制與牽引力控制', shot: [[-33, 6, -14], [-18.5, -2.5, 0.5]],
+        body: () => `<p><b>位置控制</b>（position control）：控制桿決定下拉桿高度，耕深固定；土變硬時阻力跟著變大。<b>牽引力控制</b>（draft control）：上拉桿感測阻力，阻力變大就自動抬高一點，阻力大致固定、耕深跟著變。</p>
+          <div class="seg" id="trd-mode" role="group" style="grid-template-columns:1fr 1fr"><button type="button" data-v="pos" aria-pressed="${st.mode === 'pos'}">位置控制</button><button type="button" data-v="draft" aria-pressed="${st.mode === 'draft'}">牽引力控制</button></div>
+          <div class="ctl"><label for="trd-amp">土壤硬度變化</label><output id="o-trd-amp"></output><input type="range" id="trd-amp" min="0" max="1" step="0.05" value="${st.amp}"></div>
+          <canvas class="trd-fig" id="trd-draft" style="height:180px" aria-label="耕深與牽引阻力沿田區的變化"></canvas><p class="trd-cap">上：耕深；下：牽引阻力，紅虛線是後輪抓地上限（估計值）。雙鏵犁、設定耕深 18 cm、比阻力 35 kPa（估計值，示意模型）。</p>
+          <p class="small">本機推測只有位置控制：Koneviesti 的 Fiat 211R–513R 資料表把 312R 的舉升控制寫成「機械式」，牽引力控制（Control Matic）只出現在 513R。</p>` } ],
+  };
+  const cur = step => SUBS[step] ? SUBS[step][st.sub[step]] : null;
+  function html(step) {
+    const L = SUBS[step], k = st.sub[step];
+    return `<div class="es" data-trd="${step}"><div class="seg es-sub" role="tablist" aria-label="小步" style="grid-template-columns:repeat(${L.length},1fr)">${L.map((s, i) => `<button type="button" role="tab" data-trd-sub="${i}" aria-pressed="${i === k}" aria-selected="${i === k}">${i + 1} ${s.s}</button>`).join('')}</div>
+      <div class="es-body" id="trd-body"><h4 class="es-h">${k + 1}. ${L[k].t}</h4>${L[k].body()}</div>
+      <div class="es-nav"><button type="button" class="tool-btn" data-trd-go="-1" ${k ? '' : 'disabled'}>← 上一小步</button><span>${k + 1} / ${L.length}</span><button type="button" class="tool-btn primary" data-trd-go="1" ${k < L.length - 1 ? '' : 'disabled'}>下一小步 →</button></div></div>`;
+  }
+  function setSub(step, k) {
+    const L = SUBS[step]; if (!L) return; st.sub[step] = Math.max(0, Math.min(L.length - 1, k)); st.key = '';
+    const box = info.querySelector(`[data-trd="${step}"]`); if (box) box.outerHTML = html(step);
+    goShot();
+  }
+  info.addEventListener('click', e => {
+    const box = e.target.closest('[data-trd]'); if (!box) return; const step = +box.dataset.trd;
+    const b = e.target.closest('[data-trd-sub],[data-trd-go],#trd-mode [data-v]'); if (!b) return;
+    if (b.dataset.trdSub != null) setSub(step, +b.dataset.trdSub);
+    else if (b.dataset.trdGo) setSub(step, st.sub[step] + +b.dataset.trdGo);
+    else { st.mode = b.dataset.v; b.parentElement.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x === b)); st.key = ''; }
+  });
+  info.addEventListener('input', e => { if (e.target.id === 'trd-amp') { st.amp = +e.target.value; st.key = ''; } });
+
+  // ---------- 小圖 ----------
+  function prep(id) {
+    const cv = q(id); if (!cv || !cv.offsetParent) return null;
+    const dpr = Math.min(devicePixelRatio, 2), w = cv.clientWidth, hh = cv.clientHeight; if (!w) return null;
+    if (cv.width !== Math.round(w * dpr)) { cv.width = w * dpr; cv.height = hh * dpr; }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, hh);
+    const cs = getComputedStyle(document.documentElement);
+    g.font = '11px "Noto Sans TC", sans-serif'; g.lineJoin = 'round';
+    return { g, w, h: hh, ink: cs.getPropertyValue('--ink').trim() || '#1c2a3a', muted: cs.getPropertyValue('--muted').trim() || '#6b7785', line: cs.getPropertyValue('--line').trim() || '#d0d6de' };
+  }
+  const axes = (c, X0, X1, Y0, Y1, xl, yl) => { const { g } = c; g.strokeStyle = c.line; g.lineWidth = 1; g.beginPath(); g.moveTo(X0, Y0); g.lineTo(X0, Y1); g.lineTo(X1, Y1); g.stroke();
+    g.fillStyle = c.muted; g.textAlign = 'right'; g.fillText(xl, X1, Y1 + 13); g.textAlign = 'left'; g.fillText(yl, X0 + 4, Y0 + 9); };
+  // 4.2 舉升能力：能力(u) = p_max A η_m × (活塞位移 ÷ 下拉桿末端升高)(u)；形狀取 3D 連桿，平均值對到實車行程 135 mm ÷ 0.65 m
+  let capS = null;
+  function capCurve() {
+    if (capS) return capS; const N = 40, pts = []; for (let i = 0; i <= N; i++) { const g = liftGeo(i / N); if (!g) return null; pts.push(g); }
+    const ma = []; for (let i = 0; i <= N; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(N, i + 1)]; ma.push(Math.abs((b.xp - a.xp) / Math.max(1e-6, b.y - a.y))); }
+    const avg = Math.abs((pts[N].xp - pts[0].xp) / (pts[N].y - pts[0].y)), k = (HY.stroke / HY.hEnd) / avg;
+    capS = ma.map(m => m * k); return capS;
+  }
+  function drawCap(load, pMax, u) {
+    const c = prep('trd-cap'); if (!c) return; const r = capCurve(); if (!r) return;
+    const { g, w, h: H } = c, X0 = 34, X1 = w - 6, Y0 = 8, Y1 = H - 18, base = pMax * 1e5 * HY.A * HY.etaM / 9.81;
+    const kg = r.map(m => base * m), top = Math.max(...kg, load) * 1.12, X = f => X0 + (X1 - X0) * f, Y = v => Y1 - (Y1 - Y0) * v / top;
+    axes(c, X0, X1, Y0, Y1, '舉升位置 0 → 100%', 'kg');
+    g.fillStyle = 'rgba(224,49,49,0.12)'; for (let i = 0; i < kg.length - 1; i++) if (kg[i] < load) g.fillRect(X(i / 40), Y0, X(1 / 40) - X0 + 0.5, Y1 - Y0);
+    g.strokeStyle = '#e8590c'; g.lineWidth = 2.2; g.beginPath(); kg.forEach((v, i) => i ? g.lineTo(X(i / 40), Y(v)) : g.moveTo(X(0), Y(v))); g.stroke();
+    g.strokeStyle = '#495057'; g.setLineDash([5, 4]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(X0, Y(load)); g.lineTo(X1, Y(load)); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = '#4dabf7'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(u), Y0); g.lineTo(X(u), Y1); g.stroke();
+    g.fillStyle = c.muted; g.textAlign = 'right'; for (const v of [0, Math.round(top / 2 / 100) * 100]) g.fillText(fmt(v), X0 - 4, Y(v) + 4);
+  }
+  // 4.3 前軸荷重比（同 tractor-lab hitchCalc）
+  function drawFront(m, d) {
+    const c = prep('trd-front'); if (!c) return; const { g, w, h: H } = c, X0 = 34, X1 = w - 6, Y0 = 8, Y1 = H - 18;
+    const share = mt => ((1 - VEH.rearShare) * VEH.m - mt * d / VEH.L) / (VEH.m + mt), X = v => X0 + (X1 - X0) * v / 1500, Y = s => Y1 - (Y1 - Y0) * Math.max(-0.05, s) / 0.4;
+    axes(c, X0, X1, Y0, Y1, '農具質量 0 → 1,500 kg', '%');
+    g.strokeStyle = '#e03131'; g.setLineDash([5, 4]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(X0, Y(0.2)); g.lineTo(X1, Y(0.2)); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = '#e8590c'; g.lineWidth = 2.2; g.beginPath(); for (let k = 0; k <= 60; k++) { const mt = 1500 * k / 60; k ? g.lineTo(X(mt), Y(share(mt))) : g.moveTo(X(mt), Y(share(mt))); } g.stroke();
+    g.fillStyle = '#4dabf7'; g.beginPath(); g.arc(X(m), Y(share(m)), 5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = c.muted; g.textAlign = 'right'; for (const s of [0, 0.2, 0.4]) g.fillText(fmt(s * 100), X0 - 4, Y(s) + 4);
+  }
+  // 4.3 位置控制／牽引力控制：沿田區 50 m 的土壤硬度 s(x)（相對值）；D = k s d w。位置控制 d 固定；牽引力控制 d ∝ s^−0.8（比例控制，不完美，示意）
+  function drawDraft() {
+    const c = prep('trd-draft'); if (!c) return; const { g, w, h: H } = c, X0 = 34, X1 = w - 6;
+    const d0 = 18, D0 = plowDraft / 1000, grip = 0.7 * VEH.rearShare * VEH.m * 9.81 / 1000, a = st.amp;
+    const soil = x => 1 + a * (0.65 * Math.sin(x / 50 * Math.PI * 2 * 1.5) + 0.35 * Math.sin(x / 50 * Math.PI * 2 * 4.2 + 1));
+    const S = { pos: x => [d0, D0 * soil(x)], draft: x => { const s = soil(x); return [d0 * s ** -0.8, D0 * s ** 0.2]; } };
+    const top = [8, H / 2 - 10], bot = [H / 2 + 6, H - 16];
+    const Yd = v => top[0] + (top[1] - top[0]) * (v - 5) / 25, YD = v => bot[1] - (bot[1] - bot[0]) * v / Math.max(10, D0 * (1 + a) * 1.15), X = x => X0 + (X1 - X0) * x / 50;
+    axes(c, X0, X1, top[0], top[1], '', '耕深 cm（向下越深）'); axes(c, X0, X1, bot[0], bot[1], '田區 0 → 50 m', '牽引阻力 kN');
+    g.strokeStyle = '#e03131'; g.setLineDash([5, 4]); g.lineWidth = 1.3; g.beginPath(); g.moveTo(X0, YD(grip)); g.lineTo(X1, YD(grip)); g.stroke(); g.setLineDash([]);
+    for (const m of ['pos', 'draft']) { const on = m === st.mode; g.globalAlpha = on ? 1 : 0.3; g.lineWidth = on ? 2.2 : 1.4; g.strokeStyle = m === 'pos' ? '#e8590c' : '#1971c2';
+      for (const [k, Yf] of [[0, Yd], [1, YD]]) { g.beginPath(); for (let i = 0; i <= 100; i++) { const x = i / 2, v = S[m](x)[k]; i ? g.lineTo(X(x), Yf(v)) : g.moveTo(X(x), Yf(v)); } g.stroke(); } }
+    g.globalAlpha = 1; g.fillStyle = c.muted; g.textAlign = 'right'; g.fillText('5', X0 - 4, Yd(5) + 4); g.fillText('30', X0 - 4, Yd(30) + 4); g.fillText(fmt(grip, 1), X0 - 4, YD(grip) + 4);
+    let over = 0; for (let i = 0; i <= 100; i++) if (S[st.mode](i / 2)[1] > grip) over++;
+    return { over: over / 101 };
+  }
+
+  // ---------- 每幀 ----------
+  // s：{ step, open, drive, run, up, dn, blocked, endStop, rpm, dt, load, pMax, lift, toolM, dTool }
+  function update(s) {
+    const here = k => s.open && !s.drive && s.step === k;
+    pumpWin.visible = here(16) || here(10);
+    if (s.run && s.dt) { st.gearA += s.dt * 9 * s.rpm / 2400; gears[0].rotation.z = -st.gearA; gears[1].rotation.z = Math.PI / GN + st.gearA; }
+    const state = !s.run ? (s.dn ? 'down' : 'off') : s.up ? (s.blocked || s.endStop ? 'relief' : 'up') : s.dn ? 'down' : 'mid';
+    st.state = state;
+    const want = state === 'up' || state === 'relief' ? -0.11 : state === 'down' ? 0.11 : 0;
+    st.spool += (want - st.spool) * Math.min(1, (s.dt || 0) * 10 || 1);
+    spool.position.x = vx + st.spool;
+    const bw = state === 'relief' ? 1 : 0; st.ball += (bw - st.ball) * Math.min(1, (s.dt || 0) * 12 || 1);
+    ball.position.y = RY + 0.065 + 0.05 * st.ball; spring.scale.y = 0.17 * (1 - 0.3 * st.ball); spring.position.y = RY + 0.1 + 0.05 * st.ball;
+    const showOil = here(16) || here(10);
+    const P = { off: '#9aa1a8', mid: '#ffb27a', up: '#ff6a1a', relief: '#e8340c', down: '#ffb27a' }[state], A = { off: '#9aa1a8', mid: '#9aa1a8', up: '#ff6a1a', relief: '#ff6a1a', down: '#3d9be0' }[state];
+    chP.material.color.set(P); chA.material.color.set(A); chP.visible = chA.visible = showOil;
+    aOil.material.color.set(A); aOil.material.opacity = showOil && (state === 'up' || state === 'down') ? 0.55 : 0;
+    relJet.material.opacity = showOil ? 0.85 * st.ball : 0;
+    inZ.visible = outZ.visible = s.run; outZ.material.color.set(state === 'relief' || state === 'up' ? '#e8340c' : '#ff8a3d');
+    seals.position.copy(pist.position);
+    // 小圖：參數變了才重畫（舉升位置每 1% 一次）
+    if (!s.open || s.drive) return;
+    const key = [s.step, st.sub[s.step], s.load, s.pMax, Math.round(s.lift * 100), s.toolM, s.dTool, st.mode, st.amp, info.clientWidth].join();
+    if (key === st.key) return; st.key = key;
+    if (s.step === 10) drawCap(s.load, s.pMax, s.lift);
+    if (s.step === 17) { drawFront(s.toolM, s.dTool); const r = drawDraft(); const o = q('o-trd-amp'); if (o) o.textContent = `±${fmt(st.amp * 100)}%`;
+      if (r) { const p = q('trd-over'); if (p) p.textContent = fmt(r.over * 100) + '%'; } }
+  }
+  // 3D 標籤（車身座標）：目前小步要指的零件
+  function labels(step) {
+    const k = st.sub[step];
+    if (step === 16) return [[['齒輪（吸油側藍、出油側橘）', [PC.x, HYDP.y1 + 0.12, PC.z]], ['齒輪泵', [PC.x + 0.3, HYDP.y0 - 0.1, HYDP.z1]]], null,
+      [['閥芯', [vx + 0.32, V.y + 0.02, 0.12]], ['P 口（壓力管）', [V.x1 + 0.12, V.y + 0.1, 0.1]], ['A 口 → 油缸', [vx - 0.3, V.y - V.h / 2 - 0.15, 0.1]], ['控制閥（滑閥）', [vx - 0.1, V.y + V.h / 2 + 0.12, 0.2]]],
+      [['釋壓閥鋼珠', [RX - 0.1, RY + 0.07, RZ + 0.08]], ['彈簧', [RX + 0.1, RY + 0.22, RZ + 0.06]], ['控制閥', [vx - 0.2, V.y, 0.2]]]][k];
+    if (step === 10) return [[['油缸（剖開）', [CYL.front - 0.4, CYL.y + CYL.ro + 0.08, 0.2]], ['活塞與密封環', [pist.position.x, pist.position.y - 0.25, 0.3]], ['端蓋（油從這裡進）', [CYL.front + 0.1, CYL.y - 0.45, 0.2]], ['控制閥', [vx, V.y + 0.25, 0.2]]],
+      [['舉升臂', [-14.8, 0.6, 1.9]], ['搖臂軸', [-13.7, -0.25, 0.6]], ['曲柄', [-13.6, -0.65, 0.25]], ['活塞桿', [-12.9, -0.95, 0.3]]], null][k];
+    if (step === 17) return [[['上拉桿（收起）', [-15.9, 0.6, 0.3]], ['下拉桿球頭（左右）', [-18.4, -2.5, 1.9]], ['提升桿', [-17.2, -1.0, 1.9]], ['舉升臂', [-14.8, 0.6, 1.9]]],
+      [['限位鏈', [-14.6, -2.75, 2.4]], ['下拉桿', [-16.5, -2.9, 1.9]], ['吊耳（最終減速殼）', [HK.CA.x, HK.CA.y, HK.CA.z]]], null, null][k];
+    return null;
+  }
+  return { html, update, labels, shot: step => { const c = cur(step); return c ? c.shot : null; }, sub: st.sub, get state() { return st.state; } };
+}

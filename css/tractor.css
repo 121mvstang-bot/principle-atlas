@@ -69,6 +69,8 @@
 .trc .rc-head b { white-space: nowrap; }
 .trc .rc-head .chip { white-space: nowrap; font-size: .7rem; }
 .trc .rc-head .tool-btn { padding: 3px 7px; font-size: .74rem; white-space: nowrap; }
+/* 12/22 tri：手機版駕駛台整體縮 0.72；9 個檔位鈕（R2 R N 1–6）原本每顆只剩約 16 px。展開時加寬到約 320 px（縮放後），每顆約 27 px */
+@media (max-width: 520px) { .rc.trc.open { width: min(440px, calc((100vw - 16px) / .72)); max-width: none; } }
 @media (max-width: 860px) {
   .mlab.trlab:not(.open) { grid-template-rows: minmax(0, 1fr) !important; }
   .mlab.trlab.open { grid-template-rows: minmax(0, 55%) minmax(0, 45%) !important; }

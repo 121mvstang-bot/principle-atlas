@@ -7,7 +7,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { TRACK_DZ } from './tractor-drive.js?v=1200';
+import { TRACK_DZ } from './tractor-drive.js?v=1220';
+import { fuelLines, dropGlbFuelPipes, coolGlbCut } from './tr-tra.js?v=1220';   // 12/22 幫手 tra：燃油管示意走線
 export const UNIT = 0.1535;
 let promise = null;
 function loadScript(src) { if (window.ASSET) return window.ASSET.script(src);   // 有讀取進度（js/core/asset-load.js），曳引機頁的讀取進度條用
@@ -235,6 +236,7 @@ function dress(root) {
   const wDrop = v => v.z < 0.55 ? 0 : sm(-4.47, -4.3, v.x) * (1 - sm(-2.35, -2.18, v.x)) * (1 - sm(-0.1, 0.35, v.y));
   nudgeVerts(root, 'fuel', v => { const w = wDrop(v); if (!w) return false; v.y -= INJ_DROP * w; v.z += INJ_OUT * w; return true; });
   liftPump(root);
+  coolGlbCut(root);   // 12/22 tra：剖切時原模型水泵殼與節溫器座換成 tractor-lab 的剖面（tr-tra.js buildCoolDetail）
   injCut(root);
   hydPump(root);
   dash(root);
@@ -460,11 +462,13 @@ function liftPump(root) {
   //   進油：油箱底出油口（x −3.92、z 0.95）→ 缸頭右側往下（避開噴油泵剖窗，從窗後方 x −4.05 下來）→ U 形 → 輸油泵後端接頭；
   //   出油：輸油泵前端接頭 → U 形 → 往前上 → 從缸頭與油箱之間橫到左側 → 雙聯柴油濾清器後杯；
   //   濾後：濾清器前杯 → 再從缸頭上方回右側 → 噴油泵後端進油接頭（x −4.3）
-  const FP = FUEL_PIPES, ym = (L.y0 + L.y1) / 2, zb = L.z1 - 0.06;
-  const FPIPE = mat('cHROME', lin(0.62, 0.64, 0.67));
-  const fpipes = Object.values(FP).map(pts => new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(q => new THREE.Vector3(...q)), false, 'centripetal'), 160, 0.03, 8), FPIPE));
+  // 12/22 幫手 tra（使用者：燃油管線很亂，整理一下）：上面 FUEL_PIPES 的走法停用，改成 tr-tra.js 的示意走線（低壓黃、高壓洋紅、回油綠，非實車走線）；
+  // 原模型 4 支高壓油管與長油管丟掉（dropGlbFuelPipes），新的高壓油管、回油管、接頭與管夾接在本群組後面
+  const ym = (L.y0 + L.y1) / 2, zb = L.z1 - 0.06;
+  dropGlbFuelPipes(root);
+  const FL = fuelLines();
   const banjo = new THREE.Mesh(mergeGeometries([L.x0 - 0.03, L.x1 + 0.03].map(x => new THREE.CylinderGeometry(0.05, 0.05, 0.08, 8).rotateX(Math.PI / 2).translate(x, ym, zb))), CHR);   // 空心螺栓接頭
-  group(root, 'liftpump', [body, primer, plug, ...fpipes, banjo]);
+  group(root, 'liftpump', [body, primer, plug, ...FL.lp, banjo, ...FL.rest]);
 }
 export const INJ_DROP = 0.4, INJ_OUT = 0.1, INJ_WIN = { x0: -3.95, x1: -3.04, y0: -1.15, y1: -0.7, z: 1.25, zo: 1.66 };
 function injCut(root) {

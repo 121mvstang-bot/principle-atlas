@@ -30,10 +30,10 @@ const U = m => m / 0.1535;
 const PLOW = { n: 2, bw: 0.356, d: 0.18, k: 35000 };
 PLOW.w = PLOW.n * PLOW.bw; PLOW.draft = Math.round(PLOW.k * PLOW.d * PLOW.w);
 export const TOOLS = {
-  plow:   { name: '犁（雙鏵鏵式犁）', en: 'moldboard plow', width: +PLOW.w.toFixed(2), depth: PLOW.d, draft: PLOW.draft, pto: false, field: 'soil', gearMax: 2, bottoms: PLOW.n,
+  plow:   { name: '犁（雙鏵鏵式犁）', en: 'moldboard plow', width: +PLOW.w.toFixed(2), depth: PLOW.d, draft: PLOW.draft, pto: false, field: 'soil', gearMax: 3, bottoms: PLOW.n,
             calc: `D = k·d·w = ${PLOW.k / 1000} kPa × ${PLOW.d} m × ${PLOW.w.toFixed(2)} m（估計值）` },
   tiller: { name: '旋耕機', en: 'rotary tiller', width: 1.49, depth: 0.12, draft: 1200, pto: true, field: 'soil', power: 12, gearMax: 1 },   // 12/10：30 hp 機型，吸收功率改 12 kW（估計值）
-  mower:  { name: '割草機', en: 'rotary mower', width: 1.37, depth: -0.06, draft: 300, pto: true, field: 'grass', power: 6, gearMax: 3 },
+  mower:  { name: '割草機', en: 'rotary mower', width: 1.37, depth: -0.06, draft: 300, pto: true, field: 'grass', power: 6, gearMax: 4 },   // 12/22 trb：改 6 前進檔後，犁 3 檔（6.6 km/h）、割草機 4 檔（10 km/h），車速和原本 4 檔時的 2、3 檔相近
 };
 let _soilTex = null;
 function soilTex() {   // 土條貼圖：碎土塊，往後捲動

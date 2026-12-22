@@ -15,6 +15,7 @@ export function guardLoop(renderer, canvas, frame) {
   };
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault(); lost = true;
+    if (canvas.dataset.glParked) return;   // 太久沒看，由 js/core/gl-pool.js 主動釋放；回到這一頁會自動恢復
     show('3D 畫面暫停（瀏覽器回收了繪圖資源）・點這裡重新載入');
   });
   canvas.addEventListener('webglcontextrestored', () => { lost = false; if (note) { note.remove(); note = null; } });

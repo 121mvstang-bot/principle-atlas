@@ -19,8 +19,7 @@
   const html = () => `<div class="toc-in"><div class="toc-h"><div><div class="h-k">原理圖鑑</div><h2>來源與授權</h2></div><button type="button" class="panel-close" data-credits-close aria-label="關閉來源與授權">×</button></div>
     <section><h3>3D 模型</h3><ul>
       <li>曳引機外觀：${A('https://sketchfab.com/3d-models/tracteur-fiat-someca-640-167ce586488e4cc3b495d6a527a901fd', 'Tracteur Fiat / Someca 640')}，作者 boitaloran，${BY4}。本站已分系統、剖切、減面並重新上色；引擎與傳動內部為依原廠規格建立的教學模型，不是實車內構。</li>
-      <li>割草機：${A('https://sketchfab.com/3d-models/bush-hog-a67c2b87b5a6402a89fa11313018b74a', 'Bush Hog')}，作者 billydiesel，${BY4}。本站已移除品牌字樣。</li>
-      <li>旋耕機：${A('https://sketchfab.com/3d-models/rotary-cultivator-e67093cfa4834f9cbda11a85ed54c10a', 'Rotary cultivator')}，作者 JarviceOne，${BY4}。</li>
+      <li>犁、旋耕機、割草機：本站自行設計的 CAD 零件（3D Builds），外形為示意，非特定廠牌機型。</li>
       <li>汽車車殼：Sketchfab「1989 Lamborghini Countach 25th Anniversary」（Ddiaz Design）。開發期暫用，授權未確認，正式公開前會更換。V12 引擎與傳動為依公開規格建立的教學模型，不是實車內構。</li>
       <li>無人機與各原理頁的其他 3D 模型由本站程式建立。</li>
       <li>無人機 11 相機與雲台：相機、三軸雲台、FPV 相機的 3D 模型與說明欄的相機預覽畫面，都由本站程式繪製（示意，非特定機型）。</li></ul></section>

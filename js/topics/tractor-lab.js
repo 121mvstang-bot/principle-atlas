@@ -4,31 +4,33 @@
 // 3D 引擎的活塞、連桿、曲軸尺寸沿用原本的模型比例（GEO），不跟著 ENG 縮小。
 // 3D 引擎內部依這組尺寸換算；連桿長 180 mm 為估計值（原廠未公開），選這個長度讓活塞上死點不穿出缸體頂面（和缸頭、缸套幾何相容）。
 import * as THREE from 'three';
-import { guardLoop } from './loop-guard.js?v=1260';
+import { guardLoop } from './loop-guard.js?v=1270';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { loadTractor, UNIT, buildLeftSide, THR, INJ_WIN, HYDP, HROD, SBOX } from './tractor-model.js?v=1260';
-import * as DT from './tractor-drive.js?v=1260';
-import * as TRC from './tr-trc.js?v=1260';   // 12/22 trc：3.3 差速器、3.4 最終減速與煞車、3.6 PTO 的零件細節與小步
-import { loadDrivetrain, loadEngine, applyCad } from './tr-cad.js?v=1260';   // 12/22：傳動系 CAD 零件（資料和模型一起延後載入）
-import { loadMisc } from './tr-cad.js?v=1260';
-import { MISC_STEPS, prepare as prepMisc, kit as miscKit } from './tr-misc.js?v=1260';   // 12/22：PTO、鼓煞、液壓、轉向 CAD 零件（畫面出來後才下載）
-import * as TL from './tractor-tools.js?v=1260';
-import * as LOOK from './mach-look.js?v=1260';   // 分色／實際外觀切換（和汽車共用）
-import * as MP from './mach-pick.js?v=1260';     // 零件點選與零件介紹面板（和汽車共用）
-import * as MI from './mach-intro.js?v=1260';    // 讀取進度、就緒淡入、開場運鏡（和汽車共用）
-import * as ML from './mach-light.js?v=1260';   // 12/11：均勻打光、地面陰影
-import * as MS from './mach-settings.js?v=1260';   // 12/10：「顯示設定」浮動面板（和汽車共用）
-import * as MO from './mach-orbit.js?v=1260';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和汽車共用）
-import * as MT from './mach-tour.js?v=1260';     // 12/11：「自動講解」播放器（和汽車共用）
-import * as TT from './tractor-tour.js?v=1260';  // 曳引機的講解腳本（先做 1.1、1.2）
-import { tractorFlow } from './tractor-flow.js?v=1260';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、液壓油、齒輪油
-import { createTrbSteps } from './tr-trb-steps.js?v=1260';   // 12/22 幫手 trb：3.1 離合器、3.2 變速箱小步
-import { createSteerPedal } from './tr-tre.js?v=1260';   // 12/22 幫手 tre：5.1 轉向、5.2 踏板的小步與 3D 補件
-import { createTyreLab } from './tr-trf.js?v=1260';   // 12/22 幫手 trf：6.1 車輪與輪胎的小步與 3D 補件（土槽、配重、輪距、氣嘴）
-import { createHydDetail, VALVE } from './tr-trd.js?v=1260';   // 12/22 幫手 trd：4.1–4.3 的小步、齒輪泵剖面、控制閥與釋壓閥、油缸細節
-import * as TRA from './tr-tra.js?v=1260';   // 12/22 幫手 tra：2.4 水泵／節溫器剖面、2.5 起動馬達剖面
-import { createEngineSteps } from './engine-steps.js?v=1260';   // 12/11：2.1、2.2 一步一步組引擎（小步、拖桿、p–V 圖）；精細引擎模型在 engine-detail.js（進入第 2 章才載入）
+import { loadTractor, UNIT, buildLeftSide, THR, INJ_WIN, HYDP, HROD, SBOX } from './tractor-model.js?v=1270';
+import * as DT from './tractor-drive.js?v=1270';
+import * as TRC from './tr-trc.js?v=1270';   // 12/22 trc：3.3 差速器、3.4 最終減速與煞車、3.6 PTO 的零件細節與小步
+import { loadDrivetrain, loadEngine, applyCad } from './tr-cad.js?v=1270';   // 12/22：傳動系 CAD 零件（資料和模型一起延後載入）
+import { loadMisc } from './tr-cad.js?v=1270';
+import { MISC_STEPS, prepare as prepMisc, kit as miscKit } from './tr-misc.js?v=1270';   // 12/22：PTO、鼓煞、液壓、轉向 CAD 零件（畫面出來後才下載）
+import * as TL from './tractor-tools.js?v=1270';
+import * as FD from './tractor-field.js?v=1270';   // 駕駛模式的田區場景與作業效果
+import { createQuality } from './drive-quality.js?v=1270';   // 駕駛模式的自動畫質
+import * as LOOK from './mach-look.js?v=1270';   // 分色／實際外觀切換（和汽車共用）
+import * as MP from './mach-pick.js?v=1270';     // 零件點選與零件介紹面板（和汽車共用）
+import * as MI from './mach-intro.js?v=1270';    // 讀取進度、就緒淡入、開場運鏡（和汽車共用）
+import * as ML from './mach-light.js?v=1270';   // 12/11：均勻打光、地面陰影
+import * as MS from './mach-settings.js?v=1270';   // 12/10：「顯示設定」浮動面板（和汽車共用）
+import * as MO from './mach-orbit.js?v=1270';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和汽車共用）
+import * as MT from './mach-tour.js?v=1270';     // 12/11：「自動講解」播放器（和汽車共用）
+import * as TT from './tractor-tour.js?v=1270';  // 曳引機的講解腳本（先做 1.1、1.2）
+import { tractorFlow } from './tractor-flow.js?v=1270';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、液壓油、齒輪油
+import { createTrbSteps } from './tr-trb-steps.js?v=1270';   // 12/22 幫手 trb：3.1 離合器、3.2 變速箱小步
+import { createSteerPedal } from './tr-tre.js?v=1270';   // 12/22 幫手 tre：5.1 轉向、5.2 踏板的小步與 3D 補件
+import { createTyreLab } from './tr-trf.js?v=1270';   // 12/22 幫手 trf：6.1 車輪與輪胎的小步與 3D 補件（土槽、配重、輪距、氣嘴）
+import { createHydDetail, VALVE } from './tr-trd.js?v=1270';   // 12/22 幫手 trd：4.1–4.3 的小步、齒輪泵剖面、控制閥與釋壓閥、油缸細節
+import * as TRA from './tr-tra.js?v=1270';   // 12/22 幫手 tra：2.4 水泵／節溫器剖面、2.5 起動馬達剖面
+import { createEngineSteps } from './engine-steps.js?v=1270';   // 12/11：2.1、2.2 一步一步組引擎（小步、拖桿、p–V 圖）；精細引擎模型在 engine-detail.js（進入第 2 章才載入）
 
 const $ = id => document.getElementById(id);
 const canvas = $('trcanvas'), stage = canvas.parentElement, info = $('trinfo');
@@ -1230,7 +1232,11 @@ function driveStep(dt) {
   // 方向：A/D 轉向，放開回正
   const want = (dv.keys.has('a') || dv.keys.has('arrowleft') ? 1 : 0) - (dv.keys.has('d') || dv.keys.has('arrowright') ? 1 : 0);
   if (want) dv.steerT = want; else if (!dv.dragging) dv.steerT = !ts.drive && ts.open && ts.step === 11 ? Math.max(-1, Math.min(1, swToSteer(LAB.sw) / VEH.dMax)) : 0;   // 5.1 的方向盤角度滑桿
-  dv.steer += Math.max(-dt * 1.6, Math.min(dt * 1.6, dv.steerT - dv.steer));
+  // 犁、旋耕機還在土裡：只能走緩弧（前輪約 4.6°，轉彎半徑約 24 m，示意）；硬轉時提示一次先舉升
+  const soilTool = !!(ts.drive && TS.low && field && field.type === 'soil'), sMax = soilTool ? 0.12 : 1;
+  if (!soilTool) TS.hinted = false; else if (!TS.hinted && Math.abs(dv.steerT) > 0.3 && Math.abs(dv.v) > 0.1 && (TS.push = (TS.push || 0) + dt) > 0.35) { TS.hinted = true; TS.hint = 3; }
+  if (Math.abs(dv.steerT) <= 0.3) TS.push = 0; if (TS.hint > 0) TS.hint -= dt;
+  dv.steer += Math.max(-dt * 1.6, Math.min(dt * 1.6, Math.max(-sMax, Math.min(sMax, dv.steerT)) - dv.steer));
   const brake = dv.keys.has(' ') || dv.autoBrake, bL = brake || dv.bL || dv.keys.has('q'), bR = brake || dv.bR || dv.keys.has('e');
   const Froll = VEH.crr * VEH.m * g0 * Math.sign(dv.v);
   let a = -Froll / VEH.m;
@@ -1250,11 +1256,14 @@ function driveStep(dt) {
   dv.v = v1;
   // 單邊煞車：被煞住的那側變慢，車子往那邊轉（曳引機田間迴轉用）
   // 差速鎖：左右輪被鎖成同速，單邊煞車不能迴轉、轉向時前輪會被推著走（轉彎變得很難）
-  const yawB = nb === 1 && !dv.lock ? (bL ? 1 : -1) * Math.abs(dv.v) / (W.track * UNIT) * 0.6 : 0;
+  const yawB = nb === 1 && !dv.lock ? (bL ? 1 : -1) * Math.abs(dv.v) / (W.track * UNIT) * 0.6 * (soilTool ? 0.12 : 1) : 0;
   const δ = dv.steer * VEH.dMax, yaw = dv.v * Math.tan(δ) / VEH.L * (dv.lock ? 0.35 : 1) + yawB;
+  const px = dv.x, pz = dv.z, pp = dv.psi;
   dv.psi += yaw * dt;
   const step = dv.v * dt / UNIT;
   dv.x += Math.cos(dv.psi) * step; dv.z -= Math.sin(dv.psi) * step;
+  if (ts.drive && field && field.type && !/^(install|remove)$/.test(TS.phase)) { const rr = TS.tool && TS.tool.bb ? 4 - TS.tool.bb.min.x : 5, o = field.out(dv.x, dv.z, dv.psi, 17, rr);   // 圍籬：車頭或農具尾端碰到就停；可倒車、轉向離開
+    if (o > 0 && o > field.out(px, pz, pp, 17, rr) + 1e-6) { dv.x = px; dv.z = pz; dv.psi = pp; if (Math.abs(dv.v) > 0.05) field.bump = 2.5; dv.v = 0; } }
   // 車身位置：以後軸中心為參考點
   veh.rotation.y = dv.psi; veh.position.set(dv.x - AX_R.x * Math.cos(dv.psi), 0, dv.z + AX_R.x * Math.sin(dv.psi));
   // 引擎轉速跟著車速（離合器接合時；起步時離合器打滑，維持怠速以上）
@@ -1273,7 +1282,7 @@ function driveStep(dt) {
   grid.visible = !(ts.drive && field && field.type);
   grid.position.set(Math.round((veh.position.x - 8) / 2) * 2, -6.79, Math.round(veh.position.z / 2) * 2);
 }
-function resetDrive() { Object.assign(dv, { foot: 0, gear: 'N', clutch: false, steer: 0, steerT: 0, v: 0, psi: 0, x: 0, z: 0, F: 0 }); dv.keys.clear(); driveStep(0); goShot(); }
+function resetDrive() { Object.assign(dv, { foot: 0, gear: 'N', clutch: false, steer: 0, steerT: 0, v: 0, psi: 0, x: 0, z: 0, F: 0 }); dv.keys.clear(); driveStep(0); veh.updateMatrixWorld(true); if (ts.drive) setChase(true); else goShot(); }
 
 // ---------- 系統聚焦：其他系統變成淡灰透明 ----------
 const FOCUS = { 10: ['hitch', 'drive'], 11: ['steer', 'wheel'], 12: ['drive', 'pedal'], 6: ['drive', 'engine'], 7: ['drive'], 8: ['drive'], 9: ['drive'], 0: null, 1: ['engine'], 2: ['valve', 'engine'], 3: ['fuel', 'engine'], 4: ['cooling', 'engine', 'engacc'], 5: ['electric', 'engine'],
@@ -1652,7 +1661,7 @@ function engSwap(dt) {
   if (want && !DE && !deLoading) { deLoading = true;
     // CAD 零件（約 700 KB）和模組同時下載；失敗或 20 秒內沒到就用 engine-detail.js 的程序幾何。這段時間畫面留在簡化引擎
     const eng = Promise.race([loadEngine(), new Promise((_, no) => setTimeout(() => no(new Error('逾時')), 20000))]).catch(e => { console.warn('引擎 CAD 載入失敗，改用程序幾何', e); return null; });
-    Promise.all([import('./engine-detail.js?v=1260'), eng]).then(([m, eng]) => {
+    Promise.all([import('./engine-detail.js?v=1270'), eng]).then(([m, eng]) => {
       const ctx = { M, P, toon, hullGeo: g => hullGeoOf(g), CR, CYL_X, DECK, HEAD_TOP, CAM, ROCK, FLY_X, FLY_R, PIN, OFF, VT, UNIT, gas, spray, cad: model.cad, cr: () => LAB.cr, cutOn: () => ts.cut && !ts.drive, injAdv: () => INJ.start, showPre: () => ts.open && !ts.drive && !ts.iso && ts.step === 1 && ES.state.sub[1] === 4,
         coverOn: () => { const it = (bySys.engacc || []).find(x => x.mesh.userData.key === 'engine_acc'); return !!it && it.mesh.visible && it.mesh.material !== ghostMat && it.mesh.material !== ghostCut && !LOOK.isFlowGhost(it.mesh.material); },
         isGhost: mat => mat === ghostMat || mat === ghostCut || LOOK.isFlowGhost(mat) || !!(ORB && ORB.isFade(mat)) };
@@ -1762,12 +1771,12 @@ const STEPS = [
       <li>教具在起動馬達的安裝孔上改裝了一顆灰色單相減速馬達（Bonfiglioli），用小齒輪咬飛輪齒圈讓引擎慢慢轉、方便觀察；3D 畫的是原廠形式的起動馬達（外形與塗裝推測）。</li></ul>
     ${src(A('https://www.koneviesti.fi/en/konedata/traktorit/fiat-fiatagri/fiat-25-r', 'Koneviesti：Fiat 25 R（24 V 電起動）'), '電系電壓、馬達與拖曳扭矩參數為估計值')}` },
   { t: '離合器：摩擦傳遞扭矩', e: 'Dry Friction Clutch', s: '離合器', get shot() { return TRB.shot(6) || [[-3.2, 0.6, 8.2], [-6.4, -2.5, 0]]; }, html: () => `
-    <p><b>離合器</b>（clutch）用摩擦力把引擎扭矩傳給變速箱，也能隨時切斷動力，讓車子停車、起步和換檔時引擎不必熄火。</p>
+    <p><b>離合器</b>（clutch）夾在飛輪和變速箱之間，用摩擦傳遞引擎扭矩；踩下踏板就切斷動力，停車、起步和換檔時引擎不必熄火。本機推測是乾式單片、9 支螺旋彈簧的型式，教具的離合器殼沒有打開。</p>
     ${labBox(TRB.html(6), '三小步：先拆開看零件，再踩踏板，最後看起步打滑')}
-    <p>彈簧把壓板壓向飛輪，摩擦片被夾在中間一起轉。踩下踏板，分離軸承經槓桿把壓板往後拉，摩擦片鬆開，動力切斷。駕駛模式按住 <kbd>Shift</kbd> 也能踩離合器。</p>
+    <p>駕駛模式按住 <kbd>Shift</kbd> 可以踩離合器。</p>
     ${fx('T<sub>c</sub> = μ F n r<sub>m</sub> × k(踏板)', 'c-tc')}
-    ${gloss([['μ', '摩擦係數（friction coefficient）：乾式來令片約 0.3；沾到機油會掉到 0.1 左右（估計值）。'], ['F', '壓緊力（clamp force，N）：9 支彈簧合計，預設 3,500 N（估計值）。'], ['n', '摩擦面數：單片乾式離合器兩面都摩擦，n = 2。'], ['r<sub>m</sub>', '摩擦片平均半徑（mean radius，m）：0.10 m（估計值）。'], ['k', '壓緊力剩下的比例：自由行程 15% 內為 1，15–55% 線性降到 0（估計值）。'], ['槓桿比', '踏板到壓板約 25 : 1；踏板總行程 140 mm（估計值）。3D 中的位移放大顯示。']])}
-    <ul class="simple small"><li>扭矩餘裕要大於 1，否則全油門時離合器會打滑燒片；太大則踏板很重。引擎最大扭矩 108 N·m（2.1）。</li><li>同系列 312R 的 PTO 可選「540 rpm／隨車速」兩種（Koneviesti）；本頁只畫行走用的一片離合器（推測，待查教具）。</li><li>起步模擬：引擎與飛輪轉動慣量 1.2 kg·m²、調速器在設定轉速以上 150 rpm 內把扭矩降到 0、滾動阻力係數 0.04（估計值）。</li></ul>
+    ${gloss([['μ', '摩擦係數（friction coefficient）：本機設 0.3（估計值）。'], ['F', '壓緊力（clamp force，N）：9 支彈簧合計，預設 3,500 N（估計值）。'], ['n', '摩擦面數：單片兩面，n = 2。'], ['r<sub>m</sub>', '摩擦片平均半徑（mean radius，m）：0.10 m（估計值）。'], ['k', '壓緊力剩下的比例：自由行程 15% 內為 1，15–55% 線性降到 0（估計值）。'], ['槓桿比', '踏板到壓板約 25 : 1；踏板總行程 140 mm（估計值）。3D 中的位移放大顯示。']])}
+    <ul class="simple small"><li>同系列 312R 的 PTO 可選「540 rpm／隨車速」兩種（Koneviesti）；本頁只畫行走用的一片離合器（推測，待查教具）。</li><li>起步模擬：引擎與飛輪轉動慣量 1.2 kg·m²、調速器在設定轉速以上 150 rpm 內把扭矩降到 0、滾動阻力係數 0.04（估計值）。</li></ul>
     ${src(SRC.kv, 'Bosch Automotive Handbook（乾式離合器摩擦係數、構造）', '離合器尺寸、壓緊力、槓桿比為估計值')}` },
   { t: '變速箱與同步器', e: 'Gearbox & Synchronizer', s: '變速箱', get shot() { return TRB.shot(7) || [[-7.4, 3.2, 8.8], [-8.6, -2.8, 0]]; }, html: () => `
     <p>引擎的工作轉速只有 750–2,200 rpm，車速卻要從田間的 3 km/h 涵蓋到路上的 23 km/h。<b>變速箱</b>（gearbox）用不同的齒輪比把兩者接起來。</p>
@@ -1929,6 +1938,7 @@ function settingsHTML() {
     <div class="ctl-l">播放速度</div><div class="viz-row">${seg('t-sf', [['0', '暫停'], ['0.01', '1/100'], ['0.02', '1/50'], ['0.1', '1/10'], ['1', '實速']], ts.sf)}</div></div></div>
     <div class="mset-g"><div class="mset-gh">模型</div><div class="viz-row tr-tg"><label title="教具的引擎蓋平常掀起（鉸鏈在儀表板前緣）；取消勾選就蓋上，看實車外形"><input type="checkbox" id="t-hood" ${ts.hood ? '' : 'checked'}> 打開引擎蓋（教具展示）</label><label><input type="checkbox" id="t-cut" ${ts.cut ? 'checked' : ''}> 剖開右半邊</label><label><input type="checkbox" id="t-rr" ${ts.rr ? 'checked' : ''}> 拆下右後輪與擋泥板</label></div></div>
     <div class="mset-g"><div class="mset-gh">3D 操作</div><div class="viz-row tr-tg"><label title="雙擊（手機點兩下）零件，旋轉中心移到那個零件、鏡頭推近；按「重設視角」還原"><input type="checkbox" id="t-dbl" ${ORB && !ORB.dblOn ? '' : 'checked'}> 雙擊零件改旋轉中心</label><label title="旋轉中心在零件上時，鏡頭前擋住的零件變半透明"><input type="checkbox" id="t-fade" ${ORB && !ORB.fadeOn ? '' : 'checked'}> 遮擋淡出</label></div>
+    <div class="ctl-l">駕駛模式畫質</div><div class="viz-row">${seg('t-q', [['auto', '自動'], ['high', '高'], ['low', '低']], QL ? QL.mode : 'auto')}</div>
     <p class="mset-note">雙擊引擎、變速箱等零件，畫面會繞著它旋轉；按右下「重設視角」回到整機。</p></div>`;
 }
 function bindSettings(body) {
@@ -1939,6 +1949,7 @@ function bindSettings(body) {
   g('t-hood').addEventListener('change', e => { ts.hood = !e.target.checked; });   // ts.hood = 蓋上（12/03 Q1b：勾選框改成「打開引擎蓋」，預設勾選）
   g('t-cut').addEventListener('change', e => { ts.cut = e.target.checked; setCut(); });
   g('t-rr').addEventListener('change', e => { ts.rr = e.target.checked; });
+  g('t-q').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; QL.setMode(b.dataset.v); g('t-q').querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   g('t-dbl').addEventListener('change', e => { if (ORB) ORB.setDbl(e.target.checked); });
   g('t-fade').addEventListener('change', e => { if (ORB) ORB.setFade(e.target.checked); });
   upd();
@@ -2538,7 +2549,9 @@ wheelEl.addEventListener('pointerdown', e => { wheelEl.setPointerCapture(e.point
   wheelEl.addEventListener('pointermove', mv); wheelEl.addEventListener('pointerup', up); wheelEl.addEventListener('pointercancel', up); });
 dq('d-reset').addEventListener('click', resetDrive);
 dq('d-mini').setAttribute('aria-expanded', 'true');
-dq('d-mini').addEventListener('click', () => { const m = drv.classList.toggle('mini'), b = dq('d-mini'); b.textContent = m ? '＋' : '－'; b.title = m ? '展開' : '收合'; b.setAttribute('aria-label', m ? '展開駕駛台' : '收合駕駛台'); b.setAttribute('aria-expanded', !m); });
+const setMini = m => { const b = dq('d-mini'); drv.classList.toggle('mini', m); b.textContent = m ? '＋' : '－'; b.title = m ? '展開' : '收合'; b.setAttribute('aria-label', m ? '展開駕駛台' : '收合駕駛台'); b.setAttribute('aria-expanded', !m); };
+dq('d-mini').addEventListener('click', () => setMini(!drv.classList.contains('mini')));
+if (matchMedia('(max-width: 860px)').matches) setMini(true);   // 手機：先只留方向盤、踏板、農具、舉升；按 ＋ 才展開檔位、手油門、單邊煞車
 dq('d-tool').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) chooseTool(b.dataset.v || null); });
 function setAuto(on) { dv.auto = on; dq('d-auto').setAttribute('aria-pressed', on); }
 dq('d-auto').addEventListener('click', () => setAuto(!dv.auto));
@@ -2553,6 +2566,7 @@ document.addEventListener('click', e => { if (!dPop.hidden && !e.target.closest(
 const dHead = drv.querySelector('.rc-head b'); dHead.setAttribute('role', 'button'); dHead.tabIndex = 0; dHead.setAttribute('aria-expanded', 'false');
 const dHeadTg = () => dHead.setAttribute('aria-expanded', drv.classList.toggle('open'));
 drv.addEventListener('click', e => { if (e.target.closest('.rc-head b')) dHeadTg(); });
+const dbtnOpen = () => { if (matchMedia('(max-width: 860px)').matches && !drv.classList.contains('open')) dHeadTg(); };   // 手機進入駕駛模式：駕駛台直接打開
 dHead.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); dHeadTg(); } });
 const DRIVE_STEPS = new Set([0, 6, 7, 8, 9, 10, 11, 12]);
 const typing = e => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range';
@@ -2575,7 +2589,7 @@ function updDrive() {
   drv.hidden = !ts.drive;
   const kmh = dv.v * 3.6, i = ratioOf(dv.gear);
   put('o-t-rpm', `手油門 ${fmt(dv.hand)}／實際 ${fmt(ts.rpm)} rpm`);
-  dq('d-state').textContent = `${dv.v < -0.05 ? '倒車 ' : ''}${fmt(Math.abs(kmh), 1)} km/h`;
+  dq('d-state').textContent = `${dv.v < -0.05 ? '−' : ''}${fmt(Math.abs(kmh), 1)} km/h`;
   wheelEl.querySelector('i').style.transform = `rotate(${-dv.steer * 120}deg)`;
   const msg = !ts.run ? '引擎已熄火：到 2.5 按「起動」。' : dv.gear === 'N' ? '按住 W 前進、S 倒車；也可以手動按 1–6、R 換檔。' : dv.clutch || clutchT > 0 ? '離合器踩下：動力切斷。' : `${GEARS.find(x => x[0] === dv.gear)[1]}，總減速比 ${fmt(Math.abs(i), 0)}：1`;
   dq('d-diag').textContent = msg;
@@ -2591,11 +2605,13 @@ markGear();
 // ---------- 跟車鏡頭（像 GTA）：鏡頭跟著車移動與轉向；拖曳可環視，放手 1.5 秒後慢慢轉回車後 ----------
 const vcam = { chase: false, chaseSet: false, user: 0 };
 controls.addEventListener('start', () => { vcam.user = performance.now(); tween = null; });
-const CHASE_T = new THREE.Vector3(-6.5, -1.0, 0), CHASE_P = new THREE.Vector3(-60, 22, 0);   // 車身座標：看車身中段，從車後上方
+const CHASE_T = new THREE.Vector3(-15, -2.2, 0), CHASE_P = new THREE.Vector3(-71, 13.6, 13);   // 車身座標：看後輪與農具，從車後右上方（右側看得到翻土落下的那一面），地平線留在畫面上方
+const CAM0 = { fov: camera.fov, far: camera.far, near: camera.near, max: controls.maxDistance }, CAMD = { fov: 38, far: 2600, near: 0.8, max: 190 };   // 駕駛模式：視角較寬、看得到遠景
+const CHASE_AZ = Math.atan2(CHASE_P.x - CHASE_T.x, CHASE_P.z - CHASE_T.z) - Math.atan2(-1, 0);
 function setChase(on) {
   vcam.chase = on; const b = drv.querySelector('#d-cam'); if (b) b.setAttribute('aria-pressed', on);
   if (!on) return;
-  const k = stage.clientWidth < 600 ? 1.35 : 1, T = CHASE_T.clone().applyMatrix4(veh.matrixWorld);
+  const k = stage.clientWidth < 600 ? 1.45 : 1, T = CHASE_T.clone().applyMatrix4(veh.matrixWorld);
   const P0 = CHASE_P.clone().sub(CHASE_T).multiplyScalar(k).add(CHASE_T).applyMatrix4(veh.matrixWorld);
   tween = { s: performance.now(), p0: camera.position.clone(), t0: controls.target.clone(), p: P0, t: T };
 }
@@ -2607,7 +2623,7 @@ function followCam(dt, M0) {
   const T = CHASE_T.clone().applyMatrix4(veh.matrixWorld);
   _o.copy(camera.position).sub(controls.target); controls.target.lerp(T, Math.min(1, dt * 3)); camera.position.copy(controls.target).add(_o);
   if (performance.now() - vcam.user > 1500 && Math.abs(dv.v) > 0.2) {          // 沒在拖曳且車在動：方位角慢慢回到車後
-    const h = Math.hypot(_o.x, _o.z), az = Math.atan2(_o.x, _o.z), azD = Math.atan2(-Math.cos(dv.psi), Math.sin(dv.psi));
+    const h = Math.hypot(_o.x, _o.z), az = Math.atan2(_o.x, _o.z), azD = Math.atan2(-Math.cos(dv.psi), Math.sin(dv.psi)) + CHASE_AZ;
     let d = azD - az; d = Math.atan2(Math.sin(d), Math.cos(d));
     const a2 = az + d * Math.min(1, dt * 1.8); _o.x = Math.sin(a2) * h; _o.z = Math.cos(a2) * h;
     camera.position.copy(controls.target).add(_o);
@@ -2658,11 +2674,17 @@ function dashOnCowl(inner) {
 }
 let field = null;
 const TS = { kind: null, tool: null, anim: 0, phase: 'none', next: null, working: false, draft: 0, prev: null, prevW: null };
+const setCam = c => { camera.fov = c.fov; camera.far = c.far; camera.near = c.near; controls.maxDistance = c.max; camera.updateProjectionMatrix(); };
+// 田區：犁、旋耕機用殘株地，割草機用草地；沒有農具時維持上一種。流體外觀是半透明線稿，放在田裡看不清楚，改回白底格線
+function setField() { if (!field) return; const want = LOOK.getLook() === 'flow' ? null : TS.kind ? TL.TOOLS[TS.kind].field : field.last || 'soil'; if (want) field.last = want; if (field.type !== want) field.set(want); }
+LOOK.onLook(() => { if (ts.drive) setField(); });
+const GL = { y: 0, p: 0, r: 0 };   // 車身跟著地面的高度、俯仰、側傾
 function setDrive(on) {
+  if (on === !!ts.drive) return;
   ts.drive = on; sec.classList.toggle('driving', on); dbtn.setAttribute('aria-pressed', on); dbtn.textContent = on ? '離開駕駛模式' : '駕駛模式';
   if (on && PK) { if (pkPart) closePart(); PK.clear(); }   // 駕駛模式停用零件點選：關掉零件面板、取消選取與高亮
-  if (on) { if (ts.open) { ts.open = false; sec.classList.remove('open'); panelEl.hidden = true; } ts.iso = null; lgOpen = null; markLegend(); applyFocusNull(); setChase(true); if (!field) field = TL.createField(scene, -6.79); field.set(TS.kind ? TL.TOOLS[TS.kind].field : null); }
-  else { setChase(false); if (field) field.set(null); dv.keys.clear(); markLegend(); applyFocus(); goShot(); }
+  if (on) { if (ts.open) { ts.open = false; sec.classList.remove('open'); panelEl.hidden = true; } ts.iso = null; lgOpen = null; markLegend(); applyFocusNull(); if (!field) field = FD.createField(scene, renderer, camera, -6.79); setField(); applyQ(true); QL.restart(); setCam(CAMD); SHADOW.visible = false; dbtnOpen(); setChase(true); }
+  else { setChase(false); if (field) field.set(null); applyQ(); setCam(CAM0); veh.rotation.x = veh.rotation.z = veh.position.y = 0; GL.y = GL.p = GL.r = 0; veh.updateMatrixWorld(true); SHADOW.visible = LOOK.getLook() !== 'flow'; dv.keys.clear(); markLegend(); applyFocus(); goShot(); }
 }
 function applyFocusNull() { applyFocus(); }
 // 農具：選了之後先卸下舊的，再播放安裝動畫（下拉桿放到最低 → 農具從後方移到掛點 → 插上 PTO 軸 → 舉升到運輸位置）
@@ -2676,13 +2698,13 @@ function chooseTool(kind) {
   drv.querySelectorAll('#d-tool [data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === (kind || '')));
 }
 function startInstall() {
-  const kind = TS.next; TS.next = null; TS.kind = kind; if (field && ts.drive) field.set(kind ? TL.TOOLS[kind].field : null);
+  const kind = TS.next; TS.next = null; TS.kind = kind; if (field && ts.drive) setField();
   if (!kind) { TS.phase = 'none'; return; }
   TS.phase = 'loading';
-  TL.loadExt(kind).catch(() => null).then(ext => {
-    TS.tool = TL.buildTool(kind, h0(), (geo, col, opt) => M(geo, col, 'hitch', opt), ext); toolRoot.add(TS.tool.g);
-    TS.tool.keepGeo = new Set(); if (ext) ext.traverse(o => { if (o.geometry) TS.tool.keepGeo.add(o.geometry); });   // 外部模型快取的幾何：下次裝同一農具還會用，卸下時不釋放
-    toolMeasure(TS.tool);
+  TL.loadCad().then(() => {
+    TS.tool = TL.buildTool(kind, h0(), (geo, col, opt) => M(geo, col, 'hitch', opt)); toolRoot.add(TS.tool.g);
+    TS.tool.keepGeo = new Set();
+    toolMeasure(TS.tool); TS.tool.width = U(TL.TOOLS[kind].width); TS.tool.y0 = h0() - 6.79;
     TS.phase = 'install'; TS.anim = 0; TS.prev = null; TS.ax = null; });
 }
 // 農具外形：局部座標的包圍盒（貼地陰影用）、上拉桿掛點（外部模型沒有標的話，取掛架附近最高點）
@@ -2695,7 +2717,9 @@ function toolMeasure(T) {
   T.bb = bb; if (!T.top) T.top = best ? best.sub(V3(0, 0.2, 0)) : V3(-0.5, 3.2, 0);
 }
 const toolPose = (u) => {   // u = 0：停在後方地上；u = 1：掛在下拉桿上
-  const g = TS.tool.g, A = V3(HK.end.x, HK.end.y, 0), park = V3(HK.end.x - 9, -6.79 + h0(), 0);
+  const g = TS.tool.g;
+  if (u === 1) { g.position.set(HK.end.x, HK.end.y, 0); g.rotation.z = toolPitch(); return; }   // 掛好後每幀走這裡：不配置物件
+  const A = V3(HK.end.x, HK.end.y, 0), park = V3(HK.end.x - 9, -6.79 + h0(), 0);
   g.position.lerpVectors(park, A, u); g.rotation.z = toolPitch() * u;
 };
 // 農具俯仰：放到最低（作業位置）時水平（上拉桿長度調到讓前後鏵同深），舉高時隨下拉桿角度往後仰
@@ -2712,14 +2736,15 @@ const topLink = (() => { const g = new THREE.Group(); P.add(g); g.visible = fals
   const pin = M(new THREE.CylinderGeometry(0.07, 0.07, 0.9, 10).rotateX(Math.PI / 2), '#c3c9d1', 'hitch'); pin.visible = false; P.add(pin);
   return { g, L, pin };
 })();
+const _Pt = new THREE.Vector3(), _td = new THREE.Vector3(), _pa = new THREE.Vector3(), _pb = new THREE.Vector3();
 const _tq1 = new THREE.Quaternion(), _tq2 = new THREE.Quaternion();
 function poseTopLink(k, pinK) {   // k = 0：垂掛在曳引機上；k = 1：接到農具的上拉桿孔；pinK = 插銷插入程度（0–1）
   const T = TS.tool; if (!T || !T.top) {   // 沒掛農具：上拉桿往上收在舉升器後方（12/22 trd：原本整支藏起來，4.3 看不到第三個掛點）
     topLink.g.quaternion.setFromUnitVectors(XA, HANG); topLink.g.position.copy(TL0); topLink.g.scale.x = 1; topLink.g.visible = true; topLink.pin.visible = false; return; }
-  T.g.updateMatrix(); const Pt = T.top.clone().applyMatrix4(T.g.matrix), d = Pt.clone().sub(TL0), len = d.length();
+  T.g.updateMatrix(); const Pt = _Pt.copy(T.top).applyMatrix4(T.g.matrix), d = _td.copy(Pt).sub(TL0), len = d.length();
   _tq1.setFromUnitVectors(XA, HANG); _tq2.setFromUnitVectors(XA, d.normalize()); topLink.g.quaternion.slerpQuaternions(_tq1, _tq2, k);
   topLink.g.position.copy(TL0); topLink.g.scale.x = (topLink.L + (len - topLink.L) * k) / topLink.L; topLink.g.visible = true;
-  topLink.pin.visible = pinK > 0.01; topLink.pin.position.copy(Pt).add(V3(0, 0, 1.0 * (1 - pinK)));
+  topLink.pin.visible = pinK > 0.01; topLink.pin.position.copy(Pt); topLink.pin.position.z += 1 - pinK;
 }
 poseTopLink(0, 0);   // 開頁時沒有農具：上拉桿先收起（12/22 trd）
 // 車沿車頭方向移動 ds 單位（安裝動畫的倒車對準、卸下後開走）；車輪跟著轉
@@ -2733,17 +2758,22 @@ function nudgeVeh(ds) {
 // 卸下：0–0.8 放下 → 0.6–1.1 放下停放腳架 → 0.8–1.4 拔插銷、上拉桿垂下 → 1.4–3.0 往前開走
 const INST = { T: 5.2, T_RM: 3.0, DP: 7 };   // DP：農具停放在掛點後方的距離（單位，約 1.1 m）
 function hitchAt0() { TS.l0 = HK.lift; HK.lift = 0; poseHitch(); TS.ax = HK.end.x; TS.ay = HK.end.y; TS.b0 = HK.b; HK.lift = TS.l0; poseHitch(); TS.rev = 0; }
+const FC = { veh, v: 0, psi: 0, tool: null, kind: null, on: false, rise: 0, pto: 0, wheelR: [AX_R.x, 4.2 + DT.TRACK_DZ], wheelF: [AX_F.x, 4.3] };   // 每幀重用，不配置物件
+function fieldStep(dt) {
+  if (!field || !ts.drive || !field.type) return;
+  const T = TS.tool; FC.v = dv.v; FC.psi = dv.psi; FC.tool = T; FC.kind = TS.kind; FC.on = !!T && TS.phase === 'on'; FC.rise = T ? T.g.position.y - T.y0 : 9;
+  FC.pto = dv.pto && ts.run && ts.crankT <= 0 ? ts.rpm / ENG.rated : 0; field.step(dt, FC);
+}
+// 車身跟著四個輪子下方的地面高度（平滑過）微微起伏；每幀先歸零再套用，跟車鏡頭不會跟著晃
+const gAt = (c, s, lx, lz) => field.under(veh.position.x + c * lx + s * lz, veh.position.z - s * lx + c * lz, 1.1), clampM = (v, m) => Math.max(-m, Math.min(m, v));
+function groundTilt(dt) {
+  if (!field || !ts.drive || !field.type) return;
+  const c = Math.cos(dv.psi), s = Math.sin(dv.psi), k = Math.min(1, dt * 7);
+  const rl = gAt(c, s, AX_R.x, -FC.wheelR[1]), rr = gAt(c, s, AX_R.x, FC.wheelR[1]), fl = gAt(c, s, AX_F.x, -FC.wheelF[1]), fr = gAt(c, s, AX_F.x, FC.wheelF[1]);
+  GL.p += (clampM(((fl + fr) - (rl + rr)) / 2 / (AX_F.x - AX_R.x), 0.05) - GL.p) * k; GL.r += (clampM(-((rr + fr) - (rl + fl)) / 2 / 10, 0.05) - GL.r) * k; GL.y += (clampM((rl + rr + fl + fr) / 4, 0.6) - GL.y) * k;
+  veh.rotation.order = 'YXZ'; veh.rotation.x = GL.r; veh.rotation.z = GL.p; veh.position.y = GL.y - (AX_R.x + AX_F.x) / 2 * GL.p; veh.updateMatrixWorld(true);
+}
 function toolsStep(dt) {
-  if (field && ts.drive && field.type) {   // 草被車輪、車身、放低的農具推倒；風吹與土塊、草屑每幀都要更新（沒掛農具也一樣）
-    const P0 = field.GU.uP.value, a0 = veh.localToWorld(V3(AX_R.x, 0, 0)), a1 = veh.localToWorld(V3(AX_F.x, 0, 0));
-    P0[0].set(a0.x, a0.z, 0, 6.5); P0[1].set(a1.x, a1.z, 0, 4.5);
-    if (TS.tool && TS.phase === 'on' && HK.lift < 0.3) { const tw = veh.localToWorld(V3(TS.tool.work.x, 0, TS.tool.work.z).applyMatrix4(TS.tool.g.matrix)); P0[2].set(tw.x, tw.z, 0, 5); } else P0[2].w = 0;
-    field.update(dt, camera.position, document.documentElement.dataset.mode === 'dark');
-    // 貼地軟陰影：車身一片、農具一片（農具舉高時縮小）
-    if (!TS.blob) { TS.blob = { v: field.blob(11, 26), t: field.blob(1, 1) }; P.add(TS.blob.v, TS.blob.t); TS.blob.v.position.set((AX_R.x + AX_F.x) / 2 - 1, -6.76, 0); }
-    const bt = TS.blob.t; bt.visible = !!(TS.tool && TS.tool.bb);
-    if (bt.visible) { const b = TS.tool.bb, c = b.getCenter(V3(0, 0, 0)).applyMatrix4(TS.tool.g.matrix), s = b.getSize(V3(0, 0, 0)), f = 1 - 0.4 * HK.lift; bt.position.set(c.x, -6.76, c.z); bt.scale.set(s.x * 1.05 * f, 1, s.z * 1.05 * f); }
-  }
   const T = TS.tool;
   if (TS.phase === 'install') {
     if (TS.ax == null) hitchAt0();
@@ -2764,48 +2794,39 @@ function toolsStep(dt) {
     const fwd = INST.DP * ez((t - 1.4) / 1.6); nudgeVeh(fwd - TS.rev); TS.rev = fwd;
     if (t < 1.4) { toolPose(1); g.position.y = Math.max(g.position.y, parkY); } else { g.position.x = TS.ax - fwd; g.position.y = parkY; }
     poseTopLink(1 - ez((t - 0.9) / 0.5), 1 - ez((t - 0.8) / 0.25));
-    if (t >= INST.T_RM) { toolRoot.remove(T.g); unregTree(T.g, T.keepGeo, T.soilTex || []); TS.tool = null; TS.kind = null; TS.ax = null; poseTopLink(0, 0); startInstall(); }
+    if (t >= INST.T_RM) { if (field) field.slices.forEach(s => s.removeFromParent()); toolRoot.remove(T.g); unregTree(T.g, T.keepGeo, []); TS.tool = null; TS.kind = null; TS.ax = null; poseTopLink(0, 0); startInstall(); }
   } else if (T) { toolPose(1); poseTopLink(1, 1); }
   if (!TS.tool) { ptoShaft.visible = false; TS.working = false; TS.draft = 0; return; }
   const def = TL.TOOLS[TS.kind], g = TS.tool.g; g.updateMatrix();
   // PTO 傳動軸（伸縮）：曳引機 PTO 輸出軸 → 農具齒輪箱輸入（安裝動畫插上上拉桿後才接）
   ptoShaft.visible = !!(def.pto && TS.tool.input && (TS.phase === 'on' || (TS.phase === 'install' && TS.anim > 3.8)));
-  if (ptoShaft.visible) ptoShaft.set(V3(-16.4, DT.PTO.outY, 0), TS.tool.input.clone().applyMatrix4(g.matrix));
+  if (ptoShaft.visible) ptoShaft.set(_pa.set(-16.4, DT.PTO.outY, 0), _pb.copy(TS.tool.input).applyMatrix4(g.matrix));
   const ptoOn = dv.pto && ts.run && ts.crankT <= 0;
-  // 犁壁上的土條與翻土帶：作業時淡入、停下淡出；貼圖以土相對犁體的速度往後捲（約等於車速），犁壁長約 0.62 m、翻土帶長約 0.43 m
-  if (TS.kind === 'plow' && TS.tool.soilMat) { const Tt = TS.tool; Tt.soilA = (Tt.soilA || 0) + ((TS.working ? 1 : 0) - (Tt.soilA || 0)) * Math.min(1, dt * 2.5);
-    const on = Tt.soilA > 0.02; Tt.soil.forEach(m => { m.visible = on; }); Tt.soilMat.forEach(m => { m.opacity = 0.95 * Tt.soilA; });
-    if (on && !reduceMotion) { Tt.soilTex[0].offset.x -= dv.v * dt * 3 / 0.62; Tt.soilTex[1].offset.x -= dv.v * dt * 4 / 0.43; } }
-  if (TS.kind === 'plow' && TS.working) { const dr = dv.v * dt * (reduceMotion ? 0 : 1); TS.tool.wheel.rotation.z -= dr / (TS.tool.rW * UNIT); TS.tool.discs.forEach(d => { d.rotation.z -= dr / 0.23; }); }
-  if (TS.tool.spin && ptoOn) TS.tool.spin.g.rotation[TS.tool.spin.axis] += TS.tool.spin.k * ts.rpm / DT.PTO.i * (TS.kind === 'mower' ? 4 : 0.4) / 60 * TAU * dt * (reduceMotion ? 0 : 1);
+  if (TS.kind === 'plow' && TS.working) { const dr = dv.v * dt * (reduceMotion ? 0 : 1); TS.tool.wheel.rotation.z -= dr / (TS.tool.rW * UNIT); for (let i = 0; i < TS.tool.discs.length; i++) TS.tool.discs[i].rotation.z -= dr / 0.23; }
+  if (TS.tool.spin && ptoOn) TS.tool.spin.g.rotation[TS.tool.spin.axis] += TS.tool.spin.k * ts.rpm / DT.PTO.i * (TS.kind === 'mower' ? 1.93 : 0.4) / 60 * TAU * dt * (reduceMotion ? 0 : 1);
+  toolMotion(dt, ptoOn);
   // 是否在作業：農具已放到地面、車往前、需要 PTO 的有接 PTO
-  const W0 = V3(TS.tool.work.x, -6.79, TS.tool.work.z), wv = W0.clone().applyMatrix4(g.matrix); wv.y = g.position.y + (g.rotation.z ? 0 : 0);
-  const low = HK.lift < 0.12 && TS.phase === 'on', ok = low && (!def.pto || ptoOn);
-  TS.working = ok && dv.v > 0.05; TS.draft = ok ? def.draft : 0;
-  if (!field || !ts.drive || !field.type) return;
-  const wW = veh.localToWorld(wv.clone());
-  // 後輪壓痕
-  for (const s of [-1, 1]) { const t = veh.localToWorld(V3(AX_R.x, 0, s * (4.2 + DT.TRACK_DZ))); const k = 'w' + s;
-    if (TS[k] && Math.abs(dv.v) > 0.05) field.stroke('track', TS[k].x, TS[k].z, t.x, t.z, 2.4); TS[k] = t; }
-  if (!ok) { TS.prev = wW; return; }   // 農具沒放下（或沒接 PTO）：只更新起點
-  if (TS.prev && Math.hypot(wW.x - TS.prev.x, wW.z - TS.prev.z) < 0.6) return;   // 累積到一定距離再畫一段，低幀率時也不會漏畫或漏算面積
-  if (TS.prev) {
-    const w = U(def.width);
-    // 粒子方向（世界座標）：right = 車的右側、back = 車尾方向；粒子數以「每前進 0.6 單位」計，和幀率無關
-    const right = V3(Math.sin(dv.psi), 0, Math.cos(dv.psi)), back = V3(-Math.cos(dv.psi), 0, Math.sin(dv.psi));
-    if (TS.kind === 'mower') { if (field.type === 'grass' && field.mow(wW.x, wW.z, TS.tool.work.r)) field.spawn(V3(wW.x, -6.3, wW.z).addScaledVector(back, 4.5), back.clone().multiplyScalar(2.5).add(V3(0, 3, 0)), '#8fbf5a', 4, 'chip', 4, 1);   // 草屑從後方排出口飄落
-      field.stroke('mower', TS.prev.x, TS.prev.z, wW.x, wW.z, w); }
-    else if (TS.kind === 'plow') { const Tt = TS.tool;
-      field.stroke('plow', TS.prev.x, TS.prev.z, wW.x, wW.z, Tt.paintW || w, w, Tt.furrow || 0);
-      Tt.bottoms.forEach((b, i) => { const p = veh.localToWorld(V3(b.x, 0, b.z).applyMatrix4(g.matrix)); const k = 'rb' + i;   // 每一鏵一條土壟，都翻向右側
-        if (TS[k] && Math.hypot(p.x - TS[k].x, p.z - TS[k].z) > 0.9) { field.ridge(TS[k].x, TS[k].z, p.x, p.z); TS[k] = p; } else if (!TS[k]) TS[k] = p; });
-      Tt.drops.forEach(d => { const p = veh.localToWorld(d.clone().applyMatrix4(g.matrix));   // 翻土帶末端掉下的土塊：往右下落、彈跳後停在土壟上
-        field.spawn(p, right.clone().multiplyScalar(2.2).addScaledVector(back, 1).add(V3(0, 1.5, 0)), '#5a3b22', 1, 'clod', 0.8, 1.2); }); }
-    else { field.stroke(TS.kind, TS.prev.x, TS.prev.z, wW.x, wW.z, w);
-      field.clod(wW.x, wW.z, w, 3);
-      field.spawn(V3(wW.x, -6.3, wW.z).addScaledVector(back, 1.5), back.clone().multiplyScalar(6).add(V3(0, 5, 0)), '#4e3420', 4, 'clod', w * 0.8, 0.6); }   // 旋耕刀往後上方甩出的碎土，打到後擋板下方落地
-  }
-  TS.prev = wW;
+  // 農具離作業位置多高決定還在不在土裡（和田面痕跡用同一個值）；犁的阻力隨實際耕深變（D = k·d·w）
+  const rise = g.position.y - TS.tool.y0, low = TS.phase === 'on' && rise < FD.REACH[TS.kind], ok = low && (!def.pto || ptoOn); TS.low = low;
+  TS.working = ok && dv.v > 0.05; TS.draft = ok ? def.draft * (TS.kind === 'plow' ? Math.max(0.1, Math.min(1, 1 - rise / U(def.depth))) : 1) : 0;
+}
+// 農具上跟著動的零件：PTO 輸入軸、割草機尾輪與腳輪架（±20°）、旋耕機後擋板靠在翻過的土上
+const _fb = new THREE.Vector3();
+function toolMotion(dt, ptoOn) {
+  const T = TS.tool, k = reduceMotion ? 0 : 1, rise = T.y0 == null ? 9 : T.g.position.y - T.y0;
+  if (T.pto && ptoOn) T.pto.rotation.x += ts.rpm / DT.PTO.i / 60 * TAU * dt * k;                 // 和 PTO 輸出軸同向、同速
+  if (T.tail && TS.phase === 'on' && rise < 0.9) { T.tail.rotation.z -= dv.v * dt / 0.18 * k;      // 半徑 180 mm，著地才滾
+    const L = (AX_R.x - (HK.end.x + T.caster.position.x)) * UNIT, a = Math.abs(dv.v) > 0.05 ? Math.atan(-(dv.yaw || 0) * L / dv.v) : T.caster.rotation.y;   // 車在轉彎時，後方那一點的實際行進方向
+    T.caster.rotation.y += (Math.max(-20 * D2R, Math.min(20 * D2R, a)) - T.caster.rotation.y) * Math.min(1, dt * 5); }
+  if (T.flap) {
+    if (!T.flapB) { const b = new THREE.Box3(); T.flap.updateMatrixWorld(true); const inv = T.flap.matrixWorld.clone().invert(); T.flap.traverse(o => { if (o.isMesh && !(o.material && o.material.isShaderMaterial)) { o.geometry.computeBoundingBox(); b.union(o.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld))); } }); T.flapB = _fb.clone().set(b.min.x, b.min.y, 0); }
+    // 擋板下緣要落在碎土面（比原地面高約 0.15 單位）；從下垂 0° 往後掀到剛好碰到，最多 35°
+    const soil = -6.79 + 0.15 - T.g.position.y - T.flap.position.y; let a = 0;
+    if (TS.phase === 'on') while (a > -35 * D2R && T.flapB.x * Math.sin(a) + T.flapB.y * Math.cos(a) < soil) a -= 0.5 * D2R;
+    if (TS.working && k) a -= (0.5 + 0.5 * Math.sin(ts.theta * 0.05)) * 1.6 * D2R;                 // 土塊打到擋板的小幅抖動
+    T.flap.rotation.z += (Math.max(-35 * D2R, a) - T.flap.rotation.z) * Math.min(1, dt * 9);
+    if (T.chain) { const C = T.chain, f = T.flap.rotation.z, c = Math.cos(f), s = Math.sin(f), dx = T.flap.position.x + C.lo[0] * c - C.lo[1] * s - C.g.position.x, dy = T.flap.position.y + C.lo[0] * s + C.lo[1] * c - C.g.position.y;   // 吊鏈下端跟著擋板；掀到 35° 時兩端近了約 9%，用縮短表示鬆弛
+      C.g.rotation.z = Math.atan2(dy, dx) + Math.PI / 2; C.g.scale.y = Math.hypot(dx, dy) / C.len; } }
 }
 function toolDiag() {
   if (!TS.kind) return '';
@@ -2813,14 +2834,25 @@ function toolDiag() {
   if (TS.phase === 'loading') return `${def.name}：載入模型中…`;
   if (TS.phase === 'install') { const t = TS.anim; return `${def.name}：安裝中｜${t < 0.8 ? '下拉桿放到最低' : t < 2.6 ? '倒車對準' : t < 3.2 ? '下拉桿勾住下掛點' : t < 4.1 ? '接上拉桿、插銷' : '舉升到運輸位置'}…`; }
   if (TS.phase === 'remove') { const t = TS.anim; return `${def.name}：卸下中｜${t < 1.4 ? '放下、拔上拉桿插銷' : '往前開離'}…`; }
-  const st = TS.working ? '作業中' : HK.lift >= 0.12 ? '已舉起（按住 J 放下）' : def.pto && !dv.pto ? '已放下，按 P 接合 PTO' : '已放下，往前開開始作業';
-  return `${def.name}：${st}｜寬 ${def.width} m、阻力 ${fmt(TS.draft / 1000, 1)} kN${def.calc && TS.draft ? `（${def.calc}）` : ''}｜田間能力 ${fmt(def.width * vk / 10, 2)} ha/h｜已作業 ${fmt(field ? field.area : 0)} m²${dv.auto && TS.draft ? `｜自動排檔最高 ${def.gearMax} 檔` : ''}`;
+  const st = TS.working ? '作業中' : !TS.low ? '已舉起（按住 J 放下）' : def.pto && !dv.pto ? '已放下，按 P 接合 PTO' : '已放下，往前開開始作業';
+  return `${def.name}：${st}｜寬 ${def.width} m｜阻力 ${fmt(TS.draft / 1000, 1)} kN${TS.draft ? '（估計值）' : ''}｜${fmt(def.width * vk / 10, 2)} ha/h`;
+}
+// 作業進度：畫面上緣一個小標籤（面積只算新作業到的地方，重疊不重複計）
+const wk = document.createElement('div'); wk.className = 'trw'; wk.hidden = true; wk.innerHTML = '<span></span><i><b></b></i><button type="button" title="重整田面" aria-label="重整田面">↺</button>'; stage.appendChild(wk);
+wk.querySelector('button').addEventListener('click', () => { if (field) field.renew(); });
+const wkT = wk.querySelector('span'), wkB = wk.querySelector('b'); let wkS = '';
+let wkN = 0;
+function workChip() {
+  if (wkN++ % 6 && !wk.hidden && ts.drive) return;   // 文字每 6 幀更新一次
+  const st = field && field.type && ts.drive && TS.kind ? field.stat(TS.kind) : null, bump = !!(field && ts.drive && (field.bump > 0 || TS.hint > 0)); wk.hidden = !st && !bump; if (wk.hidden) return;
+  const s = bump ? (field.bump > 0 ? '到圍籬了：倒車或轉向' : '先舉升農具，再轉彎') : `${{ plow: '已犁', tiller: '已旋耕', mower: '已割' }[TS.kind]} ${fmt(st.area, st.area < 10 ? 1 : 0)} m²　${fmt(st.pct, st.pct < 10 ? 1 : 0)}%`;
+  if (s !== wkS) { wkS = s; wkT.textContent = s; wk.classList.toggle('bump', bump); if (st) wkB.style.width = Math.min(100, st.pct) + '%'; }
 }
 const dbtn = document.createElement('button'); dbtn.type = 'button'; dbtn.className = 'tool-btn primary'; dbtn.textContent = '駕駛模式'; dbtn.setAttribute('aria-pressed', 'false');
 dbtn.addEventListener('click', () => setDrive(!ts.drive));
 const tools = document.createElement('div'); tools.className = 'stage-tools mtools'; tools.appendChild(dbtn);
 const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'tool-btn'; rb.textContent = '重設視角';
-rb.addEventListener('click', () => goShot()); tools.appendChild(rb); stage.appendChild(tools);
+rb.addEventListener('click', () => ts.drive ? setChase(true) : goShot()); tools.appendChild(rb); stage.appendChild(tools);
 // 可改的旋轉中心（js/topics/mach-orbit.js）：雙擊零件把旋轉中心移過去、鏡頭推近；零件面板「看這裡」；遮擋淡出。用本頁的 tween 做平滑移動
 ORB = MO.createOrbit({ camera, controls, canvas, stage, tools, picker: PK, minDistance: 0.6, focusDist: 4, hint: false,
   items: () => { const out = []; for (const list of Object.values(bySys)) for (const it of list) if (it.mesh.isMesh) out.push(it.mesh); return out; },
@@ -2828,6 +2860,9 @@ ORB = MO.createOrbit({ camera, controls, canvas, stage, tools, picker: PK, minDi
   isGhost: mat => mat === ghostMat || mat === ghostCut,
   tween: (p, t, d) => { tween = { s: performance.now(), p0: camera.position.clone(), t0: controls.target.clone(), p, t, d }; markDirty(); },
   markDirty, enabled: () => active() && !ts.drive && !!model.root });
+// 駕駛模式畫質：自動量測畫面間隔後降級；離開駕駛模式恢復原本的像素比
+const PXR = renderer.getPixelRatio(), applyQ = now => { if (!field) return; const q = FD.QUALITY[QL.now()]; field.quality(q, now === true); const pr = ts.drive ? Math.min(PXR, q.pr) : PXR; if (renderer.getPixelRatio() !== pr) renderer.setPixelRatio(pr); };
+const QL = createQuality({ levels: FD.QUALITY.length, start: 1, key: 'lmal.driveQ', apply: () => { if (ts.drive) applyQ(); } });
 const SET = MS.createSettings({ stage, anchor: document.getElementById('mlook'), key: 't', build: bindSettings });
 // 12/11「自動講解」（js/topics/mach-tour.js；腳本 js/topics/tractor-tour.js）：說明欄頂端「▶ 自動講解」開始；拖曳 3D、換節、駕駛模式就停止
 dbtn.id = 'tr-drive'; rb.id = 'tr-reset';   // 講解腳本圈選用
@@ -2866,9 +2901,9 @@ function flowLook(v) {
   if (FLW) { FLW.setOn(v === 'flow'); if (PK) { PK.select(null); PK.refresh(); } }
 }
 LOOK.onLook(flowLook); flowLook(LOOK.getLook());
-LOOK.onLook(v => { SHADOW.visible = v !== 'flow'; }); SHADOW.visible = LOOK.getLook() !== 'flow';   // 12/11：流體外觀（線稿）不畫地面陰影
+LOOK.onLook(v => { SHADOW.visible = v !== 'flow' && !ts.drive; }); SHADOW.visible = LOOK.getLook() !== 'flow';   // 12/11：流體外觀（線稿）不畫地面陰影
 render(); goShot(true); takeLink();
-const clock = new THREE.Clock(); let hoodA = 1;
+const _M0 = new THREE.Matrix4(); const clock = new THREE.Clock(); let hoodA = 1;
 for (const ev of ['pointerdown', 'pointerup', 'click', 'input', 'change', 'keydown', 'keyup', 'wheel']) addEventListener(ev, markDirty, { capture: true, passive: true });
 controls.addEventListener('change', markDirty); LOOK.onLook(markDirty); new ResizeObserver(markDirty).observe(stage);
 document.addEventListener('visibilitychange', markDirty);
@@ -2881,8 +2916,8 @@ let sig0 = NaN, idle = false, lastRun = 0, wasOff = true;
 const RS = { n: 0 };   // 重畫次數（測試用）
 guardLoop(renderer, canvas, () => {
   if (document.hidden || !active()) { wasOff = true; return; }   // 切到別的 view、汽車或分頁隱藏：完全不畫
-  if (wasOff) { wasOff = false; markDirty(); clock.getDelta(); }
-  const now = performance.now();
+  if (wasOff) { wasOff = false; markDirty(); clock.getDelta(); QL.restart(); lastRun = performance.now(); }
+  const now = performance.now(); if (ts.drive && field && field.type) { if (TS.phase === 'loading') QL.restart(); else QL.tick(now - lastRun); }   // 下載、組裝農具時不量
   if (idle && now >= dirtyUntil && now - lastRun < 250) return;      // 靜止：每 250 ms 才檢查一次狀態
   lastRun = now;
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -2894,17 +2929,19 @@ guardLoop(renderer, canvas, () => {
   else if (ts.run) ts.rpm += (ts.target - ts.rpm) * Math.min(1, dt * 2.5);
   else ts.rpm = Math.max(0, ts.rpm - dt * 900);
   if (!reduceMotion) ts.theta = (ts.theta + ts.rpm / 60 * 360 * dt * ts.sf) % 1440;
-  veh.updateMatrixWorld(true); const M0 = veh.matrixWorld.clone(); if (model.root) driveStep(dt); veh.updateMatrixWorld(true);
+  if (ts.drive) { veh.rotation.x = veh.rotation.z = 0; veh.position.y = 0; }
+  veh.updateMatrixWorld(true); const M0 = _M0.copy(veh.matrixWorld); if (model.root) driveStep(dt); veh.updateMatrixWorld(true);
   if (!tween && model.root) followCam(dt, M0);
+  groundTilt(dt);
   veh.updateMatrixWorld(true);
   if (ts.cut && !ts.drive) CUT.copy(CUT0).applyMatrix4(veh.matrixWorld); else CUT.set(CUT0.normal, 1e4);
   for (const k of ['wheel_RR', 'fender_R']) if (model.parts[k]) for (const m of model.parts[k]) m.visible = !ts.rr || !!ts.drive;   // 要是布林值：three.js 只有 visible === false 才不畫（ts.drive 初始是 undefined）
   updWindows(); WU.uVeh.value.copy(veh.matrixWorld).invert(); WU.uOn.value = ts.cut && !ts.drive ? 1 : 0;
-  updDrive(); TRB.tick(dt); driveTrain(dt); if (TS.phase === 'install' || TS.phase === 'remove') hydraulicsPose(); else hydraulics(dt); toolsStep(dt); coolStep(); updLab();
+  updDrive(); TRB.tick(dt); driveTrain(dt); if (TS.phase === 'install' || TS.phase === 'remove') hydraulicsPose(); else hydraulics(dt); toolsStep(dt); fieldStep(dt); coolStep(); updLab();
   TY.frame(dt);   // 12/22 trf：6.1 的土槽、配重、輪距示意（模型載入後也建立常駐的氣嘴）
   QUAD.lever.rotation.z += ((0.5 - HK.target) * 1.6 - QUAD.lever.rotation.z) * Math.min(1, dt * 6);   // 控制桿：往前推＝下降、往後拉＝舉升
   if (W.thr) W.thr.rotation.z += (-(dv.hand - ENG.idle) / (ENG.rated - ENG.idle) * 0.7 - W.thr.rotation.z) * Math.min(1, dt * 8);   // 手油門桿：往前推＝加油（角度為示意）
-  if (TS.kind) dq('d-diag').textContent = toolDiag();
+  if (TS.kind) dq('d-diag').textContent = toolDiag(); workChip();
   put('r-psi', `${fmt((LK.psi || 0) / D2R, 1)}°`); if (!da.bench) put('r-lock', dv.lock ? '鎖上（左右同速）' : '開（左右可不同速）');   // 5.2 台架情境由 updLab 寫
   const engFade = engSwap(dt); poseEngine(ts.theta); fixRods(ts.theta);   // engSwap：第 2 章精細引擎的載入與交叉淡入淡出
   put('r-state', ts.crankT > 0 ? `起動中（起動馬達帶動 ${fmt(ts.rpm)} rpm）` : ts.run ? `運轉中 ${fmt(ts.rpm)} rpm` : ts.rpm > 1 ? (ts.noStart ? '轉速不夠，沒有著火' : '熄火中') : ts.noStart ? '發不動：起動轉速低於著火轉速' : '已熄火', !ts.run && !!ts.noStart);
@@ -2919,8 +2956,9 @@ guardLoop(renderer, canvas, () => {
     if (tween.f) tween.f(e); else { camera.position.lerpVectors(tween.p0, tween.p, e); controls.target.lerpVectors(tween.t0, tween.t, e); } if (k >= 1) tween = null; }   // tween.f：開場環繞（mach-intro.js）
   { const w = stage.clientWidth, h = stage.clientHeight, pw = ts.drive && !drv.hidden ? drv.offsetWidth : 0;   // 駕駛台在左下：把畫面中心往右上移，車子不會被蓋住
     const ph = ts.drive && !drv.hidden && w <= 600 ? drv.offsetHeight : 0;   // 手機：駕駛台在下方，把畫面往上推半個駕駛台高
-    if (pw && w > 600) camera.setViewOffset(w, h, -pw * 0.5, h * 0.1, w, h); else if (ph > 60) camera.setViewOffset(w, h, 0, ph * 0.5, w, h); else if (camera.view && camera.view.enabled) camera.clearViewOffset(); }
-  controls.update(); if (ORB) ORB.update();   // 近裁切面、遮擋淡出
+    if (pw && w > 600) camera.setViewOffset(w, h, -pw * 0.42, field && field.type ? h * 0.04 : h * 0.1, w, h); else if (ph > 60) camera.setViewOffset(w, h, 0, ph * (field && field.type ? 0.3 : 0.5), w, h); else if (camera.view && camera.view.enabled) camera.clearViewOffset(); }
+  controls.update(); if (ORB && !ts.drive) ORB.update();
+  if (field && ts.drive && field.type) field.view(camera.position, controls.target, dark, stage.clientWidth, stage.clientHeight);   // 近裁切面、遮擋淡出
   const sig = motionSig(), moved = !(Math.abs(sig - sig0) < 1e-4); sig0 = sig;   // 1e-4：鏡頭阻尼的尾巴（肉眼看不出）不再一直重畫
   const flowing = !!FLW && FLW.tick(dt, { run: ts.run && ts.crankT <= 0, crank: ts.crankT > 0, rpm: ts.rpm, paused: ts.sf === 0 || reduceMotion, sf: reduceMotion ? 0 : ts.sf, th: ts.theta });   // 流體外觀的亮紋（th：曲軸角，進排氣跟著氣門；sf：播放速度，其他流體也照它放慢）
   const busy = moved || flowing || engFade || now < dirtyUntil || ts.drive || !!tween || ts.crankT > 0 || /^(install|remove|loading)$/.test(TS.phase);

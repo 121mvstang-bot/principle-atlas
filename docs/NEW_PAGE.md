@@ -25,7 +25,7 @@
   <aside class="info mpanel"><div class="info-scroll" id="clinfo" aria-live="polite"></div></aside>
 </section>
 <!-- … -->
-<script type="module" src="js/topics/clutch-lab.js?v=1260"></script>
+<script type="module" src="js/topics/clutch-lab.js?v=1270"></script>
 ```
 
 外部模型或照片另外登錄在 `js/core/credits.js`。
@@ -34,7 +34,7 @@
 
 ```js
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, gloss } from './lab-kit.js?v=1260';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, gloss } from './lab-kit.js?v=1270';
 
 const s = { F: 200 };                               // 全頁狀態
 const STEPS = [{
@@ -78,6 +78,11 @@ lab.start();
 - 膠囊：`LINK.pills(['torque'])`；「出現在」由 `concept` 自動產生。
 - 返回：跨頁跳轉後，標題上方會自動出現「← 回到曳引機 3.2」。步驟列要用 `.stepper [data-s]`（骨架已處理）。
 
-## 4. 檢查
+## 4. 3D 資源
+
+- 第一次進到那一頁才建立 3D：用 lab-kit 的頁面寫 `firstVisit`；其他頁面在 `js/core/lazy-views.js` 加一行。
+- `js/core/gl-pool.js` 最多保留 6 個 WebGL context，太久沒看的先釋放，回來時自動恢復，步驟與視角不變。頁面不必寫程式；只在有變化時才重畫的頁面，要在畫布的 `webglcontextrestored` 重畫一次（lab-kit 已處理）。
+
+## 5. 檢查
 
 桌機 1440×860、手機 390×844 每一小步截圖；0 個頁面錯誤；從系統頁點過來再返回；目錄、搜尋找得到新頁。

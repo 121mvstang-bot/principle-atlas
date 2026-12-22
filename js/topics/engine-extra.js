@@ -1,6 +1,6 @@
 // 原理圖鑑｜引擎頁的附加零件：壓力表（刻度為貼圖）
 import * as THREE from 'three';
-import { u, cyl, at, merge, COL } from './engine-parts.js?v=1260';
+import { u, cyl, at, merge, COL } from './engine-parts.js?v=1270';
 export function regGauge(stage) {
   const G = new THREE.Group(); G.userData.mats = [];
   const toon = (g, c) => { const m = new THREE.MeshToonMaterial({ color: c, gradientMap: stage.kit.gradientMap }); m.userData.base = 1; G.userData.mats.push(m); const x = new THREE.Mesh(g, m), o = new THREE.Mesh(g, stage.kit.outlineMat); o.userData.outline = true; o.raycast = () => {}; x.add(o); x.userData.part = 'gauge'; G.add(x); return x; };

@@ -1,7 +1,7 @@
 // 原理圖鑑｜引擎 第 2 章「四個行程」：親手換氣 → 四行程 → 凸輪軸 → 氣門正時 → 二行程
-import { Shot, G, P0, R, RAD, VT, slider, solveCycle, valveLift, cv, sample } from './engine-core.js?v=1260';
-import { STROKES } from './engine-cycle.js?v=1260';
-import { PATHS } from './engine-head.js?v=1260';
+import { Shot, G, P0, R, RAD, VT, slider, solveCycle, valveLift, cv, sample } from './engine-core.js?v=1270';
+import { STROKES } from './engine-cycle.js?v=1270';
+import { PATHS } from './engine-head.js?v=1270';
 const bar = p => p / 1e5, mod = (a, b) => ((a % b) + b) % b;
 const SRC = { hey: 'Heywood, J. B.（2018）<i>Internal Combustion Engine Fundamentals</i>, 2nd ed., McGraw-Hill' };
 const BASE = ['liner', 'glass', 'piston', 'rings', 'pin', 'rod', 'crank', 'ccase', 'fly', 'head', 'plug', 'vin', 'vex', 'sprI', 'sprE'], CAM = ['camP', 'camI', 'camE', 'cspr', 'chain'];
@@ -9,7 +9,7 @@ const ZONES = STROKES.map(([t, c], i) => [i * 180, i * 180 + 180, c, t]), AX = {
 
 export function chapter2(X) {
   const { stage, ui, cyc } = X, { gas, pose, arrow } = stage, adv = window.ADV.box, src = (...a) => `<p class="small muted en-src">延伸閱讀（數值依通用教科書公式，尚未逐條核對原文）：${a.join('；')}</p>`;
-  const plugIn = on => { stage.state.plug.home.set(on ? 1.5 * 0.05 : 0, 0, on ? -12.5 * 0.05 : 0); };
+  const plugIn = on => { stage.need('plug'); stage.state.plug.home.set(on ? 1.5 * 0.05 : 0, 0, on ? -12.5 * 0.05 : 0); };
   X.plugIn = plugIn;
   const strip = () => `<div class="en-strokes" role="group" aria-label="四個行程">${STROKES.map(([t, c], i) => `<button type="button" data-sk="${i}" style="--c:${c}"><b>${t}</b><span>${['氣門：進開', '氣門全關', '氣門全關', '氣門：排開'][i]}</span></button>`).join('')}</div>`;
   const markStroke = () => { const k = cyc.stroke(); document.querySelectorAll('#eninfo [data-sk]').forEach((b, i) => { const on = i === k; if ((b.getAttribute('aria-pressed') === 'true') !== on) b.setAttribute('aria-pressed', String(on)); }); };

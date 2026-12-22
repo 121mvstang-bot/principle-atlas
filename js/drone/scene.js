@@ -34,7 +34,8 @@ function realOf(mat) { if (!mat) return new THREE.MeshStandardMaterial({ color: 
 
 const canvas = document.getElementById('viewer');
 const stage = canvas.parentElement;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+const renderer = lazyRenderer(canvas, () => new THREE.WebGLRenderer({ canvas, antialias: true }));   // 第一次進到這一頁才建立（js/core/gl-pool.js）
+canvas.addEventListener('webglcontextrestored', () => markDirty());
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 let dirty = true; const markDirty = () => { dirty = true; };
 renderer.setClearColor(0xffffff, 1);

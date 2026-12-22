@@ -1,7 +1,7 @@
 // 曳引機 3.1 離合器、3.2 變速箱與同步器：小步說明、操作與小圖（12/22 幫手 trb）
 // 模型在 tr-trb.js（由 tractor-drive.js 建立）；host 由 tractor-lab.js 提供。
 // 數值除註明來源外皆為教學模型估計值；3D 位移為了看得見而放大，真實尺寸顯示在結果卡。
-import { EX, GEAR_I, GEAR_KEYS, GEAR_NAME, SEL, RANGE, MAIN, CLP, clampK } from './tr-trb.js?v=1260';
+import { EX, GEAR_I, GEAR_KEYS, GEAR_NAME, SEL, RANGE, MAIN, CLP, clampK } from './tr-trb.js?v=1270';
 
 const TAU = Math.PI * 2;
 // 離合器真實尺寸（估計值）：踏板總行程 140 mm、踏板 → 壓板總槓桿比 25、9 支彈簧合計剛度 360 N/mm
@@ -27,28 +27,24 @@ export function createTrbSteps(host) {
   const gearSeg = keys => `<div class="seg trb-gear" data-lab="gear" role="group" aria-label="檔位"${keys.length < 4 ? ` style="grid-template-columns:repeat(${keys.length},1fr)!important"` : ''}>${keys.map(k => `<button type="button" data-v="${k}" aria-pressed="${k === LAB.gear}">${k === 'R' ? '倒 R' : k === 'R2' ? '倒 R2' : k + ' 檔'}</button>`).join('')}</div>`;
   const subNav = step => `<div class="seg trb-sub" role="group" aria-label="小步" style="grid-template-columns:repeat(${SUBS[step].length},1fr)">${SUBS[step].map((t, i) => `<button type="button" data-trbsub="${i}" aria-pressed="${i === S.sub[step]}">${i + 1}. ${t}</button>`).join('')}</div>`;
 
+  // 通用原理寫在離合器頁（#clutch），這裡只留本機的配置與數值
+  const cl = (k, t) => `<a href="#clutch" data-goto="clutch:${k}">${t}</a>`;
+
   // ---------- 各小步內容 ----------
   const BODY = {
     6: [
-      () => `<p>離合器夾在飛輪和變速箱之間。由前往後依序是：</p>
-        <ol class="trb-parts"><li><b>飛輪</b>（flywheel）：曲軸後端的重圓盤，也是摩擦面之一。</li>
-        <li><b>摩擦片</b>（clutch disc）：兩面貼來令片（friction lining），中間轂以花鍵套在輸入軸上；轂上的小彈簧吸收扭力衝擊（torsional damper）。</li>
-        <li><b>壓板</b>（pressure plate）：鑄鐵圓環，被彈簧推向飛輪。</li>
-        <li><b>壓緊彈簧</b>（coil springs）9 支。</li>
-        <li><b>離合器蓋</b>（clutch cover）：鎖在飛輪上，和飛輪一起轉。</li>
-        <li><b>分離槓桿</b>（release levers）3 支：支點在蓋上，內端被推、外端拉壓板。</li>
-        <li><b>分離軸承</b>（release bearing）與<b>分離叉</b>（release fork）：不跟著轉，由踏板經連桿推動。</li></ol>
+      () => `<p>由前往後：飛輪、摩擦片、壓板、9 支壓緊彈簧、離合器蓋、3 支分離槓桿、分離軸承。每個零件的作用見${cl(2, '離合器的構造')}。</p>
         ${ctl('trb-cex', '拆開零件', 0, 1, 0.01, S.cex)}
-        <p class="small">拖到右邊，零件會沿軸往外排開，順序同上。本機的彈簧式構造是依年代推測（同年代小型曳引機多用螺旋彈簧＋三支槓桿），教具的離合器殼未打開。</p>`,
-      () => `<p>踩踏板時，拉桿轉動分離叉，叉把分離軸承往前推；軸承推槓桿內端，槓桿外端把壓板往後拉，摩擦片就鬆開。</p>
+        <p class="small">型式依年代推測：同年代小型曳引機多用螺旋彈簧＋三支槓桿。</p>`,
+      () => `<p>踏板總行程約 140 mm，到壓板的槓桿比約 25 : 1（估計值），踩到底壓板只退開約 2.5 mm；3D 的位移已放大。力怎麼傳過去見${cl(3, '踏板與分離')}。</p>
         ${labCtl('l-clPed', '離合器踏板行程', 0, 1, 0.01)}
         <canvas class="trb-cv" id="trb-cv6b" aria-label="踏板行程與可傳扭矩"></canvas>
         <div class="trb-key"><span><i style="background:#e8590c"></i>可傳扭矩</span><span><i style="background:#1c7ed6"></i>踏板力</span><span><i style="background:#868e96"></i>引擎全負載扭矩</span></div>
-        <p class="small">前 15% 是<b>自由行程</b>（free play）：軸承還沒碰到槓桿，踏板很輕。15–55% 壓緊力逐漸放掉，這段就是<b>半離合</b>。55% 以後完全分離，再踩只是多留間隙。</p>
+        <p class="small">本機設定：前 15% 是自由行程，15–55% 是半離合，55% 以後完全分離（估計值）。</p>
         ${res([['trb-te', '可傳扭矩', ''], ['trb-pf', '踏板力', ''], ['trb-pmm', '踏板行程', ''], ['trb-lift', '壓板退開', '']])}`,
-      () => `<p>可傳扭矩由彈簧壓緊力、摩擦係數、兩個摩擦面與平均半徑決定。大於引擎扭矩就不打滑。</p>
+      () => `<p>預設值下，9 支彈簧合計約 3,500 N、兩個摩擦面，可傳約 210 N·m，是引擎最大扭矩 108 N·m 的 1.9 倍（估計值）。壓緊力、摩擦面與扭矩的關係見${cl(1, '摩擦面數與半徑')}。</p>
         ${labCtl('l-clF', '彈簧壓緊力 F', 1000, 6000, 100)}${labCtl('l-clMu', '摩擦係數 μ（沾油＝變小）', 0.1, 0.45, 0.01)}
-        <p>起步時摩擦片從靜止被帶到引擎轉速，中間的轉速差就是<b>打滑</b>（slip），摩擦功變成熱。</p>
+        <p>用這台的車重與檔位起步；為什麼會打滑、熱從哪裡來見${cl(4, '起步時的打滑')}。</p>
         <div class="seg" data-trblg role="group" aria-label="起步檔位" style="grid-template-columns:repeat(3,1fr)">${['1', '3', '4'].map(g => `<button type="button" data-v="${g}" aria-pressed="${g === S.lg}">${g} 檔起步</button>`).join('')}</div>
         ${ctl('trb-rel', '放開踏板花的時間', 0.3, 3, 0.1, S.rel)}
         <button type="button" class="tool-btn trb-play" id="trb-play">播放起步（3D 踏板放開）</button>

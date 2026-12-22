@@ -266,3 +266,27 @@ body[data-model="car"] #trflow { display: none; }
   .flow-lg.open .fl-b { display: block; width: 230px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px 10px; }
   .flow-lg .fl-x { display: block; margin-left: 6px; padding: 0 7px; font-size: 1rem; line-height: 1.3; background: none; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); cursor: pointer; }
 }
+/* 駕駛模式：畫面讓給田區。頁名收起，上緣只留一個作業進度小標籤 */
+.trlab.driving .stage-title { display: none; }
+@media (min-width: 861px) { .trlab.driving .mlook { top: 14px; } .trlab.driving .mset-wrap { top: 14px !important; } }
+.trc .trc-body { grid-template-columns: 70px minmax(0, 1fr); } .trc .trc-mid { min-width: 0; }
+.trw { position: absolute; z-index: 4; top: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; border-radius: 999px; background: color-mix(in srgb, var(--bg) 88%, transparent); color: var(--ink); font: 500 .78rem var(--font-mono); white-space: nowrap; }
+.trw[hidden] { display: none; }
+.trw i { width: 64px; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.trw i b { display: block; height: 100%; width: 0; background: var(--accent); }
+.trw button { width: 26px; height: 26px; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 1rem; line-height: 1; cursor: pointer; }
+.trw button:hover, .trw button:focus-visible { background: var(--panel); color: var(--ink); }
+.trw.bump i, .trw.bump button { display: none; } .trw.bump { padding: 6px 14px; }
+@media (max-width: 860px) { .trw { top: 50px; left: auto; right: 8px; transform: none; } }
+/* 手機駕駛台：不再縮小 0.72，按鈕放大到好按；精簡時只留方向盤、踏板、PTO／跟車、農具、舉升 */
+@media (max-width: 860px) {
+  .rc.trc.open { transform: none; left: 8px; right: 8px; bottom: 8px; width: auto; max-width: 460px; padding: 8px 10px; }
+  .trc.open .trc-body, .trc.open.mini .trc-body { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 10px; margin-top: 6px; }
+  .trc.open .trc-wheel { width: 84px; height: 84px; }
+  .trc.open .trc-mid { gap: 5px; }
+  .trc.open .trc-ped, .trc.open.mini .trc-ped { display: grid; } .trc.open.mini #d-tool { display: grid; }
+  .trc.open .trc-ped .tool-btn, .trc.open #d-tool button { min-height: 38px; font-size: .78rem; }
+  .trc.open .trc-ped + .trc-ped { margin-top: 0; }
+  .trc.open.mini .trc-gear, .trc.open.mini .trc-thr, .trc.open.mini [data-hold="bL"], .trc.open.mini [data-hold="bR"], .trc.open.mini .rc-diag { display: none; }
+  .trc.open.mini .trc-ped:has(#d-pto) { grid-template-columns: repeat(2, 1fr) !important; }
+}

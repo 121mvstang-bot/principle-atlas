@@ -9,9 +9,9 @@
 // plot(canvas, {…})：說明欄的折線圖
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1260';
-import { evenLights } from './mach-light.js?v=1260';
-import { guardLoop } from './loop-guard.js?v=1260';
+import { limitZoom } from './zoom-limit.js?v=1270';
+import { evenLights } from './mach-light.js?v=1270';
+import { guardLoop } from './loop-guard.js?v=1270';
 
 export const fmt = (x, d = 0) => (+x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 // 說明欄常用片段
@@ -23,10 +23,7 @@ export const gloss = rows => `<table class="gloss lab-gloss">${rows.map(([s, d])
 export const term = (id, t) => `<span class="term" data-hl="${id}" title="對應的控制">${t}</span>`;   // 內文提到可調的量：點了讓控制項亮一下
 
 export const prob = t => `<p class="lab-prob"><span>問題</span><b>${t}</b></p>`;   // 每一小步的第一行：這一步要解決什麼
-export function firstVisit(view, init) {
-  let done = false; const go = () => { if (done || document.body.dataset.view !== view) return; done = true; removeEventListener('hashchange', go); init(); };
-  addEventListener('hashchange', go); go();
-}
+export { onFirstVisit as firstVisit } from '../core/first-visit.js?v=1270';
 const C2D = { ink: '#17202b', muted: '#5b6573', line: '#e1e4e9' };
 // plot(canvas, { x: [最小, 最大], y: […], xt, yt: 刻度, xl, yl: 軸名, area: [[x0, x1, 顏色, 文字]], s: [{ p: [[x, y]…], c: 顏色, w, dash }], dots: [[x, y, 顏色]], v: 目前 x })
 export function plot(cv, { x, y, xt = [], yt = [], xl = '', yl = '', area = [], s = [], dots = [], v = null }) {
@@ -132,7 +129,7 @@ export function createLab(o) {
 
   // ---------- 迴圈：有動畫、鏡頭移動或 dirty() 才重畫 ----------
   let need = 3; const dirty = () => { need = 3; };
-  controls.addEventListener('change', dirty); new MutationObserver(dirty).observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] });
+  controls.addEventListener('change', dirty); canvas.addEventListener('webglcontextrestored', dirty); new MutationObserver(dirty).observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] });
   function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); stage.classList.toggle('narrow', w < 620); camera.aspect = w / h; camera.updateProjectionMatrix(); outline.uniforms.res.value.set(w, h); if (!userCam) frame(true); dirty(); }
   const lab = { THREE, scene, camera, renderer, stage, info, step: 0, q, put, mesh, swap, mat, setCut, cutExtra, label, bind, bindSeg, go, frame, dirty, reduce, active,
     sync: () => sync.forEach(f => f()), drag: (obj, h) => { drags.set(obj, h); return obj; }, get dragging() { return cur; } };

@@ -1,11 +1,11 @@
 // 原理圖鑑｜無人機 8 飛行控制
-// 沿用無人機頁的整機 CAD 模型（使用者提供的 STEP 轉檔）。滾轉軸的串級 PID 以 1 kHz 數值模擬，
+// 沿用無人機頁的整機模型（js/drone/quad-model.js）。滾轉軸的串級 PID 以 1 kHz 數值模擬，
 // 3D 機體依模擬結果滾轉，四顆馬達上方的箭頭長度即推力。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1350';
+import { evenLights } from './mach-light.js?v=1360';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { limitZoom } from './zoom-limit.js?v=1350';
+import { simple as quadModel } from '../drone/quad-model.js?v=1360';
+import { limitZoom } from './zoom-limit.js?v=1360';
 
 const $ = id => document.getElementById(id);
 const canvas = $('ctcanvas'), stage = canvas.parentElement, info = $('ctinfo');
@@ -21,7 +21,7 @@ const TM = 0.035;            // 馬達＋槳的推力時間常數（s，估計�
 const droneOps = () => { try { return window.droneMotorOps ? window.droneMotorOps() : null; } catch (e) { return null; } };
 let ARM = 0.13;              // 馬達到滾轉軸的距離（m）；載入模型後由馬達位置量出
 function plant() {
-  const o = droneOps(), m = (o && o.mass ? o.mass : ((window.PARTS && window.PARTS.mass) || 1138)) / 1000, Th = m * G0 / 4, Tmax = o && o.Tmax ? o.Tmax : 2.6 * Th;
+  const o = droneOps(), m = (o && o.mass ? o.mass : ((window.PARTS && window.PARTS.mass) || 1195)) / 1000, Th = m * G0 / 4, Tmax = o && o.Tmax ? o.Tmax : 2.6 * Th;
   const J = 4 * 0.075 * ARM * ARM + Math.max(0.2, m - 0.3) * 0.045 * 0.045;       // 馬達與槳視為點質量，其餘集中在中心（估計值）
   const tmax = 4 * ARM * Math.max(0.1, Math.min(Tmax - Th, Th));                     // 一側加、一側減，受懸停餘裕限制
   return { m, Th, Tmax, J, tmax, live: !!o };
@@ -61,37 +61,32 @@ function arrow(par, from, len, color, r = 0.05) {
 function setLen(g, len) { const hl = g.userData.r * 6, L = Math.max(0.001, Math.abs(len) - hl); g.visible = Math.abs(len) > 0.03;
   g.scale.y = len < 0 ? -1 : 1; g.userData.sh.scale.y = L; g.userData.sh.position.y = L / 2; g.userData.hd.position.y = L + hl / 2; }
 
-// ---------- 機體：整機 CAD（1 單位 = 0.1 m） ----------
+// ---------- 機體：整機模型（1 單位 = 0.1 m） ----------
 const world = new THREE.Group(); scene.add(world);
 const body = new THREE.Group(); world.add(body);
-const SYS_COL = { frame: '#5c6773', motor: '#f08c00', prop: '#ced4da', power: '#e03131', fc: '#343a40', comms: '#1c7ed6', guard: '#dee2e6', screw: '#868e96' };
+const SYS_COL = { frame: '#5c6773', motor: '#f08c00', prop: '#ced4da', power: '#e03131', fc: '#343a40', comms: '#1c7ed6', fpv: '#1a9fa6' };
 const ground = new THREE.Mesh(new THREE.CircleGeometry(2.6, 48), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.06 }));
 ground.rotation.x = -Math.PI / 2; ground.position.y = -1.6; world.add(ground);
 const MOT = [];              // { id, pos, fwd, right, arrow, label }
 // PX4 四旋翼 X 型馬達編號：M1 右前 CCW、M2 左後 CCW、M3 左前 CW、M4 右後 CW
 const MIX = { M1: [-1, 1, 1], M2: [1, -1, 1], M3: [1, 1, -1], M4: [-1, -1, -1] };   // [滾轉, 俯仰, 偏航] 係數
 let modelTried = false, modelOK = false;
-function loadModel() {
+function loadModel() {   // 整機模型由程式產生（js/drone/quad-model.js）；機頭轉到 −x
   if (modelTried) return; modelTried = true;
-  if (!window.DRONE_GLB_B64) { if (window.ASSET) ASSET.drone().then(() => { modelTried = false; loadModel(); }, () => fallbackModel()); else fallbackModel(); return; }   // 模型資料按需下載（js/core/asset-load.js）
-  setTimeout(() => {
-    try {
-      const bin = atob(window.DRONE_GLB_B64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-      new GLTFLoader().parse(u.buffer, '', gltf => { buildFrom(gltf.scene); }, () => fallbackModel());
-    } catch (e) { fallbackModel(); }
-  }, 50);
+  setTimeout(() => { try { buildFrom(quadModel({ rotY: Math.PI / 2 })); } catch (e) { console.warn(e); fallbackModel(); } }, 50);
 }
 function sysOf(o) { for (let n = o; n; n = n.parent) if (n.userData && n.userData.sys) return n.userData; return {}; }
 function buildFrom(model) {
   model.updateMatrixWorld(true);
   const bb = new THREE.Box3().setFromObject(model), c = bb.getCenter(new THREE.Vector3());
+  ground.position.y = (bb.min.y - c.y) * 10 - 0.02;
   const holder = new THREE.Group(); holder.scale.setScalar(10); holder.position.set(-c.x * 10, -c.y * 10, -c.z * 10); body.add(holder); holder.add(model);
   const ms = [], motorPts = [];
   model.traverse(o => { if (o.isMesh) ms.push(o); });
-  ms.forEach(o => { const ud = sysOf(o), sys = ud.sys || 'frame', tex = o.material && o.material.map;
-    o.material = tex ? new THREE.MeshBasicMaterial({ map: tex, transparent: true }) : toon(SYS_COL[sys] || '#868e96');
+  ms.forEach(o => { const ud = sysOf(o), sys = ud.sys || 'frame';
+    o.material = toon(SYS_COL[sys] || '#868e96');
     if (sys === 'prop') { o.material = toon('#ced4da', { transparent: true, opacity: 0.55 }); }
-    else if (!tex && o.geometry.attributes.position.count > 30) o.add(new THREE.Mesh(o.geometry, outlineMat));
+    else if (ud.hull) o.add(new THREE.Mesh(ud.hull, outlineMat));
     if (ud.part === 'motor' && !ud.wire) { const b = new THREE.Box3().setFromObject(o); motorPts.push(b.getCenter(new THREE.Vector3()).sub(c)); } });
   // 依前（−x）／右（−z）分成四組，取平均當馬達位置
   const groups = {};

@@ -4,17 +4,23 @@
 // 模型：js/topics/engines-models.js；文字：js/topics/engines-data.js；網址 #engines、data-goto="engines:N"（N = TYPES 索引）。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1350';
-import { contactShadow } from './mach-light.js?v=1350';
-import { studioEnv, studioLights } from './lab-look.js?v=1350';
-import { makeKit, SPECS, PARTS, PH, PH_NAME, TAU, DEG } from './engines-models.js?v=1350';
-import { recip } from './engines-recip.js?v=1350';
-import { steam } from './engines-steam.js?v=1350';
-import { rotary } from './engines-rotary.js?v=1350';
-import { TYPES, SRC } from './engines-data.js?v=1350';
+import { limitZoom } from './zoom-limit.js?v=1360';
+import { contactShadow } from './mach-light.js?v=1360';
+import { studioEnv, studioLights } from './lab-look.js?v=1360';
+import { makeKit, SPECS, PARTS, PH, PH_NAME, TAU, DEG } from './engines-models.js?v=1360';
+import { recip } from './engines-recip.js?v=1360';
+import { steam } from './engines-steam.js?v=1360';
+import { rotary } from './engines-rotary.js?v=1360';
+import { twoStroke } from './engines-two.js?v=1360';
+import { loadSet } from './engine-cad.js?v=1360';
+import { TYPES, SRC } from './engines-data.js?v=1360';
 
 
 // 由 engine-lab.js 在第一次進第 5 章時呼叫。host：{ canvas, info（說明欄）, active() }
+// 剖開的鑄件：第一次打開二行程或轉子時才載入。CAD 失敗就用自製鑄件，再失敗才退回舊的程序幾何；完整外觀（不剖切）只有自製鑄件有
+const get = f => loadSet(f).catch(e => { console.warn('鑄件載入失敗', f, e); return null; }), OWN = { two: '../data/engine-cast-two.js?v=1360', rot: '../data/engine-cast-rotary.js?v=1360' }, casts = {};
+const needCast = T => T.spec === 'two' ? 'two' : T.kind === 'rotary' ? 'rot' : null;
+const loadCast = async k => { if (casts[k]) return casts[k]; const cad = await get('../data/engine-cast-cad.js?v=1360'), own = cad ? null : await get(OWN[k]); return casts[k] = { cad, own, full: () => get(OWN[k]) }; };
 export function mountTypes({ canvas, info, active }) {
   const stage = canvas.parentElement;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -38,17 +44,17 @@ export function mountTypes({ canvas, info, active }) {
   function model(i) {
     if (cache[i]) return cache[i];
     const T = TYPES[i];
-    const m = T.kind === 'steam' ? steam(kit) : T.kind === 'rotary' ? rotary(kit) : recip(kit, SPECS[T.spec]);
-    const b = m.bounds, size = b.getSize(new THREE.Vector3()), ctr = b.getCenter(new THREE.Vector3());
+    const m = T.kind === 'steam' ? steam(kit) : T.kind === 'rotary' ? rotary(kit, casts.rot && (casts.rot.cad || casts.rot.own) ? casts.rot : null) : T.spec === 'two' && casts.two && (casts.two.cad || casts.two.own) ? twoStroke(kit, casts.two) : recip(kit, SPECS[T.spec]);
+    const b = m.floor ? m.floor : m.bounds, size = b.getSize(new THREE.Vector3()), ctr = b.getCenter(new THREE.Vector3());
     // 地面柔和陰影（轉子引擎直立，陰影放在殼體下方）
     contactShadow(m.group, { x: ctr.x, y: b.min.y - 0.05, z: ctr.z, w: size.x * 1.5 + 1, d: size.z * 1.5 + 1, opacity: 0.9 });
-    m.center = ctr; m.radius = size.length() / 2;
+    m.center = m.focus ? m.focus.c : ctr; m.radius = m.focus ? m.focus.r : size.length() / 2;
     return (cache[i] = m);
   }
   const VIEW = { steam: [1, 0.8, 0.45], rotary: [0.25, 0.2, 1], recip: [-0.9, 0.55, 1.2], boxer: [-0.7, 0.95, 1.1] };
   let tween = null;
   function frame(instant) {
-    const T = TYPES[st.idx], d = VIEW[T.spec === 'boxer' ? 'boxer' : T.kind] || VIEW.recip, m = cur;
+    const T = TYPES[st.idx], m = cur, d = m.view || VIEW[T.spec === 'boxer' ? 'boxer' : T.kind] || VIEW.recip;
     lamp.fit(m.center.toArray(), m.radius * 1.05);
     const dir = new THREE.Vector3(...d).normalize(), asp = camera.aspect || 1;
     const fit = m.radius / Math.sin(camera.fov * DEG / 2) * (asp < 1 ? 1.15 / Math.max(asp, 0.55) : 1.05);
@@ -56,10 +62,14 @@ export function mountTypes({ canvas, info, active }) {
     if (instant) { camera.position.copy(p); controls.target.copy(t); tween = null; }
     else tween = { k: 0, p0: camera.position.clone(), t0: controls.target.clone(), p, t };
   }
+  const wait = document.createElement('div'); wait.className = 'eg-note'; wait.textContent = '載入引擎模型…'; wait.style.cssText = 'bottom:auto;top:45%'; wait.hidden = true;
+  let want = 0;
   function show(i, instant) {
+    const me = ++want, k = needCast(TYPES[i] || TYPES[0]); wait.hidden = true;
+    if (k && !casts[k]) { if (!wait.parentElement) stage.appendChild(wait); wait.hidden = false; if (cur) cur.group.visible = false; loadCast(k).then(() => { if (me === want) show(i, instant); }); return; }
     st.idx = Math.max(0, Math.min(TYPES.length - 1, i)); pair = null; kit.outlineMat.visible = true; for (const k in cache) scene.remove(cache[k].group); for (const g of twins) scene.remove(g);
     if (cur) { cur.group.scale.setScalar(1); cur.group.position.set(0, 0, 0); }
-    cur = model(st.idx); scene.add(cur.group); cur.setCut(st.cut);
+    cur = model(st.idx); cur.group.visible = true; scene.add(cur.group); cur.setCut(st.cut);
     pickSel(null); buildLabels(); frame(instant);
     render();
   }
@@ -84,12 +94,12 @@ export function mountTypes({ canvas, info, active }) {
   // ---------- 缸號標籤 ----------
   const lab = document.createElement('div'); lab.className = 'stage-labels eg-labels'; stage.appendChild(lab);
   let labs = [];
-  function buildLabels() { lab.innerHTML = ''; labs = (cur.labels || []).map(l => { const d = document.createElement('div'); d.className = 'slab eg-cn'; d.textContent = l.text; lab.appendChild(d); return { el: d, obj: l.obj, n: +l.text }; }); }
+  function buildLabels() { lab.innerHTML = ''; labs = (cur.labels || []).map(l => { const d = document.createElement('div'); d.className = l.name ? 'slab' : 'slab eg-cn'; d.textContent = l.text; lab.appendChild(d); return { el: d, obj: l.obj, n: +l.text, name: l.name }; }); }
   const v3 = new THREE.Vector3();
   function drawLabels(firing) {
     const w = stage.clientWidth, h = stage.clientHeight;
     for (const l of labs) { l.obj.getWorldPosition(v3); v3.project(camera);
-      const on = v3.z < 1 && Math.abs(v3.x) < 1.1 && Math.abs(v3.y) < 1.1; l.el.style.display = on ? '' : 'none'; if (!on) continue;
+      const on = (!l.name || st.cut) && v3.z < 1 && Math.abs(v3.x) < 1.1 && Math.abs(v3.y) < 1.1; l.el.style.display = on ? '' : 'none'; if (!on) continue;
       l.el.style.transform = `translate(${Math.round((v3.x + 1) / 2 * w)}px, ${Math.round((1 - v3.y) / 2 * h)}px) translate(-50%, -50%)`;
       l.el.classList.toggle('fire', l.n === firing); }
   }
@@ -206,8 +216,8 @@ export function mountTypes({ canvas, info, active }) {
   new ResizeObserver(resize).observe(stage); resize();
   // ---------- 並排比較（同排氣量：每缸縮小成 1/n 的容積） ----------
   let pair = null; const twins = new Set();
-  function compare(a, b) { for (const k in cache) scene.remove(cache[k].group); pair = null; st.idx = a; cur = model(a); const ms = [a, b].map(i => model(i)), out = []; let x = 0; const info2 = [];
-    ms.forEach((m, k) => { if (k && a === b) return; const n = m.cyls.length, s = Math.cbrt(4 / n), bb = m.bounds, w = (bb.max.x - bb.min.x) * s; m.group.scale.setScalar(s); scene.add(m.group); m.setCut(st.cut); out.push({ m, s, w, n }); });
+  function compare(a, b) { want++; wait.hidden = true; for (const k in cache) scene.remove(cache[k].group); pair = null; st.idx = a; cur = model(a); const ms = [a, b].map(i => model(i)), out = []; let x = 0; const info2 = [];
+    ms.forEach((m, k) => { if (k && a === b) return; const n = m.cyls.length, s = Math.cbrt(4 / n), bb = m.bounds, w = (bb.max.x - bb.min.x) * s; m.group.scale.setScalar(s); m.group.visible = true; scene.add(m.group); m.setCut(st.cut); out.push({ m, s, w, n }); });
     const gap = 1.3, W = out.reduce((t, o) => t + o.w, 0) + gap * (out.length - 1); x = -W / 2; for (const o of out) { const bb = o.m.bounds; o.m.group.position.set(x - bb.min.x * o.s, -bb.min.y * o.s, -(bb.min.z + bb.max.z) / 2 * o.s); x += o.w + gap; const z = bb.getSize(new THREE.Vector3()); o.L = o.w; o.B = z.z * o.s; o.H = z.y * o.s; }
     pair = out; kit.outlineMat.visible = false; lab.innerHTML = ''; labs = out.map((o, k) => { const d = document.createElement('div'); d.className = 'slab eg-cn'; d.textContent = TYPES[k ? b : a].s; lab.appendChild(d); const an = new THREE.Object3D(); an.position.set((o.m.bounds.min.x + o.m.bounds.max.x) / 2, o.m.bounds.max.y + 0.4, 0); o.m.group.children.filter(c => c.userData.an).forEach(c => o.m.group.remove(c)); an.userData.an = 1; o.m.group.add(an); return { el: d, obj: an, n: -1 }; });
     const H = Math.max(...out.map(o => o.H)); lamp.fit([0, H / 2, 0], Math.max(W, H) * 0.6); for (const o of out) twins.add(o.m.group); const asp = camera.aspect || 1, f = Math.tan(camera.fov * DEG / 2), d = Math.max(H / 2 / f, W / 2 / (f * asp)) * 1.25, t = new THREE.Vector3(0, H * 0.46, 0), p = t.clone().add(new THREE.Vector3(-0.42, 0.36, 1).normalize().multiplyScalar(d)); tween = { k: 0, p0: camera.position.clone(), t0: controls.target.clone(), p, t };
@@ -216,7 +226,7 @@ export function mountTypes({ canvas, info, active }) {
   const tick = dt => {
     renderer.setClearColor(document.documentElement.dataset.mode === 'dark' ? 0x161b22 : 0xffffff, 1);
     if (st.play) st.th += dt * st.rpm / 60 * TAU;
-    if (pair) pair.forEach(o => o.m.update(st.th, st.play ? dt : 0, camera)); else cur.update(st.th, st.play ? dt : 0, camera);
+    if (!cur) return; if (pair) pair.forEach(o => o.m.update(st.th, st.play ? dt : 0, camera)); else cur.update(st.th, st.play ? dt : 0, camera);
     if (tween) { tween.k = Math.min(1, tween.k + dt / 0.9); const e = 1 - Math.pow(1 - tween.k, 3);
       camera.position.lerpVectors(tween.p0, tween.p, e); controls.target.lerpVectors(tween.t0, tween.t, e); if (tween.k >= 1) tween = null; }
     controls.update(); renderer.render(scene, camera);

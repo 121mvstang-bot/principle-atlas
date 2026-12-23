@@ -7,8 +7,8 @@
 // host 由 tractor-lab.js 提供（見 TRC.create 呼叫處）
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { sliceZ } from './tr-cad.js?v=1350';
-import * as DT from './tractor-drive.js?v=1350';
+import { sliceZ } from './tr-cad.js?v=1360';
+import * as DT from './tractor-drive.js?v=1360';
 
 const css = `
 .trs-sub{margin:2px 0 8px}.trs-sub button{font-size:12.5px;padding:6px 2px;line-height:1.25}
@@ -190,67 +190,56 @@ export function create(host) {
       B.grp.updateMatrix(); B.cam.updateMatrix(); B.arm.updateMatrix();
       const end = _e.clone().set(0, -0.4, 0).applyMatrix4(B.arm.matrix).applyMatrix4(B.cam.matrix).applyMatrix4(B.grp.matrix);
       rod.set(_a, end); }
-    if (ts.open && !ts.drive && ts.cut && ts.step === 9 && S.sub[9] !== 2) DCL.copy(DCL0).applyMatrix4(P.matrixWorld); else DCL.set(DCL0.normal, 1e4);
-    const open = !!caseCap && ts.open && !ts.drive && ts.cut && ts.step === 8 && S.sub[8] > 0;
+    if (ts.open && !ts.drive && ts.cut && ts.step === 9 && at(9) !== 2) DCL.copy(DCL0).applyMatrix4(P.matrixWorld); else DCL.set(DCL0.normal, 1e4);
+    const open = !!caseCap && ts.open && !ts.drive && ts.cut && ts.step === 8 && at(8) > 0;
     if (open) CCL.copy(CCL0).applyMatrix4(P.matrixWorld); else CCL.set(CCL0.normal, 1e4);
     if (caseCap && caseCap.visible !== open) { caseCap.visible = open; host.markDirty(); }
-    { const on = !!ts.open && !ts.drive && ts.step === 9 && S.sub[9] === 2; if (on !== awayOn) { awayOn = on; for (const m of away) m.traverse(o => o.layers.set(on ? 1 : 0)); host.markDirty(); } }   // 用 layers：不動 visible（剖切開關在管）
-    if (drumCap) { const on = !!ts.open && !ts.drive && !!ts.cut && ts.step === 9 && S.sub[9] !== 2; if (drumCap.visible !== on) { drumCap.visible = on; host.markDirty(); } }
+    { const on = !!ts.open && !ts.drive && ts.step === 9 && at(9) === 2; if (on !== awayOn) { awayOn = on; for (const m of away) m.traverse(o => o.layers.set(on ? 1 : 0)); host.markDirty(); } }   // 用 layers：不動 visible（剖切開關在管）
+    if (drumCap) { const on = !!ts.open && !ts.drive && !!ts.cut && ts.step === 9 && at(9) !== 2; if (drumCap.visible !== on) { drumCap.visible = on; host.markDirty(); } }
     fork.position.x = drive.ptoDogG.position.x; rail.position.x = drive.ptoDogG.position.x;
-    const want = (ts.open && !ts.drive && ts.step === 15 && S.sub[15] === 3) || !!(host.toolPto && host.toolPto());
+    const want = (ts.open && !ts.drive && ts.step === 15 && at(15) === 3) || !!(host.toolPto && host.toolPto());
     if (shield.visible !== want) { shield.visible = want; host.markDirty(); }
     if (S.hl && (!ts.open || ts.drive || ts.step !== S.cur)) { S.hl = null; S.cur = null; host.hl(null); }
   }
 
   // ================= 小步 =================
+  // o：3D 佈置與標籤的編號（at(k)），和顯示順序分開；ctl：這一步自己的操作
+  const at = k => SUBS[k][S.sub[k]].o;
   const LAB = () => host.LAB();
   const SUBS = {
     8: [
-      { t: '錐齒輪減速', c: '錐齒輪', shot: [[-8.9, -0.75, 3.7], [-11.6, -2.4, 0]], hl: null, set: L => { L.bR = 40; L.dMode = 'drive'; },
-        p: '變速箱出來的軸，到這裡要轉 90 度。軸末端的<b>小齒輪</b>（pinion）只有 12 齒，咬住 48 齒的橘色<b>盤形齒輪</b>（crown wheel），轉速變成四分之一，扭矩放大 4 倍。盤形齒輪用 10 支螺栓鎖在差速器殼的左側（推測），灰色的殼體也就跟著轉。',
-        r: [['trs-a', '小齒輪（主軸）轉速'], ['trs-b', '盤形齒輪（差速器殼）轉速']] },
-      { t: '直行時的差速器', c: '直行', shot: [[-9.7, -0.9, 3.4], [-11.92, -2.4, 0.1]], hl: 'p:diff:行星小齒輪', set: L => { L.bR = 40; L.dMode = 'drive'; },
-        p: '從這一步開始，殼的右半邊剖開了，切面是紅色（示意）。裡面推測有一根十字軸，套著兩個黃色的<b>行星小齒輪</b>（spider gear），左右各咬一個<b>半軸齒輪</b>（side gear）。車子直走時，行星小齒輪自己不轉，整組像一塊鐵一樣跟著殼體走。逐件組裝見<a href="#diff" data-goto="diff:2">錐齒輪差速器</a>。',
-        r: [['trs-a', '左右半軸轉速'], ['trs-b', '行星小齒輪自轉']] },
-      { t: '轉彎時的差速器', c: '轉彎', shot: [[-9.7, -0.9, 3.4], [-11.92, -2.4, 0.1]], hl: 'p:diff:行星小齒輪', set: L => { L.bR = 4; L.dMode = 'drive'; },
-        p: '把下面的「左轉半徑」往左拉。右輪在外側，走得遠，要轉得快一點，黃色的行星小齒輪就開始自轉，左邊少轉多少，右邊就多轉多少。兩輪的平均還是等於殼速，見<a href="#diff" data-goto="diff:3">兩輪與殼的轉速</a>。',
-        r: [['trs-a', '外 ÷ 內 輪速比'], ['trs-b', '行星小齒輪自轉']] },
-      { t: '一輪打滑', c: '一輪打滑', shot: [[-19.6, 2.8, 4.2], [-12.0, -2.3, 0.1]], hl: 'p:diff:行星小齒輪', set: L => { L.bR = 40; L.dMode = 'slip'; },
-        p: '現在左輪陷在泥裡。它用兩倍的殼速空轉，踩在硬地上的右輪動也不動，車子就出不來，原因見<a href="#diff" data-goto="diff:4">一輪打滑與差速鎖</a>。遇到這種情況要踩<b>差速鎖</b>（differential lock），位置在 {gl52}。',
-        r: [['trs-a', '左輪（打滑）轉速'], ['trs-b', '右輪（有抓地）轉速']] },
+      { o: 0, t: '盤形齒輪與差速器', c: '位置與減速', shot: [[-8.9, -0.75, 3.7], [-11.6, -2.4, 0]], hl: null, set: L => { L.bR = 40; L.dMode = 'drive'; },
+        p: '軸的末端是 12 齒的<b>小齒輪</b>（pinion），咬住 48 齒的橘色<b>盤形齒輪</b>（crown wheel），轉速變成四分之一。盤形齒輪鎖在灰色的差速器殼上（左側，推測），動力從殼裡分到左右兩根半軸，再往外經過煞車鼓，到最終減速（{gl34}）。',
+        r: [['trs-a', '小齒輪轉速'], ['trs-b', '盤形齒輪轉速']] },
+      { o: 2, t: '這台車轉彎時的輪速', c: '轉彎', shot: [[-9.7, -0.9, 3.4], [-11.92, -2.4, 0.1]], hl: 'p:diff:行星小齒輪', set: L => { L.bR = 4; L.dMode = 'drive'; },
+        p: '這一步把殼的右半邊剖開（示意）。兩個後輪相距 1.75 m（估計值），把左轉半徑拉到最小的 2.5 m，右輪就要轉得比左輪快一倍多。這個差距由裡面黃色的兩個小齒輪吸收，怎麼做到的見<a href="#diff" data-goto="diff:2">錐齒輪差速器</a>。一輪陷在泥裡時要踩差速鎖，在 {gl52}。',
+        ctl: h => h.ctl('l-bR', '左轉半徑（後軸中心；拉到最右＝直行）', 2.5, 40, 0.5),
+        r: [['trs-a', '外 ÷ 內 輪速比'], ['trs-b', '小齒輪自轉']] },
     ],
     9: [
-      { t: '最終減速的齒輪', c: '最終減速', shot: [[-9.6, 0.6, 8.4], [-12.4, -2.1, 3.7]], hl: 'g:bullR', set: L => { L.pedF = 0; L.brk = 'both'; },
-        p: '半軸末端的小齒輪只有 9 齒，帶動輪軸上 54 齒的<b>大齒圈</b>（bull gear），車輪轉得慢，扭矩大 6 倍。教具的殼體開了窗，齒尖塗成黃色，走到旁邊就看得到。兩個齒輪直接咬合，所以車輪和半軸的轉向相反。',
+      { o: 0, t: '最終減速', c: '最終減速', shot: [[-9.6, 0.6, 8.4], [-12.4, -2.1, 3.7]], hl: 'g:bullR', set: L => { L.pedF = 0; L.brk = 'both'; },
+        p: '半軸末端的小齒輪只有 9 齒，帶動輪軸上 54 齒的<b>大齒圈</b>（bull gear），車輪轉得慢 6 倍，扭矩大 6 倍（估計值）。車輪就鎖在外面這個圓盤上。教具的殼體開了窗，齒尖塗成黃色，走到旁邊就看得到。',
         r: [['trs-a', '半軸轉速'], ['trs-b', '車輪轉速']] },
-      { t: '煞車鼓的位置', c: '煞車鼓位置', shot: [[-7.9, -0.9, 1.5], [-11.8, -2.3, 1.25]], hl: 'p:brake:右煞車鼓', set: L => { L.pedF = 0; L.brk = 'both'; },
-        p: '找黃色的煞車鼓，它套在半軸上，一邊是差速器，另一邊是最終減速。這裡的扭矩只有車輪的六分之一，在鼓上煞住 1 N·m，到車輪就是 6 N·m。3D 把鼓的前半剖開（示意），開口那一面由不會轉的<b>底板</b>（backing plate）蓋住。',
-        r: [['trs-a', '煞車鼓轉速'], ['trs-b', '車輪轉速']] },
-      { t: '凸輪與蹄片', c: '踩煞車', shot: [[-10.6, -1.75, 3.7], [-11.92, -2.38, 1.55]], hl: 'p:brake:右煞車凸輪', set: L => { L.pedF = 150; L.brk = 'both'; },
-        p: '右側的喇叭管和底板先拿開了（示意），可以直接看到鼓裡。把「煞車踏板力」往上拉，拉桿帶動下面的黑色凸輪臂，黃色的 <b>S 形凸輪</b>（S-cam）一轉，兩片<b>蹄片</b>（brake shoe）就被撐開，壓住鼓的內面。放開以後，藍色彈簧把蹄片拉回來。前進時哪一片比較出力，見<a href="#brake" data-goto="brake:2">領蹄與從蹄</a>。',
-        r: [['trs-a', '蹄片撐開力（估計值）'], ['trs-b', '每側煞車鼓力矩（估計值）']] },
-      { t: '單邊煞車', c: '單邊煞車', shot: [[-6.5, 4.5, 9.5], [-12.0, -2.4, 0.4]], hl: 'p:brake:右煞車凸輪', set: L => { L.pedF = 150; L.brk = 'R'; },
-        p: '煞車踏板有兩片，左右後輪各管各的。在田頭掉頭時只踩內側那片，那一輪停住，差速器把轉速都讓給另一輪，車子就繞著停住的輪子轉。上路前要用連接片把兩片踏板扣在一起，不然急煞時車會甩。',
-        r: [['trs-a', '左輪轉速'], ['trs-b', '右輪（煞住）轉速']] },
+      { o: 2, t: '半軸上的煞車鼓', c: '煞車鼓', shot: [[-10.6, -1.75, 3.7], [-11.92, -2.38, 1.55]], hl: 'p:brake:右煞車凸輪', set: L => { L.pedF = 100; L.brk = 'both'; },
+        p: '<b>煞車鼓</b>（brake drum）套在半軸上，在最終減速的前面。這裡的扭矩只有車輪的六分之一，所以直徑 17 cm 的小鼓（估計值）就煞得住整台車。3D 先拿掉外面的喇叭管和底板。把踏板力往上拉，拉桿帶動黑色的臂，黃色凸輪就把兩片蹄片撐開。蹄片怎麼把自己拉緊，見<a href="#brake" data-goto="brake:2">領蹄與從蹄</a>。',
+        ctl: h => h.ctl('l-pedF', '煞車踏板力', 0, 400, 10),
+        r: [['trs-b', '每側煞車鼓力矩（估計值）'], ['r-bka', '減速度（估計值）']] },
     ],
     15: [
-      { t: 'PTO 的動力路徑', c: '動力路徑', shot: [[-6.6, 1.2, 11.5], [-10.2, -2.7, 0.4]], hl: 'p:pto:PTO 軸（前段）', set: L => { L.pto = 'on'; L.tool = 'none'; },
-        p: '跟著黃色的軸，從引擎往車尾看。飛輪後面一對 36 齒的齒輪把動力引到變速箱旁邊的長軸，到了後面，20 齒帶 73 齒減速，再接到輸出軸（齒數是推測）。它在離合器之前就把動力接走（本頁簡化），所以車子停著、掛空檔，農具照樣轉。',
-        r: [['trs-a', 'PTO 轉速'], ['trs-b', '引擎轉速']] },
-      { t: '撥爪離合', c: '撥爪離合', fade: true, shot: [[-15.0, -1.9, 3.2], [-13.9, -2.95, 0.45]], hl: 'p:pto:PTO 撥爪離合器', set: L => { L.pto = 'off'; L.tool = 'none'; },
-        p: '按「PTO 接合」，黃色的<b>撥爪套筒</b>（dog clutch）被撥叉往後推，6 個爪咬進後段軸的固定爪，後面那根軸才開始轉。撥爪沒有摩擦面，不能慢慢接，所以要等引擎怠速、農具停住再扳，爪對齊了才滑得進去。',
-        r: [['trs-a', 'PTO 狀態'], ['trs-b', '後段軸轉速']] },
-      { t: '540 rpm 與手油門', c: '540 rpm', shot: [[-20.2, -0.7, 3.8], [-15.9, -2.7, 0]], hl: 'p:pto:PTO 輸出軸', set: L => { L.pto = 'on'; L.tool = 'none'; }, rpm: 1970,
-        p: '農具的刀和齒輪都照 <b>540 rpm</b> 設計。PTO 的減速比固定是 3.65（估計值），所以駕駛用手油門把引擎定在 1,970 rpm，想走快走慢就換檔。按下面其他的引擎轉速，看它和 540 差多少。',
-        r: [['trs-a', 'PTO 轉速'], ['trs-b', '和 540 rpm 相差']] },
-      { t: '接農具與安全護罩', c: '接農具', shot: [[-26, 3.4, 13], [-17.8, -3.0, 0]], hl: 'p:pto:PTO 安全護罩（示意）', set: L => { L.pto = 'on'; L.tool = 'tiller'; },
-        p: '農具的<b>萬向傳動軸</b>（PTO drive shaft）套上 6 齒花鍵，再扣住鎖銷。轉動中的軸會捲住衣服，農機的重傷事故常常這樣發生。所以輸出軸上面要有護罩（橘色，教具沒有裝，這裡是示意），傳動軸外面也要套一層塑膠護管。',
-        r: [['trs-a', 'PTO 軸扭矩'], ['trs-b', '花鍵軸剪應力（估計值）']] },
+      { o: 0, t: 'PTO 的動力路徑', c: '路徑', shot: [[-6.6, 1.2, 11.5], [-10.2, -2.7, 0.4]], hl: 'p:pto:PTO 軸（前段）', set: L => { L.pto = 'on'; L.tool = 'none'; },
+        p: '車尾伸出來的花鍵軸叫<b>動力輸出軸</b>（power take-off, PTO）。跟著黃色的軸往車尾看，動力在離合器之前就接出來（本頁簡化），到後面由 20 齒帶 73 齒減速（推測），再送到車尾。所以車子停著、掛空檔，農具照樣轉。按不同的引擎轉速，看它跟著變。',
+        ctl: h => h.labRpm(), r: [['trs-a', 'PTO 轉速'], ['trs-b', '引擎轉速']] },
+      { o: 1, t: '接合與分離', c: '接合', fade: true, shot: [[-15.0, -1.9, 3.2], [-13.9, -2.95, 0.45]], hl: 'p:pto:PTO 撥爪離合器', set: L => { L.pto = 'off'; L.tool = 'none'; },
+        p: '排檔桿左邊的小桿子管 PTO。按「PTO 接合」，黃色的套筒往後滑，6 個爪咬進後段軸，車尾才開始轉。這種<b>撥爪離合</b>（dog clutch，推測）不能慢慢接，要等引擎怠速、農具停住再扳，原因見<a href="#gearbox" data-goto="gearbox:1">三種接合方式</a>。',
+        ctl: h => h.labSeg('pto', [['off', 'PTO 分離'], ['on', 'PTO 接合']]), r: [['trs-b', '後段軸轉速']] },
+      { o: 3, t: '540 rpm 與農具', c: '帶農具', shot: [[-27, 4.4, 16.5], [-18.3, -2.8, 0]], hl: 'p:pto:PTO 安全護罩（示意）', set: L => { L.pto = 'on'; L.tool = 'tiller'; }, rpm: 1970,
+        p: '農具的刀和齒輪都照 <b>540 rpm</b> 設計，這台要把手油門定在 1,970 rpm 才剛好（減速比 3.65，估計值）。想走快走慢就換檔，不動油門。轉動中的傳動軸會捲住衣服，農機的重傷事故常常這樣發生，所以軸上面要有護罩（橘色，教具沒有裝，這裡是示意）。',
+        ctl: h => h.labSeg('tool', [['none', '無農具'], ['tiller', '旋耕機'], ['mower', '割草機']]) + h.ctl('l-ptoP', '農具吸收功率', 2, 25, 0.5), r: [['trs-a', 'PTO 轉速'], ['trs-b', 'PTO 軸扭矩']] },
     ],
   };
   const has = k => !!SUBS[k];
   function bodyHTML(k) { const i = S.sub[k], st = SUBS[k][i];
-    return `<div class="trs-t"><h4>${i + 1}. ${st.t}</h4><p>${st.p.replace('{gl52}', host.gl(12, '5.2'))}</p></div>`; }
+    return `<div class="trs-t"><h4 class="es-h">${i + 1}. ${st.t}</h4><p>${st.p.replace('{gl52}', host.gl(12, '5.2')).replace('{gl34}', host.gl(9, '3.4'))}</p>${st.ctl ? st.ctl(host.ui()) : ''}</div>`; }
   function html(k) {
     const L = SUBS[k], i = S.sub[k];
     return `<div class="trs" data-trs="${k}"><div class="seg trs-sub" role="tablist" aria-label="小步" style="grid-template-columns:repeat(${L.length},1fr)">${L.map((s, j) => `<button type="button" role="tab" data-trs-sub="${j}" aria-pressed="${j === i}" aria-selected="${j === i}" title="${s.t}">${j + 1}. ${s.c}</button>`).join('')}</div>
@@ -278,7 +267,7 @@ export function create(host) {
     const k = +box.dataset.trs; go(k, t.dataset.trsSub != null ? +t.dataset.trsSub : S.sub[k] + +t.dataset.trsGo);
   });
   // 進入本節（render 之後）：套用目前小步的設定與高亮，不移動鏡頭（鏡頭用本節預設）
-  function enter(k) { if (!has(k)) return; S.cur = k; const st = SUBS[k][S.sub[k]]; if (k === 15 && S.sub[15] === 0 && LAB().pto !== 'on') { st.set(LAB()); host.syncLab(); }   // 3.6 一進來 PTO 就接合：第 1 步講的是動力怎麼傳過去
+  function enter(k) { if (!has(k)) return; S.cur = k; const st = SUBS[k][S.sub[k]]; if (k === 15 && at(15) === 0 && LAB().pto !== 'on') { st.set(LAB()); host.syncLab(); }   // 3.6 一進來 PTO 就接合：第 1 步講的是動力怎麼傳過去
     S.hl = st.hl; host.hl(st.hl); }
   // 3D 標籤（每幀呼叫）：本節基本標籤＋這一小步的零件
   const EXTRA = {
@@ -286,26 +275,26 @@ export function create(host) {
     9: [[], [], [['S 形凸輪', [DT.DIFF_X, DT.HY - 0.45, 1.8]], ['錨銷', [DT.DIFF_X, DT.HY + 0.5, 1.7]], ['來令片', [DT.DIFF_X + 0.54, DT.HY + 0.2, 1.7]], ['回位彈簧', [DT.DIFF_X, DT.HY - 0.08, 1.65]], ['凸輪臂', [DT.DIFF_X + 0.15, DT.HY - 0.7, 1.95]]], []],
     15: [[], [['撥叉', [DT.PTO.xDog, DT.PTO.y + 0.45, DT.PTO.z + 0.1]], ['後段固定爪', [DT.PTO.xDog - 0.16, DT.PTO.y - 0.2, DT.PTO.z + 0.1]], ['20 齒小齒輪', [DT.PTO.xR, DT.PTO.y - 0.2, DT.PTO.z + 0.1]], ['73 齒大齒輪', [DT.PTO.xR, DT.PTO.outY + 0.5, 0.1]]], [], [['安全護罩（示意）', [-16.0, DT.PTO.outY + 0.5, 0.3]]]],
   };
-  const labels = (k, base) => k === 9 && S.sub[9] === 2 ? base.filter(l => !/喇叭管|大齒圈|小齒輪|凸緣/.test(l[0])).concat(EXTRA[9][2]) : k === 8 && S.sub[8] === 0 ? base.filter(l => l[0] !== '行星小齒輪').concat([['差速器殼', [DT.DIFF_X, -2.15, 0.35]]], EXTRA[8][0]) : (   // 第 1 小步殼沒剖開，看不到行星小齒輪
-    EXTRA[k] && EXTRA[k][S.sub[k]] ? base.concat(EXTRA[k][S.sub[k]]) : base);
+  const labels = (k, base) => k === 9 && at(9) === 2 ? base.filter(l => !/喇叭管|大齒圈|小齒輪|凸緣/.test(l[0])).concat(EXTRA[9][2]) : k === 8 && at(8) === 0 ? base.filter(l => l[0] !== '行星小齒輪').concat([['差速器殼', [DT.DIFF_X, -2.15, 0.35]]], EXTRA[8][0]) : (   // 第 1 小步殼沒剖開，看不到行星小齒輪
+    EXTRA[k] && EXTRA[k][at(k)] ? base.concat(EXTRA[k][at(k)]) : base);
   // 結果卡讀值（updLab 呼叫）。v：{ vL, vR }（m/s，台架）、rWheel、rpm、pto
   function upd(k, o) {
-    if (!has(k)) return; const { put, fmt } = host, i = S.sub[k], rpmOf = v => Math.abs(v) / o.rW * 60 / (Math.PI * 2);
+    if (!has(k)) return; const { put, fmt } = host, i = at(k), rpmOf = v => Math.abs(v) / o.rW * 60 / (Math.PI * 2);
     if (k === 8) { const nL = rpmOf(o.vL), nR = rpmOf(o.vR), nC = (nL + nR) / 2 * DT.FINAL, nS = Math.abs(nL - nR) / 2 * DT.FINAL * Z_SIDE / Z_SPIDER;
-      if (i === 0) { put('trs-a', `${fmt(nC * DT.BEVEL)} rpm`); put('trs-b', `${fmt(nC)} rpm（÷ ${DT.BEVEL}）`); }
+      if (i === 0) { put('trs-a', `${fmt(nC * DT.BEVEL)} rpm`); put('trs-b', `${fmt(nC)} rpm`); }
       if (i === 1) { put('trs-a', `${fmt(nL * DT.FINAL)}／${fmt(nR * DT.FINAL)} rpm`); put('trs-b', `${fmt(nS)} rpm`); }
       if (i === 2) { put('trs-a', nL > 0.01 ? `${fmt(nR / nL, 2)} 倍` : '—'); put('trs-b', `${fmt(nS)} rpm`); }
       if (i === 3) { put('trs-a', `${fmt(nL, 1)} rpm（殼速的 2 倍）`); put('trs-b', `${fmt(nR, 1)} rpm（停住）`, true); } }
     if (k === 9) { const nL = rpmOf(o.vL), nR = rpmOf(o.vR);
-      if (i === 0) { put('trs-a', `${fmt(nR * DT.FINAL)} rpm`); put('trs-b', `${fmt(nR, 1)} rpm（÷ ${DT.FINAL}）`); }
+      if (i === 0) { put('trs-a', `${fmt(nR * DT.FINAL)} rpm`); put('trs-b', `${fmt(nR, 1)} rpm`); }
       if (i === 1) { put('trs-a', `${fmt(nR * DT.FINAL)} rpm`); put('trs-b', `${fmt(nR, 1)} rpm`); }
-      if (i === 2) { put('trs-a', `${fmt(o.Fs)} N`); put('trs-b', `${fmt(o.Td)} N·m（到車輪 × ${DT.FINAL}）`); }
+      if (i === 2) { put('trs-a', `${fmt(o.Fs)} N`); put('trs-b', `${fmt(o.Td)} N·m`); }
       if (i === 3) { put('trs-a', `${fmt(nL, 1)} rpm`); put('trs-b', `${fmt(nR, 1)} rpm`); } }
     if (k === 15) { const np = o.rpm / DT.PTO.i;
       if (i === 0) { put('trs-a', o.pto ? `${fmt(np)} rpm` : '0（分離）'); put('trs-b', `${fmt(o.rpm)} rpm`); }
       if (i === 1) { put('trs-a', o.pto ? '接合：套筒咬住後段' : '分離：後段不轉'); put('trs-b', o.pto ? `${fmt(np)} rpm` : '0 rpm'); }
       if (i === 2) { put('trs-a', o.pto ? `${fmt(np)} rpm` : '0（分離）'); put('trs-b', o.pto ? `${np >= 540 ? '+' : '−'}${fmt(Math.abs(np - 540))} rpm`: '—', o.pto && Math.abs(np - 540) > 30); }
-      if (i === 3) { put('trs-a', `${fmt(o.T)} N·m`); put('trs-b', `${fmt(o.tau, 0)} MPa`); } }
+      if (i === 3) { put('trs-a', o.pto ? `${fmt(np)} rpm` : '0（分離）'); put('trs-b', `${fmt(o.T)} N·m`); } }
   }
   return { pose, onCad, onMisc, html, resHTML, enter, labels, upd, has, sub: k => S.sub[k], mode: () => LAB().dMode };
 }

@@ -3,10 +3,10 @@
 // 顏色：深灰 = 橡膠、淺灰 = 輪圈、橘 = 力、藍 = 土壤或路面的反力、褐 = 土。車輪的軸沿 z（朝讀者），前進方向 = 右（+x）。
 // 長度以公尺計算，畫面放大 U 倍。胎的尺寸、土壤數值與曳引機頁 6.1（tr-trf.js、tractor-lab.js 的 SOIL）相同。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1350';
-import * as G from './part-geo.js?v=1350';
-import { tyreKit, U, C, TR, CR, STEEL_L, patch, sink, roll } from './tyre-model.js?v=1350';
-import { contactShadow } from './mach-light.js?v=1350';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1360';
+import * as G from './part-geo.js?v=1360';
+import { tyreKit, U, C, TR, CR, STEEL_L, patch, sink, roll } from './tyre-model.js?v=1360';
+import { contactShadow } from './mach-light.js?v=1360';
 
 const TAU = Math.PI * 2, D = Math.PI / 180, G9 = 9.81, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 const GRIP = {                                                     // 最大牽引係數、曲線斜率、滾動阻力係數；耕地與濕泥的人字紋和曳引機 6.1 相同，其餘估計值
@@ -60,13 +60,13 @@ const STEPS = [
       <p id="ty-say"></p>`,
     adv: { has: '進階：公式、符號表', html: () => `<div class="fx"><span class="main">F = μ N (1 − e<sup>−k s</sup>) − c<sub>rr</sub> N</span></div>${gloss([['s', '滑轉率（slip）= 1 − 車速 ÷ 輪周速度。'], ['μ, k', '最大牽引係數與曲線斜率：耕地 0.65、12；濕泥 0.4、8（估計值，與曳引機 6.1 相同）。'], ['N', '輪荷重（N）：460 kg，約 4.5 kN。'], ['c<sub>rr</sub>', '滾動阻力係數（rolling resistance coefficient）：下一步說明。'], ['牽引效率', '淨拉力 × 車速 ÷ 輪子輸出的功率（tractive efficiency）。']])}<p class="small">這裡只算一個後輪。整台曳引機還要推著前輪走，效率較低，最佳滑轉率約 12%（曳引機 6.1）。</p><p class="small">土壤的剪切強度 = 黏聚力 + 壓力 × tan(內摩擦角)。黏土靠黏聚力，胎越寬越好；砂土靠壓力，車越重越好。鋪面的曲線在一成多有峰值，超過後橡膠整片滑動，摩擦下降（估計曲線）。</p>` } },
   { s: '下陷', t: '下陷與滾動阻力', prob: '在耕過的地上，後面什麼都不拖，光往前走也很費力。輪胎陷下去 3 cm（估計值），前面就一直擋著一小段坡，走過的地方留下車轍（rut）。', src: [SRC.own, SRC.wong, SRC.asabe],
-    html: () => `<p class="lead">往後拖的這股力叫<b>滾動阻力</b>（rolling resistance）。在鬆土上放低胎壓，印痕變長，陷得淺，阻力就小了。切到鋪面再試一次會剛好相反，胎壓低的輪胎每轉一圈都要大變形，又熱又耗油，所以上馬路前要把胎壓打回去。</p>
+    html: () => `<p class="lead">往後拖的這股力就是<a href="#friction" data-goto="friction:3">滾動阻力</a>，軟地上多了爬坡這一份。在鬆土上放低胎壓，印痕變長，陷得淺，阻力就小了。切到鋪面再試一次會剛好相反，胎壓低的輪胎每轉一圈都要大變形，又熱又耗油，所以上馬路前要把胎壓打回去。</p>
       ${box(seg('ty-g4', '地面', [['road', '鋪面'], ['till', '耕地'], ['mud', '濕泥']]) + ctl('ty-p4', '胎壓', 0.8, 3, 0.1) + ctl('ty-kg4', '一輪的荷重', 200, 1000, 10))}
       ${cv('ty-cv4', '滾動阻力係數隨胎壓變化')}${key([['#868e96', '鋪面'], ['#a8683a', '耕地'], ['#5a4030', '濕泥']])}
       <p id="ty-say"></p>`,
     adv: { has: '進階：公式、符號表', html: () => `<div class="fx"><span class="main">q = k z<sup>n</sup>　　c<sub>rr</sub> = c<sub>0</sub> ÷ √p + z ÷ [(n + 1) L]</span></div>${gloss([['z', '下陷深度（sinkage，m）；460 kg、1 bar 時取耕地 3 cm、濕泥 8 cm（估計值，與曳引機 6.1 相同）。'], ['q, k', '輪胎對土的平均壓力（Pa）、土的承載係數。'], ['p', '胎壓（bar）。'], ['n', '下陷指數（sinkage exponent）：耕地 0.54、濕泥 0.43，調到和曳引機 6.1 的阻力係數一致（估計值）。'], ['L', '接地長度（m）：壓平的一段，加上前方貼著斜坡的弧。'], ['c<sub>0</sub>', '輪胎反覆變形的阻力（遲滯，hysteresis），取 0.015（估計值）。']])}<p class="small">第二項是把土壓出車轍所做的功，除以荷重與前進距離。</p>` } },
   { s: '比較', t: '曳引機胎與汽車胎', prob: '同一塊濕泥地，曳引機還推得動，跑車多半陷在裡面。左邊是曳引機後胎，右邊是汽車胎，兩個照相同比例畫。', src: [SRC.size, SRC.car, SRC.own],
-    html: () => `<p class="lead">換地面看下面的長條。鋪面上汽車胎贏，它的橡膠幾乎整片貼著地，人字紋只有胎紋頂面碰得到。進了鬆土就反過來，35 mm 高的人字紋推得動土，泥巴也會自己掉出來，汽車胎的細溝一下就塞滿了。</p>
+    html: () => `<p class="lead">換地面看下面的長條。鋪面上汽車胎贏，它的橡膠幾乎整片貼著地，人字紋只有胎紋頂面碰得到。進了鬆土就反過來，人字紋有 35 mm 高，泥巴會自己掉出來，汽車胎的細溝一下就塞滿了。</p>
       ${box(seg('ty-g6', '地面', [['road', '鋪面'], ['till', '耕地'], ['mud', '濕泥']]))}
       ${cmp(['ty-c1', '曳引機抓地', '#e8590c'], ['ty-c2', '汽車抓地', '#1971c2'], ['ty-d1', '曳引機下陷', '#e8590c'], ['ty-d2', '汽車下陷', '#1971c2'])}`,
     adv: { has: '規格比較、人字紋不適合高速的原因', html: () => `<table class="ty-tab"><tr><th></th><td><b>曳引機 12.4-28</b></td><td><b>汽車 205/70 VR14</b></td></tr><tr><th>外徑</th><td>1,245 mm</td><td>640 mm</td></tr><tr><th>胎壓</th><td>約 1 bar</td><td>約 2.2 bar（估計值）</td></tr><tr><th>接地面積</th><td id="ty-t1"></td><td id="ty-t2"></td></tr><tr><th>花紋</th><td>高約 35 mm 的人字紋，泥土會自己掉出來</td><td>細溝排水，接觸面大</td></tr></table><p class="small">抓地是可用的最大牽引係數（估計值）。</p><p class="small">這兩輛車的數字：${go('machinery', 18, '曳引機 6.1')}、${go('car', 14, '汽車 6.1')}。</p><p class="small">人字紋在鋪面上只有一小部分橡膠碰地，胎紋受力會彎曲、磨得快，也有噪音與振動。厚橡膠反覆變形產生的熱不易散出，所以農用胎有較低的速限。</p><p class="small">汽車胎壓高、面積小，在鬆土上陷得深，細溝又很快被泥填滿，等於光滑的輪胎。</p>` } },

@@ -2,7 +2,7 @@
 'use strict';
 // ---- 06 GPS ----
 function renderGPS() {
-  info.innerHTML = headerX('gps', 'GPS', 'Holybro M10 · u-blox M10', [['fix', '定位'], ['range', '測距'], ['mag', '磁力計']]) + `
+  info.innerHTML = headerX('gps', 'GPS', 'M10 衛星定位模組', [['fix', '定位'], ['range', '測距'], ['mag', '磁力計']]) + `
   <div class="pages">
     <section class="page" data-page="fix">
       ${fxBlock('誤差 ≈ <span class="term" data-term="#s-gn">HDOP</span> · <span class="term" data-term="#s-gs">σ</span>', 'c-fix')}
@@ -31,7 +31,7 @@ function renderGPS() {
       ${ctl('s-gm', '馬達電流干擾', 0, 60, 1)}
       <canvas id="cv-mag" class="anim" style="height:200px" aria-label="羅盤"></canvas>
       ${resBox([['r-mh', '真實航向'], ['r-mm', '量到航向'], ['r-me', '誤差']])}
-      <p class="small">所以 GPS 要用支架架高，遠離電源線。</p>
+      <p class="small">所以 GPS 要離電源線越遠越好；這台放在上板最後面，電源線從右側繞過去。</p>
     </section>
   </div>`;
   bindSliders([['s-gn', 'n'], ['s-gs', 'sig'], ['s-gdt', 'dt'], ['s-gm', 'mag']], gpsSpec, updateGPS);

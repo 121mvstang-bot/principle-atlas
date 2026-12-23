@@ -14,7 +14,7 @@
 // 繪製順序：流體管（寫深度）→ 液體本體 → 液面與液面線 → 淡化零件（transparent、不寫深度，renderOrder 0），所以淡化零件不會把管子蓋成灰色，也不會互相 z-fighting。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as LOOK from './mach-look.js?v=1350';
+import * as LOOK from './mach-look.js?v=1360';
 
 const PULSE = 1.15;   // 光點間距（場景單位）
 const RO = { tube: -6, tubeDim: -7, body: -4, top: -3 };   // renderOrder（淡化零件是 0）
@@ -291,9 +291,9 @@ export function createFlow({ stage, root, id, defs, camera = null, markDirty = (
   tBtn.addEventListener('click', () => setOpen(!box.classList.contains('open')));
   box.querySelector('.fl-x').addEventListener('click', () => setOpen(false));
   const sb = box.querySelector('.fl-start'); if (sb) sb.addEventListener('click', () => { start(); markDirty(); });
-  const setShown = (fid, v) => { const f = F.get(fid), c = box.querySelector(`.fl-v[data-f="${fid}"]`);
+  const setShown = (fid, v, keep = true) => { const f = F.get(fid), c = box.querySelector(`.fl-v[data-f="${fid}"]`);
     if (v) off.delete(fid); else off.add(fid); if (c) c.checked = v;
-    try { localStorage.setItem(OFF_KEY, JSON.stringify([...off])); } catch (er) {}
+    if (keep) try { localStorage.setItem(OFF_KEY, JSON.stringify([...off])); } catch (er) {}
     if (f) f.g.visible = v; if (!v && pin === fid) pin = null; labKey = ''; focus(true); };
   box.addEventListener('change', e => { const c = e.target.closest('.fl-v'); if (c) setShown(c.dataset.f, c.checked); });
   box.addEventListener('click', e => {
@@ -413,5 +413,6 @@ export function createFlow({ stage, root, id, defs, camera = null, markDirty = (
     return any;
   }
   return { group, setOn, update, get on() { return on; }, pickables: () => (on ? pick.filter(m => m.visible && m.parent && m.parent.visible) : []), box,
-    setVisible: (fid, v) => setShown(fid, v), shown: fid => !off.has(fid), focus: fid => { pin = fid || null; focus(true); } };
+    setVisible: (fid, v) => setShown(fid, v), only: fid => { pin = null; for (const d of defs) if (off.has(d.id) === (d.id === fid)) setShown(d.id, d.id === fid, false); },   // 只顯示一種，不寫進使用者的記錄
+    shown: fid => !off.has(fid), focus: fid => { pin = fid || null; focus(true); } };
 }

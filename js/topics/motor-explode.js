@@ -4,6 +4,8 @@
 // 這裡另建一顆「完整、未剖開」的馬達；原本的剖面模型（models.bldc）在爆炸圖模式中隱藏。
 // 由 motor-lab.js 呼叫 initExplode(ctx)，ctx 帶入場景、鏡頭、共用材質與工具函式。
 import * as THREE from 'three';
+import * as PG from './part-geo.js?v=1360';
+import { plastic, lamMat } from './drone-kit.js?v=1360';
 
 // 對應解說頁：view = 路由名稱，p = LINK.go 的參數，t = 顯示在按鈕上的名稱
 const GO = {
@@ -14,90 +16,57 @@ const GO = {
 };
 
 export function initExplode(X) {
-  const { scene, camera, canvas, stage, info, tools, M, toon, C, RW, EM, extrude, sector, cyl, reduceMotion } = X;
-  const TAU = Math.PI * 2, H = 0.15;
+  const { scene, camera, canvas, stage, info, tools, M, C, RW, EM, OR, LAM, reduceMotion } = X;
+  const H = 0.15;
   const root = new THREE.Group(); root.visible = false; scene.add(root);
   const parts = [];
   // def：id、名稱、英文、說明、連結；y0 組裝位置、y1 展開位置（轉軸方向）；r、ay 為標籤錨點（距軸半徑、相對高度）；side 標籤在左或右
   function part(def, build) {
     const g = new THREE.Group(); g.position.y = def.y0; root.add(g); build(g);
-    const mats = []; g.traverse(o => { o.userData.part = def.id; if (o.material && o.material.isMeshToonMaterial && !mats.includes(o.material)) mats.push(o.material); });
+    const mats = []; g.traverse(o => { o.userData.part = def.id; if (o.material && o.material.isMeshStandardMaterial && !mats.includes(o.material)) mats.push(o.material); });
     const p = Object.assign({ g, mats, rad: [] }, def); parts.push(p); return p;
   }
-  const ring = (r1, r2, h, col, seg = 48) => M(extrude(sector(r1, r2, 0, TAU, seg), h), col);
 
   // 1 槳螺帽
   part({ id: 'nut', name: '槳螺帽', en: 'Prop nut', desc: '把螺旋槳壓緊在轉子外殼上，跟著轉子一起轉；多用尼龍防鬆螺帽。', y0: 0.16, y1: 1.24, r: 0.05, ay: 0.03, side: 'R' }, g => {
-    const n = M(new THREE.CylinderGeometry(0.047, 0.047, 0.035, 6), '#8d96a3'); n.position.y = 0.03; g.add(n);
-    const w = M(cyl(0.052, 0.01, 32), '#a7b0ba'); w.position.y = 0.005; g.add(w);
+    g.add(M(OR.nut, '#8d96a3'));
   });
   // 2 轉軸
   part({ id: 'shaft', name: '轉軸', en: 'Shaft', desc: '固定在外殼上、與轉子一起轉，穿過兩顆軸承；上端有螺紋鎖螺旋槳。', y0: 0.02, y1: 0.97, r: 0.03, ay: 0.08, side: 'L' }, g => {
-    g.add(M(cyl(0.0235, 0.38, 20), C.shaft));
-    const th = M(cyl(0.0245, 0.07, 20), '#8d96a3'); th.position.y = 0.15; g.add(th);
-    const groove = M(cyl(0.025, 0.008, 20), C.dark, false); groove.position.y = -0.165; g.add(groove);
+    g.add(M(OR.shaft, C.shaft));
   });
   // 3 轉子外殼（含背鐵與上蓋）
   part({ id: 'bell', name: '轉子外殼', en: 'Rotor bell', desc: '外轉子馬達的外殼就是轉子，與磁鐵一起轉動；磁鐵背面的鋼環（背鐵，back iron）提供磁通回路，上蓋的鏤空幫助散熱。', go: 'bldc0', y0: 0, y1: 0.58, r: 0.96 * RW, ay: 0.06, side: 'R' }, g => {
-    const shell = ring(0.89 * RW, 0.96 * RW, 0.2, C.dark, 72); shell.position.y = -0.1; g.add(shell);
-    const cap = new THREE.Shape(); cap.absarc(0, 0, 0.96 * RW, 0, TAU, false);
-    for (let k = 0; k < 6; k++) {
-      const a0 = k * Math.PI / 3 + 0.2, a1 = (k + 1) * Math.PI / 3 - 0.2, r1 = 0.36 * RW, r2 = 0.8 * RW, h = new THREE.Path();
-      for (let i = 0; i <= 8; i++) { const a = a0 + (a1 - a0) * i / 8; i ? h.lineTo(Math.cos(a) * r2, Math.sin(a) * r2) : h.moveTo(Math.cos(a) * r2, Math.sin(a) * r2); }
-      for (let i = 8; i >= 0; i--) { const a = a0 + (a1 - a0) * i / 8; h.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); }
-      h.closePath(); cap.holes.push(h);
-    }
-    const ch = new THREE.Path(); ch.absarc(0, 0, 0.026, 0, TAU, true); cap.holes.push(ch);
-    const c = M(extrude(cap, 0.025), C.dark); c.position.y = 0.1; g.add(c);
-    const hub = ring(0.026, 0.06, 0.035, '#7b8593', 32); hub.position.y = 0.125; g.add(hub);
+    g.add(M(OR.bell, C.dark));
   });
   // 4 永久磁鐵 ×14
   part({ id: 'mag', name: '永久磁鐵 ×14', en: 'Magnets (14P)', desc: '釹鐵硼（NdFeB）弧形磁鐵，N、S 交錯貼在外殼內壁，14 顆即 7 對極。', go: 'bldc1', y0: 0, y1: 0.32, r: 0.89 * RW, ay: 0.03, side: 'L' }, g => {
-    const mw = Math.PI / 7;
-    for (let k = 0; k < 14; k++) { const a = k * mw, m = M(extrude(sector(0.79 * RW, 0.88 * RW, a - mw * 0.46, a + mw * 0.46, 8), H + 0.02), k % 2 ? EM.N_COL : EM.S_COL); m.position.y = -(H + 0.02) / 2; g.add(m); }
+    for (const s of [0, 1]) g.add(M(PG.merge(Array.from({ length: 7 }, (_, k) => OR.magnet.clone().rotateY((k * 2 + s) * Math.PI / 7))), s ? EM.N_COL : EM.S_COL));
   });
   // 5、10 軸承
-  const bearing = g => { g.add(ring(0.036, 0.045, 0.03, C.steel, 32)); g.add(ring(0.03, 0.036, 0.03, C.dark, 32)); g.add(ring(0.0235, 0.03, 0.03, C.steel, 32)); };
+  const bearing = g => { g.add(M(OR.bearing.steel, '#cfd6de'), M(OR.bearing.cage, '#c59a35', false)); };
   part({ id: 'brgU', name: '上軸承', en: 'Ball bearing', desc: '滾珠軸承（ball bearing）支撐轉軸；上下各一顆，是無刷馬達唯一會磨耗的零件。', go: 'bldc0', y0: 0.05, y1: 0.15, r: 0.045, ay: 0.015, side: 'R' }, bearing);
   // 6 定子線圈（12 組，三相）：展開時沿各自的齒往外滑出
-  const W = EM.windTeeth(12, 7), TW = 2 * Math.PI / 12, half = TW * 0.13, tw = TW * 0.42;
+  const W = EM.windTeeth(12, 7);
   const coilP = part({ id: 'coil', name: '定子線圈', en: 'Windings (A/B/C)', desc: '漆包銅線繞在 12 個齒上，分 A、B、C 三相（顏色）；電子調速器依序通電，產生旋轉磁場拉著磁鐵轉。', go: 'bldc1', y0: 0, y1: 0, r: 1.0 * RW, ay: 0.06, side: 'R' }, g => {
-    const cw = 2 * 0.5 * RW * Math.sin(TW * 0.30) + 0.09 * RW, nw = 2 * 0.45 * RW * Math.sin(half) + 0.006, ch = H + 0.03;
-    const cs = new THREE.Shape(); cs.moveTo(-cw / 2, -ch / 2); cs.lineTo(cw / 2, -ch / 2); cs.lineTo(cw / 2, ch / 2); cs.lineTo(-cw / 2, ch / 2); cs.closePath();
-    const ho = new THREE.Path(); ho.moveTo(-nw / 2, -H / 2); ho.lineTo(-nw / 2, H / 2); ho.lineTo(nw / 2, H / 2); ho.lineTo(nw / 2, -H / 2); ho.closePath(); cs.holes.push(ho);
-    const geo = new THREE.ExtrudeGeometry(cs, { depth: 0.26 * RW, bevelEnabled: false }); geo.rotateY(Math.PI / 2); geo.translate(0.37 * RW, 0, 0);
-    for (let k = 0; k < 12; k++) { const s = new THREE.Group(); s.rotation.y = W[k].phi; s.add(M(geo, EM.PH_COL[W[k].x])); g.add(s); }
+    for (let k = 0; k < 12; k++) { const s = new THREE.Group(); s.rotation.y = W[k].phi; s.add(M(OR.coil, EM.PH_COL[W[k].x], false)); g.add(s); }
   });
   coilP.g.children.forEach(s => coilP.rad.push(s));
   // 7 定子鐵芯（12 齒，矽鋼片疊片；中央孔套在底座的軸承座管上）
   part({ id: 'core', name: '定子鐵芯', en: 'Stator core', desc: '薄矽鋼片疊成，減少渦流損失；12 個齒承載線圈。直徑與高度決定扭力，2807 即 28 mm × 7 mm。', go: 'spec', y0: 0, y1: 0, r: 0.2 * RW, ay: H / 2, side: 'L' }, g => {
-    const pol = (r, a) => [r * Math.cos(a), r * Math.sin(a)];
-    const tooth = new THREE.Shape(); tooth.moveTo(...pol(0.29 * RW, -half * 1.1)); tooth.lineTo(...pol(0.66 * RW, -half)); tooth.lineTo(...pol(0.66 * RW, -tw));
-    tooth.lineTo(...pol(0.72 * RW, -tw)); for (let i = 1; i <= 10; i++) tooth.lineTo(...pol(0.72 * RW, -tw + 2 * tw * i / 10));
-    tooth.lineTo(...pol(0.66 * RW, tw)); tooth.lineTo(...pol(0.66 * RW, half)); tooth.lineTo(...pol(0.29 * RW, half * 1.1)); tooth.closePath();
-    const tg = extrude(tooth, H);
-    const y = ring(0.058, 0.30 * RW, H, C.steel, 48); y.position.y = -H / 2; g.add(y);
-    for (let k = 0; k < 12; k++) { const t = M(tg, C.steel); t.position.y = -H / 2; t.rotation.y = W[k].phi; g.add(t); }
+    g.add(M(OR.core, lamMat('#aeb8c4', LAM)));
   });
   // 8 底座（含軸承座管與鎖機臂的螺絲孔）＋ 9 馬達線
   part({ id: 'base', name: '底座', en: 'Base / mount', desc: '定子固定在中央的軸承座管上；底部的螺絲孔把馬達鎖在機臂的馬達座。', y0: -0.12, y1: -0.34, r: 0.27, ay: 0.012, side: 'R' }, g => {
-    const plate = new THREE.Shape(); plate.absarc(0, 0, 0.27, 0, TAU, false);
-    const hc = new THREE.Path(); hc.absarc(0, 0, 0.045, 0, TAU, true); plate.holes.push(hc);
-    for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2, hp = new THREE.Path(); hp.absarc(Math.cos(a) * 0.17, Math.sin(a) * 0.17, 0.016, 0, TAU, true); plate.holes.push(hp); }
-    g.add(M(extrude(plate, 0.025), '#7b8593'));
-    const tube = ring(0.045, 0.058, 0.175, '#8d96a3', 32); tube.position.y = 0.025; g.add(tube);
+    g.add(M(OR.base, '#7d8794'));
   });
   part({ id: 'wire', name: '馬達線 ×3', en: 'Phase leads', desc: '三條線連到 A、B、C 三相繞組，另一端接電子調速器；任兩條對調，轉向就相反。', go: 'esc0', y0: -0.12, y1: -0.34, end: [-0.62, 0.0, 0.07], side: 'L' }, g => {
-    [-0.035, 0, 0.035].forEach((z, i) => {
-      const pts = [[-0.12, 0.045, z * 0.6], [-0.25, 0.035, z], [-0.38, 0.012, z * 1.4], [-0.6, -0.005, z * 2]].map(p => new THREE.Vector3(...p));
-      g.add(M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.011, 8, false), EM.PH_COL[i]));
-      const tip = M(cyl(0.008, 0.04, 8), C.copper, false); tip.rotation.z = Math.PI / 2; tip.position.set(-0.62, -0.006, z * 2); g.add(tip);
-    });
+    OR.leads.forEach((l, i) => g.add(M(l.skin, plastic(EM.PH_COL[i])), M(l.tip, C.copper, false)));
   });
   part({ id: 'brgL', name: '下軸承', en: 'Ball bearing', desc: '與上軸承相同，壓在軸承座管下端；轉軸穿過兩顆軸承才能平穩高速旋轉。', go: 'bldc0', y0: -0.11, y1: -0.5, r: 0.045, ay: 0.015, side: 'L' }, bearing);
   // 11 C 型扣環
   part({ id: 'clip', name: 'C 型扣環', en: 'Circlip', desc: '卡在轉軸下端的溝槽；螺旋槳的推力會把轉子往上拉，靠它擋住不讓轉子脫出。', y0: -0.15, y1: -0.63, r: 0.034, ay: 0.004, side: 'R' }, g => {
-    g.add(M(extrude(sector(0.022, 0.034, 0.45, TAU - 0.45, 24), 0.008), C.dark));
+    g.add(M(OR.clip, '#5b6573'));
   });
 
   // ---------- 狀態與動畫 ----------
@@ -237,7 +206,7 @@ export function initExplode(X) {
   }
 
   return {
-    get on() { return st.on; },
+    get on() { return st.on; }, get floor() { return -0.15 - 0.55 * ease(st.k); },
     // 換馬達種類（含從其他頁跳來）：立刻收合，按鈕只在無刷時出現
     onSelect(type) { if (st.on) finish(); btn.hidden = type !== 'bldc'; },
     // 爆炸圖的鏡頭：依畫面比例讓整串零件放得下

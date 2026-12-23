@@ -54,23 +54,13 @@ function isolate(k) {
   note.hidden = !g; if (g) note.innerHTML = `僅顯示 ${g.num} ${g.name}・<button type="button">顯示全部</button>`;
 }
 
-// 等所有 defer 腳本（各零件說明欄、main.js）都執行完才開始解析模型。
-// 否則網路慢時，模型可能在後面的腳本還沒下載完就解析好，onLoad 用到尚未定義的函式而失敗。
-// 模型資料（js/data/model.js，約 7 MB）改成進 #drone 才下載（js/core/asset-load.js）：下載占進度條 0–60%，解析 60–100%
+// 等所有 defer 腳本（各零件說明欄、main.js）都執行完才開始建模型，onLoad 才不會用到尚未定義的函式。
+// 模型由程式產生（js/drone/quad-model.js），不用下載；先讓進度條畫出來再開始算
 let modelStarted = false;
 function startModel() {
   if (modelStarted || document.body.dataset.view !== 'drone') return; modelStarted = true;
-  const bar = document.getElementById('bar');
-  const prog = e => { const d = e.detail; if (d.key !== ASSET.DRONE || !d.total) return; bar.style.width = (4 + 56 * Math.min(1, d.loaded / d.total)) + '%'; };
-  addEventListener('asset-progress', prog);
-  bar.style.width = '4%';
-  ASSET.drone().then(() => {
-    removeEventListener('asset-progress', prog);
-    try {
-      bar.style.width = '60%';
-      loader.parse(b64ToBuf(window.DRONE_GLB_B64), '', onLoad, onFail);
-    } catch (err) { onFail(err); }
-  }, onFail);
+  document.getElementById('bar').style.width = '40%';
+  setTimeout(() => { try { onLoad(QUAD.group()); } catch (err) { onFail(err); } }, 40);
 }
 // defer 腳本執行時 readyState 已是 interactive，DOMContentLoaded 會在全部 defer 腳本跑完後才觸發
 if (document.readyState === 'complete') startModel(); else document.addEventListener('DOMContentLoaded', startModel, { once: true });

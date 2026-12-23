@@ -20,7 +20,7 @@
     ] },
     { n: '3', name: '傳動', subs: [
       { n: '3.1', name: '離合器', tractor: 6, car: 7, c: 'clutch' },
-      { n: '3.2', name: '變速箱與同步器', names: { car: '五速變速箱與同步器' }, tractor: 7, car: 8, c: 'gearbox' },
+      { n: '3.2', name: '變速箱與同步器', names: { tractor: '變速箱', car: '五速變速箱與同步器' }, tractor: 7, car: 8, c: 'gearbox' },
       { n: '3.3', name: '差速器', tractor: 8, car: 9, c: 'differential' },
       { n: '3.4', name: '最終減速與煞車', tractor: 9, car: null, c: 'brake' },
       { n: '3.5', name: '縱置中置：變速箱在前', tractor: null, car: 10 },
@@ -37,7 +37,7 @@
     ] },
     { n: '6', name: '行走與底盤', subs: [
       { n: '6.1', name: '車輪與輪胎', names: { car: '輪胎與性能' }, tractor: 18, car: 14, c: 'tyre' },
-      { n: '6.2', name: '懸吊', tractor: null, car: 12 },
+      { n: '6.2', name: '懸吊', names: { tractor: '輪距與斜坡' }, tractor: 19, car: 12 },
       { n: '6.3', name: '煞車：四輪碟煞', tractor: null, car: 13, c: 'brake' },
     ] },
   ];

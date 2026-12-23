@@ -3,9 +3,9 @@
 // 相機前方畫出視野錐（view frustum），遠處放幾棵樹與房子當參考。說明欄的「預覽」是 2D 畫布模擬的相機畫面。
 // 1 單位 = 10 mm。換步驟只移動鏡頭、開關圖層。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1350';
+import { evenLights } from './mach-light.js?v=1360';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1350';
+import { limitZoom } from './zoom-limit.js?v=1360';
 
 const $ = id => document.getElementById(id);
 const canvas = $('camcanvas'), stage = canvas.parentElement, info = $('caminfo');

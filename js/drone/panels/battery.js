@@ -1,15 +1,15 @@
 // 原理圖鑑｜無人機頁：5 電池
 'use strict';
 // ---- 04 電池、05 飛控 ----
-const batSpec = { C: (((window.PARTS && PARTS.battery) || {}).Icont || 35) / 4 };   // 連續放電 C 數 = 電芯連續電流 ÷ 容量
-const BAT_WH_PER_KG = 206.5;               // 6S 4000 mAh = 88.8 Wh / 430 g（AeroEgg 原廠）
+const batSpec = { C: (((window.PARTS && PARTS.battery) || {}).Icont || 99) / (PARTS.battery.mah / 1000) };   // 連續放電 C 數 = 電芯連續電流 ÷ 容量
+const BAT_WH_PER_KG = 143.6;               // LiPo 6S 3300 mAh = 73.3 Wh / 510 g（估計值）
 const batMass = () => vNom() * spec.mah / 1000 / BAT_WH_PER_KG * 1000; // g
 let batMassPrev = null;
 function syncBatMass() { const m = batMass(); if (batMassPrev !== null) spec.mass = Math.round(spec.mass + m - batMassPrev); batMassPrev = m; }
-function lipoV(f) { // 鋰離子 21700：f = 已用比例 0–1 → 單芯電壓
-  if (f < 0.05) return 4.2 - f * 3;
-  if (f < 0.85) return 4.05 - (f - 0.05) * 0.6;
-  return 3.57 - (f - 0.85) ** 1.4 * 7;
+function lipoV(f) { // LiPo（示意曲線）：f = 已用比例 0–1 → 單芯電壓
+  if (f < 0.05) return 4.2 - f * 2.4;
+  if (f < 0.85) return 4.08 - (f - 0.05) * 0.475;
+  return 3.7 - (f - 0.85) ** 1.4 * 9.9;
 }
 function renderBattery() {
   info.innerHTML = headerX('battery', '電池', `${spec.cells}S · ${fmt(spec.mah)} mAh`, [['spec', '規格'], ['energy', '容量'], ['discharge', '放電']]) + `
@@ -18,7 +18,7 @@ function renderBattery() {
       ${fxBlock('V = <span class="term" data-term="#s-bc">S</span> · 3.7', 'c-bv')}
       <table class="gloss">
         <tr><th>S</th><td>串聯節數。<span class="gv" id="g-bs"></span></td></tr>
-        <tr><th>3.7</th><td>單芯標稱電壓（nominal voltage，V）：依電池原廠標示 22.2 V ÷ 6。充飽 4.2，截止 3.0。</td></tr>
+        <tr><th>3.7</th><td>單芯標稱電壓（nominal voltage，V）：LiPo 電池標籤寫的 22.2 V 就是 6 × 3.7。充飽 4.2，截止 3.0。</td></tr>
       </table>
       ${ctl('s-bc', '節數', 3, 6, 1)}
       <canvas id="cv-cells" class="bar-cv" style="height:90px" aria-label="電芯"></canvas>
@@ -33,17 +33,17 @@ function renderBattery() {
       ${ctl('s-bmah', '容量', 1000, 10000, 100)}
       ${resBox([['r-bwh', '能量'], ['r-bmass', '電池重量（估）'], ['r-btot', '全機重量'], ['r-btime', '懸停時間']])}
       <canvas id="cv-btime" class="bar-cv" style="height:130px" aria-label="容量與懸停時間"></canvas>
-      <details class="small"><summary>假設</summary><p>本機為 AeroEgg Li-ion 21700 6S1P 4000 mAh：原廠標示 22.2 V、最大電流 40 A、430 g，即 88.8 Wh（約 206 Wh/kg），截止 3.0 V/芯。改容量或節數時全機重量跟著變。只用 80% 容量。懸停耗電 = 四顆馬達電功率 + 航電（飛控、GPS、數傳、接收機）約 3.5 W，與全站相同；未另計電變開關損耗（估計值）。</p></details>
+      <details class="small"><summary>假設</summary><p>本機是一般 FPV 用的 LiPo 6S 3300 mAh 30C：22.2 V、連續 99 A、約 510 g，也就是 73.3 Wh（約 144 Wh/kg）。以上都是同級電池的估計值。單芯電壓不要低於 3.0 V，實際飛到 3.5 V 左右就該降落。改容量或節數時全機重量跟著變。只用 80% 容量。懸停耗電 = 四顆馬達電功率 + 航電（飛控、GPS、數傳、接收機、相機）約 3.5 W，與全站相同；未另計電變開關損耗（估計值）。</p></details>
     </section>
     <section class="page" data-page="discharge">
       ${fxBlock('I<sub>max</sub> = <span class="term" data-term="#s-bC">C</span> · Q', 'c-bi')}
       ${fxBlock('V<sub>t</sub> = V − I · R<sub>電池</sub>', 'c-bvt')}
       <table class="gloss">
-        <tr><th>C</th><td>連續放電倍率（C-rate）：1C 表示一小時放完。預設為原廠標示的最大電流 40 A（10C）。<span class="gv" id="g-bC"></span></td></tr>
-        <tr><th>R<sub>電池</sub></th><td>電池組直流內阻（Ω）：每芯 18 mΩ × 節數（估計值，與第 5 節電池原理相同）。</td></tr>
+        <tr><th>C</th><td>連續放電倍率（C-rate）：1C 表示一小時放完。預設 30C，等於 99 A（估計值）。<span class="gv" id="g-bC"></span></td></tr>
+        <tr><th>R<sub>電池</sub></th><td>電池組直流內阻（Ω）：每芯 6 mΩ × 節數，含導線與接頭（估計值，與第 5 節電池原理相同）。</td></tr>
         <tr><th>I<sub>max</sub></th><td>電池能持續給的最大電流（A）。<span class="gv" id="g-bi"></span></td></tr>
       </table>
-      ${ctl('s-bC', 'C 數', 5, 30, 0.25)}
+      ${ctl('s-bC', 'C 數', 5, 60, 1)}
       <canvas id="cv-bcur" class="bar-cv" style="height:96px" aria-label="電池電流與連續上限"></canvas>
       ${resBox([['r-bih', '懸停電池電流'], ['r-bim', '滿油門電池電流'], ['r-bimax', '電池連續上限'], ['r-bmar', '餘裕'], ['r-bvt', '滿油門端電壓']])}
       <canvas id="cv-bdis" class="anim" style="height:150px" aria-label="放電曲線"></canvas>

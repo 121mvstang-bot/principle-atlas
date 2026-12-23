@@ -2,10 +2,10 @@
 // 1 力臂與力矩（扳手）→ 2 齒數比 → 3 扭矩與轉速的交換（砝碼）→ 4 多級減速。曳引機整串減速的模型在 train-model.js（給曳引機第 3 章用）
 // 單位：1 場景單位 = 0.1 m。齒輪：gear-geo.js（漸開線，即時產生）；其他零件：part-geo.js。
 import * as THREE from 'three';
-import { createLab, firstVisit, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1350';
-import * as G from './part-geo.js?v=1350';
-import { gearParts, pair, meshPhase, radii } from './gear-geo.js?v=1350';
-import { contactShadow } from './mach-light.js?v=1350';
+import { createLab, firstVisit, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1360';
+import * as G from './part-geo.js?v=1360';
+import { gearParts, pair, meshPhase, radii } from './gear-geo.js?v=1360';
+import { contactShadow } from './mach-light.js?v=1360';
 
 const TAU = Math.PI * 2, D = Math.PI / 180, M = 0.1, G9 = 9.81;
 const C = { force: '#e8590c', arm: '#1971c2', in: '#f2a33a', out: '#5b8def', mid: '#4dab8c', steel: '#c9d1da', dark: '#8b96a3', board: '#eef1f5', bolt: '#dfe4ea', load: '#59616c', cast: '#59616c' };
@@ -34,7 +34,7 @@ const STEPS = [
       ${res([['tq-i', '傳動比'], ['tq-turn', '轉過的圈數']])}`,
     adv: { has: '進階：公式、符號表、漸開線齒形', html: () => `<div class="fx"><span class="main">i = n₁ ÷ n₂ = z₂ ÷ z₁</span></div>${gloss([['i', '傳動比（gear ratio）：輸入轉速 ÷ 輸出轉速。大於 1 是減速。'], ['z', '齒數（number of teeth）。'], ['n', '轉速（rotational speed，rpm）。'], ['m', '模數（module，mm）：節圓直徑 ÷ 齒數，決定齒的大小。']])}<p class="small">齒形是漸開線（involute），壓力角 20°。接觸點沿一條固定直線移動，傳動比因此時時相同；齒數少於 17 的齒輪加了正轉位（profile shift），避免齒根被切掉。</p>` } },
   { s: '交換', t: '扭矩與轉速的交換', prob: '左邊掛 10 公斤，右邊吊著 30 公斤，兩邊居然扯平了。', src: [SRC.power, SRC.gear],
-    html: () => `<p class="lead">兩顆齒輪在咬合的地方互推，力一樣大，可是右邊的<a href="#torque" data-goto="torque:0">力臂</a>長三倍，軸上的<b>扭矩</b>就跟著大三倍。再看兩側的色條，左邊下降 21 cm 的時候，右邊才上升 7 cm，省下來的力是用距離換的。<a href="#energy" data-goto="energy:2">功率</a>一點也沒變多，齒面摩擦還會吃掉一些。</p>
+    html: () => `<p class="lead">兩顆齒輪在咬合的地方互推，力一樣大，可是右邊的<a href="#torque" data-goto="torque:0">力臂</a>長三倍，軸上的<b>扭矩</b>就跟著大三倍。再看兩側的色條，左邊下降 21 cm 的時候，右邊才上升 7 cm，<a href="#energy" data-goto="energy:0">省力就得多走</a>。<a href="#energy" data-goto="energy:2">功率</a>一點也沒變多，齒面摩擦還會吃掉一些。</p>
       ${box(ctl('tq-z2', '右齒輪齒數', 12, 60, 1) + ctl('tq-w', '右側重物', 10, 60, 1) + ctl('tq-e', '嚙合效率', 90, 100, 0.5))}
       ${bars([['bT', '扭矩'], ['bN', '轉速'], ['bP', '功率']], ['左軸', '右軸'])}`,
     adv: { has: '進階：公式、符號表、效率範圍', html: () => `<div class="fx"><span class="main">T₂ = T₁ · i · η　　P = T · ω</span></div>${gloss([['T', '扭矩（torque，N·m）：軸上的力矩。'], ['P', '功率（power，W）。'], ['ω', '角速度（angular velocity，rad/s）：轉速 × 2π ÷ 60。'], ['η', '效率（efficiency）：輸出功率 ÷ 輸入功率。']])}<p class="small">正齒輪在額定功率下的效率約 97–99.5%；負載很輕時，攪油與軸承的損失占比變大，效率會更低。兩側捲筒半徑都是 5 cm。</p>` } },

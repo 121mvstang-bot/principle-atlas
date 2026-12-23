@@ -3,12 +3,12 @@
 // 顏色：橘 = 跟引擎轉、藍 = 跟變速箱轉、灰紫 = 不轉的分離機構、綠 = 彈簧。軸沿 x，引擎在左。
 // 3–5 步用曳引機頁的 CAD 零件（tr-cad.js），尺寸與計算方式和曳引機 3.1（tr-trb-steps.js）相同；其餘由本檔程序建立。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, seg, gloss } from './lab-kit.js?v=1350';
-import { contactShadow } from './mach-light.js?v=1350';
-import { GEAR_I, CLP, clampK, LEVER } from './tr-trb.js?v=1350';
-import { BEVEL, FINAL } from './tractor-drive.js?v=1350';
-import { loadDrivetrain } from './tr-cad.js?v=1350';
-import * as G from './part-geo.js?v=1350';
+import { createLab, firstVisit, plot, fmt, ctl, box, seg, gloss } from './lab-kit.js?v=1360';
+import { contactShadow } from './mach-light.js?v=1360';
+import { GEAR_I, CLP, clampK, LEVER } from './tr-trb.js?v=1360';
+import { BEVEL, FINAL } from './tractor-drive.js?v=1360';
+import { loadDrivetrain } from './tr-cad.js?v=1360';
+import * as G from './part-geo.js?v=1360';
 
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 const C = { eng: '#f2a33a', eng2: '#f6bf73', out: '#5b8def', out2: '#8fb1f5', spr: '#4dab8c', rel: '#9a8fd0', steel: '#c9d1da', dark: '#8b96a3', lin: '#5a5f68', force: '#e8590c', oil: '#e9b949', pto: '#3f9d7c', cast: '#59616c', rub: '#3a3f47', brass: '#c79a3c', mot: '#6f8a96', st2: '#aab4bf', st3: '#dfe4ea' };
@@ -47,7 +47,7 @@ const TYPES = { coil: '螺旋彈簧', dia: '膜片彈簧', dual: '兩段式', we
 
 const STEPS = [
   { s: '壓緊', t: '用摩擦連接兩根軸', prob: '引擎發動以後不能停，可是等紅燈、換檔的時候，車輪得先跟它分開，這件事歸離合器（clutch）管。拿兩片圓盤面對面，左邊的在轉，右邊的停著，推桿把它們壓在一起，右盤就被<a href="#friction" data-goto="friction:0">摩擦</a>力帶起來。', src: [SRC.nptel, SRC.mu],
-    html: () => `<p class="lead">先輕輕推看看。右盤跟不上，兩片互相磨，摩擦面開始發燙，這叫<b>打滑</b>（slip）。再推緊一點，兩條轉速線碰在一起，之後兩片就像鎖死了一樣，也不再發熱。</p>
+    html: () => `<p class="lead">先輕輕推看看。右盤跟不上，兩片互相磨，這叫<b>打滑</b>（slip），磨出來的熱見<a href="#friction" data-goto="friction:5">摩擦生熱</a>。再推緊一點，兩條轉速線碰在一起，之後兩片就像鎖死了一樣。</p>
       ${box(ctl('cl-f', '壓緊力', 0, 3500, 50) + ctl('cl-tl', '負載扭矩', 10, 90, 1))}
       ${cv('cl-cv1', '左右兩盤的轉速隨時間變化')}${key([['#e8890c', '左盤（引擎側）'], ['#3b6fd6', '右盤（負載側）']])}
       <p id="cl-say"></p>`,

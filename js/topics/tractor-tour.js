@@ -16,6 +16,7 @@ function outPic(H, k) {
 function scrollTo(H, sel) {
   const el = H.info.querySelector(sel); if (!el) return;
   const d = el.closest('details'); if (d && !d.open) d.open = true;
+  const pn = el.closest('.p2-pane'); if (pn && pn.hidden) { const t = pn.parentElement.querySelector(`[data-mt="${pn.dataset.pane}"]`); if (t) t.click(); }   // 「更多」的分頁
   const r = el.getBoundingClientRect(), b = H.info.getBoundingClientRect();
   H.info.scrollTo({ top: H.info.scrollTop + r.top - b.top - Math.max(12, (b.height - r.height) / 2),   // 捲到說明欄中間（上方有固定的章節列）
     behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -25,7 +26,7 @@ export const SCRIPTS = {
   // ---------- 1.2 本機：Fiat 311R 教具與操作方式 ----------
   0: H => [
     { dur: 4.5, shot: OVER, iso: null, look: 'real', sub: '這是實驗室的 Fiat 311R 曳引機教具。' },
-    { dur: 5, shot: [[16, 9, 20], [-8, -1.5, 0]], sub: '它大約是 1959 年生產的，兩輪驅動，約 30 匹馬力。' },
+    { dur: 5, shot: [[16, 9, 20], [-8, -1.5, 0]], sub: '它大約 1959 年出廠，只有後輪會出力，約 30 匹馬力。' },
     { dur: 5, shot: [[-4, 5, 24], [-8, -1.8, 0]], sub: '教具的右半邊剖開了，可以看到裡面的零件。' },
     { dur: 5, shot: [[1.5, 3.2, 15.5], [-3.95, -1.5, 0]], iso: ENGINE, hl: 'm:cut_engine', sub: '最前面是引擎。它是四缸柴油引擎，用水冷卻。' },
     { dur: 4.5, shot: [[-6.6, 3.2, 10.5], [-8.4, -2.6, 0]], iso: ['drive'], hl: 'm:cut_gear', sub: '動力先經過離合器，再進入變速箱。' },
@@ -34,7 +35,7 @@ export const SCRIPTS = {
     { dur: 3.5, shot: OVER, iso: null, sub: '接下來，介紹這一頁怎麼用。' },
     { dur: 5.5, ui: '#trlegend', action: (A, on) => { if (A.narrow()) A.q('#trlegend').classList.toggle('open', on); },
       sub: '這是系統目錄。點章名，只顯示那個系統；點小節，打開說明欄。' },
-    { dur: 5.5, ui: '#trpanel', panel: true, sub: '說明欄放每一節的內容。上面是按鈕和滑桿，下面是原理說明。' },
+    { dur: 5.5, ui: '#trpanel', panel: true, sub: '右邊這一欄是說明。讀完一小段，就動手拉滑桿、按按鈕試試看。' },
     { dur: 5.5, shot: [[4, 5.5, 21], [-4.5, -1.2, 0]], pt: [-4.2, 0.2, 1.0], hl: 'm:cut_engine', sub: '在 3D 模型上點一下零件，就會看到它的介紹和教具照片。' },
     { dur: 5, shot: OVER, ui: '#mlook [data-v="sys"]', look: 'sys', sub: '外觀可以切換。「分色」用顏色區分各個系統。' },
     { dur: 5, ui: '#mlook [data-v="flow"]', look: 'flow', sub: '「流體」只看燃油、空氣、冷卻水和油的流動。' },
@@ -48,8 +49,8 @@ export const SCRIPTS = {
   // ---------- 1.1 認識曳引機：用途與歷史 ----------
   13: H => { const O = H.outs, seg = k => `#trinfo .seg[data-lab="out"] [data-v="${k}"]`, pic = k => (A, on) => outPic(A.host, on ? k : null);
     return [
-      { dur: 4, shot: [[10, 8, 36], [-8, -2, 0]], iso: null, sub: '曳引機是農田用的動力機。' },
-      { dur: 4.5, shot: [[2, 12, 30], [-8, -2, 0]], sub: '它自己不耕田，而是拉動、帶動各種農具。' },
+      { dur: 4, shot: [[10, 8, 36], [-8, -2, 0]], iso: null, sub: '這台是曳引機，專門在田裡出力。' },
+      { dur: 4.5, shot: [[2, 12, 30], [-8, -2, 0]], sub: '它本身不會耕田，後面掛什麼農具，就做什麼事。' },
       { dur: 4, shot: [[-34, 10, 22], [-13, -2, 0]], sub: '引擎的動力，從三條路送出去。' },
       { dur: 5, shot: O.tow.shot, iso: O.tow.iso, ui: seg('tow'), action: pic('tow'), sub: '第一條是牽引。後輪推著地面，拉動犁或拖車。' },
       { dur: 5.5, shot: [[-9.1, 3, 10], [-11.9, -2.5, 0.4]], ui: seg('tow'), action: pic('tow'), sub: '動力經過離合器、變速箱和差速器，最後到後輪。' },
@@ -61,7 +62,7 @@ export const SCRIPTS = {
         sub: '再看一點歷史。1892 年，美國出現早期的汽油曳引機。' },
       { dur: 5, ui: '#trinfo .tl-pic li:nth-child(2)', panel: true, action: (A, on) => on && scrollTo(A.host, '.tl-pic li:nth-child(2)'), sub: '1917 年，Ford 大量生產，曳引機變便宜了。' },
       { dur: 5.5, ui: '#trinfo .tl-pic li:nth-child(4)', panel: true, action: (A, on) => on && scrollTo(A.host, '.tl-pic li:nth-child(4)'),
-        sub: 'Ferguson 發展出的三點懸吊，後來成為業界標準。' },
+        sub: '三點懸吊是 Ferguson 想出來的，後來各家都照著做。' },
       { dur: 5.5, shot: [[14, 3, 16], [-6, -2, 0]], ui: '#trinfo .tl-pic li:nth-child(6)', panel: true, action: (A, on) => on && scrollTo(A.host, '.tl-pic li:nth-child(6)'),
         sub: '本頁的 Fiat 311R，是 1950 年代後期的小型曳引機。' },
       { dur: 4, shot: [[10, 8, 36], [-8, -2, 0]], sub: '講解到這裡。點上面的按鈕，自己看看三條動力路線吧。' } ]; },

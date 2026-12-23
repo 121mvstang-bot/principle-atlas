@@ -2,9 +2,9 @@
 // 1 功 = 力 × 距離（斜坡）→ 2 動能與速度的平方（兩台小車）→ 3 功率（兩個捲筒）→ 4 效率（彈跳的球）→ 5 溫度與散熱（加熱的鐵塊）
 // 顏色：藍 = 還能用的能量（動能、位能）、橘 = 變成熱的能量與作的功、紅橘 = 力與可以拖的把手。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1350';
-import * as G from './part-geo.js?v=1350';
-import { contactShadow } from './mach-light.js?v=1350';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1360';
+import * as G from './part-geo.js?v=1360';
+import { contactShadow } from './mach-light.js?v=1360';
 
 const TAU = Math.PI * 2, G9 = 9.81, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 const C = { force: '#e8590c', use: '#5b8def', use2: '#8fb1f5', heat: '#f08c4a', steel: '#c9d1da', bed: '#aab4bf', cast: '#59616c', rub: '#3a3f47', wood: '#c79a62', wood2: '#a87c4a', brass: '#c79a3c', in: '#f2a33a', iron: '#aeb6bf' };

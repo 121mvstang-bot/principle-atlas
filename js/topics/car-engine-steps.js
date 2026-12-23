@@ -115,52 +115,44 @@ export function createCarEngineSteps(host) {
 
   const SUBS = {
     1: [
-      { s: '一缸', t: '一個汽缸：活塞、連桿與曲柄', shot: [[8.6, 8.6, 5.6], [8.2, 5.4, -0.6]], hl: 'p:v12:連桿', show: () => [0], body: () => `
-        <p>先只看第 1 缸。<b>活塞</b>（piston）在<b>缸套</b>（cylinder liner）裡上下走，<b>連桿</b>（connecting rod）把它接到曲軸的<b>曲柄銷</b>（crankpin）。活塞上下走一趟，曲軸轉一圈。</p>
-        <p>活塞頂在最高點叫上死點（top dead center, TDC），最低點叫下死點（bottom dead center, BDC）。兩點相距 62 mm，就是<b>行程</b>（stroke）。缸徑 82 mm 比行程大，叫短行程引擎。</p>
-        ${scrub()}${cv(140, '第 1 缸活塞位置')}${r2('活塞離上死點', '第 1 缸行程')}`,
-        labels: () => [['活塞', pisAt(0, 0.3)], ['連桿', P(...lerpRod(0))], ['曲柄銷', pinAt(0)], ['缸頭', deckAt(0, EN.DECK + 0.4)]] },
-      { s: '曲軸', t: '曲軸與 6 個曲柄銷', shot: [[2.8, 9.2, 11.6], [6.8, 4.4, 0]], hl: 'p:v12:曲柄銷', show: () => st.crankOnly ? [] : null, body: () => `
-        <p>V12 的<b>曲軸</b>（crankshaft）只有 6 個曲柄銷：每個銷上並排兩支連桿，一支接左排、一支接右排。主軸頸（main journal）架在主軸承上，本頁畫 7 道（推測）。</p>
-        <p>6 個曲柄銷錯開 120°：1、6 銷同相，2、5 銷同相，3、4 銷同相，和直列 6 缸一樣（推測）。按「只看曲軸」把活塞與連桿拿掉，再拖滑桿看曲柄銷怎麼轉。</p>
+      { id: 0, s: '位置', t: '縱放在座艙後面', full: true, iso: ['engine', 'valve', 'fuel', 'ignition', 'cooling', 'electric'], shot: [[-6.5, 12.5, 15.5], [4.2, 5.2, 0]], hl: null, show: () => null, body: () => `
+        <p>從車尾右後方看，這顆 V12 直著放在座艙後面，右半邊切開了。左右兩排各 6 缸，夾 60°，底下共用一根曲軸。曲軸在車頭那一端鎖著飛輪，動力從那裡送進<a href="#car" data-goto="car:8">變速箱</a>；靠車尾這一端是正時鏈和皮帶。</p>
+        <p>缸徑 82 mm、行程 62 mm，12 缸加起來 3,929 cc，8,000 rpm 時有 375 匹（lambocars）。拖動曲軸角，看右排六個活塞輪流上下。一個汽缸怎麼把燃燒變成轉動，見<a href="#engine" data-goto="engine:1.1">引擎第 1 章</a>。</p>
+        ${scrub()}${r2('第 1 缸離上死點', '第 1 缸行程')}`,
+        labels: () => [['左排 1–6 缸', deckAt(2, 3.7)], ['右排 7–12 缸', deckAt(9, 3.55)], ['曲軸', P(C0.x + 0.4, C0.y - 0.3, 1.0)], ['飛輪（車頭側）', P(C0.x + 0.4, C0.y + 1.35, EN.FLY_Z)], ['正時鏈', P(C0.x + 1.3, C0.y + 1.1, zc)], ['油底殼', P(C0.x, C0.y - 1.95, 0)], ['傳動軸從這裡穿過', P(C0.x + 0.2, C0.y - 1.5, 2.2)]] },
+      { id: 1, s: '曲軸', t: '6 個曲柄銷帶 12 支連桿', shot: [[2.8, 9.2, 11.6], [6.8, 4.4, 0]], hl: 'p:v12:曲柄銷', show: () => st.crankOnly ? [] : null, body: () => `
+        <p>把外殼拿掉，只剩曲軸。黃色的<b>曲柄銷</b>（crankpin）只有 6 個，因為左右兩排面對面的兩缸共用一個，兩支連桿並排套在上面。銷的對面是一塊扇形配重，轉起來才不會甩。</p>
+        <p>按「裝上活塞與連桿」，再拖曲軸角。第 1 和第 7 缸接在同一個銷上，汽缸方向差 60°，所以一缸到頂之後，另一缸要再等 60° 曲軸角。6 個銷兩兩同相、彼此差 120°，還有 7 道主軸承，都是照同類型 V12 推測的。</p>
         ${seg('ce-crank', [['1', '只看曲軸'], ['0', '裝上活塞與連桿']], st.crankOnly ? '1' : '0')}${scrub()}${cv(150, '從曲軸端看 6 個曲柄銷')}${r2('第 1 曲柄銷角度', '曲柄銷相位（推測）')}`,
         labels: () => [['曲柄銷 1', pinAt(0)], ['曲柄銷 6', pinAt(5)], ['主軸頸', P(C0.x, C0.y - 0.3, 0.48)], ['飛輪', P(C0.x, C0.y + EN.FLY_R + 0.2, EN.FLY_Z)]] },
-      { s: '60° V', t: '兩排汽缸夾 60°', shot: [[-6.5, 9.6, 3.0], [5.0, 5.6, 0.8]], hl: null, show: () => st.bank === '6' ? [0, 1, 2, 3, 4, 5] : null, body: () => `
-        <p>兩排各 6 缸，汽缸中心線夾 <b>60°</b>。同一個曲柄銷上的兩缸（例如第 1 缸和第 7 缸）共用曲柄，但汽缸方向差 60°，所以兩缸到上死點的時間差 60° 曲軸角。</p>
-        <p>每一排本身就是直列 6 缸：往復慣性力和力矩都互相抵消，所以 V12 很平順。切換「只看一排」比較：一排每 120° 點火一次，兩排合起來每 60° 一次。</p>
-        ${seg('ce-bank', [['6', '只看一排（1–6 缸）'], ['12', '兩排（12 缸）']], st.bank)}${scrub()}${cv(160, '從車尾看兩排汽缸')}${r2('第 1／7 缸離上死點', '點火間隔')}`,
-        labels: () => [['後排 1–6 缸', deckAt(2, EN.DECK + 0.9)], ...(st.bank === '6' ? [] : [['前排 7–12 缸', deckAt(8, EN.DECK + 0.9)]]), ['兩缸共用的曲柄銷', pinAt(5)]] },
-      { s: '點火', t: '點火順序與重疊做功', shot: [[-9, 12.5, 15], [5, 5.4, 0]], hl: null, show: () => null, gas: () => st.ncyl === '1' ? [0] : st.ncyl === '6' ? [0, 1, 2, 3, 4, 5] : null, body: () => `
-        <p>12 缸依 <b>${EN.ORDER.join('-')}</b> 的順序點火（推測，由曲柄排列推得）：每 60° 就有一缸點火。每缸的動力行程有 180°，所以任何時候都有 3 缸同時在推曲軸。</p>
-        <p>切換看幾缸的合計扭矩：只有 1 缸時扭矩大起大落、大半圈是負的；12 缸合計幾乎是一條平線。3D 只顯示選到汽缸的燃燒氣體，橘色是正在做功。</p>
+      { id: 3, s: '輪流點火', t: '每轉 60° 有一缸做功', shot: [[-9, 12.5, 15], [5, 5.4, 0]], hl: null, show: () => null, gas: () => st.ncyl === '1' ? [0] : st.ncyl === '6' ? [0, 1, 2, 3, 4, 5] : null, body: () => `
+        <p>一個循環是 720°，12 缸平均分，每 60° 就點一缸。每次做功持續 180°，所以橘色的汽缸隨時都有 3 個。順序是 ${EN.ORDER.join('-')}，由曲柄排列推出來的（推測）。</p>
+        <p>先選「第 1 缸」看下面的扭矩圖，一下很高、一下變成負的。再選「12 缸合計」，曲線幾乎拉平，V12 轉起來很順就是因為這樣。直列 6 缸、V8 怎麼排，見<a href="#engine" data-goto="engine:4.3">引擎 4.3 點火順序</a>。</p>
         ${seg('ce-ncyl', [['1', '第 1 缸'], ['6', '一排 6 缸'], ['12', '12 缸合計']], st.ncyl)}${scrub()}${cv(160, '曲軸扭矩隨曲軸角變化')}${r2('正在做功的汽缸', '扭矩最低 ÷ 平均')}`,
-        labels: () => CYLS.map((c, i) => [c, i]).filter(([c, i]) => stroke(EN.phaseOf(c, cs.theta)) === 'pow' && (!SUBS[1][3].gas() || SUBS[1][3].gas().includes(i))).map(([c, i]) => [`做功：第 ${c.n} 缸`, deckAt(i, EN.DECK + 0.5)]) },
-      { s: '壓縮比', t: '壓縮比與負載', park: 0, shot: [[8.55, 9.1, 4.4], [8.1, 6.0, -0.9]], hl: null, show: () => [0], body: () => `
-        <p><b>壓縮比</b>（compression ratio）是汽缸最大容積和最小容積的比值，原廠 10.5（lambocars）。壓縮比越高，熱效率越高；但汽油引擎太高會<b>爆震</b>（knock）：混合氣還沒等火焰傳到就自己燒起來。</p>
-        <p>3D 第 1 缸停在上死點，燃燒室高度放大 ${MAG} 倍。拖動壓縮比，活塞頂跟著升降；拖動負載（油門），燃燒氣體的橘色變淡，p–V 圖的面積變小。虛線是原廠 10.5、同負載。</p>
-        ${ctl('l-cr', '壓縮比', 8, 12.5, 0.1)}${ctl('l-load', '負載（油門踩多深）', 0, 100, 5)}${cv(170, '燃燒室與 p–V 圖')}${r2('理論熱效率', '扭矩與功率（估計值）')}`,
-        labels: () => [['燃燒室（放大 5 倍）', deckAt(0, EN.DECK - 0.15)], ['活塞', pisAt(0, -0.1)], ['火星塞', deckAt(0, EN.HEAD_T)]] },
+        labels: () => CYLS.map((c, i) => [c, i]).filter(([c, i]) => stroke(EN.phaseOf(c, cs.theta)) === 'pow' && (!SUBS[1][2].gas() || SUBS[1][2].gas().includes(i))).map(([c, i]) => [`做功：第 ${c.n} 缸`, deckAt(i, EN.DECK + 0.5)]) },
     ],
     2: [
-      { s: 'DOHC', t: '凸輪直接推氣門', shot: [[12.6, 9.6, 1.6], [7.4, 6.9, -1.8]], hl: 'p:v12:桶形挺桿', show: () => [0], body: () => `
-        <p>每排缸頭上有兩支<b>凸輪軸</b>（camshaft）：一支管進氣、一支管排氣，所以叫<b>雙頂置凸輪軸</b>（double overhead camshaft, DOHC）。每缸 2 個氣門（lambocars）。</p>
-        <p><b>凸輪</b>（cam lobe）的凸起轉到下方，直接壓<b>桶形挺桿</b>（bucket tappet），氣門往下打開；凸起轉走，<b>氣門彈簧</b>（valve spring）把氣門拉回關閉。中間沒有推桿和搖臂，往復質量小，引擎才轉得到 8,000 rpm。</p>
+      { s: '凸輪軸', t: '一排兩支凸輪軸', shot: [[12.6, 9.6, 1.6], [7.4, 6.9, -1.8]], hl: null, show: () => [0], body: () => `
+        <p>每排缸頭上面躺著兩支凸輪軸，內側藍色的管進氣，外側褐色的管排氣，全車共 4 支、24 個氣門（lambocars）。凸輪直接壓在紫色的<b>桶形挺桿</b>（bucket tappet）上，挺桿往下推氣門，彈簧再把它頂回來。</p>
+        <p>拖動曲軸角到「進氣」，看藍色氣門打開。曳引機的凸輪軸在缸體裡，要經過推桿和搖臂；這裡把那些零件都省了，跟著上下跑的重量輕，才撐得住 8,000 rpm。凸輪的形狀怎麼決定氣門開多久，見<a href="#engine" data-goto="engine:2.3">引擎 2.3 凸輪軸</a>。</p>
         ${scrub()}${cv(150, '凸輪、挺桿與氣門升程')}${r2('進氣門升程（估計值）', '凸輪軸轉角')}`,
         labels: () => [['進氣凸輪', camAt(0, 'in', c1.z)], ['排氣凸輪', camAt(0, 'ex', c1.z)], ['進氣門', valveAt(0, 'in')], ['排氣門', valveAt(0, 'ex')]] },
-      { s: '正時鏈', t: '正時鏈：曲軸帶動 4 支凸輪軸', park: 330, shot: [[-5.0, 8.8, 7.1], [2.4, 5.6, 0.7]], hl: 'p:v12:正時鏈', show: () => null, body: () => `
-        <p>曲軸後端的<b>曲軸鏈輪</b>（crank sprocket）經<b>正時鏈</b>（timing chain）帶動 4 個<b>凸輪軸鏈輪</b>（cam sprocket）。凸輪軸鏈輪的直徑是曲軸鏈輪的 2 倍，凸輪軸轉速是曲軸的一半：曲軸轉兩圈，每個氣門開一次。</p>
-        <p>修引擎時鏈條裝錯一齒，氣門就提早或延後約 ${TOOTH}°（估計值）。試著錯開正時：太早時，進氣門在上死點附近會碰到活塞。</p>
+      { s: '正時鏈', t: '一條鏈帶 4 支凸輪軸', full: true, park: 330, shot: [[-5.5, 9.4, 8.6], [2.2, 5.8, 0.6]], hl: 'p:v12:正時鏈', show: () => null, body: () => `
+        <p>引擎靠車尾這一端，鏈條從曲軸的小鏈輪出發，繞過 4 個大鏈輪再回來，中間用一個惰輪張緊。大鏈輪的齒數是小的兩倍，曲軸轉兩圈，凸輪軸轉一圈。左半邊的鏈室蓋留著，右半邊打開給你看。</p>
+        <p>裝鏈條時如果對錯一齒，氣門會早或晚約 ${TOOTH}°（估計值）。試試早 3 齒，下圖的進氣門就會和上來的活塞撞在一起。</p>
+        <p class="small">用一條鏈繞完 4 支凸輪軸是簡化畫法，實車的鏈條配置還沒查證。</p>
         ${seg('ce-shift', [[-3, '早3'], [-2, '早2'], [-1, '早1'], [0, '正確'], [1, '晚1'], [2, '晚2'], [3, '晚3']], st.shift)}
         ${scrub()}${cv(150, '上死點附近：活塞與氣門的距離')}${r2('進氣門開啟', '氣門與活塞最小距離（估計值）')}`,
         labels: () => [['正時鏈', P(C0.x, C0.y + 1.9, zc)], ['曲軸鏈輪', P(C0.x, C0.y - 0.3, zc)], ['凸輪軸鏈輪', camAt(1, 'ex', zc)]] },
-      { s: '正時圖', t: '氣門重疊與正時圖', shot: [[9.9, 15, 8.6], [5.7, 6.8, -0.4]], hl: null, show: () => null, ovl: true, body: () => `
-        <p>進氣門在上死點前就開（IVO），在下死點後才關（IVC）；排氣門在下死點前就開（EVO），在上死點後才關（EVC）。氣體有慣性，提早開、延後關可以在高轉速多吸、多排一些。</p>
-        <p>上死點附近兩個氣門同時開著，叫<b>氣門重疊</b>（valve overlap）。重疊大，高轉速換氣好；低轉速時廢氣會倒灌進氣道，怠速不穩。三個滑桿都會改 3D 氣門的開關時機。</p>
-        ${ctl('l-ivc', '進氣門關閉 IVC', 20, 90, 1)}${ctl('l-evo', '排氣門開啟 EVO', 20, 90, 1)}${ctl('ce-ovl', '氣門重疊（IVO＝EVC）', 0, 60, 1)}${cv(190, '氣門正時圖')}${r2('有效壓縮比（估計值）', '氣門重疊')}`,
+      { s: '開關時機', t: '氣門什麼時候開、什麼時候關', full: true, shot: [[9.9, 15, 8.6], [5.7, 6.8, -0.4]], hl: null, show: () => null, ovl: true, body: () => `
+        <p>看右排的藍色和褐色氣門。活塞接近頂端時，排氣門還沒關完，進氣門已經先開，兩邊同時開著的這一段叫<b>氣門重疊</b>（valve overlap）。這台車設成 64°（估計值），是為高轉速調的。</p>
+        <p>把滑桿拉到 0，再拉到 60°，比較圖上橘色那一塊。重疊大，高轉速換氣快；怠速時廢氣會倒流，引擎抖。原理見<a href="#engine" data-goto="engine:2.4">引擎 2.4 氣門正時</a>。</p>
+        ${ctl('ce-ovl', '進氣早開、排氣晚關各', 0, 60, 1)}${cv(190, '氣門正時圖')}${r2('有效壓縮比（估計值）', '氣門重疊')}`,
         labels: () => [['進氣門', valveAt(6, 'in')], ['排氣門', valveAt(6, 'ex')], ['進氣凸輪軸', camAt(1, 'in', CYLS[8].z)], ['排氣凸輪軸', camAt(1, 'ex', CYLS[10].z)]] },
     ],
   };
   function lerpRod(i) { const r = E.rods[i].position, p = E.pistons[i].position; return [(r.x + p.x) / 2, (r.y + p.y) / 2, r.z]; }
+  const keyOf = step => step + ':' + (cur(step).id ?? st.sub[step]);   // id：小步重排後，讀值與小圖仍用原本的編號
   const cur = step => { const L = SUBS[step]; return L ? L[Math.max(0, Math.min(L.length - 1, st.sub[step]))] : null; };
 
   // ---------- HTML ----------
@@ -189,7 +181,7 @@ export function createCarEngineSteps(host) {
   function setOvl(on) { VT.ivo = on ? st.ovl : OVL0.ivo; VT.evc = on ? st.ovl : OVL0.evc; }
   function enter(step) {
     const s = cur(step); if (!s) return;
-    st.cur = step; st.key = step + ':' + st.sub[step];
+    st.cur = step; st.key = keyOf(step);
     host.setIso(s.iso || null);
     setOvl(!!s.ovl);
     if (s.park != null) { pause(true); setTheta(s.park); }
@@ -241,7 +233,7 @@ export function createCarEngineSteps(host) {
   function frame(step) {
     if (step !== st.cur) { if (st.cur != null) leave(); if (step != null) enter(step); }
     if (step == null) return;
-    const s = cur(step), key = step + ':' + st.sub[step];
+    const s = cur(step), key = keyOf(step);
     if (key !== st.key) enter(step);
     const sh = s.show(), gs = s.gas ? s.gas() : sh, on = i => !sh || sh.includes(i), gon = i => !gs || gs.includes(i);
     for (let i = 0; i < N; i++) {
@@ -266,7 +258,7 @@ export function createCarEngineSteps(host) {
   // ---------- 讀值與小圖（每次重畫呼叫） ----------
   function draw() {
     const step = st.cur; if (step == null) return;
-    const ψ = psi1(), n = Math.max(ENG.idle, cs.target), key = step + ':' + st.sub[step];
+    const ψ = psi1(), n = Math.max(ENG.idle, cs.target), key = keyOf(step);
     const sl = q('ce-th'); if (sl) { if (cs.sf > 0 || document.activeElement !== sl) sl.value = Math.round(ψ); put('o-ce-th', `${fmt(ψ)}°（${TXT[stroke(ψ)]}）`); }
     const pb = q('ce-play'); if (pb) { const t = cs.sf > 0 ? '❚❚ 暫停' : '▶ 播放'; if (pb.textContent !== t) pb.textContent = t; pb.setAttribute('aria-pressed', String(cs.sf > 0)); }
     const so = q('ce-ovl'); if (so) { if (document.activeElement !== so) so.value = st.ovl; put('o-ce-ovl', `${st.ovl}°（上死點前後）`); }
@@ -313,7 +305,7 @@ export function createCarEngineSteps(host) {
         g.fillStyle = '#1c2a3a'; g.beginPath(); g.arc(cx, cy, 4, 0, 7); g.fill(); dot(g, px, py, '#d9480f', 5);
         g.fillStyle = ink; g.fillText('60°', cx - 9, cy - (Lr - Rr) * k * 0.55);
         g.fillStyle = muted; g.fillText('從車尾看第 1 曲柄銷（實際比例）', 8, 12); break; }
-      case '1:3': { const c = getCycle(), sel = SUBS[1][3].gas() || CYLS.map((_, i) => i);
+      case '1:3': { const c = getCycle(), sel = SUBS[1][2].gas() || CYLS.map((_, i) => i);
         const powN = CYLS.filter((cc, i) => sel.includes(i) && stroke(EN.phaseOf(cc, cs.theta)) === 'pow').map(cc => cc.n);
         const tot = a => { const th = a + c1.off; return sel.reduce((s, i) => s + torque1(c, EN.phaseOf(CYLS[i], th)), 0); };
         const xs = range(0, 720, 2), vals = xs.map(tot), mean = vals.reduce((s, v) => s + v, 0) / vals.length, mn0 = Math.min(...vals);
@@ -391,5 +383,5 @@ export function createCarEngineSteps(host) {
     put('c-chain', `錯 ${st.shift} 齒 → 正時偏移 <b>${fmt(st.shift * TOOTH)}°</b>（曲軸角）`);
   }
   function labels(step) { const s = cur(step); if (!s) return null; try { return s.labels(); } catch (e) { return null; } }
-  return { html, frame, draw, labels, shot: step => (cur(step) || {}).shot, get cur() { return st.cur; }, subs: SUBS, state: st };
+  return { full: () => { const s = st.cur == null ? null : cur(st.cur); return !!(s && s.full); },  html, frame, draw, labels, shot: step => (cur(step) || {}).shot, get cur() { return st.cur; }, subs: SUBS, state: st };
 }

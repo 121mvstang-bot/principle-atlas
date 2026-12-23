@@ -1,11 +1,11 @@
 // 原理圖鑑｜無人機 10 機架
-// 整機 CAD（MARK4 8″ 等使用者提供的 STEP 轉檔）放在原點；x = 40 處是可切換構型的示意機架，x = −40 處是單支機臂的懸臂樑。
+// 整機模型（js/drone/quad-model.js）放在原點；x = 40 處是可切換構型的示意機架，x = −40 處是單支機臂的懸臂樑。
 // 場景 1 單位 = 0.1 m。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1350';
+import { evenLights } from './mach-light.js?v=1360';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { limitZoom } from './zoom-limit.js?v=1350';
+import { simple as quadModel } from '../drone/quad-model.js?v=1360';
+import { limitZoom } from './zoom-limit.js?v=1360';
 
 const $ = id => document.getElementById(id);
 const canvas = $('frcanvas'), stage = canvas.parentElement, info = $('frinfo');
@@ -22,7 +22,7 @@ const TYPES = {
   x: ['四軸 X', 4], plus: ['四軸 +', 4], h: ['四軸 H', 4], dc: ['死貓 Deadcat', 4], hex: ['六軸 X', 6], y6: ['Y6 共軸', 6], x8: ['X8 共軸', 8] };
 const fs = { step: 0, type: 'x', wb: 367, pin: 8, mat: 'cf', L: 160, w: 14, t: 5, shift: 0, aw: 14, dm: 0, ctx: null };
 const droneOps = () => { try { return window.droneMotorOps ? window.droneMotorOps() : null; } catch (e) { return null; } };
-function base() { const o = droneOps(); const m = (o && o.mass ? o.mass : 1138) / 1000, Tmax = o && o.Tmax ? o.Tmax : 9.1, n = o ? o.hover.n : 7000, nf = o ? o.full.n : 12600, D = (window.PARTS && window.PARTS.prop && window.PARTS.prop.d) || 8;
+function base() { const o = droneOps(); const m = (o && o.mass ? o.mass : 1195) / 1000, Tmax = o && o.Tmax ? o.Tmax : 9.1, n = o ? o.hover.n : 7000, nf = o ? o.full.n : 12600, D = (window.PARTS && window.PARTS.prop && window.PARTS.prop.d) || 8;
   const T40 = o && o.T40 ? o.T40 : 7.1, uhD = o && o.uhD ? o.uhD : 0.30, d40 = o && o.d40 ? o.d40 : 0.6, twrI = o && o.twrIdeal ? o.twrIdeal : 8.0;
   return { m, Tmax, T40, uhD, d40, twrI, n, nf, D, live: !!o }; }
 
@@ -61,35 +61,29 @@ function arrow(par, from, len, color, r = 0.05) {
 function setLen(g, len) { const hl = g.userData.r * 6, L = Math.max(0.001, Math.abs(len) - hl); g.visible = Math.abs(len) > 0.03;
   g.scale.y = len < 0 ? -1 : 1; g.userData.sh.scale.y = L; g.userData.sh.position.y = L / 2; g.userData.hd.position.y = L + hl / 2; }
 
-// ---------- 整機 CAD ----------
+// ---------- 整機模型 ----------
 const body = new THREE.Group(); scene.add(body);
 const MOTORS = []; let battery = null, batHome = null, wbModel = FRAME.wb;
-const SYS_COL = { frame: '#495057', motor: '#f08c00', prop: '#ced4da', power: '#e03131', fc: '#868e96', comms: '#1c7ed6', guard: '#dee2e6', screw: '#868e96' };
+const SYS_COL = { frame: '#495057', motor: '#f08c00', prop: '#ced4da', power: '#e03131', fc: '#868e96', comms: '#1c7ed6', fpv: '#1a9fa6' };
 let modelTried = false;
 function sysOf(o) { for (let n = o; n; n = n.parent) if (n.userData && n.userData.sys) return n.userData; return {}; }
-function loadModel() {
+function loadModel() {   // 整機模型由程式產生（js/drone/quad-model.js）；機頭轉到 −x
   if (modelTried) return; modelTried = true;
-  if (!window.DRONE_GLB_B64) { if (window.ASSET) ASSET.drone().then(() => { modelTried = false; loadModel(); }, () => {}); return; }   // 模型資料按需下載（js/core/asset-load.js）
-  setTimeout(() => {
-    try {
-      const bin = atob(window.DRONE_GLB_B64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-      new GLTFLoader().parse(u.buffer, '', g => build(g.scene), e => console.warn(e));
-    } catch (e) { console.warn(e); }
-  }, 50);
+  setTimeout(() => { try { build(quadModel({ rotY: Math.PI / 2 })); } catch (e) { console.warn(e); } }, 50);
 }
 function build(model) {
   model.updateMatrixWorld(true);
   const c = new THREE.Box3().setFromObject(model).getCenter(new THREE.Vector3());
   const holder = new THREE.Group(); holder.scale.setScalar(10); holder.position.copy(c).multiplyScalar(-10); body.add(holder); holder.add(model);
   const ms = [], mp = []; model.traverse(o => { if (o.isMesh) ms.push(o); });
-  ms.forEach(o => { const ud = sysOf(o), sys = ud.sys || 'frame', tex = o.material && o.material.map;
-    o.material = tex ? new THREE.MeshBasicMaterial({ map: tex, transparent: true }) : toon(SYS_COL[sys] || '#adb5bd', sys === 'prop' ? { transparent: true, opacity: 0.4 } : {});
-    if (!tex && o.geometry.attributes.position.count > 30 && sys !== 'prop') o.add(new THREE.Mesh(o.geometry, outlineMat));
+  ms.forEach(o => { const ud = sysOf(o), sys = ud.sys || 'frame';
+    o.material = toon(SYS_COL[sys] || '#adb5bd', sys === 'prop' ? { transparent: true, opacity: 0.4 } : {});
+    if (ud.hull && sys !== 'prop') o.add(new THREE.Mesh(ud.hull, outlineMat));
     if (ud.part === 'motor' && !ud.wire) mp.push(new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3())); });
   const groups = {}; mp.forEach(p => { const k = (p.x < c.x ? 'F' : 'B') + (p.z < c.z ? 'R' : 'L'); (groups[k] ||= []).push(p); });
   for (const k of ['FR', 'BL', 'FL', 'BR']) { const g = groups[k]; if (!g) continue; const p = g.reduce((a, b) => a.add(b), new THREE.Vector3()).multiplyScalar(1 / g.length).sub(c).multiplyScalar(10); MOTORS.push({ k, p }); }
   if (MOTORS.length === 4) { const a = MOTORS.find(m => m.k === 'FR').p, b = MOTORS.find(m => m.k === 'BL').p; wbModel = Math.hypot(a.x - b.x, a.z - b.z) * 100; }
-  battery = model.getObjectByName('MOVE_ALL_Battery_6S'); if (battery) batHome = battery.position.clone();
+  battery = model.getObjectByName('BATTERY'); if (battery) batHome = battery.position.clone();
   // 推力箭頭與軸距量線
   MOTORS.forEach(m => { m.arrow = arrow(body, [m.p.x, m.p.y + 0.5, m.p.z], 1, '#2f9e44', 0.06); });
   const fr = MOTORS.find(m => m.k === 'FR'), bl = MOTORS.find(m => m.k === 'BL');
@@ -288,11 +282,11 @@ const STEPS = [
   { t: '重量與推重比', e: 'Weight Budget', s: '重量', html: () => `
     <p>機架每多 1 克，就要多 1 克的推力把它舉起來。推重比（thrust-to-weight ratio）決定機動餘裕：太低時，風一大就沒有力氣修正姿態。一般建議 2 以上，競速機可達 8 以上。</p>
     ${ctl('f-dm', '機架加重', -100, 300, 5)}
-    ${fx('推重比 = n · T<sub>40A</sub> ÷ (m g)', 'c-twr')}
+    ${fx('推重比 = n · T<sub>上限</sub> ÷ (m g)', 'c-twr')}
     ${fx('P<sub>hover</sub> ∝ m<sup>1.5</sup>（動量理論）', 'c-ph')}
-    ${gloss([['T<sub>40A</sub>', '單顆推力（N）：電池電流限制在原廠上限 40 A 時，由無人機頁的槳與馬達算出，已計入電池內阻壓降（估計值）。'], ['m', '全機質量（kg）。']])}
-    ${res([['r-mt', '全機質量', ''], ['r-twr', '推重比（設計值）', '電池 40 A 上限；建議 ≥ 2'], ['r-uh', '懸停油門（佔空比）', '轉速約 ∝ √推力（估計值）'], ['r-ft', '飛行時間變化', '與原設計相比'], ['r-twrp', '推重比（瞬間滿油門）', '超過電池上限，每芯約 2.2 V'], ['r-twri', '推重比（理想）', '不計電池壓降']])}
-    <ul class="simple small"><li>推重比有三種算法：理想值不計電池壓降；瞬間滿油門已計入壓降，但電池電流超過原廠上限、每芯掉到約 2.2 V，只能瞬間出現；設計時用電池 40 A 上限的值。</li><li>懸停油門以佔空比表示（馬達端電壓 ÷ 電池端電壓）；括號內是電池 40 A 上限時的佔空比，懸停超過上限的 80% 時標紅，代表控制餘裕不足。</li><li>飛行時間的變化只計入懸停功率，未計入多載電池的情況。</li></ul>
+    ${gloss([['T<sub>上限</sub>', '單顆推力（N）：電池電流限制在連續上限 99 A 時，由無人機頁的槳與馬達算出，已計入電池內阻壓降（估計值）。'], ['m', '全機質量（kg）。']])}
+    ${res([['r-mt', '全機質量', ''], ['r-twr', '推重比（設計值）', '電池 99 A 上限；建議 ≥ 2'], ['r-uh', '懸停油門（佔空比）', '轉速約 ∝ √推力（估計值）'], ['r-ft', '飛行時間變化', '與原設計相比'], ['r-twrp', '推重比（瞬間滿油門）', '超過電池上限，每芯約 2.9 V'], ['r-twri', '推重比（理想）', '不計電池壓降']])}
+    <ul class="simple small"><li>推重比有三種算法：理想值不計電池壓降；瞬間滿油門已計入壓降，但電池電流超過連續上限、每芯掉到約 2.9 V，只能瞬間出現；設計時用電池 99 A 上限的值。</li><li>懸停油門以佔空比表示（馬達端電壓 ÷ 電池端電壓）；括號內是電池 99 A 上限時的佔空比，懸停超過上限的 80% 時標紅，代表控制餘裕不足。</li><li>飛行時間的變化只計入懸停功率，未計入多載電池的情況。</li></ul>
     ${REFS}` },
 ];
 
@@ -418,7 +412,7 @@ function tick(dt) {
   if (wbLine) wbLine.visible = st === 0;
   cgMark.visible = st === 5;
   // 重心與電池位置（前 = 模型 −x）
-  if (battery && batHome) battery.position.x = batHome.x - (st === 5 ? fs.shift / 1000 : 0);
+  if (battery && batHome) battery.position.z = batHome.z - (st === 5 ? fs.shift / 1000 : 0);
   if (thrust) cgMark.position.x = -thrust.xcg * 10;
   // 步驟 7 下洗遮擋：槳下方的氣流柱（藍）與被機臂擋住的區域（紅，寬度跟著滑桿）；推力箭頭依損失縮短
   const dwR = B.D * 25.4 / 2, dwLoss = st === 6 ? fs.aw * (dwR - 15) / (Math.PI * dwR * dwR) : 0;

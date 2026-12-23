@@ -150,9 +150,9 @@ function renderFrame() {
       <div class="viz"><div id="svg-wb"></div><div><p id="note-wb"></p></div></div>
     </section>
     <section class="page" data-page="weight">
-      ${fxBlock('推重比 = T<sub>40A</sub> / W', 'c-twr2')}
+      ${fxBlock('推重比 = T<sub>上限</sub> / W', 'c-twr2')}
       <canvas id="cv-wt" class="anim" style="height:290px" aria-label="重量分配"></canvas>
-      ${resBox([['r-wsum', '材料清單合計'], ['r-wmeas', '實測起飛重量'], ['r-wother', '線材、螺絲、護槳等'], ['r-wtwr', '推重比（設計值）']])}
+      ${resBox([['r-wsum', '材料清單合計'], ['r-wmeas', '起飛重量（估計值）'], ['r-wother', '線材、螺絲、束帶等'], ['r-wtwr', '推重比（設計值）']])}
     </section>
     <section class="page" data-page="vib">
       ${fxBlock('f<sub>槳</sub> = n / 60 · B', 'c-fb')}
@@ -188,11 +188,11 @@ function updateFrame() {
   // 重量
   const sum = BOM_W.reduce((a, b) => a + b[1], 0), meas = spec.mass, pf = propPerf();
   const tw40 = pf.T40G * 4 / meas;
-  const c2 = $i('c-twr2'); if (c2) c2.innerHTML = `電池 40 A 上限：${fmt(pf.T40G * 4)} / ${fmt(meas)} = <b>${tw40.toFixed(2)}</b>（設計值）；瞬間滿油門 ${(pf.TmaxG * 4 / meas).toFixed(2)}（超過電池上限）；不計電池壓降 ${(pf.TmaxIdealG * 4 / meas).toFixed(2)}（理想值）。皆為估計值。`;
+  const c2 = $i('c-twr2'); if (c2) c2.innerHTML = `電池 ${BAT().Icont} A 上限：${fmt(pf.T40G * 4)} / ${fmt(meas)} = <b>${tw40.toFixed(2)}</b>（設計值）；瞬間滿油門 ${(pf.TmaxG * 4 / meas).toFixed(2)}（超過電池上限）；不計電池壓降 ${(pf.TmaxIdealG * 4 / meas).toFixed(2)}（理想值）。皆為估計值。`;
   setT('r-wsum', fmt(sum, 1) + ' g'); setT('r-wmeas', fmt(meas) + ' g'); setT('r-wother', fmt(Math.max(0, meas - sum)) + ' g'); setT('r-wtwr', tw40.toFixed(2), tw40 < 2);
   const cw = $i('cv-wt');
   if (cw && cw.offsetParent) { const c = cvPrep(cw), { g, w, h, ink, muted, line } = c;
-    const rows = [...BOM_W, ['其他', Math.max(0, meas - sum)]], max = 430, rh = (h - 8) / rows.length, L = 138;
+    const rows = [...BOM_W, ['其他', Math.max(0, meas - sum)]], max = Math.max(...rows.map(r => r[1])), rh = (h - 8) / rows.length, L = 138;
     rows.forEach(([n, v], i) => { const y = 4 + i * rh;
       g.fillStyle = ink; g.font = '11px Noto Sans TC, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(n, 0, y + rh / 2);
       g.fillStyle = line; g.fillRect(L, y + 4, w - L - 48, rh - 8);

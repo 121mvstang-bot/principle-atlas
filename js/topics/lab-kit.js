@@ -9,9 +9,9 @@
 // plot(canvas, {…})：說明欄的折線圖
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1350';
-import { studioEnv, studioLights, lookMat, sectionMat } from './lab-look.js?v=1350';
-import { guardLoop } from './loop-guard.js?v=1350';
+import { limitZoom } from './zoom-limit.js?v=1360';
+import { studioEnv, studioLights, lookMat, sectionMat } from './lab-look.js?v=1360';
+import { guardLoop } from './loop-guard.js?v=1360';
 
 export const fmt = (x, d = 0) => (+x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 // 說明欄常用片段
@@ -23,7 +23,7 @@ export const gloss = rows => `<table class="gloss lab-gloss">${rows.map(([s, d])
 export const term = (id, t) => `<span class="term" data-hl="${id}" title="對應的控制">${t}</span>`;   // 內文提到可調的量：點了讓控制項亮一下
 
 export const prob = t => `<p class="lab-open">${t}</p>`;   // 每一小步的開頭：從讀者看得到的情況講起，不加標籤
-export { onFirstVisit as firstVisit } from '../core/first-visit.js?v=1350';
+export { onFirstVisit as firstVisit } from '../core/first-visit.js?v=1360';
 const C2D = { ink: '#17202b', muted: '#5b6573', line: '#e1e4e9' };
 // plot(canvas, { x: [最小, 最大], y: […], xt, yt: 刻度, xl, yl: 軸名, area: [[x0, x1, 顏色, 文字]], s: [{ p: [[x, y]…], c: 顏色, w, dash }], dots: [[x, y, 顏色]], v: 目前 x })
 export function plot(cv, { x, y, xt = [], yt = [], xl = '', yl = '', area = [], s = [], dots = [], v = null }) {

@@ -1,4 +1,4 @@
-import { clampK } from './tr-trb.js?v=1350';
+import { clampK } from './tr-trb.js?v=1360';
 // 原理圖鑑｜曳引機 5.1 轉向機構、5.2 踏板、煞車與差速鎖：小步引導＋補強的 3D 細節（12/22 幫手 tre）。
 // 做法同 2.1／2.2（engine-steps.js）：每節分 4 小步，每一小步有會改 3D 的操作、一張即時重畫的小圖、只放數值的結果卡。
 // 3D 補件（第一次進入第 5 章時才建立）：
@@ -16,7 +16,7 @@ export function createSteerPedal(host) {
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const est = '（估計值）';
   const S = { sub: { 11: 0, 12: 0 }, cur: null, built: false,
-    clPed: 0, brF: 120, brSide: 'L', link: 'off', hb: 'off', hand: ENG.idle, linkA: -2.6, btn: 0 };
+    clPed: 0, brF: 150, brSide: 'L', link: 'off', hb: 'off', hand: ENG.idle, linkA: -2.6, btn: 0 };
 
   // ---------- 3D 補件 ----------
   const X = {};
@@ -117,7 +117,7 @@ export function createSteerPedal(host) {
       b.visible = !!e; if (e) b.position.copy(e); });
     if (X.link) { const want = linked() ? 0 : -2.75; const d = want - S.linkA; S.linkA += Math.abs(d) < 0.01 ? d : d * Math.min(1, dt * 7);
       X.link.rotation.x = X.linkDir * S.linkA; if (Math.abs(d) > 0.005) host.markDirty(); }
-    if (X.btn) { const want = LAB.dl === 'lock' && ts.step === 12 && S.sub[12] === 3 ? -0.12 : 0; S.btn += (want - S.btn) * Math.min(1, dt * 8); X.btn.position.y = X.btnY + S.btn; if (Math.abs(want - S.btn) > 0.003) host.markDirty(); }
+    if (X.btn) { const want = LAB.dl === 'lock' && ts.step === 12 && at(12) === 3 ? -0.12 : 0; S.btn += (want - S.btn) * Math.min(1, dt * 8); X.btn.position.y = X.btnY + S.btn; if (Math.abs(want - S.btn) > 0.003) host.markDirty(); }
   }
   const linked = () => S.link === 'on';
 
@@ -126,58 +126,45 @@ export function createSteerPedal(host) {
   const shot = (p, t) => [p, t];
   const SUBS = {
     11: [
-      { s: '轉向機', t: '方向盤與蝸桿轉向機', shot: shot([-6.6, 0.05, 2.3], [-7.65, -0.8, 0.05]), hl: null, ghost: true, body: () => `
-        <p>本機的轉向機是<b>蝸桿</b>（worm）帶<b>扇形齒</b>（sector，推測），減速比 18 : 1。為什麼這樣比較省力，見${st(2, '蝸桿與扇形齒')}。</p>
-        <p>拖動方向盤角度，看 3D 剖開的轉向機（右側開窗）：灰色蝸桿一直轉，扇形齒只擺一小角度。</p>
-        ${ctl('l-sw', '方向盤角度（正＝左轉）', -680, 640, 10)}${cv('sp-cv', 170, '蝸桿與扇形齒示意圖')}
-        ${res([['sp-r1', '方向盤圈數'], ['sp-r2', '搖臂擺角'], ['sp-r3', '角度比（方向盤 ÷ 搖臂）']])}`,
-        labels: () => [['方向盤', [-9.05, 2.6, 0.06]], ['轉向柱', [-8.5, 1.0, 0.06]], ['蝸桿（開窗）', [-7.75, -0.55, 0.3]], ['扇形齒（18 齒取 7 齒）', [LK.PP.x - 0.2, LK.PP.y - 0.2, 0.3]], ['轉向搖臂', [-7.42, -1.4, -0.9]]] },
-      { s: '連桿', t: '搖臂、直拉桿與中央轉向臂', shot: shot([6.5, 3.2, -5.5], [-3.4, -2.2, -0.8]), hl: 'm:draglink', body: () => `
-        <p>搖臂擺動時推拉<b>直拉桿</b>（drag link）。直拉桿沿車身往前，接到前軸中央的<b>中央轉向臂</b>（bell crank）。轉向臂再推拉左右兩支<b>橫拉桿</b>（tie rod）。每個接點都是<b>球頭</b>（ball joint），見${st(3, '從方向盤到前輪')}。</p>
-        ${ctl('l-sw', '方向盤角度（正＝左轉）', -680, 640, 10)}${cv('sp-cv', 210, '連桿俯視圖（由 3D 連桿姿態即時畫出）')}
-        ${res([['sp-r1', '搖臂擺角 ψ'], ['sp-r2', '中央轉向臂角 φ'], ['sp-r3', '直拉桿長度（不變）']])}`,
-        labels: () => [['轉向搖臂', [-7.42, -1.4, -0.9]], ['直拉桿', [-3.8, -1.95, -1.3]], ['中央轉向臂', [-0.2, -2.3, -0.6]], ['橫拉桿', [-1.27, -2.7, -2.0]], ['球頭', ballAt(0)]] },
-      { s: '主銷', t: '轉向節與主銷', shot: shot([3.8, -1.2, 0.2], [-0.4, -3.0, -3.4]), hl: 'm:knuckle_L', body: () => `
-        <p>前輪裝在<b>轉向節</b>（steering knuckle）上。轉向時整個輪子繞<b>主銷</b>（kingpin）轉，主銷上端有黃油嘴。拉動方向盤，看左右轉向節轉的角度不一樣。主銷的斜角怎麼讓車輪回正，見${st(5, '後傾、內傾與前束')}。</p>
-        ${ctl('l-sw', '方向盤角度（正＝左轉）', -680, 640, 10)}${cv('sp-cv', 170, '左右前輪俯視（實線：連桿解出的輪向）')}
-        ${res([['sp-r1', '左前輪角'], ['sp-r2', '右前輪角'], ['sp-r3', '內外輪角差']])}`,
-        labels: () => [['主銷', [W.front[0] ? W.front[0].kp.x : -0.1, -2.25, Math.sign(W.front[0] ? W.front[0].kp.z : -1) * 3.62]], ['轉向節', [-0.3, -3.0, -3.9]], ['橫拉桿', [-1.27, -2.7, -2.0]], ['前軸樑', [-0.1, -3.2, -1.8]]] },
-      { s: '阿克曼', t: '阿克曼幾何與轉彎半徑', shot: shot([-6.5, 24, 0.6], [-6.5, -3, 0]), hl: null, body: () => `
-        <p>內側輪要轉得比外側輪多，四輪才能繞同一個中心，稱為<b>阿克曼轉向</b>（Ackermann steering），原理見${st(1, '梯形連桿')}。</p>
-        <p>下圖把兩個前輪的輪軸線延長：理想時兩條線和後軸延長線交在同一點。拖到大角度，看連桿解出的交點和理想點差多少。</p>
-        ${ctl('l-sw', '方向盤角度（正＝左轉）', -680, 640, 10)}${cv('sp-cv', 180, '阿克曼俯視圖')}
-        ${res([['r-ack', '前輪轉角（連桿解）', '橫拉桿長度不變'], ['r-ackI', '理想阿克曼的內輪角'], ['r-Rturn', '轉彎半徑（後軸中心）'], ['r-dmean', '轉向機輸出（平均前輪角指令）'], ['r-psi', '轉向搖臂擺角']])}`,
+      { o: 0, s: '轉向機', t: '方向盤與轉向機', shot: shot([-6.6, 0.05, 2.3], [-7.65, -0.8, 0.05]), hl: null, ghost: true, body: () => `
+        <p>轉向柱從儀表板中間穿下來，插進離合器殼頂上的<b>轉向機</b>（steering box）。拖動方向盤，像粗彈簧的蝸桿轉一整圈，旁邊的搖臂只擺 20 度，所以手推得動沉重的車頭。</p>
+        <p>教具右側開了窗，看得到蝸桿。和它咬合的零件被擋住，這裡畫成扇形齒（推測）。為什麼這樣比較省力，見${st(2, '蝸桿與扇形齒')}。</p>
+        ${ctl('l-sw', '方向盤角度（正＝左轉）', -680, 640, 10)}
+        ${res([['sp-r1', '方向盤'], ['sp-r2', '搖臂擺角']])}`,
+        labels: () => [['轉向柱', [-8.5, 1.0, 0.06]], ['蝸桿（開窗）', [-7.75, -0.55, 0.3]], ['扇形齒（推測）', [LK.PP.x - 0.2, LK.PP.y - 0.2, 0.3]], ['轉向搖臂', [-7.42, -1.4, -0.9]]] },
+      { o: 1, s: '連桿', t: '從轉向機到前輪', shot: shot([6.5, 3.2, -5.5], [-3.4, -2.2, -0.8]), hl: 'm:draglink', body: () => `
+        <p>搖臂推著黃色的<b>直拉桿</b>（drag link），沿車身左側一路往前，到前軸中間的中央轉向臂。轉向臂再把左右兩支<b>橫拉桿</b>（tie rod）往同一邊推，兩個前輪就轉過去。</p>
+        <p>拖動方向盤，看左右兩輪的角度，轉得愈多差得愈多。為什麼要不一樣，見${st(0, '前輪的轉角')}；桿子兩端為什麼做成球頭，見${st(3, '方向盤到前輪的連桿')}。</p>
+        ${ctl('l-sw', '方向盤角度（正＝左轉）', -680, 640, 10)}
+        ${res([['sp-r1', '左前輪'], ['sp-r2', '右前輪']])}`,
+        labels: () => [['轉向搖臂', [-7.42, -1.4, -0.9]], ['直拉桿', [-3.8, -1.95, -1.3]], ['中央轉向臂', [-0.2, -2.3, -0.6]], ['橫拉桿', [-1.27, -2.7, -2.0]], ['轉向節', [-0.3, -3.0, -3.9]]] },
+      { o: 3, s: '轉彎', t: '這台車能轉多小', shot: shot([-7.2, 25, 0.6], [-7.2, -3, 0]), hl: null, body: () => `
+        <p>從車子正上方往下看。方向盤打到底，前輪平均轉 38 度，後軸中心繞的半徑大約 2.5 m（估計值）。</p>
+        <p>圖上的橘點是兩個前輪輪軸線和後軸線的交點，藍點是理想的位置。轉得愈急，兩者離得愈遠，輪胎會在地上稍微刮一下。怎麼把它們湊在一起，見${st(1, '梯形連桿')}。田頭不夠寬的時候，還可以只煞一邊的後輪（${host.gl(12, '5.2')}）。</p>
+        ${ctl('l-sw', '方向盤角度（正＝左轉）', -680, 640, 10)}${cv('sp-cv', 190, '轉彎俯視圖')}`,
         labels: () => [['左前輪', [-0.1, -0.6, -4.3]], ['右前輪', [-0.1, -0.6, 4.3]], ['後軸', [DT.AX_X, 0.5, 0]]] },
     ],
     12: [
-      { s: '離合器', t: '離合器踏板', shot: shot([-4.2, 0.6, -8.5], [-8.6, -2.5, -1.1]), hl: 'm:pedal_C', iso: ['drive', 'pedal'], body: () => `
-        <p>左腳的<b>離合器踏板</b>（clutch pedal）繞踏板橫軸轉。下方短臂經拉桿推<b>分離叉</b>（release fork），分離軸承把壓板拉開，動力就斷了（3.1）。</p>
-        <p>踏板長臂約是短臂的 9 倍：腳出小力、走長行程，換成拉桿的大力、短行程。拖動踏板行程，看 3D 踏板、拉桿和壓板一起動，台架上的後輪也跟著慢下來、停住。</p>
-        ${ctlP('sp-cl', '離合器踏板行程', 0, 100, 1)}${cv('sp-cv', 170, '踏板槓桿示意圖')}
-        ${res([['sp-r1', '離合器狀態'], ['sp-r2', '拉桿力（腳出 150 N）'], ['sp-r3', '台架後輪轉速']])}`,
-        labels: () => [['離合器踏板', [-8.1, -1.8, -1.85]], ['踏板橫軸', [DT.PED.piv.x, DT.PED.piv.y - 0.3, -0.6]], ['離合器拉桿', [-8.0, -3.4, -1.3]], ['分離叉', [-6.45, -3.0, -1.3]]] },
-      { s: '煞車', t: '左右煞車踏板與連接片', shot: shot([-5.0, 0.2, 5.6], [-8.2, -2.1, 1.8]), hl: null, iso: ['drive', 'pedal'], body: () => `
-        <p>右腳前方有兩片<b>煞車踏板</b>（brake pedal），左片管左後輪、右片管右後輪。在田頭只踩內側一片，那一側後輪停住，車子就繞著它小半徑迴轉。</p>
-        <p>上路前要把<b>連接片</b>（interlock plate）扣上，兩片一起踩，兩輪同時煞，車子才不會在高速時突然偏轉。只踩一片時的行進路線見<a href="#brake" data-goto="brake:5">踏板到車輪的力</a>。</p>
-        ${labSegP('sp-side', [['L', '踩左片'], ['R', '踩右片']], S.brSide)}${labSegP('sp-link', [['off', '連接片翻開'], ['on', '連接片扣上']], S.link)}
-        ${ctlP('sp-bf', '腳踩力', 0, 300, 5)}${cv('sp-cv', 190, '迴轉軌跡俯視圖')}
-        ${res([['sp-r1', '被煞住的輪'], ['sp-r2', '每輪煞車鼓扭矩'], ['sp-r3', '迴轉半徑（後軸中心）']])}`,
+      { o: 1, s: '煞車踏板', t: '左右煞車踏板', shot: shot([-5.0, 0.2, 5.6], [-8.2, -2.1, 1.8]), hl: null, iso: ['drive', 'pedal'], body: () => `
+        <p>右腳前面有兩片<b>煞車踏板</b>（brake pedal），左片管左後輪，右片管右後輪。在田頭掉頭時只踩內側那片，那一側的輪子停住，差速器把轉速都讓給另一輪，車子就繞著停住的輪子轉，半徑縮小到 0.87 m（估計值）。按「踩左片」「踩右片」，看軌跡往哪邊彎。</p>
+        <p>上路前要把<b>連接片</b>（interlock plate）扣上，兩片才會一起動。忘了扣，急煞時只煞到一邊，車子會突然偏過去。踏板的力怎麼傳到煞車，見<a href="#brake" data-goto="brake:5">踏板到車輪的力</a>。</p>
+        ${labSegP('sp-side', [['L', '踩左片'], ['R', '踩右片']], S.brSide)}${labSegP('sp-link', [['off', '連接片翻開'], ['on', '連接片扣上']], S.link)}${cv('sp-cv', 190, '迴轉軌跡俯視圖')}`,
         labels: () => [['煞車踏板（左、右）', [-7.9, -1.55, 1.5]], ['連接片', X.padBL ? linkAt() : [-8.1, -1.6, 1.4]], ['煞車拉桿', [-10.5, -3.6, 1.55]], ['煞車鼓', [DT.DIFF_X, DT.HY + 0.65, 1.55]]] },
-      { s: '手操縱', t: '手油門與手煞車', shot: shot([-5.0, 2.8, 8.0], [-9.2, -0.4, 1.0]), hl: null, iso: ['drive', 'pedal', 'fuel'], body: () => `
-        <p><b>手油門</b>（hand throttle）設定調速器的目標轉速，放手也會留在原位。犁田、帶 PTO 時用它定住轉速，腳就空出來踩離合器和煞車。</p>
-        <p><b>手煞車</b>（parking brake）拉起後，棘爪卡住扇形板，後輪煞車一直拉緊，停在坡上也不會溜。台架在 1 檔：拉起手煞車，後輪就停。</p>
-        ${ctlP('sp-hand', '手油門（目標轉速）', ENG.idle, ENG.rated, 50)}${labSegP('sp-hb', [['off', '手煞車放下'], ['on', '手煞車拉起']], S.hb)}${cv('sp-cv', 150, '手油門扇形刻度')}
-        ${res([['sp-r1', '引擎轉速'], ['sp-r2', '1 檔車速'], ['sp-r3', '手煞車']])}`,
+      { o: 2, s: '手油門與手煞車', t: '手油門與手煞車', shot: shot([-5.0, 2.8, 8.0], [-9.2, -0.4, 1.0]), hl: null, iso: ['drive', 'pedal', 'fuel'], body: () => `
+        <p>儀表板右上方的黑色球頭是<b>手油門</b>（hand throttle），推到哪裡就停在哪裡，範圍是 750 到 2,200 rpm。犁田或帶 PTO 的時候，腳可以空出來踩離合器和煞車。</p>
+        <p>變速箱右側的長桿是<b>手煞車</b>（parking brake）。按「拉起」，棘爪卡住扇形板的齒，後輪的煞車就一直拉緊，停在坡上也不會溜。</p>
+        ${ctlP('sp-hand', '手油門（目標轉速）', ENG.idle, ENG.rated, 50)}${labSegP('sp-hb', [['off', '手煞車放下'], ['on', '手煞車拉起']], S.hb)}
+        ${res([['sp-r1', '引擎轉速'], ['sp-r2', '1 檔車速']])}`,
         labels: () => [['手油門', [-8.05, 1.7, 0.9]], ['手煞車', (() => { const a = S.hb === 'on' ? 0.95 : 0.5; return [-10.55 + 2.3 * Math.cos(a), -1.55 + 2.3 * Math.sin(a), 1.5]; })()], ['棘輪扇形板', [-10.55, -1.25, 1.6]]] },
-      { s: '差速鎖', t: '差速鎖：一側打滑時脫困', shot: shot([-3.6, 0.6, 8.5], [-8.6, -2.5, 1.6]), hl: null, iso: ['drive', 'pedal'], body: () => `
-        <p><b>差速鎖</b>（differential lock）把左右半軸鎖成同速。一側後輪陷在泥裡打滑時，另一側仍能出力，把車拉出來；代價是轉彎困難。</p>
-        <p>教具踏台右前方的黑色圓鈕推測是差速鎖踏鈕：踩下時，右半軸上的撥爪套筒滑進差速器殼。</p>
-        ${labSeg('dl', [['open', '差速鎖放開'], ['lock', '差速鎖鎖上']])}${ctl('l-muL', '左後輪附著係數 μ<sub>左</sub>（泥＝小）', 0.05, 0.7, 0.01)}${cv('sp-cv', 150, '可用牽引力比較')}
-        <p class="small">情境：左後輪在泥裡、右後輪在硬地（μ<sub>右</sub> = 0.7）。開放式差速器兩側扭矩相等，右輪的出力被左輪限制。</p>
-        ${res([['r-dlF', '可用牽引力'], ['r-dlS', '結果'], ['r-dlNeed', '開出泥坑所需的力（估計值）'], ['r-dlN', '每個後輪荷重'], ['r-lock', '差速鎖']])}`,
-        labels: () => [['差速鎖踏鈕（推測）', X.btn ? X.btn.position.toArray().map((v, i) => i === 1 ? v + 0.5 : v) : [-7.7, -2.2, 2.5]], ['差速鎖套筒', [DT.AX_X, -1.9, 0.6]], ['左後輪（泥）', [DT.AX_X, 1.8, -5.5]]] },
+      { o: 3, s: '差速鎖', t: '差速鎖', shot: shot([-3.6, 0.6, 8.5], [-8.6, -2.5, 1.6]), hl: null, iso: ['drive', 'pedal'], body: () => `
+        <p>踏台右前方那個黑色圓鈕，推測是<b>差速鎖</b>（differential lock）的踏鈕。踩下去，右半軸上的套筒滑進差速器殼，左右後輪就變成一起轉。</p>
+        <p>假設左後輪陷在泥裡，右後輪踩著硬地，開出泥坑要 2.1 kN（估計值）。按「放開」和「鎖上」，看拉力夠不夠。沒鎖的時候，右輪為什麼也使不上力，見<a href="#diff" data-goto="diff:4">一輪打滑與差速鎖</a>。脫困以後要放開，不然車子轉不了彎。</p>
+        ${labSeg('dl', [['open', '差速鎖放開'], ['lock', '差速鎖鎖上']])}${ctl('l-muL', '左後輪附著係數（泥＝小）', 0.05, 0.7, 0.01)}
+        ${res([['r-dlF', '用得到的拉力（估計值）'], ['r-dlS', '結果']])}`,
+        labels: () => [['差速鎖踏鈕（推測）', X.btn ? X.btn.position.toArray().map((v, i) => i === 1 ? v + 0.5 : v) : [-7.7, -2.2, 2.5]], ['差速鎖套筒', [DT.AX_X, -1.9, 0.6]]] },
     ],
   };
+  const at = step => { const c = cur(step); return c ? c.o : -1; };   // 3D 與讀值的編號，和顯示順序分開
   const cur = step => { const L = SUBS[step]; return L ? L[S.sub[step]] : null; };
   function ballAt(i) { const b = X.balls && X.balls[i]; return b ? b.position.toArray() : [-7.4, -1.9, -1.25]; }
   function linkAt() { const v = new THREE.Vector3(0, 0.1, X.linkDir * 0.3); X.link.localToWorld(v); return host.veh.worldToLocal(v).toArray(); }
@@ -232,11 +219,11 @@ export function createSteerPedal(host) {
   // ---------- 台架與踏板（tractor-lab.js driveTrain／bench 呼叫） ----------
   const on12 = () => ts.open && !ts.drive && ts.step === 12 && S.cur === 12;
   const clutchK = () => clampK(S.clPed / 100);   // 同 3.1（tr-trb.js）：自由行程 15%，55% 起完全分離（估計值）
-  function clutch() { if (!on12()) return null; return S.sub[12] === 0 ? clutchK() : 1; }
-  function hb() { if (!on12()) return null; return S.sub[12] === 2 && S.hb === 'on' ? 0 : -0.45; }
+  function clutch() { if (!on12()) return null; return at(12) === 0 ? clutchK() : 1; }
+  function hb() { if (!on12()) return null; return at(12) === 2 && S.hb === 'on' ? 0 : -0.45; }
   function brakes() { const b = Math.min(1, S.brF / 150); if (linked()) return [b, b]; return S.brSide === 'L' ? [b, 0] : [0, b]; }   // 踏板力 150 N 時完全煞住（同 3.4 的簡化）
   function bench(run) {
-    if (!on12()) return null; const k = S.sub[12]; if (k === 3) return null;
+    if (!on12()) return null; const k = at(12); if (k === 3) return null;
     const v = run ? host.vAt('1', ts.rpm) / 3.6 : 0;
     if (k === 0) { const c = clutchK(); return { vL: v * c, vR: v * c, gear: '1' }; }
     if (k === 1) { const [bl, br] = brakes(); return { vL: v * (1 - bl), vR: v * (1 - br), gear: '1', bL: bl, bR: br }; }
@@ -261,43 +248,6 @@ export function createSteerPedal(host) {
   // 輪子俯視矩形：中心 (x, y)、朝向角 a（螢幕座標，0 = 朝上）
   const wheel = (g, x, y, a, len, wid, col) => { g.save(); g.translate(x, y); g.rotate(-a); g.fillStyle = col; g.fillRect(-wid / 2, -len / 2, wid, len); g.restore(); };
 
-  function drawWorm(p) {   // 5.1-1：側視蝸桿（上）與扇形齒（下）
-    const { g, w, h, muted } = p, sw = LAB.sw, psi = LK.psi || 0, cx = w / 2, wy = 42, R = 26;
-    g.fillStyle = '#e9ecef'; g.fillRect(cx - 120, wy - 16, 240, 32); g.strokeStyle = GR; g.lineWidth = 1; g.strokeRect(cx - 120, wy - 16, 240, 32);
-    const ph = (sw / 360) % 1, pitch = 30;   // 螺紋相位：方向盤轉一圈，螺紋前進一個節距
-    g.save(); g.beginPath(); g.rect(cx - 120, wy - 16, 240, 32); g.clip();
-    for (let x = -160; x < 160; x += pitch) { const xx = cx + x + ph * pitch; line(g, [[xx - 6, wy + 16], [xx + 6, wy - 16]], '#6b7280', 4); }
-    g.restore();
-    txt(g, '蝸桿（跟方向盤轉）', cx - 120, wy - 22, muted);
-    const sy = wy + 16 + 8 + 70;   // 扇形齒中心
-    g.save(); g.translate(cx, sy); g.rotate(psi * 1.0);
-    g.fillStyle = '#c9cdd2'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 70, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5); g.closePath(); g.fill();
-    for (let k = -4; k <= 4; k++) { const a = -Math.PI / 2 + k * 0.11; g.fillRect(Math.cos(a) * 70 - 3, Math.sin(a) * 70 - 3, 6, 6); }
-    line(g, [[0, 0], [0, 50]], '#9aa1a8', 8);   // 搖臂（往下）
-    g.restore(); dot(g, cx, sy, '#495057', 5);
-    txt(g, `扇形齒＋搖臂：${fmt(psi / D2R, 1)}°`, cx + 80, sy - 10, muted);
-    txt(g, `方向盤 ${fmt(sw)}°`, 8, h - 8, OR);
-  }
-  // 連桿俯視：車頭朝上；螢幕 x = 車身 z（右＝右側）、螢幕 y = −車身 x
-  function drawLink(p, mode) {
-    const { g, w, h, muted } = p;
-    const pts = [segEnds(LK.drag, LK.Ld), segEnds(LK.tie && LK.tie.L, LK.Lt && LK.Lt.L), segEnds(LK.tie && LK.tie.R, LK.Lt && LK.Lt.R)];
-    if (pts.some(x => !x)) { txt(g, '模型載入中…', 8, 16, muted); return; }
-    const all = mode === 'link' ? [...pts.flat(), LK.PP, LK.CR] : [...W.front.map(f => f.kp), ...pts.slice(1).flat(), LK.CR];
-    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const v of all) { x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); }
-    const pad = mode === 'link' ? 0.6 : 1.4, sc = Math.min((w - 20) / (z1 - z0 + 2 * pad), (h - 24) / (x1 - x0 + 2 * pad));
-    const SX = v => w / 2 + (v.z - (z0 + z1) / 2) * sc, SY = v => h / 2 + 4 + (v.x - (x0 + x1) / 2) * -sc, S2 = v => [SX(v), SY(v)];
-    if (mode !== 'link') for (const f of W.front) { const a = f.ack || 0; wheel(g, SX(f.kp) + Math.sign(f.kp.z) * 0.62 * sc * Math.cos(a), SY(f.kp) - Math.sign(f.kp.z) * 0.62 * sc * Math.sin(a), a, 1.25 * sc, 0.4 * sc, '#495057');
-      const kn = f.kp, arm = pts[f.left ? 1 : 2][1]; line(g, [S2(kn), S2(arm)], OR, 3); dot(g, ...S2(kn), '#d3d7db', 4); }
-    line(g, [S2(pts[0][0]), S2(pts[0][1])], OR, 3);                         // 直拉桿
-    line(g, [S2(pts[1][0]), S2(pts[1][1])], OR, 3); line(g, [S2(pts[2][0]), S2(pts[2][1])], OR, 3);   // 橫拉桿
-    line(g, [S2(LK.CR), S2(pts[0][1])], '#7d4a1c', 5); line(g, [S2(LK.CR), S2(pts[1][0])], '#7d4a1c', 5); line(g, [S2(LK.CR), S2(pts[2][0])], '#7d4a1c', 5);   // 中央轉向臂
-    dot(g, ...S2(LK.CR), '#495057', 4);
-    if (mode === 'link') { line(g, [S2(LK.PP), S2(pts[0][0])], '#9aa1a8', 5); dot(g, ...S2(LK.PP), '#495057', 4);
-      txt(g, '搖臂', SX(LK.PP) + 8, SY(LK.PP), muted); txt(g, '直拉桿', SX(pts[0][0]) / 2 + SX(pts[0][1]) / 2 + 8, (SY(pts[0][0]) + SY(pts[0][1])) / 2, muted); txt(g, '中央轉向臂', SX(LK.CR) + 8, SY(LK.CR) - 6, muted); }
-    for (const pr of pts) for (const v of pr) dot(g, ...S2(v), '#b9bdc0', 3);
-    txt(g, '↑ 車頭', 6, 14, muted);
-  }
   function drawAck(p) {   // 5.1-4：實際尺寸（m）俯視；後軸中心為原點
     const { g, w, h, muted } = p, L = VEH.L, Bk = 8.6 * host.UNIT, Br = host.B_REAR;
     const fl = W.front.find(f => f.left), fr = W.front.find(f => !f.left); if (!fl || !fr) return;
@@ -312,18 +262,8 @@ export function createSteerPedal(host) {
     for (const [f, z] of [[fl, -Bk / 2], [fr, Bk / 2]]) { const a = f.ack || 0; wheel(g, ...S2(L, z), a, 0.72 * sc, 0.2 * sc, OR);
       if (turn) { const t = -L / Math.sin(a), zi = z + t * Math.cos(a); line(g, [S2(L, z), S2(0, zi)], OR, 1.2, [4, 3]); dot(g, ...S2(0, zi), OR, 3.5); } }
     if (turn) { line(g, [S2(0, -Br / 2), S2(0, cz)], GR, 1, [2, 3]); dot(g, ...S2(0, cz), BL, 4.5); txt(g, '理想中心', S2(0, cz)[0], oy + 13, BL, 'center');
-      txt(g, '橘點：兩前輪輪軸線與後軸線的交點', 6, 13, muted); }
+      txt(g, `後軸中心的轉彎半徑 ${fmt(Rc, 1)} m`, 6, 14, OR); txt(g, '橘點：前輪輪軸線與後軸線的交點', 6, 29, muted); }
     else txt(g, '直行：輪軸線平行、交點在無窮遠', 6, 13, muted);
-  }
-  function drawPedal(p) {   // 5.2-1：踏板槓桿
-    const { g, w, h, muted } = p, a = -S.clPed / 100 * 0.35, px = w * 0.42, py = h * 0.62, Ll = 120, Ls = 120 / 9.6 * 1.6;
-    const pa = -0.95 + a, tip = [px + Math.cos(pa) * Ll, py + Math.sin(pa) * Ll], sa = pa + Math.PI + 0.35, so = [px + Math.cos(sa) * Ls, py + Math.sin(sa) * Ls];
-    line(g, [[px, py], tip], '#9aa1a8', 6); line(g, [[px, py], so], '#9aa1a8', 6); dot(g, px, py, '#495057', 5);
-    g.fillStyle = '#ced4da'; g.fillRect(tip[0] - 18, tip[1] - 5, 36, 10);
-    line(g, [so, [so[0] + 110, so[1] + 4]], OR, 2.5); txt(g, '拉桿 → 分離叉', so[0] + 30, so[1] + 18, muted);
-    txt(g, '長臂 0.48 m', (px + tip[0]) / 2 + 8, (py + tip[1]) / 2, muted); txt(g, '短臂 0.05 m', so[0] - 70, so[1] - 2, muted);
-    const c = clutchK(), bx = w - 26, by = 14, bh = h - 30; g.fillStyle = '#e9ecef'; g.fillRect(bx, by, 14, bh); g.fillStyle = c > 0.98 ? '#2f9e44' : c > 0.02 ? '#f08c00' : '#c92a2a'; g.fillRect(bx, by + bh * (1 - c), 14, bh * c);
-    txt(g, '接合度', bx + 7, h - 4, muted, 'center');
   }
   function drawBrake(p) {   // 5.2-2：迴轉軌跡（後軸中心）
     const { g, w, h, muted } = p, L = VEH.L, Br = host.B_REAR, [bl, br] = brakes(), one = (bl > 0.99) !== (br > 0.99);
@@ -340,47 +280,18 @@ export function createSteerPedal(host) {
     for (const [s, b] of [[-1, bl], [1, br]]) wheel(g, cx + s * Br / 2 * sc, cy, 0, 1.32 * sc, 0.3 * sc, b > 0.99 ? '#c92a2a' : b > 0 ? '#f08c00' : '#495057');
     for (const s of [-1, 1]) wheel(g, cx + s * 0.66 * sc, cy - L * sc, 0, 0.72 * sc, 0.18 * sc, '#495057');
   }
-  function drawHand(p) {   // 5.2-3：手油門扇形刻度
-    const { g, w, h, muted } = p, cx = w / 2, cy = h - 18, R = Math.min(w / 2 - 20, h - 36), f = (ts.target - ENG.idle) / (ENG.rated - ENG.idle);
-    g.strokeStyle = '#e9ecef'; g.lineWidth = 14; g.beginPath(); g.arc(cx, cy, R, Math.PI, 2 * Math.PI); g.stroke();
-    g.strokeStyle = OR; g.beginPath(); g.arc(cx, cy, R, Math.PI, Math.PI + Math.PI * f); g.stroke();
-    const a = Math.PI + Math.PI * f; line(g, [[cx, cy], [cx + Math.cos(a) * (R + 6), cy + Math.sin(a) * (R + 6)]], '#343a40', 4); dot(g, cx, cy, '#343a40', 5);
-    txt(g, `怠速 ${fmt(ENG.idle)}`, cx - R, cy + 14, muted, 'center'); txt(g, `額定 ${fmt(ENG.rated)}`, cx + R, cy + 14, muted, 'center');
-    txt(g, `目標 ${fmt(ts.target)} rpm`, cx, cy - 22, '#343a40', 'center');
-  }
-  function drawDl(p) {   // 5.2-4：可用牽引力 vs. 所需
-    const { g, w, h, muted } = p, s = host.dlCalc(), mx = Math.max(s.Flock, s.need) * 1.15, bw = (w - 120) / mx;
-    const rows = [['放開', s.Fopen, LAB.dl !== 'lock'], ['鎖上', s.Flock, LAB.dl === 'lock']];
-    rows.forEach(([n, F, on], i) => { const y = 22 + i * 40; txt(g, n, 8, y + 14, muted); g.fillStyle = on ? (F < s.need ? '#c92a2a' : '#2f9e44') : '#ced4da'; g.fillRect(52, y, F * bw, 20); txt(g, `${fmt(F / 1000, 2)} kN`, 58 + F * bw, y + 14, muted); });
-    const x = 52 + s.need * bw; line(g, [[x, 12], [x, h - 16]], BL, 1.5, [4, 3]); txt(g, `所需 ${fmt(s.need / 1000, 2)} kN`, x, h - 4, BL, 'center');
-  }
 
   // ---------- 每幀（tractor-lab.js updLab 呼叫） ----------
   function update(step) {
     const s = cur(step); if (!s || S.cur !== step) return;
-    const key = step + ':' + S.sub[step], psi = LK.psi || 0;
+    const key = step + ':' + s.o, psi = LK.psi || 0;
     switch (key) {
-      case '11:0': { put('sp-r1', `${fmt(Math.abs(LAB.sw) / 360, 2)} 圈`); put('sp-r2', `${fmt(psi / D2R, 1)}°`); put('sp-r3', Math.abs(psi) > 0.01 ? `${fmt(Math.abs(LAB.sw / (psi / D2R)), 1)} : 1` : '—');
-        const p = prep('sp-cv'); if (p) drawWorm(p); break; }
-      case '11:1': { const fl = W.front.find(f => f.left); put('sp-r1', `${fmt(psi / D2R, 1)}°`); put('sp-r2', `${fmt((LK.bell ? LK.bell.rotation.y : 0) / D2R, 1)}°`); put('sp-r3', `${fmt(LK.Ld * host.UNIT, 2)} m（3D 量得）`);
-        const p = prep('sp-cv'); if (p) drawLink(p, 'link'); break; }
-      case '11:2': { const fl = W.front.find(f => f.left), fr = W.front.find(f => !f.left), a = fl ? Math.abs(fl.ack) / D2R : 0, b = fr ? Math.abs(fr.ack) / D2R : 0;
-        put('sp-r1', `${fmt(a, 1)}°`); put('sp-r2', `${fmt(b, 1)}°`); put('sp-r3', `${fmt(Math.abs(a - b), 1)}°`);
-        const p = prep('sp-cv'); if (p) drawLink(p, 'kp'); break; }
-      case '11:3': { put('r-psi', `${fmt(psi / D2R, 1)}°`); const p = prep('sp-cv'); if (p) drawAck(p); break; }
-      case '12:0': { const c = clutchK(); put('o-sp-cl', `${fmt(S.clPed)}%`);
-        put('sp-r1', c > 0.98 ? '接合：動力傳到後輪' : c > 0.02 ? `半離合（傳 ${fmt(c * 100)}%）` : '分離：動力切斷', c <= 0.02);
-        put('sp-r2', `${fmt(150 * BK.ped * BK.eff)} N`); { const b = bench(ts.run && ts.crankT <= 0); put('sp-r3', `${fmt((b ? b.vL : 0) / VEH.rRear * 60 / (2 * Math.PI), 1)} rpm`); }
-        const p = prep('sp-cv'); if (p) drawPedal(p); break; }
-      case '12:1': { const [bl, br] = brakes(), Fs = S.brF * BK.ped * BK.cam * BK.eff, Td = BK.bf * Fs * BK.r, one = (bl > 0.99) !== (br > 0.99);
-        put('o-sp-bf', `${fmt(S.brF)} N`);
-        put('sp-r1', linked() ? '左＋右（連接片扣上）' : S.brSide === 'L' ? '只有左後輪' : '只有右後輪');
-        put('sp-r2', `${fmt(Td)} N·m`); put('sp-r3', one ? `${fmt(host.B_REAR / 2, 2)} m（繞煞住的輪）` : bl > 0.99 ? '直線停車' : `${fmt(VEH.L / Math.tan(VEH.dMax), 1)} m（只靠方向盤）`, false);
-        const p = prep('sp-cv'); if (p) drawBrake(p); break; }
+      case '11:0': put('sp-r1', `${fmt(Math.abs(LAB.sw) / 360, 2)} 圈`); put('sp-r2', `${fmt(Math.abs(psi / D2R), 1)}°`); break;
+      case '11:1': { const f = l => { const w = W.front.find(x => !!x.left === l); return `${fmt(w ? Math.abs(w.ack) / D2R : 0, 1)}°`; }; put('sp-r1', f(true)); put('sp-r2', f(false)); break; }
+      case '11:3': { const p = prep('sp-cv'); if (p) drawAck(p); break; }
+      case '12:1': { const p = prep('sp-cv'); if (p) drawBrake(p); break; }
       case '12:2': { const hs = q('sp-hand'); if (hs && document.activeElement !== hs) hs.value = ts.target; put('o-sp-hand', `${fmt(ts.target)} rpm`);
-        put('sp-r1', ts.run ? `${fmt(ts.rpm)} rpm` : '熄火'); put('sp-r2', S.hb === 'on' ? '0（手煞車拉起、空檔）' : `${fmt(host.vAt('1', ts.rpm), 1)} km/h`); put('sp-r3', S.hb === 'on' ? '拉起：棘爪卡住，後輪鎖住' : '放下', S.hb === 'on');
-        const p = prep('sp-cv'); if (p) drawHand(p); break; }
-      case '12:3': { const p = prep('sp-cv'); if (p) drawDl(p); break; }
+        put('sp-r1', ts.run ? `${fmt(ts.rpm)} rpm` : '熄火'); put('sp-r2', S.hb === 'on' ? '停住' : `${fmt(host.vAt('1', ts.rpm), 1)} km/h`); break; }
     }
   }
   function labels(step) { const s = cur(step); return s && S.cur === step ? s.labels() : null; }

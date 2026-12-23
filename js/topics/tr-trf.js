@@ -1,9 +1,9 @@
-// 原理圖鑑｜曳引機 6.1 車輪與輪胎（12/22 幫手 trf）：五個小步（規格與構造 → 胎紋與土壤 → 滑轉率 → 配重 → 輪距），
-// 每一步都有會改 3D 的操作與一張即時小圖；結果卡只放數值，公式在「進階」。
-// 3D 加件（第一次進 6.1 才建立，只在 6.1 說明欄打開時顯示）：土槽（soil bin，後輪壓出的胎紋印、會依滑轉率移動）、配重塊與灌水剖示、
-// 輪距示意（半透明輪胎＋作物行）、尺寸標註。常駐細節：後輪與前輪的氣嘴（valve stem）。
+// 原理圖鑑｜曳引機 6.1 車輪與輪胎（規格 → 犁田時的打滑 → 配重）、6.2 輪距與斜坡（輪距 → 斜坡）的小步（12/23 依 ARCH3 改寫）
+// 第 1 層只留本機的尺寸、數字與操作；胎紋推土、滑轉率、下陷的道理在輪胎頁（#tyre）。
+// 3D 加件（第一次進來才建立）：土槽、配重塊與灌水剖示、輪距示意（半透明輪胎＋作物行）、尺寸標註；6.2 的斜坡模型在 tr-slope.js。常駐細節：後輪與前輪的氣嘴。
 // host：tractor-lab.js 提供（見 TY = createTyreLab(...)）
 import * as THREE from 'three';
+import { createSlope, tipAngle, upN } from './tr-slope.js?v=1360';
 
 const TAU = Math.PI * 2, D2R = Math.PI / 180;
 // 實車輪胎（典型值）：12.4-28（舊稱 11-28）外徑約 1,245 mm、胎寬 315 mm；6.00-16 外徑約 735 mm、胎寬 170 mm（Firestone／Titan 農用胎規格表的典型值，各廠略不同）
@@ -16,7 +16,7 @@ const ROWS = { 50: '50 cm', 60: '60 cm', 75: '75 cm' };
 
 export function createTyreLab(host) {
   const { info, q, put, fmt, ts, LAB } = host;
-  const st = { sub: 0, on: false, wheel: 'R', dir: 'fwd', water: 0, iron: 0, track: 1.4, row: 75, built: false, soilX: 0, lastRot: null, texKey: '' };
+  const st = { step: 18, k: { 18: 0, 19: 0 }, get sub() { return cur().o; }, slope: 10, on: false, wheel: 'R', dir: 'fwd', water: 0, iron: 0, track: 1.4, row: 75, built: false, soilX: 0, lastRot: null, texKey: '' };
   let G = null;   // 3D 加件
   const SRC = {
     tdm: '<a href="https://tractordata.com/farm-tractors/011/6/3/11639-fiat-312r-dimensions.html" target="_blank" rel="noopener">TractorData：Fiat 312R 尺寸（輪距 前 1.31–1.91 m、後 1.19–1.89 m）</a>',
@@ -24,39 +24,41 @@ export function createTyreLab(host) {
   };
 
   // ---------- 小步 ----------
-  const SUBS = [
-    { s: '規格', t: '輪胎規格與構造', iso: ['wheel'], shot: () => st.wheel === 'R' ? [[-5.5, 0.2, -31], [-12.4, -2.4, -5.7]] : [[5.5, -1.6, -19], [-0.4, -4.0, -4.4]], body: () => `
-      <p>後輪胎側寫著 <b>12.4/11-28</b>：12.4 是胎寬（吋），28 是輪圈直徑（吋），斜線後的 11 是舊尺寸代號（同一個胎、舊稱 11-28）。數字中間是「-」不是「R」，代表<b>斜交胎</b>（bias-ply），和輻射胎的差別見<a href="#tyre" data-goto="tyre:1">斜交胎與輻射胎</a>。</p>
-      <p>前輪 <b>6.00-16</b>：胎寬 6 吋、16 吋輪圈。切換前、後輪，3D 標出外徑、胎寬與輪圈；小圖是輪胎的半邊剖面。</p>
+  const SUBS = { 18: [
+    { o: 0, s: '規格', t: '輪胎的規格', iso: ['wheel'], shot: () => st.wheel === 'R' ? [[-5.5, 0.2, -31], [-12.4, -2.4, -5.7]] : [[5.5, -1.6, -19], [-0.4, -4.0, -4.4]], body: () => `
+      <p>後輪出力，前輪只管轉向。後輪的規格寫作 <b>12.4/11-28</b>，12.4 是胎寬（吋），28 是輪圈直徑（吋），中間的 11 是舊的寫法。前輪是 6.00-16，窄得多，花紋也換成一條一條的縱紋。</p>
+      <p>按兩個按鈕切換，3D 會標出外徑和胎寬。教具的右後輪拆掉了，看的是左後輪。這是 312R 的規格，311R 推測相同。中間用「-」而沒有寫「R」是什麼意思，見<a href="#tyre" data-goto="tyre:1">斜交胎與輻射胎</a>。</p>
       ${seg('ty-wheel', [['R', '後輪 12.4/11-28'], ['F', '前輪 6.00-16']], st.wheel)}
-      ${cv('ty-cv', 170, '輪胎剖面')}${res([['ty-r1', '外徑（實車，典型值）'], ['ty-r2', '胎寬'], ['ty-r3', '每轉前進（無滑轉）'], ['ty-r4', '胎壓（典型值）']])}`,
+      ${res([['ty-r1', '外徑（典型值）'], ['ty-r2', '胎寬（典型值）']])}`,
       labels: () => dimLabels() },
-    { s: '胎紋', t: '胎紋與土壤', iso: ['wheel'], shot: () => [[-2.5, -1.6, -26], [-12.4, -5.0, -5.7]], body: () => `
-      <p>後輪的<b>人字紋</b>（chevron lug，R-1 農用胎紋）插進土裡，推著土前進，見<a href="#tyre" data-goto="tyre:2">摩擦與土壤剪切</a>。</p>
-      <p>3D 後輪下方加了一段<b>土槽</b>（soil bin，研究輪胎牽引用的試驗台）：選土壤，看輪胎陷多深、印痕多清楚。人字紋尖端要先接地，土才會從兩側被擠出（自清）；反裝則土往中間擠，紋溝容易塞泥。</p>
-      ${labSeg('soil', [['hard', '硬地'], ['till', '耕地'], ['mud', '濕泥']])}${seg('ty-dir', [['fwd', '正裝（尖端先接地）'], ['rev', '反裝']], st.dir)}${labRpm()}
-      ${cv('ty-cv', 150, '胎紋插入土壤')}${res([['ty-r1', '下陷深度（估計值）'], ['ty-r2', '最大牽引係數 μ（估計值）'], ['ty-r3', '滾動阻力係數（估計值）'], ['ty-r4', '紋溝自清']])}`,
-      labels: () => [['土槽（示意）', [host.AX_R.x + 3.5, -6.6, wz() - 0.6]], ['胎紋印', [host.AX_R.x - 3.5, -6.7, wz()]], ['人字紋', [host.AX_R.x + 1.2, -6.2, wz() - 0.4]]] },
-    { s: '滑轉率', t: '滑轉率與牽引力', iso: ['wheel'], shot: () => [[-3.0, -1.2, -28], [-12.4, -4.4, -5.7]], body: () => `
-      <p>輪胎要略為打滑才能出力，打滑的比例叫<b>滑轉率</b>（wheel slip，%），原理見<a href="#tyre" data-goto="tyre:2">滑轉率</a>。這裡看本機在各種土壤與檔位下的拉力和車速。</p>
-      <p>引擎發動後，3D 的後輪照檔位轉；土槽裡的土以「輪周速度 × (1 − 滑轉率)」往後走，胎紋印和橘色旗子比胎面慢。拉高滑轉率，印痕會被拖長。</p>
-      ${ctl('l-slip', '滑轉率 s', 0, 50, 1)}${labSeg('gear', [['1', '1 檔'], ['2', '2 檔'], ['3', '3 檔'], ['4', '4 檔']])}${labRpm()}
-      ${cv('ty-cv', 160, '牽引係數與牽引效率')}${res([['r-slF', '淨拖桿力'], ['r-slTE', '牽引效率'], ['r-slBest', '效率最高的滑轉率'], ['r-slV', '實際車速']])}`,
+    { o: 2, s: '打滑', t: '犁田時的打滑', iso: ['wheel'], shot: () => [[-3.0, -1.2, -28], [-12.4, -4.4, -5.7]], body: () => `
+      <p>輪子下面放了一段土槽，土以車子前進的速度往後走。看那支橘色的旗子，它跟著土走，比胎面慢，慢掉的比例叫<b>滑轉率</b>（wheel slip）。為什麼要稍微打滑才推得出力，見<a href="#tyre" data-goto="tyre:2">滑轉率</a>。</p>
+      <p>拉雙鏵犁要 4.5 kN（估計值）。把滑轉率往右拉，看拉力什麼時候才夠，車子又慢了多少。再換成濕泥，怎麼拉都不夠。</p>
+      ${ctl('l-slip', '滑轉率', 0, 50, 1)}${labSeg('soil', [['hard', '硬地'], ['till', '耕地'], ['mud', '濕泥']])}
+      ${res([['r-slF', '拉力（估計值）'], ['r-slV', '實際車速']])}`,
       labels: () => [['土（往後走）', [host.AX_R.x - 4.5, -6.6, wz() - 0.6]], ['橘旗：跟著土走', flagPos()]] },
-    { s: '配重', t: '配重：灌水與鑄鐵塊', iso: ['wheel'], shot: () => [[-5.0, 0.6, -30], [-12.4, -2.8, -5.7]], body: () => `
-      <p>後輪常加<b>配重</b>（ballast）來減少打滑，加多少才合適見<a href="#tyre" data-goto="tyre:4">配重與輪距</a>。這裡看本機拉雙鏵犁要加多少。</p>
-      <p>兩種做法：輪胎裡<b>灌水</b>（加氯化鈣防凍）到氣嘴高度，約佔胎內容積 75%；或在輪盤外側鎖<b>鑄鐵配重塊</b>。灌的水不會跟著輪子轉，一直留在下半圈（3D 藍色為剖示）。</p>
-      ${seg('ty-water', [['0', '不灌水'], ['1', '灌水 75%']], st.water)}${ctl('ty-iron', '鑄鐵配重塊（每邊片數）', 0, 4, 1)}${labSeg('soil', [['hard', '硬地'], ['till', '耕地'], ['mud', '濕泥']])}
-      ${cv('ty-cv', 160, '拖桿力與滑轉率')}${res([['ty-r1', '配重合計（兩輪）'], ['r-slN', '後輪荷重'], ['r-slPlow', '能不能拉雙鏵犁'], ['ty-r4', '拉犁時的滑轉率']])}`,
+    { o: 3, s: '配重', t: '後輪的配重', iso: ['wheel'], shot: () => [[-5.0, 0.6, -30], [-12.4, -2.8, -5.7]], body: () => `
+      <p>不加重量去犁田，後輪大約有四分之一在空轉（估計值）。農友會往後胎裡灌水，加氯化鈣防凍，灌到氣嘴的高度，一個輪子就多 135 kg。也可以在輪盤外側鎖鑄鐵塊。加上去的重量叫<b>配重</b>（ballast）。</p>
+      <p>3D 的藍色是胎裡的水（剖示），輪子轉的時候水留在下半圈。加加看，拉犁時的滑轉率降到 10% 左右就差不多了，再重只是多費油。</p>
+      ${seg('ty-water', [['0', '不灌水'], ['1', '灌水 75%']], st.water)}${ctl('ty-iron', '鑄鐵塊（每邊片數）', 0, 4, 1)}
+      ${res([['ty-r1', '配重（兩輪合計）'], ['ty-r4', '拉犁時的滑轉率']])}`,
       labels: () => [['灌水（剖示）', [host.AX_R.x - 1.6, host.AX_R.y - 2.6, wOut() - 0.3]], ['鑄鐵配重塊', [host.AX_R.x, host.AX_R.y + 0.9, wOut() - 0.6]], ['氣嘴', valvePos()]].filter((x, i) => i === 0 ? st.water : i === 1 ? st.iron : true) },
-    { s: '輪距', t: '輪距調整', iso: ['wheel', 'drive', 'steer'], shot: () => [[-50, 11, -5], [-12.4, -4.2, 0]], body: () => `
-      <p><b>輪距</b>（track width）是左右輪胎中心的距離。作物是一行一行種的，輪胎要走在行與行之間，才不會壓到作物。</p>
-      <p>這一代的曳引機靠<b>輪盤翻面</b>（凹面朝內或朝外）和<b>輪圈換邊</b>來調後輪距；前軸是可伸縮的套管，前輪距一起調。拖動滑桿，3D 的半透明輪胎是調整後的位置，綠色是作物行。</p>
+  ], 19: [
+    { o: 4, s: '輪距', t: '輪距與作物行', iso: ['wheel', 'drive', 'steer'], shot: () => [[-50, 11, -5], [-12.4, -4.2, 0]], body: () => `
+      <p>作物一行一行種，輪胎得走在行與行的中間，所以左右後輪的距離要能調，叫<b>輪距</b>（track width）。拖動滑桿，半透明的輪胎是調整後的位置，綠色是作物。</p>
+      <p>要改輪距，得把後輪拆下來，把凹進去的輪盤翻面，或把輪圈換邊，再鎖回去。312R 可以從 1.19 m 調到 1.89 m，前軸是伸縮的套管，跟著一起調。</p>
       ${ctl('ty-track', '後輪距', 1.2, 1.9, 0.1)}${seg('ty-row', Object.entries(ROWS).map(([k, l]) => [k, '行距 ' + l]), st.row)}
-      ${cv('ty-cv', 150, '從車後看：輪胎與作物行')}${res([['ty-r1', '輪胎離最近作物行'], ['ty-r2', '跨過幾行'], ['ty-r3', '側翻臨界角（估計值）'], ['ty-r4', '後輪距可調範圍（312R）']])}`,
+      ${res([['ty-r1', '離最近的作物'], ['ty-r2', '跨過幾行']])}`,
       labels: () => [['調整後的位置', [host.AX_R.x, -2.0, -st.track / 2 / host.UNIT]], ['作物行', [host.AX_R.x - 9, -6.6, rowZ()]]] },
-  ];
-  const cur = () => SUBS[Math.max(0, Math.min(SUBS.length - 1, st.sub))];
+    { o: 5, s: '斜坡', t: '斜坡上會不會翻', iso: null, shot: () => [[-76, 8, -6], [-12.4, -2.6, 1.8]], body: () => `
+      <p>車子橫著走在斜坡上，重量會往下坡那一側移。把坡度往右拉，看上坡側的箭頭愈來愈短，縮到零的那一刻，車子就翻了。3D 換成簡單的小車，從車後面看。</p>
+      <p>重心離地 0.85 m（估計值）。輪距 1.2 m 時，坡度到 35 度就會翻，放寬到 1.9 m，可以撐到 48 度。這只算站著不動的情況，實際上碰到一個坑或急轉彎，更小的坡也會翻。為什麼重心線跑出輪子外面就會倒，見<a href="#torque" data-goto="torque:0">力臂與力矩</a>。</p>
+      ${ctl('ty-slope', '坡度', 0, 50, 1)}${ctl('ty-track', '後輪距', 1.2, 1.9, 0.1)}
+      ${res([['ty-r3', '會翻的坡度（估計值）'], ['ty-r5', '上坡側後輪荷重']])}`,
+      labels: () => slope ? slope.labels() : [] },
+  ] };
+  let slope = null;
+  const list = () => SUBS[st.step], cur = () => list()[Math.max(0, Math.min(list().length - 1, st.k[st.step]))];
   // ---------- 小工具 ----------
   const cv = (id, h, al) => `<canvas class="anim" id="${id}" style="height:${h}px" role="img" aria-label="${al}"></canvas>`;
   const res = items => `<div class="res">${items.map(([id, l]) => `<div><span>${l}</span><b id="${id}"></b></div>`).join('')}</div>`;
@@ -69,9 +71,9 @@ export function createTyreLab(host) {
   // ---------- HTML ----------
   // 12/22 tri：6 前進檔後，田間作業檔是 1–4 檔（額定轉速約 2.9／4.4／6.6／10 km/h）；從 3.2 帶來 5、6、R 檔時改回 2 檔
   const bodyHTML = () => { if (!['1', '2', '3', '4'].includes(String(LAB.gear))) LAB.gear = '2'; return bodyHTML0(); };
-  const bodyHTML0 = () => `<h4 class="es-h">${st.sub + 1}. ${cur().t}</h4>${cur().body()}`;
-  function html() {
-    const k = st.sub;
+  const bodyHTML0 = () => `<h4 class="es-h">${st.k[st.step] + 1}. ${cur().t}</h4>${cur().body()}`;
+  function html(step) {
+    st.step = step; const k = st.k[step], SUBS = list();
     return `<div class="es" data-ty="1"><div class="seg es-sub" role="tablist" aria-label="小步" style="grid-template-columns:repeat(${SUBS.length},1fr)">${SUBS.map((s, i) => `<button type="button" role="tab" data-ty-sub="${i}" aria-pressed="${i === k}" aria-selected="${i === k}">${i + 1} ${s.s}</button>`).join('')}</div>
       <div class="es-body" id="ty-body">${bodyHTML()}</div>
       <div class="es-nav"><button type="button" class="tool-btn" data-ty-go="-1" ${k ? '' : 'disabled'}>← 上一小步</button><span id="ty-pos">${k + 1} / ${SUBS.length}</span><button type="button" class="tool-btn primary" data-ty-go="1" ${k < SUBS.length - 1 ? '' : 'disabled'}>下一小步 →</button></div></div>`;
@@ -79,7 +81,7 @@ export function createTyreLab(host) {
   function refreshBody() {
     const b = q('ty-body'); if (!b) return;
     b.innerHTML = bodyHTML();
-    const box = b.closest('.es'), k = st.sub;
+    const box = b.closest('.es'), k = st.k[st.step], SUBS = list();
     box.querySelectorAll('[data-ty-sub]').forEach(x => { const on = +x.dataset.tySub === k; x.setAttribute('aria-pressed', on); x.setAttribute('aria-selected', on); });
     box.querySelector('[data-ty-go="-1"]').disabled = !k; box.querySelector('[data-ty-go="1"]').disabled = k >= SUBS.length - 1; put('ty-pos', `${k + 1} / ${SUBS.length}`);
     b.querySelectorAll('input[type=range]').forEach(el => { delete el.dataset.init; });
@@ -91,10 +93,10 @@ export function createTyreLab(host) {
     if (fly) host.fly(shot());
     host.markDirty();
   }
-  function leave() { if (!st.on) return; st.on = false; if (G) G.root.visible = false; host.markDirty(); }
+  function leave() { if (!st.on) return; st.on = false; if (G) G.root.visible = false; if (slope) slope.show(false); host.markDirty(); }
   function goSub(k) {
-    k = Math.max(0, Math.min(SUBS.length - 1, k)); if (k === st.sub) return;
-    st.sub = k; if (k === 3 && !st.seenB) { st.seenB = true; st.water = 1; LAB.ballR = ballR(); }   // 第一次打開配重：先灌水，3D 看得到水位
+    k = Math.max(0, Math.min(list().length - 1, k)); if (k === st.k[st.step]) return;
+    st.k[st.step] = k; if (st.sub === 3 && !st.seenB) { st.seenB = true; st.water = 1; LAB.ballR = ballR(); }   // 第一次打開配重：先灌水，3D 看得到水位
     refreshBody(); enter(true); update();
   }
   // ---------- 事件 ----------
@@ -102,7 +104,7 @@ export function createTyreLab(host) {
     if (!st.on) return;
     const t = e.target.closest('[data-ty-sub],[data-ty-go],#ty-wheel [data-v],#ty-dir [data-v],#ty-water [data-v],#ty-row [data-v]'); if (!t) return;
     if (t.dataset.tySub != null) return goSub(+t.dataset.tySub);
-    if (t.dataset.tyGo != null) return goSub(st.sub + +t.dataset.tyGo);
+    if (t.dataset.tyGo != null) return goSub(st.k[st.step] + +t.dataset.tyGo);
     const g = t.closest('.seg'); g.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x === t));
     if (g.id === 'ty-wheel') { st.wheel = t.dataset.v; host.fly(shot()); }
     if (g.id === 'ty-dir') { st.dir = t.dataset.v; st.texKey = ''; }
@@ -114,6 +116,7 @@ export function createTyreLab(host) {
     if (!st.on) return;
     if (e.target.id === 'ty-iron') { st.iron = +e.target.value; LAB.ballR = ballR(); }
     else if (e.target.id === 'ty-track') st.track = +e.target.value;
+    else if (e.target.id === 'ty-slope') st.slope = +e.target.value;
     else return;
     host.updLab(); host.markDirty();
   });
@@ -273,11 +276,13 @@ export function createTyreLab(host) {
   }
   // 每幀（tractor-lab 主迴圈呼叫）
   function frame(dt) {
-    const want = !!(host.model.root && ts.open && !ts.drive && ts.step === 18);
+    const want = !!(host.model.root && ts.open && !ts.drive && ts.step === st.step && st.on);
     if (!st.built && host.model.root && host.W.rear.length) build();   // 模型載入後就建（氣嘴是常駐細節）；其他加件只在 6.1 顯示
     if (!G) return;
     const sub = st.sub;
-    G.root.visible = want;
+    if (want && sub === 5 && !slope) slope = createSlope({ ...host.slope, veh: host.veh, toon: host.toon, UNIT: host.UNIT, x: host.AX_R.x, ground: -6.79 });
+    if (slope) { slope.show(want && sub === 5); slope.s.track = st.track; slope.s.slope = st.slope; if (slope.tick(dt)) host.markDirty(); }
+    G.root.visible = want && sub !== 5;
     const show = (o, v) => { if (o.visible !== v) { o.visible = v; host.markDirty(); } };
     show(G.soil, want && (sub === 1 || sub === 2)); show(G.flag, want && (sub === 1 || sub === 2));
     show(G.water, want && sub === 3 && !!st.water); show(G.lvl, want && sub === 3 && !!st.water);
@@ -316,117 +321,20 @@ export function createTyreLab(host) {
     g.font = '11px "Noto Sans TC", sans-serif'; g.lineJoin = 'round';
     return { g, w, h, ink: cs.getPropertyValue('--ink').trim() || '#1c2a3a', muted: cs.getPropertyValue('--muted').trim() || '#6b7785', line: cs.getPropertyValue('--line').trim() || '#d0d6de' };
   }
-  function drawSection(p) {   // 輪胎半邊剖面（左：寬度方向；上：胎面）＋零件名稱
-    const { g, w, h, ink, muted } = p, T = TY_R[st.wheel], sh = (T.od - T.rim * 0.0254) / 2, s = Math.min((h - 44) / (sh + 0.03), (w * 0.42) / (T.w * 1.1));
-    const cx = 18 + T.w * 1.1 * s / 2, yb = h - 24, yt = yb - sh * s, half = T.w * s / 2, lug = st.wheel === 'R' ? 0.035 * s : 0.012 * s;
-    // 輪圈
-    g.fillStyle = '#e8590c'; g.fillRect(cx - half * 0.86, yb, half * 1.72, 6);
-    g.fillRect(cx - half * 0.86 - 4, yb - 12, 6, 18); g.fillRect(cx + half * 0.86 - 2, yb - 12, 6, 18);
-    // 胎體（外殼）＋胎紋
-    g.fillStyle = '#2b2d31'; g.beginPath(); g.moveTo(cx - half * 0.8, yb - 2);
-    g.bezierCurveTo(cx - half * 1.12, yb - sh * s * 0.45, cx - half * 1.05, yt + 6, cx - half * 0.7, yt + lug);
-    g.lineTo(cx + half * 0.7, yt + lug); g.bezierCurveTo(cx + half * 1.05, yt + 6, cx + half * 1.12, yb - sh * s * 0.45, cx + half * 0.8, yb - 2); g.closePath(); g.fill();
-    if (st.wheel === 'R') for (const sx of [-1, 1]) { g.fillRect(cx + sx * half * 0.08 - (sx < 0 ? half * 0.66 : 0), yt, half * 0.66, lug + 1); }
-    else for (const k of [-0.55, -0.05, 0.45]) g.fillRect(cx + k * half, yt, half * 0.22, lug + 1);
-    // 內腔（內胎）
-    g.fillStyle = '#9aa1a944'; g.beginPath(); g.ellipse(cx, (yb + yt) / 2 + 4, half * 0.78, sh * s * 0.36, 0, 0, TAU); g.fill();
-    // 簾布層（斜交）：胎體內的兩條細線
-    g.strokeStyle = '#f2b705'; g.lineWidth = 1.2; g.setLineDash([3, 2]);
-    g.beginPath(); g.moveTo(cx - half * 0.74, yb - 4); g.bezierCurveTo(cx - half * 0.98, yb - sh * s * 0.45, cx - half * 0.92, yt + 10, cx - half * 0.6, yt + lug + 5); g.lineTo(cx + half * 0.6, yt + lug + 5); g.bezierCurveTo(cx + half * 0.92, yt + 10, cx + half * 0.98, yb - sh * s * 0.45, cx + half * 0.74, yb - 4); g.stroke(); g.setLineDash([]);
-    // 胎圈鋼絲
-    g.fillStyle = '#9aa1a9'; for (const sx of [-1, 1]) { g.beginPath(); g.arc(cx + sx * half * 0.8, yb - 5, 3, 0, TAU); g.fill(); }
-    // 名稱
-    const lab = (t, x, y, tx, ty) => { g.strokeStyle = muted; g.lineWidth = 0.8; g.beginPath(); g.moveTo(x, y); g.lineTo(tx - 3, ty - 4); g.stroke(); g.fillStyle = ink; g.fillText(t, tx, ty); };
-    const tx = cx + half * 1.25 + 14;
-    lab('胎面、胎紋（tread）', cx + half * 0.3, yt + 2, tx, 14);
-    lab('胎肩（shoulder）', cx + half * 0.95, yt + 10, tx, 32);
-    lab('簾布層（ply，斜交）', cx + half * 0.6, yt + lug + 5, tx, 50);
-    lab('胎側（sidewall）', cx + half * 1.06, (yb + yt) / 2, tx, 68);
-    lab('內胎（inner tube）', cx + half * 0.3, (yb + yt) / 2 + 4, tx, 86);
-    lab('胎圈鋼絲（bead）', cx + half * 0.8, yb - 5, tx, 104);
-    lab('輪圈（rim）', cx + half * 0.86, yb + 4, tx, 122);
-    g.fillStyle = muted; g.fillText(`${T.name}：胎高 ${fmt(sh * 1000)} mm（典型值）`, 8, h - 1);
-  }
-  function drawLug(p) {   // 胎紋插入土壤（側視）：胎紋推一塊土楔，土的剪切面
-    const { g, w, h, muted, ink } = p, [c0, c1] = SOILC[LAB.soil], sink = SINK[LAB.soil], sc = 900, gy = 58;
-    g.fillStyle = c0; g.fillRect(0, gy, w, h - gy);
-    const lugH = 0.035 * sc, mu = muOf(), cx = w * 0.42, R = 230, cy = gy + sink * sc - lugH - R;   // 輪胎弧（放大）：胎紋尖端陷到下陷深度
-    g.fillStyle = '#2b2d31'; g.beginPath(); g.arc(cx, cy, R, Math.PI * 0.3, Math.PI * 0.7); g.lineTo(cx, cy); g.closePath(); g.fill();
-    for (let k = -4; k <= 4; k++) { const a = Math.PI / 2 + k * 0.075, x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
-      g.save(); g.translate(x, y); g.rotate(a - Math.PI / 2); g.fillStyle = '#2b2d31'; g.fillRect(-6, -2, 12, lugH + 2); g.restore(); }
-    // 剪切面（虛線）與推力箭頭（往後推土、土推車往前）
-    const by = gy + Math.max(6, sink * sc);
-    g.strokeStyle = '#fff'; g.setLineDash([4, 3]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(cx - 70, gy); g.quadraticCurveTo(cx - 40, by + 18, cx + 10, by + 8); g.stroke(); g.setLineDash([]);
-    g.fillStyle = c1; g.globalAlpha = 0.5; g.beginPath(); g.moveTo(cx - 70, gy); g.quadraticCurveTo(cx - 40, by + 18, cx + 10, by + 8); g.lineTo(cx + 10, gy); g.closePath(); g.fill(); g.globalAlpha = 1;
-    const arrow = (x0, y0, x1, col, t) => { g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y0); g.stroke();
-      const d = Math.sign(x1 - x0); g.beginPath(); g.moveTo(x1, y0); g.lineTo(x1 - d * 8, y0 - 5); g.lineTo(x1 - d * 8, y0 + 5); g.fill(); g.fillText(t, Math.min(x0, x1), y0 - 6); };
-    arrow(cx - 10, gy + 14, cx - 10 - 40 * mu, '#ffd43b', '胎紋推土');
-    arrow(cx + 40, gy - 30, cx + 40 + 60 * mu, '#d9480f', `牽引力 μ ≈ ${fmt(mu, 2)}`);
-    g.fillStyle = '#fff'; g.fillText('← 車後', 6, gy + 16); g.fillText('車前 →', w - 46, gy + 16);
-    g.fillStyle = '#fff'; g.fillText(`土的剪切面（下陷 ${fmt(sink * 100, 1)} cm）`, 8, h - 6);
-    g.fillStyle = muted; g.fillText('（放大示意）', w - 72, h - 6);
-  }
   const TEcurve = (sl, ball, mu = muOf()) => { const S = host.SOIL[LAB.soil], m = host.VEH.m + ball, Nr = (host.VEH.rearShare * host.VEH.m + ball) * 9.81, Fg = mu * (1 - Math.exp(-S.k * sl)) * Nr, F = Fg - S.crr * m * 9.81; return { F, Fg, te: Fg > 0 ? Math.max(0, F) * (1 - sl) / Fg : 0 }; };
-  function plotAxes(p, L, B, xmax, ymax, ylab, ystep) {
-    const { g, w, h, muted, line } = p, X = s => L + s / xmax * (w - L - 10), Y = v => h - B - v / ymax * (h - B - 14);
-    g.strokeStyle = line; g.lineWidth = 1; g.beginPath(); g.moveTo(L, 10); g.lineTo(L, h - B); g.lineTo(w - 8, h - B); g.stroke();
-    g.fillStyle = muted; for (let s = 0; s <= xmax; s += 10) { g.fillText(s + '%', X(s) - 8, h - B + 13); }
-    for (let v = 0; v <= ymax + 1e-9; v += ystep) { g.fillText(fmt(v, ystep < 1 ? 1 : 0), 2, Y(v) + 4); }
-    g.fillText(ylab, L + 4, 10); g.fillText('滑轉率', w - 46, h - B - 4);
-    return { X, Y };
-  }
-  function line(g, xs, f, X, Y, col, lw = 2, dash) { g.strokeStyle = col; g.lineWidth = lw; if (dash) g.setLineDash(dash); g.beginPath(); xs.forEach((s, i) => { const y = Y(f(s)); i ? g.lineTo(X(s), y) : g.moveTo(X(s), y); }); g.stroke(); g.setLineDash([]); }
-  const dot = (g, x, y, c, r = 4.5) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
-  const S50 = Array.from({ length: 51 }, (_, i) => i);
-  function drawSlip(p) {
-    const { g } = p, { X, Y } = plotAxes(p, 30, 22, 50, 1, '牽引係數、效率', 0.2), b = LAB.ballR, Nr = (host.VEH.rearShare * host.VEH.m + b) * 9.81;
-    line(g, S50, s => Math.max(0, TEcurve(s / 100, b).F / Nr), X, Y, '#d9480f');
-    line(g, S50, s => TEcurve(s / 100, b).te, X, Y, '#3d9a5f', 2, [5, 3]);
-    const s0 = LAB.slip; dot(g, X(s0), Y(Math.max(0, TEcurve(s0 / 100, b).F / Nr)), '#d9480f'); dot(g, X(s0), Y(TEcurve(s0 / 100, b).te), '#3d9a5f');
-    g.fillStyle = '#d9480f'; g.fillText('淨牽引係數（淨拖桿力 ÷ 後輪荷重）', X(14), Y(0.92)); g.fillStyle = '#3d9a5f'; g.fillText('牽引效率（虛線）', X(30), Y(0.12));
-  }
-  function drawBallast(p) {
-    const { g } = p, plow = host.plowDraft(), ymax = 12, { X, Y } = plotAxes(p, 30, 22, 50, ymax, '淨拖桿力（kN）', 3);
-    line(g, S50, s => Math.max(0, TEcurve(s / 100, 0).F / 1000), X, Y, '#9aa1a9', 1.6, [5, 3]);
-    line(g, S50, s => Math.max(0, TEcurve(s / 100, LAB.ballR).F / 1000), X, Y, '#d9480f');
-    g.strokeStyle = '#1c5fa8'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(0), Y(plow / 1000)); g.lineTo(X(50), Y(plow / 1000)); g.stroke();
-    g.fillStyle = '#1c5fa8'; g.fillText(`雙鏵犁阻力${fmt(plow / 1000, 1)} kN（估計值）`, X(22), Y(plow / 1000) - 4);
-    g.fillStyle = '#9aa1a9'; g.fillText('虛線：沒有配重', X(32), Y(1.2)); g.fillStyle = '#d9480f'; g.fillText('實線：目前配重', X(2), Y(ymax * 0.93));
-    const s = slipFor(plow); if (s != null) dot(g, X(s * 100), Y(plow / 1000), '#d9480f');
-  }
   function slipFor(F) { for (let k = 0; k <= 500; k++) { const s = k / 1000; if (TEcurve(s, LAB.ballR).F >= F) return s; } return null; }
-  function drawTrack(p) {   // 從車後看：作物行（綠點）、兩個後輪（寬 315 mm）、車身中心線
-    const { g, w, h, muted, ink } = p, span = 3.0, sc = (w - 20) / span, cx = w / 2, gy = h - 26, X = z => cx + z * sc;
-    g.fillStyle = '#8a5a3b33'; g.fillRect(0, gy, w, 6);
-    const rp = st.row / 100, rows = []; for (let k = -10; k <= 10; k++) rows.push((k + 0.5) * rp);
-    const T = TY_R.R, hit = z => rows.some(r => Math.abs(r - z) < T.w / 2 + 0.08);
-    for (const r of rows) if (Math.abs(r) < span / 2) { g.fillStyle = '#5aa847'; g.beginPath(); g.moveTo(X(r), gy - 30); g.lineTo(X(r) - 7, gy); g.lineTo(X(r) + 7, gy); g.closePath(); g.fill(); }
-    for (const sx of [-1, 1]) { const z = sx * st.track / 2, bad = hit(z);
-      g.fillStyle = bad ? '#e03131' : '#2b2d31'; g.fillRect(X(z) - T.w / 2 * sc, gy - T.od * sc * 0.5, T.w * sc, T.od * sc * 0.5);
-      g.fillStyle = bad ? '#e03131' : ink; g.fillText(bad ? '壓到作物' : 'OK', X(z) - 12, gy - T.od * sc * 0.5 - 4); }
-    g.strokeStyle = '#2f6fde'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(X(-st.track / 2), gy + 14); g.lineTo(X(st.track / 2), gy + 14); g.stroke();
-    g.fillStyle = '#2f6fde'; g.fillText(`輪距 ${fmt(st.track, 2)} m`, cx - 30, gy + 24);
-    g.fillStyle = muted; g.fillText(`行距 ${st.row} cm（行在車中心兩側對稱）`, 6, 12);
-  }
   // ---------- 每次互動與每幀（updLab 呼叫）----------
   function update() {
     if (!st.on) return;
-    for (const [id, v, f] of [['ty-iron', st.iron, x => `${x} 片（${fmt(x * IRON_KG)} kg／邊）`], ['ty-track', st.track, x => `${fmt(x, 2)} m`]]) { const el = q(id); if (!el) continue; if (!el.dataset.init) { el.value = v; el.dataset.init = '1'; } put('o-' + id, f(v)); }
+    for (const [id, v, f] of [['ty-iron', st.iron, x => `${x} 片（${fmt(x * IRON_KG)} kg／邊）`], ['ty-track', st.track, x => `${fmt(x, 1)} m`], ['ty-slope', st.slope, x => `${x}°`]]) { const el = q(id); if (!el) continue; if (!el.dataset.init) { el.value = v; el.dataset.init = '1'; } put('o-' + id, f(v)); }
     const T = TY_R[st.wheel];
     switch (st.sub) {
-      case 0: { put('ty-r1', `${fmt(T.od * 1000)} mm`); put('ty-r2', `${fmt(T.w * 1000)} mm（${st.wheel === 'R' ? '12.4' : '6.00'} 吋）`); put('ty-r3', `${fmt(Math.PI * T.od, 2)} m`); put('ty-r4', `約 ${fmt(T.p, 1)} bar`);
-        const p = prep('ty-cv'); if (p) drawSection(p); break; }
-      case 1: { const S = host.SOIL[LAB.soil]; put('ty-r1', `${fmt(SINK[LAB.soil] * 100, 1)} cm`); put('ty-r2', fmt(muOf(), 2), st.dir === 'rev'); put('ty-r3', fmt(S.crr, 2));
-        put('ty-r4', st.dir === 'fwd' ? '好：土往兩側擠出' : '差：土往中間擠、紋溝塞泥', st.dir === 'rev');
-        const p = prep('ty-cv'); if (p) drawLug(p); break; }
-      case 2: { const p = prep('ty-cv'); if (p) drawSlip(p); break; }
-      case 3: { put('ty-r1', `${fmt(ballR())} kg`); const s = slipFor(host.plowDraft()); put('ty-r4', s == null ? '拉不動（超過 50%）' : `${fmt(s * 100)}%${s > 0.2 ? '（偏高：輪子在挖土）' : s < 0.06 ? '（偏低：配重太多）' : ''}`, s == null || s > 0.2);
-        const p = prep('ty-cv'); if (p) drawBallast(p); break; }
+      case 0: put('ty-r1', `${fmt(T.od * 1000)} mm`); put('ty-r2', `${fmt(T.w * 1000)} mm`); break;
+      case 3: { const s = slipFor(host.plowDraft()); put('ty-r1', `${fmt(ballR())} kg`); put('ty-r4', s == null ? '拉不動' : `${fmt(s * 100)}%`, s == null || s > 0.2); break; }
       case 4: { const rp = st.row / 100, rows = []; for (let k = -10; k <= 10; k++) rows.push((k + 0.5) * rp);
         const z = st.track / 2, gap = Math.min(...rows.map(r => Math.abs(r - z))) - TY_R.R.w / 2, n = rows.filter(r => Math.abs(r) < z).length;
-        put('ty-r1', gap < 0.08 ? `${fmt(Math.max(0, gap) * 100)} cm（會壓到）` : `${fmt(gap * 100)} cm`, gap < 0.08); put('ty-r2', `${n} 行`);
-        put('ty-r3', `${fmt(Math.atan(z / host.STAB.h) / D2R, 0)}°（後輪兩點，重心高 ${fmt(host.STAB.h, 2)} m）`); put('ty-r4', '1.19–1.89 m');
-        const p = prep('ty-cv'); if (p) drawTrack(p); break; }
+        put('ty-r1', gap < 0.08 ? '會壓到' : `${fmt(gap * 100)} cm`, gap < 0.08); put('ty-r2', `${n} 行`); break; }
+      case 5: { const t = tipAngle(st.track), N = upN(st.track, st.slope); put('ty-r3', `${fmt(t)}°`); put('ty-r5', st.slope >= t ? '離地' : `${fmt(N / 1000, 1)} kN`, st.slope >= t); break; }
     }
     put('c-ty-sl', `μ<sub>max</sub> = ${fmt(muOf(), 2)}，N<sub>後</sub> = ${fmt((host.VEH.rearShare * host.VEH.m + LAB.ballR) * 9.81)} N`);
     put('c-ty-w', `${fmt(st.water ? 2 * WATER_KG : 0)} ＋ 2 × ${st.iron} × ${IRON_KG} = <b>${fmt(ballR())} kg</b>`);

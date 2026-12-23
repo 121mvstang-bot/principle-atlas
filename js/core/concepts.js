@@ -30,15 +30,16 @@
       { topic: 'car', num: '2.5', label: '啟動：起動馬達', goto: 'car:5' },
     ] },
     { id: 'clutch', layer: 2, name: '離合器', en: 'Friction Clutch', page: 'clutch:0', theory: ['friction', 'torque', 'energy'], 出現處: [
-      { topic: 'tractor', num: '3.1', label: '離合器：摩擦傳遞扭矩', goto: 'machinery:6' },
+      { topic: 'tractor', num: '3.1', label: '離合器', goto: 'machinery:6' },
       { topic: 'car', num: '3.1', label: '離合器：乾式單片、液壓操作', goto: 'car:7' },
     ] },
     { id: 'gearbox', layer: 2, name: '手排變速箱與同步器', en: 'Manual Gearbox & Synchronizer', page: 'gearbox:0', theory: ['torque', 'friction'], 出現處: [
-      { topic: 'tractor', num: '3.2', label: '變速箱與同步器', goto: 'machinery:7' },
+      { topic: 'tractor', num: '3.2', label: '變速箱與整串減速', goto: 'machinery:7' },
       { topic: 'car', num: '3.2', label: '五速變速箱與同步器（5 速全同步）', goto: 'car:8' },
     ] },
     { id: 'differential', layer: 2, name: '差速器', en: 'Differential', page: 'diff:0', theory: ['torque'], 出現處: [
-      { topic: 'tractor', num: '3.3', label: '差速器：轉彎時左右輪不同速', goto: 'machinery:8' },
+      { topic: 'tractor', num: '3.3', label: '差速器', goto: 'machinery:8' },
+      { topic: 'tractor', num: '5.2', label: '差速鎖', goto: 'machinery:12', short: '差速鎖' },
       { topic: 'car', num: '3.3', label: '差速器：轉彎時左右輪不同速', goto: 'car:9' },
     ] },
     { id: 'hydraulic', layer: 2, name: '液壓元件', en: 'Hydraulic Components', page: 'hydraulic:1', theory: ['pressure'], 出現處: [
@@ -48,15 +49,16 @@
       { topic: 'car', num: '6.3', label: '煞車油壓', goto: 'car:13' },
     ] },
     { id: 'steering', layer: 2, name: '轉向與阿克曼幾何', en: 'Steering & Ackermann Geometry', page: 'steering:0', theory: ['torque', 'friction'], 出現處: [
-      { topic: 'tractor', num: '5.1', label: '轉向機構：中央轉向臂與阿克曼', goto: 'machinery:11' },
+      { topic: 'tractor', num: '5.1', label: '轉向機構', goto: 'machinery:11' },
       { topic: 'car', num: '5.1', label: '轉向機構：齒條齒輪與阿克曼', goto: 'car:11' },
     ] },
     { id: 'brake', layer: 2, name: '煞車', en: 'Brakes', page: 'brake:2', theory: ['friction', 'energy', 'pressure', 'torque'], 出現處: [
       { topic: 'tractor', num: '3.4', label: '最終減速與煞車', goto: 'machinery:9' },
+      { topic: 'tractor', num: '5.2', label: '左右煞車踏板與單邊煞車', goto: 'machinery:12', short: '踏板' },
       { topic: 'car', num: '6.3', label: '四輪碟煞', goto: 'car:13' },
     ] },
     { id: 'tyre', layer: 2, name: '輪胎與附著', en: 'Tyres & Traction', page: 'tyre:0', theory: ['friction', 'pressure'], 出現處: [
-      { topic: 'tractor', num: '6.1', label: '車輪與輪胎：滑轉率與牽引力', goto: 'machinery:18' },
+      { topic: 'tractor', num: '6.1', label: '車輪、輪胎與配重', goto: 'machinery:18' },
       { topic: 'car', num: '6.1', label: '輪胎與性能', goto: 'car:14' },
     ] },
     // 無人機的元件頁：出現處指向元件頁本身（整機頁的零件由目錄進入）
@@ -83,6 +85,8 @@
     { id: 'torque', layer: 3, name: '力矩與傳動比', en: 'Torque & Gear Ratio', page: 'torque:0', 出現處: [
       { topic: 'tractor', num: '3.4', label: '最終減速與煞車：9 齒帶 54 齒', goto: 'machinery:9', short: '最終減速' },
       { topic: 'tractor', num: '3.6', label: 'PTO 動力輸出：引擎轉速降到 540 rpm', goto: 'machinery:15', short: 'PTO' },
+      { topic: 'tractor', num: '4.3', label: '農具與前軸荷重', goto: 'machinery:17', short: '三點懸吊' },
+      { topic: 'tractor', num: '6.2', label: '輪距與斜坡', goto: 'machinery:19', short: '斜坡' },
     ] },
   ];
   const byId = Object.fromEntries(CONCEPTS.map(c => [c.id, c]));

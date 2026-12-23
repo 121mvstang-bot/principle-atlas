@@ -3,10 +3,10 @@
 // 顏色：藍 = 跟車輪轉（會示範發熱的輪緣、鼓、碟用鋼灰，變紅才看得清楚）、紫 = 不轉的操縱件、深灰 = 來令片（發熱時變紅）、綠 = 彈簧、橘 = 力、琥珀 = 煞車油。煞車的軸沿 z（朝讀者）。
 // 鼓煞用曳引機頁的 CAD 零件（tr-cad.js loadMisc），姿態算法與 tr-trc.js pose() 相同。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1350';
-import * as G from './part-geo.js?v=1350';
-import { contactShadow } from './mach-light.js?v=1350';
-import { loadMisc } from './tr-cad.js?v=1350';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1360';
+import * as G from './part-geo.js?v=1360';
+import { contactShadow } from './mach-light.js?v=1360';
+import { loadMisc } from './tr-cad.js?v=1360';
 
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, G9 = 9.81;
 const C = { rot: '#5b8def', rot2: '#8fb1f5', hot: '#b4bfcb', op: '#9a8fd0', op2: '#b9b1de', lin: '#5a5f68', spr: '#4dab8c', dark: '#8b96a3', steel: '#c9d1da', force: '#e8590c', heat: '#f08c4a', oil: '#e9b949', shoe: '#c3c9d1', tyre: '#5c6570', wood: '#c79a62', body: '#e9a15a', cast: '#59616c', rub: '#3a3f47', bed: '#aab4bf', brass: '#c79a3c' };
@@ -57,7 +57,7 @@ const STEPS = [
       <p id="bk-say"></p>`,
     adv: { has: '進階：溫度模型的假設', html: () => `<p class="small">鼓受熱會脹大、離開蹄片，踏板要踩更深；碟盤受熱是變厚、往來令片靠。</p><p class="small">零件的英文：卡鉗（caliper）、來令片（brake pad）。</p><p class="small">鼓與碟各當成 6 kg 的鑄鐵（比熱 460 J/(kg·K)），煞車一次吸收整車動能的 35%（1,140 kg 的車、一個前輪）。散熱量 = 係數 ×（溫度 − 25 °C），鼓 9 W/K、通風碟 22 W/K（估計值）。來令片超過 250 °C 後，摩擦係數由 0.35 逐漸降到 500 °C 的 0.18（估計值）。</p><p class="small">碟煞的制動因數 = 2μ，和摩擦係數成正比；鼓煞見第 1 步的曲線。</p>` } },
   { s: '傳力', t: '拉桿與油壓', prob: '踩煞車的腳只有一隻，要煞的輪子有兩個或四個，而且都離踏板很遠。力要送過去，常見的有拉桿和油壓兩種。', src: [SRC.kv, SRC.car, SRC.own, SRC.goer],
-    html: () => `<div class="lab-seg cl-type"><div class="seg" id="bk-way" role="group" aria-label="傳力方式"><button type="button" data-v="rod">拉桿（曳引機）</button><button type="button" data-v="oil">油壓（汽車）</button></div></div><div id="bk-b6"></div>`,
+    html: () => `<div class="lab-seg cl-type"><div class="seg" id="bk-way" role="group" aria-label="傳力方式"><button type="button" data-v="rod">拉桿</button><button type="button" data-v="oil">油壓</button></div></div><div id="bk-b6"></div>`,
     adv: { has: '進階：力矩乘 6 倍、油壓的算法', html: () => `<div class="fx"><span class="main">T<sub>輪</sub> = T<sub>鼓</sub> · i<sub>最終</sub>　　p = F · 4.5 ÷ A<sub>主缸</sub></span></div>${gloss([['T<sub>輪</sub>, T<sub>鼓</sub>', '車輪、煞車鼓上的力矩（N·m）。'], ['i<sub>最終</sub>', '最終減速比（final drive ratio）：曳引機 6（估計值）。'], ['p', '煞車油壓（brake pressure，Pa；1 bar = 100,000 Pa）。'], ['A<sub>主缸</sub>', '主缸活塞面積：直徑 22.2 mm、3.9 cm²（估計值）；踏板比 4.5。']])}<p class="small">曳引機一側的煞車力超過輪胎抓地力（約 3,200 N）時車輪會鎖死，再用力也不會停得更快。本機的配置見${go('machinery', 9, '曳引機 3.4')}，汽車的數字見${go('car', 13, '汽車 6.3')}。</p>` } },
 ];
 const B6 = {
@@ -65,8 +65,8 @@ const B6 = {
     ${box(ctl('bk-f6', '踏板力', 0, 200, 2))}
     ${cmp(['bk-c', '煞車鼓', '#e8590c'], ['bk-d', '車輪', '#1971c2'])}`,
   oil: () => `<p class="lead">汽車的輪子會上下跳，前輪還要轉向，硬拉桿接不過去，所以改用煞車油（brake fluid）。腳推動<b>主缸</b>（master cylinder）裡的活塞，管路裡的<a href="#pressure" data-goto="pressure:0">壓力到處一樣</a>，左右輪自然煞得一樣重。煞車時重量往前壓，前輪活塞通常做得比較大。油管一破壓力就沒了，現在的汽車因此分成兩組獨立的管路。</p>
-    ${box(ctl('bk-f7', '踏板力', 0, 600, 10) + ctl('bk-dp', '前輪活塞直徑', 30, 60, 1))}
-    ${res([['bk-p', '管路油壓'], ['bk-n7', '前輪每側夾緊力']])}`,
+    ${box(ctl('bk-f7', '踏板力', 0, 600, 10))}
+    ${res([['bk-p', '管路油壓']])}`,
 };
 
 const $c = document.getElementById('bkcanvas'); if ($c) firstVisit('brake', init);

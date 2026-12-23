@@ -4,12 +4,12 @@
 // 1、2、4、5 步與汽車變速箱用 gear-geo.js 的漸開線齒輪；第 3 步與曳引機變速箱用 CAD 零件（tr-cad.js），齒數讀 tr-trb.js。
 // 轉動件都放在 axle()：群組已轉 90°，裡面的零件一律以本地 z 為軸（本地 z = 場景 x）。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1350';
-import * as G from './part-geo.js?v=1350';
-import { contactShadow } from './mach-light.js?v=1350';
-import { TEETH, RANGE, MAIN, SEL, GEAR_I, SLV } from './tr-trb.js?v=1350';
-import { GEAR_I as CAR_I, FINAL as CAR_F } from './car-drive.js?v=1350';
-import { loadDrivetrain } from './tr-cad.js?v=1350';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1360';
+import * as G from './part-geo.js?v=1360';
+import { contactShadow } from './mach-light.js?v=1360';
+import { TEETH, RANGE, MAIN, SEL, GEAR_I, SLV } from './tr-trb.js?v=1360';
+import { GEAR_I as CAR_I, FINAL as CAR_F } from './car-drive.js?v=1360';
+import { loadDrivetrain } from './tr-cad.js?v=1360';
 
 const TAU = Math.PI * 2, D = Math.PI / 180, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 const C = { in: '#f2a33a', out: '#5b8def', cnt: '#4dab8c', free: '#c9d1da', slv: '#e9c46a', rail: '#9a8fd0', dark: '#8b96a3', brass: '#d6a13b', force: '#e8590c', bad: '#e03131', tyre: '#3a3f47', cast: '#59616c', bed: '#aab4bf', st: '#c9d1da' };
@@ -61,7 +61,7 @@ const STEPS = [
       ${res([['gb-ri', '倒檔齒輪比'], ['gb-way5', '輸出軸轉向']])}`,
     adv: { has: '進階：為什麼惰輪齒數會消掉', html: () => `<div class="fx"><span class="main">i = (z<sub>惰</sub> ÷ z<sub>1</sub>) × (z<sub>2</sub> ÷ z<sub>惰</sub>) = z<sub>2</sub> ÷ z<sub>1</sub></span></div><p class="small">主動輪 18 齒、從動輪 36 齒（示例值）。惰輪多一次嚙合，摩擦損失也多一次，而且它的齒兩面都受力。</p>` } },
   { s: '檔位', t: '副變速與五速變速箱', prob: '曳引機最快檔是最慢檔的 8 倍，跑車在意的是換檔後引擎轉速別掉太多。同樣叫變速箱，排法差很多。', src: [SRC.kv, SRC.lambo, '曳引機齒數為推測（查無資料）；輪胎滾動半徑 0.66 m、0.32 m 為估計值；汽車變速箱的齒數與排列為示意', SRC.more],
-    html: () => `<div class="lab-seg cl-type"><div class="seg" id="gb-mc" role="group" aria-label="機種"><button type="button" data-v="tr">曳引機 3 × 2</button><button type="button" data-v="car">汽車 5 速</button></div></div><div id="gb-b6"></div>`,
+    html: () => `<div class="lab-seg cl-type"><div class="seg" id="gb-mc" role="group" aria-label="機種"><button type="button" data-v="tr">3 速 × 2 段</button><button type="button" data-v="car">五速</button></div></div><div id="gb-b6"></div>`,
     adv: { has: '進階：各檔齒輪比', html: () => `<p class="small">曳引機 3 速乘 2 段的排列是照年代推測的，它在車上的位置見${go('machinery', 7, '曳引機 3.2')}。汽車的數字取自 Lamborghini Countach LP400，見${go('car', 8, '汽車 3.2')}；3D 的軸數與排列為示意，同步器以撥爪代替。</p><table class="steps tq-tab"><tr><th>曳引機</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr><tr><td>齒輪比（估計值）</td>${['1', '2', '3', '4', '5', '6'].map(g => `<td>${fmt(GEAR_I[g], 2)}</td>`).join('')}</tr></table><table class="steps tq-tab"><tr><th>汽車</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr><tr><td>齒輪比</td>${['1', '2', '3', '4', '5'].map(g => `<td>${fmt(CAR_I[g], 3)}</td>`).join('')}</tr></table><p class="small">之後還要經過差速器與最終減速：曳引機再除以 24（估計值），汽車除以 ${CAR_F}。汽車 4、5 檔小於 1，輸出軸轉得比輸入軸快，也就是<b>超速檔</b>（overdrive）。</p>` } },
 ];
 const B6 = {

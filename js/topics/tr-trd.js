@@ -90,56 +90,58 @@ export function createHydDetail(h) {
 
   // ---------- 小步 ----------
   const hy = (k, s) => `<a href="#hydraulic" data-goto="hydraulic:${k}">${s}</a>`;   // 通用原理寫在 #hydraulic，這裡只留本機的配置與數值
+  const HOLD = '<div class="trc-ped tr-ctl-hold"><button type="button" class="tool-btn" data-labhold="liftUp">按住舉升</button><button type="button" class="tool-btn" data-labhold="liftDn">按住下降</button></div>';
+  const TOOL = u => u.labSeg('tool', [['none', '無農具'], ['plow', '犁'], ['tiller', '旋耕機'], ['mower', '割草機']]);
+  // o：3D 佈置與標籤的編號（at），和顯示順序分開
   const SUBS = {
     16: [
-      { s: '齒輪泵', t: '齒輪泵：轉一圈送固定油量', shot: [[-0.6, -0.35, 6.2], [-2.07, -1.12, 1.9]],
-        body: () => `<p>剖面窗：油從<span style="color:#3d9be0">吸油側</span>沿殼壁帶到<span style="color:#e8590c">出油側</span>。換引擎轉速，齒輪、油珠與泵流量一起變；熄火時停住。為什麼油不會倒流、壓力從哪裡來，見${hy(2, '齒輪泵')}。</p>` },
-      { s: '油管', t: '壓力管與回油管', shot: [[-7.6, 1.4, 18.5], [-7.6, -2.2, 0.8]],
-        body: () => `<p>兩支銀色鋼管沿車身右側往後。<b>壓力管</b>（pressure line）把油送到舉升器（橘色油珠）；<b>回油管</b>（return line）從殼內把油吸回泵（藍色油珠）。</p><p>舉升時壓力管的油珠變紅、變大。</p>` },
-      { s: '控制閥', t: '控制閥：閥芯決定油往哪裡走', shot: [[-9.75, 2.35, 1.75], [-12.15, -0.4, 0.0]],
-        body: () => `<p>閥芯往後是舉升，中間是中立，往前是下降（推測為開中心式）。拉控制桿看閥芯移動；到位後回饋把閥芯推回中間。油口怎麼接通見${hy(3, '滑閥')}。</p>
-          <table class="steps"><tr><th>閥芯</th><th>油路</th></tr><tr><td>舉升</td><td>P 口 → A 口 → 油缸</td></tr><tr><td>中立</td><td>P 口 → 殼內；A 口封住</td></tr><tr><td>下降</td><td>A 口 → 殼內；P 口也通殼內</td></tr></table>` },
-      { s: '釋壓閥', t: '釋壓閥：壓力太高就洩油', shot: [[-11.45, 1.35, 1.75], [-11.98, 0.02, -0.08]],
-        body: () => `<p>本機的<b>釋壓閥</b>（relief valve）設定 150 bar（312R 原廠值，311R 推測相同），打開時油直接洩回殼內。原理與發熱見${hy(4, '釋壓閥')}。</p><p>按住「舉升到底」：舉升臂到頂後油缸不能再動，泵還在送油，壓力升到設定值，鋼珠被頂開。</p>
-          <div class="trc-ped tr-ctl-hold"><button type="button" class="tool-btn" data-labhold="hold16">按住舉升到底</button></div>` } ],
+      { o: 0, s: '泵', t: '齒輪泵的位置', shot: [[-0.6, -0.35, 6.2], [-2.07, -1.12, 1.9]],
+        body: u => `<p><b>齒輪泵</b>（gear pump）裝在引擎右前方，由正時齒輪帶動（推測）。引擎一轉，它就一直送油，額定 2,200 rpm 時每分鐘 16.5 公升（312R）。</p><p>按不同的引擎轉速，看油珠跑得多快。引擎熄火它就停了，農具也抬不起來。齒輪怎麼把油擠出去，見${hy(2, '齒輪泵')}。</p>
+          ${u.labRpm()}${u.res([['r-hq', '泵流量']])}` },
+      { o: 1, s: '油管', t: '從車頭到車尾的油管', shot: [[-7.6, 1.4, 18.5], [-7.6, -2.2, 0.8]],
+        body: u => `<p>兩支鋼管從車頭的泵一路拉到座椅下面。橘色油珠往後走的是<b>壓力管</b>（pressure line），藍色往前走的是<b>回油管</b>（return line）。舉升器、變速箱和後橋共用同一池油，泵就從那裡吸（推測）。</p><p>把控制桿往右拉，農具往上升的時候，壓力管的油珠會變紅、變大。放著不動，油只是繞一圈回來。</p>
+          ${u.ctl('l-lever', '控制桿位置（＝想要的高度）', 0, 100, 1)}${u.res([['r-vP', '泵出口壓力（估計值）'], ['r-hpos', '下拉桿離地']])}` },
+      { o: 2, s: '控制閥', t: '控制桿與控制閥', shot: [[-9.75, 2.35, 1.75], [-12.15, -0.4, 0.0]],
+        body: u => `<p>座椅下面金色殼子的頂上裝著<b>控制閥</b>（control valve），用連桿接到右邊的控制桿。拖動控制桿，白色的閥芯往後走是舉升，往前走是下降。</p><p>桿子放在哪裡，舉升臂就升到那個高度停住，連桿會自動把閥芯推回中間。油在閥裡怎麼轉彎，見${hy(3, '滑閥')}。</p>
+          ${u.ctl('l-lever', '控制桿位置（＝想要的高度）', 0, 100, 1)}${u.res([['r-vS', '控制閥'], ['r-hpos', '下拉桿離地']])}` } ],
     10: [
-      { s: '油缸', t: '單動油缸：油只推一邊', shot: [[-11.6, -1.5, 4.3], [-12.35, -0.9, 0]],
-        body: () => `<p>油從前端蓋進入，推活塞往後；兩道<b>密封環</b>（seal）擋住油。活塞只走直線，後面的<b>推桿</b>（push rod）兩端是球頭，跟著曲柄小幅擺動。下降時油回殼內，農具靠自重下來。和雙動油缸的差別見${hy(5, '油缸與液壓馬達')}。</p>` },
-      { s: '搖臂軸', t: '曲柄把直線推力變成轉動', shot: [[-19.5, 3.6, 11.5], [-14.4, -0.4, 0]],
-        body: () => `<p>推桿推<b>曲柄</b>（crank），曲柄轉動<b>搖臂軸</b>（rockshaft），軸兩端的<b>舉升臂</b>（lift arm）一起往上擺。</p>
-          <canvas class="trd-fig" id="trd-cap" aria-label="舉升能力與舉升位置"></canvas><p class="trd-cap"><span class="trd-key" style="background:#e8590c"></span>舉升能力<span class="trd-key" style="background:#495057"></span>農具重量<span class="trd-key" style="background:#4dabf7"></span>目前位置。曲柄角度一變，槓桿比就變，所以能力不是定值（曲線形狀依 3D 連桿，示意）。</p>` },
-      { s: '提升桿', t: '提升桿拉起下拉桿', shot: [[-26, 4, 15], [-15.0, -1.8, 0]],
-        body: () => `<p>舉升臂末端經<b>提升桿</b>（lift rod）拉起左右<b>下拉桿</b>（lower link）。下拉桿末端走的距離比活塞行程大好幾倍：力變小、行程變大。</p><p>按住舉升或下降，看三組連桿一起動。</p>` } ],
+      { o: 0, s: '油缸', t: '座椅下的油缸', shot: [[-11.6, -1.5, 4.3], [-12.35, -0.9, 0]],
+        body: u => `<p>殼子裡是一支<b>單動油缸</b>（single-acting cylinder），直徑 60 mm，活塞走 135 mm（估計值）。按住「舉升」，油從右邊的端蓋進來，把活塞往左推。放下的時候，靠農具的重量把油壓回去。</p><p>油壓最高 150 bar（312R），再高釋壓閥就打開。這麼小的油缸為什麼有 4 噸多的推力，見<a href="#pressure" data-goto="pressure:1">兩個活塞</a>，其他油缸見${hy(5, '油缸與液壓馬達')}。</p>
+          ${HOLD}${u.res([['r-hF', '最大推力（估計值）'], ['r-hpos', '下拉桿離地']])}` },
+      { o: 2, s: '抬起犁', t: '從活塞到犁', shot: [[-28, 4.6, 17.5], [-18.2, -2.6, 0]],
+        body: u => `<p>車尾掛上一具 450 kg 的雙鏵犁（估計值）。活塞推著曲柄轉動<b>搖臂軸</b>（rockshaft），兩支銀色<b>舉升臂</b>（lift arm）往上擺，再用橘色的提升桿拉起下拉桿。活塞走 13.5 cm，犁大約抬高 65 cm（估計值）。</p><p>按住「舉升」看它們一起動。再把農具質量往右拉，超過 800 kg 左右就抬不動了，這是 312R 的規格。</p>
+          ${HOLD}${u.ctl('l-toolM', '農具質量', 100, 1500, 10)}${u.res([['r-hok', '能不能抬'], ['r-hp', '需要的油壓（估計值）']])}` } ],
     17: [
-      { s: '三個掛點', t: '三個掛點：Category I', shot: [[-33, 6, -14], [-18.5, -2.5, 0.5]],
-        body: () => `<p>兩支下拉桿末端各一個球頭，上方一支<b>上拉桿</b>（top link）。三點決定農具的高度與前後傾角。沒掛農具時，上拉桿往上收在舉升器後方。</p>
-          <table class="steps"><tr><th>ISO 730</th><th>Category 1</th><th>Category 2</th></tr><tr><td>功率</td><td>15–34 kW</td><td>30–75 kW</td></tr><tr><td>上拉桿銷</td><td>19 mm</td><td>25 mm</td></tr><tr><td>下拉桿銷</td><td>22 mm</td><td>29 mm</td></tr><tr><td>下掛點間距</td><td>710 mm</td><td>860 mm</td></tr></table>
-          <p class="small">本機約 22 kW，屬 Category 1（312R 為 Category I；311R 推測相同）。</p>` },
-      { s: '限位鏈', t: '限位鏈：限制左右擺動', shot: [[-23, 9, -6], [-15.4, -2.7, 0]],
-        body: () => `<p><b>限位鏈</b>（check chain）一端掛在最終減速殼的吊耳，一端掛在下拉桿中段。作業時放鬆，讓農具跟著地形左右擺；運輸時拉緊，農具不會甩到後輪。</p><p>按住舉升或下降，看鏈條跟著下拉桿擺。</p>
-          <div class="trc-ped tr-ctl-hold"><button type="button" class="tool-btn" data-labhold="liftUp">按住舉升</button><button type="button" class="tool-btn" data-labhold="liftDn">按住下降</button></div>` },
-      { s: '前軸荷重', t: '農具會把車頭抬輕', shot: [[-15, 4.5, 36], [-9.8, -2.6, 0]],
-        body: () => `<p>舉起的農具在後軸後方，像蹺蹺板把前軸往上抬。選農具、拉滑桿，看前軸剩多少重量。</p>
-          <canvas class="trd-fig" id="trd-front" aria-label="前軸荷重比與農具質量"></canvas><p class="trd-cap"><span class="trd-key" style="background:#e8590c"></span>前軸荷重比<span class="trd-key" style="background:#e03131"></span>20% 下限<span class="trd-key" style="background:#4dabf7"></span>目前農具</p>` },
-      { s: '控制方式', t: '位置控制與牽引力控制', shot: [[-33, 6, -14], [-18.5, -2.5, 0.5]],
-        body: () => `<p><b>位置控制</b>（position control）：控制桿決定下拉桿高度，耕深固定；土變硬時阻力跟著變大。<b>牽引力控制</b>（draft control）：上拉桿感測阻力，阻力變大就自動抬高一點，阻力大致固定、耕深跟著變。</p>
+      { o: 0, s: '掛點', t: '三個掛點', shot: [[-29.5, 5, -14.5], [-15.6, -1.5, -1.2]],
+        body: u => `<p>車尾左右各有一支<b>下拉桿</b>（lower link），末端的球頭插農具下面的銷。上面還有一支<b>上拉桿</b>（top link），把它轉長或轉短，農具就往前傾或往後仰。沒掛農具時，上拉桿立在舉升器後面。</p><p>掛點的位置和銷子的粗細都有標準（ISO 730），所以不同廠牌的農具可以互換。這台約 22 kW，屬於 Category 1（312R，311R 推測相同），上拉桿銷 19 mm，下拉桿銷 22 mm。選一種農具，看車子倒過去把它掛上。</p>
+          ${TOOL(u)}` },
+      { o: 2, s: '前軸荷重', t: '農具與前軸荷重', shot: [[-18, 4.8, 40], [-12.6, -2.4, 0]],
+        body: u => `<p>農具舉起來以後，重量都在後軸後面，車頭會變輕。把農具質量往右拉，看藍點往下掉。前軸剩不到總重的 20%（紅線，經驗值），方向盤和煞車就不太可靠了。農具為什麼會把車頭翹起來，見<a href="#torque" data-goto="torque:0">力臂與力矩</a>。</p>
+          ${u.ctl('l-toolM', '農具質量', 100, 1500, 10)}${u.ctl('l-dTool', '農具重心到後軸的距離', 0.5, 2.5, 0.05)}
+          <canvas class="trd-fig" id="trd-front" aria-label="前軸荷重比與農具質量"></canvas>` },
+      { o: 3, s: '控制方式', t: '位置控制與牽引力控制', shot: [[-33, 6, -14], [-18.5, -2.5, 0.5]],
+        body: () => `<p>這台推測只有<b>位置控制</b>（position control），控制桿放在哪裡，犁就維持在那個高度，碰到硬土時阻力會一下子衝上去。</p><p>同系列的 513R 多了<b>牽引力控制</b>（draft control）。上拉桿感覺到阻力變大，會自動把犁抬高一點，阻力平穩了，耕深就跟著起伏。按兩個按鈕，比較下面的圖。</p>
           <div class="seg" id="trd-mode" role="group" style="grid-template-columns:1fr 1fr"><button type="button" data-v="pos" aria-pressed="${st.mode === 'pos'}">位置控制</button><button type="button" data-v="draft" aria-pressed="${st.mode === 'draft'}">牽引力控制</button></div>
           <div class="ctl"><label for="trd-amp">土壤硬度變化</label><output id="o-trd-amp"></output><input type="range" id="trd-amp" min="0" max="1" step="0.05" value="${st.amp}"></div>
-          <canvas class="trd-fig" id="trd-draft" style="height:180px" aria-label="耕深與牽引阻力沿田區的變化"></canvas><p class="trd-cap">上：耕深；下：牽引阻力，紅虛線是後輪抓地上限（估計值）。雙鏵犁、設定耕深 18 cm、比阻力 35 kPa（估計值，示意模型）。</p>
-          <p class="small">本機推測只有位置控制：Koneviesti 的 Fiat 211R–513R 資料表把 312R 的舉升控制寫成「機械式」，牽引力控制（Control Matic）只出現在 513R。</p>` } ],
+          <canvas class="trd-fig" id="trd-draft" style="height:180px" aria-label="耕深與牽引阻力沿田區的變化"></canvas><p class="small">紅虛線是後輪抓地的上限（估計值，示意模型）。</p>` } ],
   };
   const cur = step => SUBS[step] ? SUBS[step][st.sub[step]] : null;
+  const at = step => { const c = cur(step); return c ? c.o : 0; };
+  const enter = step => { if (step === 17 && at(17) >= 2) h.tool('plow'); if (step === 10 && at(10) === 2) h.tool('plow', true); st.key = ''; };   // 要有農具才看得出來的小步：先掛上犁
   function html(step) {
     const L = SUBS[step], k = st.sub[step];
     return `<div class="es" data-trd="${step}"><div class="seg es-sub" role="tablist" aria-label="小步" style="grid-template-columns:repeat(${L.length},1fr)">${L.map((s, i) => `<button type="button" role="tab" data-trd-sub="${i}" aria-pressed="${i === k}" aria-selected="${i === k}">${i + 1} ${s.s}</button>`).join('')}</div>
-      <div class="es-body" id="trd-body"><h4 class="es-h">${k + 1}. ${L[k].t}</h4>${L[k].body()}</div>
+      <div class="es-body" id="trd-body"><h4 class="es-h">${k + 1}. ${L[k].t}</h4>${L[k].body(h.ui())}</div>
       <div class="es-nav"><button type="button" class="tool-btn" data-trd-go="-1" ${k ? '' : 'disabled'}>← 上一小步</button><span>${k + 1} / ${L.length}</span><button type="button" class="tool-btn primary" data-trd-go="1" ${k < L.length - 1 ? '' : 'disabled'}>下一小步 →</button></div></div>`;
   }
   function setSub(step, k) {
     const L = SUBS[step]; if (!L) return; st.sub[step] = Math.max(0, Math.min(L.length - 1, k)); st.key = '';
-    const box = info.querySelector(`[data-trd="${step}"]`); if (box) box.outerHTML = html(step);
+    const box = info.querySelector(`[data-trd="${step}"]`), i = st.sub[step];
+    if (box) { box.querySelector('#trd-body').innerHTML = `<h4 class="es-h">${i + 1}. ${L[i].t}</h4>${L[i].body(h.ui())}`;   // 就地更新：說明欄的進度列看著同一個小步列
+      box.querySelectorAll('[data-trd-sub]').forEach(x => { const on = +x.dataset.trdSub === i; x.setAttribute('aria-pressed', on); x.setAttribute('aria-selected', on); });
+      const nav = box.querySelector('.es-nav'); nav.children[0].disabled = !i; nav.children[1].textContent = `${i + 1} / ${L.length}`; nav.children[2].disabled = i >= L.length - 1; }
     goShot();
-    if (step === 17 && st.sub[17] >= 2) { const none = info.querySelector('.seg[data-lab="tool"] [data-v="none"][aria-pressed="true"]'); if (none) none.parentElement.querySelector('[data-v="plow"]').click(); }   // 前軸荷重、控制方式要有農具才看得出來：先掛上犁
+    enter(step);
   }
   info.addEventListener('click', e => {
     const box = e.target.closest('[data-trd]'); if (!box) return; const step = +box.dataset.trd;
@@ -185,10 +187,11 @@ export function createHydDetail(h) {
   function drawFront(m, d) {
     const c = prep('trd-front'); if (!c) return; const { g, w, h: H } = c, X0 = 34, X1 = w - 6, Y0 = 8, Y1 = H - 18;
     const share = mt => ((1 - VEH.rearShare) * VEH.m - mt * d / VEH.L) / (VEH.m + mt), X = v => X0 + (X1 - X0) * v / 1500, Y = s => Y1 - (Y1 - Y0) * Math.max(-0.05, s) / 0.4;
-    axes(c, X0, X1, Y0, Y1, '農具質量 0 → 1,500 kg', '%');
+    axes(c, X0, X1, Y0, Y1, '農具質量 0 → 1,500 kg', '前軸占總重 %');
     g.strokeStyle = '#e03131'; g.setLineDash([5, 4]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(X0, Y(0.2)); g.lineTo(X1, Y(0.2)); g.stroke(); g.setLineDash([]);
     g.strokeStyle = '#e8590c'; g.lineWidth = 2.2; g.beginPath(); for (let k = 0; k <= 60; k++) { const mt = 1500 * k / 60; k ? g.lineTo(X(mt), Y(share(mt))) : g.moveTo(X(mt), Y(share(mt))); } g.stroke();
     g.fillStyle = '#4dabf7'; g.beginPath(); g.arc(X(m), Y(share(m)), 5, 0, Math.PI * 2); g.fill();
+    { const v = Math.max(0, share(m)); g.fillStyle = v < 0.2 ? '#e03131' : c.ink; g.textAlign = 'right'; g.font = '700 13px "Noto Sans TC", sans-serif'; g.fillText(v <= 0 ? '前輪離地' : `前軸 ${fmt(v * 100)}%${v < 0.2 ? '，太輕' : ''}`, X1, Y0 + 12); }
     g.fillStyle = c.muted; g.textAlign = 'right'; for (const s of [0, 0.2, 0.4]) g.fillText(fmt(s * 100), X0 - 4, Y(s) + 4);
   }
   // 4.3 位置控制／牽引力控制：沿田區 50 m 的土壤硬度 s(x)（相對值）；D = k s d w。位置控制 d 固定；牽引力控制 d ∝ s^−0.8（比例控制，不完美，示意）
@@ -247,7 +250,8 @@ export function createHydDetail(h) {
     seals.position.copy(pist.position);
     // 小圖：參數變了才重畫（舉升位置每 1% 一次）
     if (!s.open || s.drive) return;
-    const key = [s.step, st.sub[s.step], s.load, s.pMax, Math.round(s.lift * 100), s.toolM, s.dTool, st.mode, st.amp, info.clientWidth].join();
+    if (s.step === 10 && at(10) === 2) h.tool('plow', true);   // 從 3.6 帶著別的農具過來：等卸下後換成犁
+    const key = [s.step, st.sub[s.step], s.load, s.pMax, Math.round(s.lift * 100), s.toolM, s.dTool, st.mode, st.amp, info.clientWidth, !!(q('trd-cap') && q('trd-cap').offsetParent)].join();
     if (key === st.key) return; st.key = key;
     if (s.step === 10) drawCap(s.load, s.pMax, s.lift);
     if (s.step === 17) { drawFront(s.toolM, s.dTool); const r = drawDraft(); const o = q('o-trd-amp'); if (o) o.textContent = `±${fmt(st.amp * 100)}%`;
@@ -255,15 +259,15 @@ export function createHydDetail(h) {
   }
   // 3D 標籤（車身座標）：目前小步要指的零件
   function labels(step) {
-    const k = st.sub[step];
+    const k = at(step);
     if (step === 16) return [[['齒輪（吸油側藍、出油側橘）', [PC.x, HYDP.y1 + 0.12, PC.z]], ['齒輪泵', [PC.x + 0.3, HYDP.y0 - 0.1, HYDP.z1]]], null,
       [['閥芯', [vx + 0.32, V.y + 0.02, 0.12]], ['P 口（壓力管）', [V.x1 + 0.12, V.y + 0.1, 0.1]], ['A 口 → 油缸', [vx - 0.3, V.y - V.h / 2 - 0.15, 0.1]], ['控制閥（滑閥）', [vx - 0.1, V.y + V.h / 2 + 0.12, 0.2]]],
       [['釋壓閥鋼珠', [RX - 0.1, RY + 0.07, RZ + 0.08]], ['彈簧', [RX + 0.1, RY + 0.22, RZ + 0.06]], ['控制閥', [vx - 0.2, V.y, 0.2]]]][k];
     if (step === 10) return [[['油缸（剖開）', [CYL.front - 0.4, CYL.y + CYL.ro + 0.08, 0.2]], ['活塞與密封環', [pist.position.x, pist.position.y - 0.25, 0.3]], ['端蓋（油從這裡進）', [CYL.front + 0.1, CYL.y - 0.45, 0.2]], ['控制閥', [vx, V.y + 0.25, 0.2]]],
       [['舉升臂', [-14.8, 0.6, 1.9]], ['搖臂軸', [-13.7, -0.25, 0.6]], ['曲柄', [-13.6, -0.65, 0.25]], ['活塞推桿', [-13.3, -0.95, 0.3]]], null][k];
-    if (step === 17) return [[['上拉桿（收起）', [-15.9, 0.6, 0.3]], ['下拉桿球頭（左右）', [-18.4, -2.5, 1.9]], ['提升桿', [-17.2, -1.0, 1.9]], ['舉升臂', [-14.8, 0.6, 1.9]]],
+    if (step === 17) return [[...(h.hasTool() ? [] : [['上拉桿（收起）', [-15.9, 0.6, 0.3]]]), ['下拉桿球頭（左右）', [-18.4, -2.5, 1.9]], ['提升桿', [-17.2, -1.0, 1.9]], ['舉升臂', [-14.8, 0.6, 1.9]]],
       [['限位鏈', [-14.6, -2.75, 2.4]], ['下拉桿', [-16.5, -2.9, 1.9]], ['吊耳（最終減速殼）', [HK.CA.x, HK.CA.y, HK.CA.z]]], null, null][k];
     return null;
   }
-  return { html, update, onMisc, labels, shot: step => { const c = cur(step); return c ? c.shot : null; }, sub: st.sub, get state() { return st.state; } };
+  return { html, enter, at, update, onMisc, labels, shot: step => { const c = cur(step); return c ? c.shot : null; }, sub: st.sub, get state() { return st.state; } };
 }

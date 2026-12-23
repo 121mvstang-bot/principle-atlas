@@ -18,14 +18,16 @@ function cleanGeom(g, M) {
 function mergeInto(meshes, parent, material) {
   parent.updateMatrixWorld(true);
   const inv = parent.matrixWorld.clone().invert();
-  const geoms = meshes.map(m => { m.updateMatrixWorld(true); return cleanGeom(m.geometry, new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)); });
-  const g = mergeGeometries(geoms, true);
-  geoms.forEach(x => x.dispose());
+  // 同一種實際材質先併在一起：每個零件的 draw call = 材質數；描邊只取有標 line 的零件
+  const byMat = new Map(), outl = [];
+  for (const m of meshes) { m.updateMatrixWorld(true); const q = cleanGeom(m.geometry, new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)), r = m.userData.real || realOf(null); if (!byMat.has(r)) byMat.set(r, []); byMat.get(r).push(q); if (m.userData.line) outl.push(q); }
+  const lists = [...byMat.values()].map(l => (l.length > 1 ? mergeGeometries(l, false) : l[0])), g = mergeGeometries(lists, true), hg = outl.length ? mergeGeometries(outl, false) : null;
+  [...byMat.values()].flat().concat(lists).forEach(x => x.dispose());
   meshes.forEach(m => { m.removeFromParent(); });
   const mesh = new THREE.Mesh(g, material);
-  mesh.userData.sysMat = material; mesh.userData.realMats = meshes.map(m => m.userData.real || realOf(null));
-  const hull = new THREE.Mesh(g, outlineMat); hull.raycast = () => {}; hull.visible = outlineMat.uniforms.px.value > 0;
-  mesh.add(hull); parent.add(mesh);
+  mesh.userData.sysMat = material; mesh.userData.realMats = [...byMat.keys()];
+  if (hg) { const hull = new THREE.Mesh(hg, outlineMat); hull.raycast = () => {}; hull.visible = outlineMat.uniforms.px.value > 0; mesh.add(hull); }
+  parent.add(mesh);
   return mesh;
 }
 const wireMeshes = [];
@@ -40,7 +42,7 @@ function optimizeScene(model) {
   craft.updateMatrixWorld(true);
   // 1) 互動零件：每組合併成一個網格
   for (const [k, g] of Object.entries(partGroups)) {
-    const parent = partOfKey(k) === 'motor' ? motorPivots[idOfKey(k)].pivot : craft;
+    const parent = partOfKey(k) === 'motor' ? motorPivots[idOfKey(k)].pivot : partOfKey(k) === 'cam' ? camRig.pivot : craft;
     const sys = g.meshes[0].userData.sysKey;
     const mat = g.mats[0];
     const m = mergeInto(g.meshes, parent, mat);

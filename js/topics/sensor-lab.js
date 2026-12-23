@@ -2,10 +2,10 @@
 // 飛控板（Pixhawk 6C Mini，1 單位 = 10 mm）放在原點；右側依序排著放大的 MEMS 加速度計、MEMS 陀螺儀、氣壓計剖面，
 // 左側是 GPS 磁力計與電源線。換步驟只移動鏡頭、開關圖層。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1350';
+import { evenLights } from './mach-light.js?v=1360';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { limitZoom } from './zoom-limit.js?v=1350';
+import { group as quadGroup } from '../drone/quad-model.js?v=1360';
+import { limitZoom } from './zoom-limit.js?v=1360';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scanvas'), stage = canvas.parentElement, info = $('sninfo');
@@ -84,30 +84,19 @@ const damp = new THREE.Group(); fcRoot.add(damp);
 for (const [x, z] of [[2.2, 1.5], [2.2, -1.5], [-2.2, 1.5], [-2.2, -1.5]]) put3(damp, M(new THREE.SphereGeometry(0.22, 18, 12), '#7048e8'), x, -0.3, z);
 put3(damp, M(box(6.2, 0.12, 4.8), '#495057'), 0, -0.58, 0);
 
-// ---------- 實機外殼：沿用無人機頁的 Pixhawk 6C Mini CAD（使用者提供的 STEP 轉檔），拆開放在電路板上方 ----------
+// ---------- 飛控外殼：和無人機頁同一個模型（js/drone/quad-model.js），拆下來放在電路板旁 ----------
 const caseG = new THREE.Group(); caseG.position.set(0, 0.7, -4.9); caseG.visible = false; fcRoot.add(caseG);
 let caseTried = false;
 function loadCase() {
-  if (caseTried) return;
-  if (!window.DRONE_GLB_B64) { if (window.ASSET && !loadCase.wait) { loadCase.wait = true; ASSET.drone().then(loadCase, () => {}); } return; }   // 模型資料按需下載（js/core/asset-load.js）
-  caseTried = true;
+  if (caseTried) return; caseTried = true;
   setTimeout(() => {
     try {
-      const bin = atob(window.DRONE_GLB_B64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-      new GLTFLoader().parse(u.buffer, '', gltf => {
-        const src = gltf.scene.getObjectByName('MOVE_R02_10_PIXHAWK_supplied'); if (!src) return;
-        src.removeFromParent(); src.position.set(0, 0, 0); src.quaternion.identity(); src.scale.setScalar(100);   // m → 1 單位 = 10 mm
-        const rx = new THREE.Group(); rx.rotation.x = Math.PI / 2; rx.add(src);                                  // 頂面（−z）朝上
-        const ry = new THREE.Group(); ry.rotation.y = CASE_YAW; ry.add(rx); caseG.add(ry);                       // 長邊對齊機體 x
-        const ms = []; src.traverse(o => { if (o.isMesh) ms.push(o); });
-        ms.forEach(o => { const mt = o.material, tex = mt && mt.map;
-          o.material = tex ? new THREE.MeshBasicMaterial({ map: tex, transparent: true }) : toon(mt && mt.color && mt.color.getHSL({}).l > 0.12 ? '#' + mt.color.getHexString() : '#3d4450');
-          if (!tex) o.add(new THREE.Mesh(o.geometry, outlineMat)); });
-      }, e => console.warn('外殼模型載入失敗', e));
-    } catch (e) { console.warn('外殼模型載入失敗', e); }
+      const src = quadGroup(), ms = [], hold = new THREE.Group(); src.traverse(o => { if (o.isMesh && o.userData.kase) ms.push(o); });
+      ms.forEach(o => { hold.add(o); o.material = toon('#' + o.material.color.getHexString()); if (o.userData.line) o.add(new THREE.Mesh(o.geometry, outlineMat)); });
+      hold.scale.setScalar(100); hold.position.y = -3.2; hold.rotation.y = -Math.PI / 2; caseG.add(hold);   // m → 1 單位 = 10 mm；機頭（−z）轉到機體 x
+    } catch (e) { console.warn('外殼模型建立失敗', e); }
   }, 50);
 }
-const CASE_YAW = Math.PI / 2;
 
 // ---------- MEMS 加速度計（放大示意，x = 12） ----------
 const AXG = new THREE.Group(); AXG.position.set(12, 0, 0); scene.add(AXG);
@@ -307,7 +296,7 @@ const STEPS = [
     ${res([['r-p', '氣壓', '標準大氣'], ['r-rho', '空氣密度', 'p ÷ (R T)'], ['r-dpm', '每升高 1 m 氣壓變化', 'ρ g'], ['r-hres', '高度解析度', `${BARO.res} hPa ÷ ρg`]])}
     <ul class="simple small"><li>天氣變化一天可讓氣壓改變數 hPa，相當於數十公尺，所以氣壓計只適合量相對高度，起飛時歸零。</li><li>螺旋槳下洗、高速飛行的動壓、接近地面的地面效應都會造成高度誤差，泡棉與機殼開孔位置可以減輕。</li><li>MS5611 同時量溫度，用來補償壓阻的溫度漂移。</li></ul>` },
   { t: '磁力計與干擾', e: 'Magnetometer', s: '磁力', html: () => `
-    <p>磁力計量地球磁場的水平分量來求航向。但電池線的大電流也會產生磁場，疊加後指向偏掉。磁場隨距離衰減，正負線並排時兩者磁場大致抵消，這就是 GPS 天線盒要架高、電源線要並排或絞線的原因。</p>
+    <p>磁力計量地球磁場的水平分量來求航向。但電池線的大電流也會產生磁場，疊加後指向偏掉。磁場隨距離衰減，正負線並排時兩者的磁場大致抵消。所以 GPS 模組要離電源線遠一點，電源線也要並排或絞在一起。</p>
     ${ctl('s-I', '電源線電流', 0, 120, 1)}
     ${ctl('s-r', '與磁力計距離', 2, 30, 1)}
     <div class="ctl"><label>走線</label>${seg('s-pair', [[0, '單線'], [1, '正負並排 5 mm']], ss.pair)}</div>
@@ -351,7 +340,7 @@ function goShot(instant) {
 }
 controls.addEventListener('start', () => { tween = null; });
 const LABELS = [
-  () => [['Pixhawk 6C Mini 外殼（實機 CAD）', [0, 1.75, -4.9]], ['拆開後的電路板（示意）', [-2.4, 0.5, 1.9]], ['STM32H743 處理器', wp(mcu, 0, 0.1, 0)], ['ICM-42688-P', wp(icm, 0, 0.1, 0)], ['BMI055', wp(bmi, 0, 0.1, 0)], ['MS5611 氣壓計', wp(foam, 0, 0.15, 0)], ['x 前', wp(fc, 2.4, 0.3, 0), 'x'], ['y 右', wp(fc, 0, 0.3, 2.0)], ['z 下', wp(fc, 0, -1.0, 0)]],
+  () => [['Pixhawk 6C Mini 外殼', [0, 1.75, -4.9]], ['拆開後的電路板（示意）', [-2.4, 0.5, 1.9]], ['STM32H743 處理器', wp(mcu, 0, 0.1, 0)], ['ICM-42688-P', wp(icm, 0, 0.1, 0)], ['BMI055', wp(bmi, 0, 0.1, 0)], ['MS5611 氣壓計', wp(foam, 0, 0.15, 0)], ['x 前', wp(fc, 2.4, 0.3, 0), 'x'], ['y 右', wp(fc, 0, 0.3, 2.0)], ['z 下', wp(fc, 0, -1.0, 0)]],
   () => [['質量塊', wp(proof, 0, 0.12, 0)], ['彈簧', wp(springs[0].g, 0.4, 0.15, 0)], ['固定電極', wp(axTilt, 0, 0.45, 1.25)], ['重力 g', [12, 1.3, 0.1]], ['比力讀值', wp(axTilt, 0.6, 0.75, 0)]],
   () => [['驅動框（x 振動）', wp(drive, 0, 0.15, -0.95)], ['感測質量', wp(sense, 0, 0.12, 0)], ['科氏力', wp(drive, 0, 0.45, 0.6)], ['機體角速度 Ω', [24, 2.3, 0]]],
   () => [['ICM-42688-P', wp(icm, 0, 0.1, 0)], ['BMI055', wp(bmi, 0, 0.1, 0)], [`只靠陀螺儀算出的傾角：${driftDeg.toFixed(1)}°（實際 0°，示意放大 3 倍）`, wp(fc, 0, 0.9, 0)]],

@@ -3,9 +3,9 @@
 //   左：6S1P 電池組 → 中：21700 圓柱電芯剖面（捲繞極片）→ 右：電極微觀（石墨｜隔離膜｜正極層狀氧化物）
 //   微觀區的鋰離子在兩極之間來回遷移，外部電路的電子同步流動；正、負極結構依電池種類切換。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1350';
+import { evenLights } from './mach-light.js?v=1360';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1350';
+import { limitZoom } from './zoom-limit.js?v=1360';
 
 const $ = id => document.getElementById(id);
 const canvas = $('bcanvas'), stage = canvas.parentElement, info = $('binfo');
@@ -14,9 +14,9 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TAU = Math.PI * 2;
 
 // ---------- 規格與資料 ----------
-// 本機：鋰離子 21700 6S1P 4000 mAh（與無人機頁同步）。電芯內阻取 21700 高放電電芯實測直流內阻約 18 mΩ（估計值）。
-const PB = Object.assign({ cells: 6, chem: 'Li-ion 21700', mah: 4000 }, (window.PARTS && window.PARTS.battery) || {});
-const CELL = { R: 0.018, Rch: 0.06, Imax: (window.PARTS && window.PARTS.battery && window.PARTS.battery.Icont) || 40 };   // Ω、充電等效阻抗（含極化，估計值）、原廠標示最大電流 A
+// 本機：LiPo 6S1P 3300 mAh（規格在 js/data/parts.js，與無人機頁同步）。
+const PB = Object.assign({ cells: 6, chem: 'LiPo', mah: 3300 }, (window.PARTS && window.PARTS.battery) || {});
+const CELL = { R: PB.Rcell || 0.006, Rch: 0.03, Imax: PB.Icont || 99 };   // Ω、充電等效阻抗（含極化，估計值）、連續放電上限 A
 const droneOps = () => { try { return window.droneMotorOps ? window.droneMotorOps() : null; } catch (e) { return null; } };
 // 典型開路電壓曲線（SOC 0, 0.1 … 1.0；端點取 Battery University BU-216 的充飽／放完電壓，中段為典型形狀，估計值）
 const CHEM = {
@@ -253,13 +253,13 @@ function ccCv(Crate, chem) {
 
 // ---------- 步驟 ----------
 const REFS = `<h3 class="refs-h">延伸閱讀</h3>
-  <ul class="refs"><li>Battery University, “BU-205: Types of Lithium-ion” 與 “BU-216: Summary Table of Lithium-based Batteries.”</li><li>J. B. Goodenough, K.-S. Park, “The Li-Ion Rechargeable Battery: A Perspective,” <i>J. Am. Chem. Soc.</i> 135(4), 2013.</li><li>M. S. Whittingham, “Lithium Batteries and Cathode Materials,” <i>Chem. Rev.</i> 104(10), 2004.</li><li>AeroEgg Technology, “Batteries — 6S1P 4000mAh”（原廠規格頁）。</li></ul>`;
+  <ul class="refs"><li>Battery University, “BU-205: Types of Lithium-ion” 與 “BU-216: Summary Table of Lithium-based Batteries.”</li><li>J. B. Goodenough, K.-S. Park, “The Li-Ion Rechargeable Battery: A Perspective,” <i>J. Am. Chem. Soc.</i> 135(4), 2013.</li><li>M. S. Whittingham, “Lithium Batteries and Cathode Materials,” <i>Chem. Rev.</i> 104(10), 2004.</li></ul>`;
 const STEPS = [
   { t: '角色與規格', e: 'Role & Pack Configuration', s: '規格', html: () => `
-    <p>電池（battery）提供全機所有電力。本機使用鋰離子（lithium-ion, Li-ion）21700 圓柱電芯，6 顆串聯（6S1P）：串聯（series, S）提高電壓，並聯（parallel, P）提高容量與可輸出電流。</p>
+    <p>電池（battery）提供全機所有電力。本機用的是軟包鋰聚合物電池（lithium polymer, LiPo），6 片電芯串聯（6S1P）：串聯（series, S）提高電壓，並聯（parallel, P）提高容量與可輸出電流。圖中畫成圓柱電芯，裡面的材料和反應跟軟包相同，捲繞的樣子比較容易看懂。</p>
     ${fx('V<sub>pack</sub> = S · V<sub>cell</sub>，E = V<sub>pack</sub> · Q', 'c-pack')}
-    ${gloss([['S／P', '串聯節數／並聯數（series／parallel，無因次）：本機 6S1P。'], ['V<sub>cell</sub>', '單芯電壓（cell voltage，V）：標稱 3.6–3.7 V（本機原廠標示 3.7 V），充飽 4.2 V，放電截止 2.5–3.0 V。'], ['Q', '容量（capacity，Ah）：本機 4.0 Ah。'], ['E', '能量（energy，Wh）。'], ['C 率', '放電倍率（C-rate，1/h）：電流 ÷ 容量；1C 表示一小時放完。']])}
-    ${res([['r-vnom', '標稱電壓', '6 × 3.7 V（原廠標示 22.2 V）'], ['r-ch', '懸停電池電流（全機）', '四顆馬達電功率 ÷ 電池端電壓（= 4 × 相電流 × 佔空比）；括號含航電約 3.5 W'], ['r-cf', '滿油門電池電流（全機）', '滿油門平衡點，已計入電池壓降'], ['r-vfull', '充飽電壓', '6 × 4.2 V'], ['r-e', '能量', 'V<sub>標稱</sub> × Q'], ['r-chc', '懸停 C 率', 'I<sub>懸停</sub> ÷ Q']])}
+    ${gloss([['S／P', '串聯節數／並聯數（series／parallel，無因次）：本機 6S1P。'], ['V<sub>cell</sub>', '單芯電壓（cell voltage，V）：標稱 3.6–3.7 V（本機 3.7 V），充飽 4.2 V，放電截止 2.5–3.0 V。'], ['Q', '容量（capacity，Ah）：本機 ' + PB.mah / 1000 + ' Ah。'], ['E', '能量（energy，Wh）。'], ['C 率', '放電倍率（C-rate，1/h）：電流 ÷ 容量；1C 表示一小時放完。']])}
+    ${res([['r-vnom', '標稱電壓', '6 × 3.7 V'], ['r-ch', '懸停電池電流（全機）', '四顆馬達電功率 ÷ 電池端電壓（= 4 × 相電流 × 佔空比）；括號含航電約 3.5 W'], ['r-cf', '滿油門電池電流（全機）', '滿油門平衡點，已計入電池壓降'], ['r-vfull', '充飽電壓', '6 × 4.2 V'], ['r-e', '能量', 'V<sub>標稱</sub> × Q'], ['r-chc', '懸停 C 率', 'I<sub>懸停</sub> ÷ Q']])}
     <ul class="simple small"><li>串聯時每顆電芯流過相同電流，電壓相加；任何一顆過放或過充都會影響整組，因此電池組有平衡線（balance lead）供充電器逐顆監測。</li><li>電流數值讀取無人機頁的槳、馬達設定，兩頁同步。</li></ul>` },
   { t: '電芯構造', e: 'Cell Construction', s: '構造', html: () => `
     <p>圓柱電芯內部是一條長帶捲成的「果凍捲」（jelly roll）：負極（anode）、隔離膜（separator）、正極（cathode）、隔離膜依序疊合後捲起，浸在電解液（electrolyte）中，裝進鋼殼密封。</p>
@@ -269,7 +269,7 @@ const STEPS = [
       <tr><td>隔離膜</td><td>多孔聚乙烯／聚丙烯薄膜</td><td>阻隔電子、讓離子通過，防止兩極短路</td></tr>
       <tr><td>電解液</td><td>鋰鹽（LiPF₆）溶於有機碳酸酯溶劑</td><td>在兩極之間傳導鋰離子</td></tr>
       <tr><td>頂蓋</td><td>正極端子、安全閥、斷路裝置</td><td>內壓過高時洩壓或斷開電路</td></tr></table>
-    ${res([['r-dim', '21700 尺寸', '直徑 21 mm × 長 70 mm'], ['r-cap1', '單芯容量', '本機電池組 1P，單芯即 4.0 Ah'], ['r-wh1', '單芯能量', '3.7 V × 4.0 Ah']])}
+    ${res([['r-dim', '21700 尺寸', '直徑 21 mm × 長 70 mm'], ['r-cap1', '單芯容量', `本機電池組 1P，單芯即 ${PB.mah / 1000} Ah`], ['r-wh1', '單芯能量', `3.7 V × ${PB.mah / 1000} Ah`]])}
     <ul class="simple small"><li>極片很薄（數十 µm），捲起來增加兩極相對的面積，使大電流也能流通。</li><li>模型捲繞層數為示意，實際約 20–30 圈。</li></ul>` },
   { t: '放電：鋰離子遷移', e: 'Discharge — the Li-ion Shuttle', s: '放電', micro: true, mode: 'dis', html: () => `
     <p>放電時，鋰原子在負極石墨層間失去電子，成為鋰離子（Li⁺）。離子穿過電解液與隔離膜到正極，嵌入氧化物的層間；電子不能穿過隔離膜，只能經外部電路流到正極，途中推動馬達。這種鋰在兩極之間來回嵌入、脫出的設計，稱為「搖椅式電池」（rocking-chair battery）。</p>
@@ -289,14 +289,14 @@ const STEPS = [
     ${fx(`CC：I = ${T('b-Cch', 'C 率', '調整充電電流')} × Q；CV：I = (4.2 − OCV) ÷ R<sub>eq</sub>`, 'c-cc')}
     ${gloss([['R<sub>eq</sub>', `等效阻抗（equivalent resistance，Ω）：含歐姆內阻與極化，${CELL.Rch * 1000} mΩ（估計值）。`], ['OCV', '開路電壓（open-circuit voltage，V）：無電流時的電壓，隨 SOC 變化。']])}
     ${res([['r-tcc', 'CC 階段', '充到 4.2 V 的時間'], ['r-ttot', '充滿總時間', 'CC + CV，電流降到 0.05C'], ['r-scc', 'CC 結束時 SOC', 'CV 開始時已充入的比例'], ['r-ich', '充電電流', 'C 率 × Q']])}
-    <ul class="simple small"><li>充電電流越大，CC 階段越短，但壓降越大、越早進入 CV，總時間縮短有限。</li><li>大電流或低溫充電時，鋰離子來不及嵌入石墨，可能在表面析出金屬鋰（lithium plating），形成枝晶（dendrite）刺穿隔離膜而短路。</li><li>同容量 21700 電芯的標準充電電流多為 0.5C（約 2 A），請以原廠充電規格為準（估計值）。</li></ul>` },
+    <ul class="simple small"><li>充電電流越大，CC 階段越短，但壓降越大、越早進入 CV，總時間縮短有限。</li><li>大電流或低溫充電時，鋰離子來不及嵌入石墨，可能在表面析出金屬鋰（lithium plating），形成枝晶（dendrite）刺穿隔離膜而短路。</li><li>LiPo 一般用 1C 充，本機就是 3.3 A；電池標籤有寫更高的倍率才可以加快。</li></ul>` },
   { t: '開路電壓與放電曲線', e: 'OCV & Discharge Curve', s: '放電曲線', micro: true, mode: 'dis', html: () => `
     <p>電池的電壓不是固定值：開路電壓隨 SOC 下降，放電時再扣掉內阻壓降。電流越大，曲線整體越低，越早碰到截止電壓，可用容量也就越少。</p>
     ${ctl('b-C2', '放電電流（C 率）', 0.2, 10, 0.1)}
     <canvas id="cv-dis" class="anim" style="height:180px" aria-label="放電曲線"></canvas>
     <div class="legend-row"><span class="dash" style="--c:#9aa6b4">開路電壓 OCV</span><span style="--c:#d9480f">此電流的端電壓</span><span style="--c:#ff7a1a">目前狀態</span></div>
     ${fx(`V = OCV(SOC) − ${T('b-C2', 'I', '調整電流')} · R<sub>cell</sub>`, 'c-vdis')}
-    ${gloss([['R<sub>cell</sub>', `單芯直流內阻（DC internal resistance，Ω）：${CELL.R * 1000} mΩ（估計值，21700 高放電電芯實測約此值）。`], ['V<sub>cut</sub>', '放電截止電壓（cut-off voltage，V）：本頁取 3.0 V；再低會損傷電芯。']])}
+    ${gloss([['R<sub>cell</sub>', `單芯直流內阻（DC internal resistance，Ω）：${CELL.R * 1000} mΩ（估計值，含導線與接頭的分攤）。`], ['V<sub>cut</sub>', '放電截止電壓（cut-off voltage，V）：本頁取 3.0 V；再低會損傷電芯。']])}
     ${res([['r-vnow', '目前端電壓（單芯）', 'OCV − I·R'], ['r-sag', '壓降', 'I · R'], ['r-usable', '可用容量', '端電壓降到 3.0 V 時已放出的比例'], ['r-vpk', '電池組電壓', '6 × 單芯']])}
     <ul class="simple small"><li>曲線兩端陡、中段平：快沒電時電壓會快速下滑，因此飛控以電壓設定低電量警告與返航。</li><li>本模型只考慮歐姆內阻，未計極化與溫度；實際大電流下的可用容量更低（估計值）。</li></ul>` },
   { t: '內阻、壓降與發熱', e: 'Internal Resistance, Sag & Heat', s: '內阻', html: () => `
@@ -306,8 +306,8 @@ const STEPS = [
     <div class="legend-row"><span style="--c:#d9480f">電池組端電壓</span><span style="--c:#3b8fd6">發熱</span><span class="dash" style="--c:#9aa6b4">懸停／滿油門</span></div>
     ${fx(`V = S · (OCV − ${T('b-I', 'I', '調整電流')} · R<sub>cell</sub>)`, 'c-sag')}
     ${fx('P<sub>熱</sub> = I² · S · R<sub>cell</sub>', 'c-heat')}
-    ${res([['r-vs', '端電壓（SOC 50%）', 'S · (OCV − I·R)'], ['r-ps', '發熱', 'I² · S · R'], ['r-crate', 'C 率', 'I ÷ Q'], ['r-lim', '電芯額定', `最大 ${CELL.Imax} A（原廠標示，10C）`], ['r-hov', '懸停時', '電流與壓降'], ['r-full', '滿油門電流', '計入壓降後的平衡點']])}
-    <ul class="simple small"><li>若電壓不下降，滿油門需要約 195 A；實際上電流一大，內阻壓降就讓端電壓掉到約 13 V，馬達轉速與電流都隨之降低，平衡在約 86 A，仍是原廠標示最大電流 40 A 的兩倍多，所以滿油門只能短暫使用。全站的滿油門推力與推重比都已計入這個壓降。</li><li>內阻隨溫度降低而升高、隨老化而增加；冬天飛行時壓降明顯較大。</li><li>電芯內阻與實測值有差異，此處為估計值。</li></ul>` },
+    ${res([['r-vs', '端電壓（SOC 50%）', 'S · (OCV − I·R)'], ['r-ps', '發熱', 'I² · S · R'], ['r-crate', 'C 率', 'I ÷ Q'], ['r-lim', '電芯額定', `最大 ${CELL.Imax} A（30C，估計值）`], ['r-hov', '懸停時', '電流與壓降'], ['r-full', '滿油門電流', '計入壓降後的平衡點']])}
+    <ul class="simple small"><li>若電壓不下降，滿油門需要約 195 A；實際上電流一大，內阻壓降就讓端電壓掉到約 17 V，馬達轉速與電流都隨之降低，平衡在約 134 A，還是超過連續上限 99 A，所以滿油門只能短暫使用。全站的滿油門推力與推重比都已計入這個壓降。</li><li>內阻隨溫度降低而升高、隨老化而增加；冬天飛行時壓降明顯較大。</li><li>電芯內阻與實測值有差異，此處為估計值。</li></ul>` },
   { t: '鋰電池的種類', e: 'Li-ion Chemistries', s: '種類', micro: true, mode: 'dis', html: () => `
     <p>「鋰離子電池」是一個家族：負極多為石墨，正極材料決定了電壓、能量密度、壽命與安全性。右邊的微觀結構會隨選擇切換：層狀氧化物讓鋰在二維平面移動，橄欖石只有一維通道，尖晶石則是三維網路。</p>
     ${seg('b-chem', Object.keys(CHEM).map(k => [k, k]), bs.chem)}
@@ -351,7 +351,7 @@ function goShot(instant) {
 }
 controls.addEventListener('start', () => { tween = null; });
 const LABELS = [
-  () => [['21700 電芯 ×6（串聯）', [-3.6, 0.5, -0.22]], ['平衡線', [-2.65, 0.32, 0]], ['放電線 + / −', [-4.6, 0.42, 0]]],
+  () => [['電芯 ×6（串聯）', [-3.6, 0.5, -0.22]], ['平衡線', [-2.65, 0.32, 0]], ['放電線 + / −', [-4.6, 0.42, 0]]],
   () => [['正極端子', [0, HC / 2 + 0.14, 0]], ['鋼殼', [0.25, 0.35, 0.25]], ['負極（石墨）', [-0.22, 0.1, 0.12]], ['隔離膜', [-0.16, -0.18, 0.08]], ['正極（氧化物）', [-0.12, -0.35, 0.05]], ['中心軸', [0, -0.55, 0]]],
   () => microLabels(), () => microLabels(), () => microLabels(),
   () => [['電池組（內阻 = 6 × 單芯）', [-3.6, 0.5, -0.22]]],

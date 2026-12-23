@@ -3,9 +3,9 @@
 //   電池線 → 分流電阻 → 中央正極銅面 → 四角 ESC 焊盤；負極走外圈銅環回到電池。
 //   板上另有電壓分壓器、電流放大器、5 V 降壓轉換器（BEC）與接往飛控的 6-pin 線。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1350';
+import { evenLights } from './mach-light.js?v=1360';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1350';
+import { limitZoom } from './zoom-limit.js?v=1360';
 
 const $ = id => document.getElementById(id);
 const canvas = $('pmcanvas'), stage = canvas.parentElement, info = $('pminfo');
@@ -16,8 +16,8 @@ const TAU = Math.PI * 2;
 // ---------- 規格 ----------
 // PM06 V2（PX4 文件）：PCB 連續 120 A、UBEC 5.1–5.3 V／3 A、V_DIV 18.182、A_PER_V 36.364、35 × 35 × 5 mm、24 g。
 const PMS = { Imax: 120, Vout: 5.2, Ibec: 3, VDIV: 18.182, APV: 36.364 };
-const PB = Object.assign({ cells: 6, mah: 4000 }, (window.PARTS && window.PARTS.battery) || {});
-const RCELL = 0.018;                                   // 單芯直流內阻（與第 5 節電池相同，估計值）
+const PB = Object.assign({ cells: 6, mah: 3300 }, (window.PARTS && window.PARTS.battery) || {});
+const RCELL = PB.Rcell || 0.006;                                   // 單芯直流內阻（與第 5 節電池相同，估計值）
 const ADC = { bits: 12, vref: 3.3 };                   // 飛控 ADC（示意）
 const DIV = { R1: 17.2, R2: 1.0 };                     // kΩ；比值 18.2，符合 V_DIV（電阻值為示意）
 const SH = { R: 0.5e-3, G: 55 };                       // 分流電阻 0.5 mΩ × 增益 55 = 27.5 mV/A → 36.36 A/V（拆分為估計值）
@@ -304,9 +304,9 @@ const STEPS = [
     <div class="legend-row"><span style="--c:#2f9e44">庫侖計數（實際）</span><span style="--c:#d9480f">電壓法估計</span><span style="--c:#ced4da">電流</span></div>
     ${fx('SOC = 1 − ∫ I dt ÷ Q', 'c-cc')}
     ${fx(`SOC<sub>V</sub> = (V<sub>cell</sub> − ${T('p-Ve', 'V<sub>empty</sub>')}) ÷ (V<sub>charged</sub> − V<sub>empty</sub>)，V<sub>cell</sub> = V<sub>meas</sub> ÷ S + I · ${T('p-R', 'R<sub>int</sub>')}`, 'c-comp')}
-    ${gloss([['Q', `電池容量（capacity，Ah）：${PB.mah / 1000} Ah，PX4 參數 BAT1_CAPACITY（mAh）。`], ['V<sub>empty</sub>', '空電電壓（V/芯）：BAT1_V_EMPTY。PX4 文件對 Li-ion 建議：不帶載 3.0 V、帶載實際下限 2.7 V；預設值是給 LiPo 用的，換 Li-ion 時要改。'], ['V<sub>charged</sub>', '滿電電壓（V/芯）：BAT1_V_CHARGED，建議 4.05 V。'], ['R<sub>int</sub>', '每芯內阻（internal resistance per cell，Ω）：BAT1_R_INTERNAL，PX4 參數說明與程式都以「每芯」計算，不是整組電池；預設 −1 表示飛行中自動估計，0 表示不補償。開啟補償時，PX4 文件建議把 V<sub>empty</sub> 設得接近不帶載的空電電壓。'], ['V<sub>meas</sub>', '飛控量到的電池組電壓（V）。']])}
+    ${gloss([['Q', `電池容量（capacity，Ah）：${PB.mah / 1000} Ah，PX4 參數 BAT1_CAPACITY（mAh）。`], ['V<sub>empty</sub>', '空電電壓（V/芯）：BAT1_V_EMPTY。PX4 文件對 Li-ion 建議：不帶載 3.0 V、帶載實際下限 2.7 V；預設值就是給本機這種 LiPo 用的，改裝 Li-ion 時要改。'], ['V<sub>charged</sub>', '滿電電壓（V/芯）：BAT1_V_CHARGED，建議 4.05 V。'], ['R<sub>int</sub>', '每芯內阻（internal resistance per cell，Ω）：BAT1_R_INTERNAL，PX4 參數說明與程式都以「每芯」計算，不是整組電池；預設 −1 表示飛行中自動估計，0 表示不補償。開啟補償時，PX4 文件建議把 V<sub>empty</sub> 設得接近不帶載的空電電壓。'], ['V<sub>meas</sub>', '飛控量到的電池組電壓（V）。']])}
     ${res([['r-flight', '飛行時間（剩 20% 時）', '0.8 · Q ÷ I<sub>懸停</sub>（含航電，與全站相同）'], ['r-err', '電壓法最大誤差', '與庫侖計數相比'], ['r-rtrue', '每芯實際內阻', `電芯與連接片（估計值）；整組 = 6 × 每芯`]])}
-    <ul class="simple small"><li>模擬：懸停電流定值，每 2 分鐘爬升 20 秒（電流 1.8 倍）。內阻補償設 0 時，每次爬升電壓下沉，電量估計就跳低。</li><li>即使補償正確，線性內插也和真實的放電曲線不同：Li-ion 中段平坦、尾段陡降，所以中段會高估、接近空電時估計會快速下跌。</li><li class="adv-only">庫侖計數會累積電流量測誤差，也不知道換上去的電池是否充滿，所以兩者要融合。</li><li class="adv-only">電池老化後實際容量變小，需更新 BAT1_CAPACITY。</li></ul>
+    <ul class="simple small"><li>模擬：懸停電流定值，每 2 分鐘爬升 20 秒（電流 1.8 倍）。內阻補償設 0 時，每次爬升電壓下沉，電量估計就跳低。</li><li>即使補償正確，線性內插也和真實的放電曲線不同：鋰電池中段平坦、尾段陡降，所以中段會高估、接近空電時估計會快速下跌。</li><li class="adv-only">庫侖計數會累積電流量測誤差，也不知道換上去的電池是否充滿，所以兩者要融合。</li><li class="adv-only">電池老化後實際容量變小，需更新 BAT1_CAPACITY。</li></ul>
     ${REFS}` },
 ];
 

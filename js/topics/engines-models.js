@@ -3,7 +3,7 @@
 // 每個模型：build(kit) → { group, update(θ, dt), setCut(on), rows（時序圖列）, phaseAt(row, θ), span（時序圖橫軸，度）, labels, cyl（多缸資料） }
 // θ = 曲軸（偏心軸）轉角，rad，持續增加。往復式和第 1–4 章同一顆單缸引擎：曲柄半徑 40 mm = 0.42 單位（1 mm = 0.0105），不是特定引擎的實際尺寸。
 import * as THREE from 'three';
-import { lookMat, sectionMat } from './lab-look.js?v=1350';
+import { lookMat, sectionMat } from './lab-look.js?v=1360';
 
 export const TAU = Math.PI * 2, DEG = Math.PI / 180;
 // 行程顏色：和曳引機 2.1 相同（進氣、壓縮、動力、排氣）；蒸汽：進汽、膨脹、排汽
@@ -31,6 +31,13 @@ export const PARTS = {
   pan: ['油底殼', 'oil pan', '存放機油，機油泵從這裡把油送到各個軸承。'],
   oil: ['機油', 'engine oil', '潤滑軸承與缸壁，再流回油底殼。'],
   filter: ['機油濾清器', 'oil filter', '濾掉機油裡的金屬屑。'],
+  fincyl: ['氣冷汽缸', 'finned cylinder', '鋁合金鑄件，裡面鑄入一圈鑄鐵缸套；散熱片、排氣道、掃氣道都是同一塊。'],
+  head2: ['缸頭', 'cylinder head', '邊緣一圈壓得很低，叫擠壓帶，把混合氣往中央的燃燒室趕。'],
+  gask: ['墊片與油封', 'gaskets, crank seals', '曲軸箱要當打氣筒，每個接合面都不能漏氣。'],
+  studs: ['螺柱', 'studs', '四支長螺柱從曲軸箱穿到缸頭，把汽缸夾在中間。'],
+  reed: ['簧片閥', 'reed valve', '薄鋼片只往曲軸箱的方向打開，混合氣進得去、回不來。'],
+  carb: ['化油器', 'carburettor', '空氣流過時把汽油帶進來，霧化成混合氣。'],
+  epipe: ['排氣管（膨脹室）', 'expansion chamber', '中間變粗再收細，把排氣的壓力波反射回來，擋住想溜出去的混合氣。'],
   muff: ['消音器', 'muffler', '讓排氣的壓力波在裡面散掉，聲音變小。'],
   gas: ['汽缸內氣體', 'working gas', '顏色代表目前的行程：進氣、壓縮、動力、排氣。'],
   flywheel: ['飛輪', 'flywheel', '以轉動慣量儲存動能，讓兩次動力行程之間的轉速保持平穩。'],
@@ -61,7 +68,7 @@ export const PARTS = {
   bed: ['機座', 'bed plate', '支撐曲軸軸承與汽缸。'],
   // 轉子
   housing: ['轉子殼體', 'rotor housing', '內面是外旋輪線（epitrochoid）曲面，轉子三個頂點始終貼著它。'],
-  side: ['側殼', 'side housing', '夾住轉子兩側；本模型的進、排氣口開在殼體周邊（peripheral port）。'],
+  side: ['側殼', 'side housing', '夾住轉子兩側；進氣口開在後側殼上，轉子轉過去就把它蓋住。'],
   rotor: ['轉子', 'rotor', '近似三角形，一邊繞偏心軸公轉、一邊以三分之一轉速自轉，三個面各自完成四個行程。'],
   apex: ['頂封', 'apex seal', '轉子頂點的密封片，把三個工作室隔開。'],
   eshaft: ['偏心軸', 'eccentric shaft', '轉子推動偏心部，帶動軸旋轉；轉子轉 1 圈，偏心軸轉 3 圈。'],
@@ -73,6 +80,8 @@ export const PARTS = {
   sseal: ['側封與角封', 'side seal, corner seal', '封住轉子側面，不讓氣體從兩側漏掉。'],
   rbear: ['轉子軸承', 'rotor bearing', '轉子套在偏心部上轉，中間隔著這圈軸承。'],
   erod: ['偏心桿', 'eccentric rod', '把偏心輪的擺動傳給滑閥。'],
+  gasket: ['墊片', 'gasket', '夾在兩個接合面中間，不讓氣和油漏出來。'],
+  rport: ['排氣管與水管接頭', 'exhaust, coolant fittings', '排氣從殼體側面直接排出，冷卻水從側殼進出。'],
   rplug: ['火星塞', 'spark plug', '轉子引擎通常有前導、後隨兩支火星塞（leading / trailing）。'],
 };
 
@@ -96,8 +105,8 @@ export function makeKit() {
 export function partKit(kit) {
   const mats = {};
   const mat = (pk, color, o = {}) => {
-    const key = pk + '|' + color + (o.ghost ? '|g' : '') + (o.side ? '|d' : '') + (o.section ? '|s' : '');
-    if (!mats[key]) { const m = o.section ? sectionMat({ side: THREE.DoubleSide, color: '#dea698' }) : lookMat(color, { side: o.side ? THREE.DoubleSide : THREE.FrontSide });
+    const key = pk + '|' + color + (o.ghost ? '|g' : '') + (o.side ? '|d' : '') + (o.section ? '|s' + o.section : '');
+    if (!mats[key]) { const m = o.section ? sectionMat({ side: THREE.DoubleSide, color: typeof o.section === 'string' ? o.section : '#dea698' }) : lookMat(color, { side: o.side ? THREE.DoubleSide : THREE.FrontSide });
       if (o.ghost) { m.transparent = true; m.opacity = 1; m.userData.ghostable = true; }
       m.userData.pk = pk; mats[key] = m; }
     return mats[key];
@@ -136,8 +145,8 @@ export const slider = psi => G.r * Math.cos(psi) + Math.sqrt(G.L * G.L - (G.r * 
 
 // 四行程：c = 從「點火上死點」起算的曲軸角（0–720°）
 export function stroke4(c) { const d = c / DEG; return d < 180 ? 'pow' : d < 360 ? 'ex' : d < 540 ? 'in' : 'comp'; }
-// 二行程：c = 0–360°；排氣口 105° 開、255° 關，掃氣道 125°–235°，進氣口（活塞裙部控制）300°–60°（估計值）
-export const T2 = { epo: 105, tpo: 125 };
+// 二行程：c = 0–360°；排氣口 107° 開、253° 關，掃氣口 119°–241°（和 2.5 同一組氣口高度算出來的），進氣口（活塞裙部控制）300°–60°（估計值）
+export const T2 = { epo: 107, tpo: 119 };
 export function stroke2(c) { const d = c / DEG; return d < T2.epo ? 'pow' : d < T2.tpo ? 'ex' : d < 360 - T2.tpo ? 'scav' : d < 360 - T2.epo ? 'in' : 'comp'; }
 
 // ---------- 各型號的汽缸資料 ----------

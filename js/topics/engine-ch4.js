@@ -1,9 +1,9 @@
 // 原理圖鑑｜引擎 第 4 章「平順與耐用」：平衡重 → 多缸 → 點火順序與曲柄排列 → 冷卻 → 潤滑
 import * as THREE from 'three';
-import { G, RAD, P0, slider, solveCycle, sample } from './engine-core.js?v=1350';
-import { u, DIM, COL, BUILD, cyl, at, merge, extrude, lathe } from './engine-parts.js?v=1350';
-import { lookMat } from './lab-look.js?v=1350';
-import { tempColor } from './engine-gas.js?v=1350';
+import { G, RAD, P0, slider, solveCycle, sample } from './engine-core.js?v=1360';
+import { u, DIM, COL, BUILD, cyl, at, merge, extrude, lathe } from './engine-parts.js?v=1360';
+import { lookMat } from './lab-look.js?v=1360';
+import { tempColor } from './engine-gas.js?v=1360';
 const mod = (a, b) => ((a % b) + b) % b;
 const SRC = { hey: 'Heywood, J. B.（2018）<i>Internal Combustion Engine Fundamentals</i>, 2nd ed., McGraw-Hill', bosch: 'Robert Bosch GmbH（2022）<i>Automotive Handbook</i>, 11th ed.', ham: 'Hamrock, B. J., Schmid, S. R. & Jacobson, B. O.（2004）<i>Fundamentals of Fluid Film Lubrication</i>, 2nd ed., CRC Press' };
 const LOW = ['piston', 'rings', 'pin', 'rod', 'crank', 'ccase', 'fly', 'stand'], SEC = ['liner', 'glass', ...LOW, 'head', 'plug', 'vin', 'vex', 'sprI', 'sprE', 'camP', 'camI', 'camE', 'cspr', 'chain'];
@@ -132,17 +132,17 @@ export function chapter4(X) {
       html: () => `<p>中間那圈黃色是機油。軸一轉，就把油帶進底下那條愈來愈窄的縫，油被擠出壓力，把整根軸抬起來，兩塊金屬就碰不到。這層油叫<b>油膜</b>（oil film），最薄的地方只有幾 µm，頭髮大約是 70 µm。</p>
         <p>把轉速拉到 0，軸會沉下去貼著金屬。引擎剛發動的那一下就是這樣，也是最傷的時候。再試試把機油拿掉。</p>
         ${ui.seg('e-oil', [['1', '有機油'], ['0', '沒有機油']], oil.on)}${ui.ctl('e-or', '轉速', 0, 5000, 20, oil.rpm, v => v.toLocaleString() + ' rpm')}
-        ${ui.chart('各轉速的摩擦係數', 160)}${ui.res([['e-r1', '最薄的油膜'], ['e-r2', '摩擦係數']])}
-        ${adv(`<ul class="simple small"><li>這條先降後升的曲線叫<b>史特里貝克曲線</b>（Stribeck curve）：左邊是金屬互相碰觸，中間是一半一半，右邊完全由油膜撐住，摩擦只剩油自己的黏滯。</li><li>油膜厚度用短軸承理論（Ocvirk）計算：軸徑 42 mm、寬 24 mm、單邊間隙 25 µm、機油黏度 0.012 Pa·s、負荷 3 kN（設定值）。3D 的間隙放大約 300 倍。</li><li>一根頭髮約 70 µm，油膜只有它的幾十分之一，所以機油要經過濾清器，把金屬屑濾掉。</li><li>活塞與汽缸壁也靠機油：油從曲軸軸承甩出或由噴嘴噴上去，再由油環刮回油底殼。</li></ul>`, '進階：史特里貝克曲線、短軸承理論')}${src(SRC.ham, SRC.hey, '軸承尺寸與負荷為設定值，低速區的摩擦為估計值')}`,
+        ${ui.chart('各轉速時最薄的油膜', 160)}${ui.res([['e-r1', '最薄的油膜'], ['e-r2', '軸和軸承']])}
+        ${adv(`<ul class="simple small"><li>油的路線：機油泵從油底殼吸油，經過濾清器送進主油道，再從主軸承穿過曲軸裡的斜孔，到達連桿大端這顆軸承；從軸承邊緣漏出來的油甩到缸壁，最後滴回油底殼。</li><li>油膜太薄時的三種潤滑狀態，見<a href="#friction" data-goto="friction:6">摩擦：潤滑</a>。</li><li>油膜厚度用短軸承理論（Ocvirk）計算：軸徑 42 mm、寬 24 mm、單邊間隙 25 µm、機油黏度 0.012 Pa·s、負荷 3 kN（設定值）。3D 的間隙放大約 300 倍。</li><li>一根頭髮約 70 µm，油膜只有它的幾十分之一，所以機油要經過濾清器，把金屬屑濾掉。</li><li>活塞與汽缸壁也靠機油：油從曲軸軸承甩出或由噴嘴噴上去，再由油環刮回油底殼。</li></ul>`, '進階：油路、短軸承理論')}${src(SRC.ham, SRC.hey, '軸承尺寸與負荷為設定值')}`,
       next: '這顆單缸引擎到這裡就完整了。第 5 章用同樣的零件，換個數量、換個排法。', labels: () => [['曲軸', [-20, 84, 4], 'l'], ['軸承', [66, 80, 0]], [oil.on ? '油膜' : '金屬接觸', [-6, 80 - 60, 0], 'l'], ['負荷', [8, 80 + 104, 10]], ['間隙放大約 300 倍（示意）', [44, 80 - 46, 4]]],
-      enter() { hideGas(); br.visible = true; X.f45 = [[], []]; for (let r = 0; r <= 5000; r += 40) X.f45[0].push([r, bearing(r).f]); X.chart.set({ x: [0, 5000], y: [0, 0.15], xl: '轉速（rpm）', yl: '摩擦係數', xt: [0, 1000, 2000, 3000, 4000, 5000], yt: [0, 0.05, 0.1, 0.15], pad: 40 }); },
+      enter() { hideGas(); br.visible = true; X.f45 = [[], []]; for (let r = 0; r <= 5000; r += 40) X.f45[0].push([r, bearing(r).h * 1e6]); X.chart.set({ x: [0, 5000], y: [0, 12], xl: '轉速（rpm）', yl: '最薄的油膜（µm）', xt: [0, 1000, 2000, 3000, 4000, 5000], yt: [0, 4, 8, 12], pad: 40 }); },
       leave() { br.visible = false; showGas(); }, input: { 'e-oil': v => { oil.on = +v; }, 'e-or': v => { oil.rpm = v; } }, bar: () => [{ id: 'st', label: oil.rpm > 0 ? '停下來' : '發動', icon: oil.rpm > 0 ? 'stop' : 'play', primary: oil.rpm === 0 }], act: { st() { const v = oil.rpm > 0 ? 0 : 2000, e = document.getElementById('e-or'); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); } },
       hands: () => [],
       tick(dt) { stage.clearMarks(); oil.sm = (oil.sm === undefined ? oil.rpm : oil.sm) + (oil.rpm - (oil.sm || 0)) * Math.min(1, dt * 2.4); const b = bearing(oil.sm, oil.on); oil.b = b; oil.e += (b.e - oil.e) * Math.min(1, dt * 6); const att = Math.atan2(Math.PI * Math.sqrt(Math.max(0, 1 - oil.e ** 2)), 4 * oil.e), g = RB - RJ, ex = -g * oil.e * Math.sin(att) * 0.98, ey = -g * oil.e * Math.cos(att) * 0.98; jr.position.set(u(ex), u(ey), 0); oil.a += dt * oil.sm / 5000 * 9; jr.rotation.z = -oil.a; const U = film.material.uniforms; U.e.value.set(u(ex), u(ey)); U.th.value = Math.atan2(ey, ex); U.k.value += ((oil.on ? 1 : 0) - U.k.value) * Math.min(1, dt * 4); U.t.value += dt * oil.sm / 5000 * 26;
         const bad = b.f > 0.05 && oil.sm > 20 ? Math.min(1, (b.f - 0.05) * 10) * Math.min(1, oil.sm / 400) : 0; oil.T += (bad - oil.T) * Math.min(1, dt * 0.9); jmat.emissive.set('#ff3b1f'); jmat.emissiveIntensity = oil.T * 0.6; const an = Math.atan2(ey, ex); spk.forEach(s => { s.t += dt * 1.8; if (s.t > 1) { s.t = 0; s.v = [(Math.random() - 0.2) * -60, 20 + Math.random() * 50, 10 + Math.random() * 30]; } s.m.visible = bad > 0.15 && !!s.v; if (s.v) s.m.position.set(u(RB * Math.cos(an) + s.v[0] * s.t), u(RB * Math.sin(an) + s.v[1] * s.t - 90 * s.t * s.t), u(4 + s.v[2] * s.t)); });
         arrow('F', '#e03131', 9).set(0, 80 + 118, 10, 0, -1, 52); steps[4].cards(); },
-      cards() { const b = oil.b || bearing(oil.rpm, oil.on); ui.set('e-r1', b.h < 0.35e-6 ? '0<small>金屬接觸</small>' : (b.h * 1e6).toFixed(1) + ' µm'); ui.set('e-r2', b.f.toFixed(3)); ui.say(!oil.on && oil.sm > 60 ? '沒有油膜，金屬直接摩擦，溫度急速上升。' : ''); },
-      plot(c) { c.lines = [{ pts: X.f45[0], c: '#c9851f', w: 2.4 }]; c.dots = [{ x: oil.sm || 0, y: Math.min(0.148, (oil.b || bearing(oil.rpm, oil.on)).f), t: oil.on ? '' : '乾摩擦（約 0.35）' }]; } },
+      cards() { const b = oil.b || bearing(oil.rpm, oil.on); ui.set('e-r1', b.h < 0.35e-6 ? '0<small>金屬接觸</small>' : (b.h * 1e6).toFixed(1) + ' µm'); ui.set('e-r2', b.h < 0.35e-6 ? '直接碰到' : b.h < 2e-6 ? '偶爾碰到' : '完全分開'); ui.say(!oil.on && oil.sm > 60 ? '沒有油膜，金屬直接摩擦，溫度急速上升。' : ''); },
+      plot(c) { c.lines = [{ pts: X.f45[0], c: '#c9851f', w: 2.4 }]; c.dots = [{ x: oil.sm || 0, y: (oil.b || bearing(oil.rpm, oil.on)).h * 1e6, t: oil.on ? '' : '沒有油膜' }]; } },
   ];
   return { n: 4, name: '平順與耐用', slow: {}, steps };
 }

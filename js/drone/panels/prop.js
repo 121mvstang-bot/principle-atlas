@@ -3,9 +3,7 @@
 // ---- 螺旋槳互動：規格、示意圖、模型、公式 ----
 const IN = 0.0254;
 const BASE = { D: 8.0, P: 3.8, B: 2 };
-const GUARD_R = 0.110;        // 護槳內圈半徑（m，從模型量測）
-const MOTOR_GAP = 0.246;      // 相鄰馬達中心距（m）
-const spec = { D: 8.0, P: 3.8, B: 2, rpm: 6000, alt: 0, mass: 1138, cells: 6, mah: 4000 };
+const spec = { D: 8.0, P: 3.8, B: 2, rpm: 6000, alt: 0, mass: PARTS.mass, cells: 6, mah: PARTS.battery.mah };
 const pitchAngle = (D, P) => Math.atan(P / (2 * Math.PI * 0.75 * D / 2)); // 75% 半徑處的槳角
 const kB = B => Math.pow(B / 2, 0.6), kPB = B => Math.pow(B / 2, 0.8);
 // 靜態係數（教學用近似，估計值）：與第 2 節葉素動量模型在 8×3.8 雙葉、懸停點一致（C_T 0.098、C_P 0.047、FM 0.52）。
@@ -14,7 +12,7 @@ const CT = (D, P, B) => (0.0176 + 0.17 * (P / D)) * kB(B);
 const CP = (D, P, B) => (0.019 + 0.06 * (P / D)) * kPB(B);
 const rhoAt = h => 1.225 * Math.pow(1 - 2.2558e-5 * h, 4.2559);
 // 電池：全站共用標稱電壓、內阻、連續放電上限（js/data/parts.js）
-const BAT = () => Object.assign({ vnom: 3.7, Rcell: 0.018, Icont: 40 }, (window.PARTS && PARTS.battery) || {});
+const BAT = () => Object.assign({ vnom: 3.7, Rcell: 0.006, Icont: 99 }, (window.PARTS && PARTS.battery) || {});
 const vNom = () => spec.cells * BAT().vnom;                 // 標稱電壓（V）
 const rPack = () => spec.cells * BAT().Rcell;               // 電池組內阻（Ω，1P）
 // 滿油門：馬達與槳的平衡點。每顆：V_t = n/K_V + I·R_loop，K_t(I − I₀) = 槳的阻力矩 C_P ρ n² D⁵ / 2π。

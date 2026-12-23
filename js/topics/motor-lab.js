@@ -1,11 +1,15 @@
 // 原理圖鑑｜無人機 3 馬達原理（有刷、無刷、伺服、步進）
-// 四種馬達的程序化 3D 模型 + 互動說明欄。風格與無人機頁一致：卡通明暗 + 描邊。
+// 四種馬達的程序化 3D 模型 + 互動說明欄。零件幾何在 motor-geo.js，材質、燈光、描邊在 drone-kit.js。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1350';
+import { droneKit, plastic, lamMat } from './drone-kit.js?v=1360';
+import * as MG from './motor-geo.js?v=1360';
+import * as PG from './part-geo.js?v=1360';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import * as EM from './motor-em.js?v=1350';
-import { limitZoom } from './zoom-limit.js?v=1350';
-import { initExplode } from './motor-explode.js?v=1350';   // 12/14：3.2 無刷馬達爆炸圖
+import * as EM from './motor-em.js?v=1360';
+import { sectionMat } from './lab-look.js?v=1360';
+import { pcb, addPcb } from './pcb-geo.js?v=1360';
+import { limitZoom } from './zoom-limit.js?v=1360';
+import { initExplode } from './motor-explode.js?v=1360';   // 12/14：3.2 無刷馬達爆炸圖
 
 const $ = id => document.getElementById(id);
 const canvas = $('mcanvas'), stage = canvas.parentElement, info = $('minfo');
@@ -14,35 +18,18 @@ const active = () => document.body.dataset.view === 'motor';
 
 // ---------- 渲染器與共用材質 ----------
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.localClippingEnabled = true;
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 const scene = new THREE.Scene();
-evenLights(scene);   // 四面均勻打光（mach-light.js）
 const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 50);
 camera.position.set(1.15, 0.95, 1.45);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 0.6; controls.maxDistance = 5;
 limitZoom(controls, canvas);   // 12/10：限制往外拉的距離、降低滾輪靈敏度（zoom-limit.js）
 controls.target.set(0, 0.05, 0);
-const gradientMap = new THREE.DataTexture(new Uint8Array([140, 210, 255]), 3, 1, THREE.RedFormat);
-gradientMap.minFilter = gradientMap.magFilter = THREE.NearestFilter; gradientMap.needsUpdate = true;
-const outlineMat = new THREE.ShaderMaterial({
-  uniforms: { color: { value: new THREE.Color('#1c2a3a') }, px: { value: 1.0 }, res: { value: new THREE.Vector2(1, 1) } },
-  vertexShader: `uniform float px; uniform vec2 res;
-    void main() { vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      vec3 vn = normalize(normalMatrix * normal); vec2 dir = normalize((projectionMatrix * vec4(vn, 0.0)).xy + 1e-6);
-      clip.xy += dir * px * 2.0 / res * clip.w; gl_Position = clip; }`,
-  fragmentShader: `uniform vec3 color; void main() { gl_FragColor = vec4(color, 1.0); }`,
-  side: THREE.BackSide,
-});
+const { toon, M, outlineMat, tint, shade, lamp } = droneKit(renderer, scene, { r: 0.85, y: 0 });
 const C = { N: '#e5484d', S: '#3b8fd6', steel: '#c3cad3', dark: '#5b6573', copper: '#e39b4f', shaft: '#a7b0ba', yellow: '#f6c445',
   A: '#e5484d', B: '#46b450', Cc: '#3b8fd6', house: '#dfe3e8', white: '#f4f6f8', orange: '#ff8a3d' };
-const toon = c => new THREE.MeshToonMaterial({ color: c, gradientMap });
-function M(geom, color, outline = true) {
-  const m = new THREE.Mesh(geom, typeof color === 'string' ? toon(color) : color);
-  if (outline) { const h = new THREE.Mesh(geom, outlineMat); m.add(h); }
-  return m;
-}
-const dim = (mat, base, on, k = 0.45) => { const c = new THREE.Color(base); mat.color.copy(on ? c : c.lerp(new THREE.Color('#d6dbe1'), k)); };
+const OFF = new THREE.Color('#d6dbe1'), dim = (mat, base, on, k = 0.45) => tint(mat, on ? base : new THREE.Color(base).lerp(OFF, k));
 // 形狀工具
 function sector(r1, r2, a0, a1, seg = 18) {
   const s = new THREE.Shape();
@@ -68,138 +55,64 @@ const models = {};
 // 1) 無刷外轉子 12N14P。尺寸與 EM.drawSection 的剖面完全一致（RW = 剖面圖的 R），
 //    剖面步驟時在 y = 0 切開，切面上貼同一張剖面圖，所以 3D 與電磁圖是同一顆馬達。
 //    角度慣例與剖面圖相同：俯視時逆時針為正，世界座標 (r cos a, y, −r sin a)。
-const RW = 0.335, CUT = new THREE.Plane(new THREE.Vector3(0, -1, 0), 10);
+const RW = 0.335, CUT = new THREE.Plane(new THREE.Vector3(0, -1, 0), 10), BA = Math.PI * 1.21, HALF = new THREE.Plane(new THREE.Vector3(Math.sin(BA), 0, Math.cos(BA)), 0);   // HALF：外殼剖掉朝鏡頭的一半
+const OR = MG.outrunner(RW, 0.15), LAM = 0.15 / 14;
 models.bldc = (() => {
-  const g = new THREE.Group(), coils = [], TW = 2 * Math.PI / 12, tw = TW * 0.42, half = TW * 0.13, H = 0.15;
-  const pol = (r, a) => [r * Math.cos(a), r * Math.sin(a)];
-  const yoke = M(new THREE.CylinderGeometry(0.30 * RW, 0.30 * RW, H, 48), C.steel); g.add(yoke);
-  // 齒：與剖面圖同一個輪廓（齒頸＋齒靴）
-  const tooth = new THREE.Shape(); tooth.moveTo(...pol(0.29 * RW, -half * 1.1)); tooth.lineTo(...pol(0.66 * RW, -half)); tooth.lineTo(...pol(0.66 * RW, -tw));
-  tooth.lineTo(...pol(0.72 * RW, -tw)); for (let i = 1; i <= 10; i++) tooth.lineTo(...pol(0.72 * RW, -tw + 2 * tw * i / 10));
-  tooth.lineTo(...pol(0.66 * RW, tw)); tooth.lineTo(...pol(0.66 * RW, half)); tooth.lineTo(...pol(0.29 * RW, half * 1.1)); tooth.closePath();
-  const toothGeo = extrude(tooth, H);
+  const g = new THREE.Group(), coils = [], add = (geo, c, x, y, z, o, p = g) => { const m = M(geo, c, o !== false); m.position.set(x || 0, y || 0, z || 0); p.add(m); return m; };
+  add(OR.core, lamMat('#aeb8c4', LAM));
   const W = EM.windTeeth(12, 7);
-  // 線圈：繞在齒頸上的一圈銅線（剖面圖中的 ⊙ ⊗ 就是它的兩邊）
-  // 集中繞組：繞著齒頸的一圈矩形線圈（軸向為徑向），切開後兩邊正好落在槽內
-  const cw = 2 * 0.5 * RW * Math.sin(TW * 0.30) + 0.09 * RW, nw = 2 * 0.45 * RW * Math.sin(half) + 0.006, ch = H + 0.03;
-  const cs = new THREE.Shape(); cs.moveTo(-cw / 2, -ch / 2); cs.lineTo(cw / 2, -ch / 2); cs.lineTo(cw / 2, ch / 2); cs.lineTo(-cw / 2, ch / 2); cs.closePath();
-  const ho = new THREE.Path(); ho.moveTo(-nw / 2, -H / 2); ho.lineTo(-nw / 2, H / 2); ho.lineTo(nw / 2, H / 2); ho.lineTo(nw / 2, -H / 2); ho.closePath(); cs.holes.push(ho);
-  const coilGeo = new THREE.ExtrudeGeometry(cs, { depth: 0.26 * RW, bevelEnabled: false }); coilGeo.rotateY(Math.PI / 2); coilGeo.translate(0.37 * RW, 0, 0);
-  for (let k = 0; k < 12; k++) {
-    const a = W[k].phi;
-    const t = M(toothGeo, C.steel); t.position.y = -H / 2; t.rotation.y = a; g.add(t);
-    const base = EM.PH_COL[W[k].x], mat = toon(base); const c = M(coilGeo, mat); c.rotation.y = a; g.add(c);
-    coils.push({ mat, x: W[k].x, s: W[k].s, base });
-  }
-  const rotor = new THREE.Group(), mw = Math.PI / 7;
-  for (let k = 0; k < 14; k++) {
-    const a = k * mw, m = M(extrude(sector(0.79 * RW, 0.89 * RW, a - mw * 0.46, a + mw * 0.46, 8), H + 0.02), k % 2 ? EM.N_COL : EM.S_COL);
-    m.position.y = -(H + 0.02) / 2; rotor.add(m);
-  }
-  // 外殼（轉子背鐵）：3D 視角時剖開一半，看得到裡面；剖口固定朝向預設鏡頭（實際外殼與磁鐵一起轉）
-  const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.96 * RW, 0.96 * RW, H + 0.05, 64, 1, true, Math.PI * 0.71, Math.PI), new THREE.MeshToonMaterial({ color: C.dark, gradientMap, side: THREE.DoubleSide }));
-  g.add(bell);
-  const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.89 * RW, 0.89 * RW, H + 0.05, 64, 1, true, Math.PI * 0.71, Math.PI), new THREE.MeshToonMaterial({ color: C.dark, gradientMap, side: THREE.DoubleSide }));
-  g.add(inner);
-  const sh = M(cyl(0.07 * RW, 0.5), C.shaft); sh.position.y = 0.06; g.add(sh);
-  g.add(rotor);
+  for (let k = 0; k < 12; k++) { const base = EM.PH_COL[W[k].x], mat = toon(base), c = add(OR.coil, mat, 0, 0, 0, false); c.rotation.y = W[k].phi; coils.push({ mat, x: W[k].x, s: W[k].s, base }); }   // 線圈繞在齒頸上（剖面圖中的 ⊙ ⊗ 就是它的兩邊）
+  add(OR.base, '#7d8794', 0, -0.12); for (const y of [0.05, -0.11]) { add(OR.bearing.steel, '#cfd6de', 0, y, 0, false); add(OR.bearing.cage, '#c59a35', 0, y, 0, false); }
+  const leads = OR.leads.map((l, i) => [add(l.skin, plastic(EM.PH_COL[i]), 0, -0.12), add(l.tip, C.copper, 0, -0.12, 0, false)]).flat();
+  // 轉子：磁鐵、外殼（剖掉一半，剖口固定朝向預設鏡頭）、軸、槳螺帽，一起轉
+  const rotor = new THREE.Group(), mw = Math.PI / 7; g.add(rotor);
+  for (const s of [0, 1]) rotor.add(M(PG.merge(Array.from({ length: 7 }, (_, k) => OR.magnet.clone().rotateY((k * 2 + s) * mw))), s ? EM.N_COL : EM.S_COL));
+  rotor.add(M(OR.bell, C.dark, true, { planes: [HALF, CUT] })); add(OR.shaft, C.shaft, 0, 0.02, 0, true, rotor); add(OR.nut, '#8d96a3', 0, 0.16, 0, false, rotor); add(OR.clip, '#5b6573', 0, -0.15, 0, false, rotor);
   // 剖面卡：EM.drawSection 畫在離屏畫布，貼在切面上
   const cv = document.createElement('canvas'); cv._css = { w: 420, h: 420, dpr: 2.4 }; cv.width = cv.height = 1008;
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const S = 420 / (210 - 6) * RW, card = new THREE.Mesh(new THREE.PlaneGeometry(S, S), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false }));
   card.rotation.x = -Math.PI / 2; card.position.y = 0.002; card.renderOrder = 4; g.add(card);
-  // 描邊（自訂 shader 不支援裁切）在剖面步驟中隱藏
-  const outlines = []; g.traverse(o => { if (!o.material || o === card) return; if (o.material === outlineMat) outlines.push(o); else o.material.clippingPlanes = [CUT]; });
-  return { group: g, rotor, coils, ang: 0, card, cv, tex, outlines };
+  // 描邊在剖面步驟中隱藏
+  const outlines = [], under = [...leads]; g.traverse(o => { if (!o.material || o === card) return; if (o.userData.outline) outlines.push(o); else if (!o.material.clippingPlanes) { o.material.clippingPlanes = [CUT]; o.material.clipShadows = true; } });
+  return { group: g, rotor, coils, ang: 0, card, cv, tex, outlines, under, floor: -0.125 };
 })();
 
-// 2) 有刷直流：2 極定子、3 槽電樞、換向器
-models.brushed = (() => {
-  const g = new THREE.Group();
-  const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.32, 64, 1, true, 0, Math.PI * 1.4), new THREE.MeshToonMaterial({ color: C.steel, gradientMap, side: THREE.DoubleSide }));
-  g.add(housing);
-  const magN = M(extrude(sector(0.25, 0.32, Math.PI * 0.2, Math.PI * 0.8), 0.26), C.N); magN.position.y = -0.13; g.add(magN);
-  const magS = M(extrude(sector(0.25, 0.32, Math.PI * 1.2, Math.PI * 1.8), 0.26), C.S); magS.position.y = -0.13; g.add(magS);
-  const rotor = new THREE.Group(), coils = [];
-  for (let k = 0; k < 3; k++) {
-    const a = k * 2 * Math.PI / 3, arm = new THREE.Group(); arm.rotation.y = -a;
-    arm.add(M(new THREE.BoxGeometry(0.17, 0.2, 0.05), C.steel)); arm.children[0].position.x = 0.1;
-    const shoe = M(extrude(sector(0.2, 0.235, -0.6, 0.6), 0.2), C.steel); shoe.position.y = -0.1; arm.add(shoe);
-    const mat = toon(C.copper); const coil = M(new THREE.BoxGeometry(0.09, 0.17, 0.1), mat); coil.position.x = 0.12; arm.add(coil);
-    coils.push({ mat }); rotor.add(arm);
-  }
-  // 換向器（3 片）
-  const segs = [];
-  for (let k = 0; k < 3; k++) {
-    const a = k * 2 * Math.PI / 3; const mat = toon(C.copper);
-    const s = M(extrude(sector(0.045, 0.07, a + 0.12, a + 2 * Math.PI / 3 - 0.12, 10), 0.08), mat); s.position.y = -0.3; rotor.add(s); segs.push(mat);
-  }
-  const sh = M(cyl(0.02, 0.75), C.shaft); sh.position.y = -0.08; rotor.add(sh);
-  g.add(rotor);
-  // 電刷（固定）
-  const brushes = [];
-  for (const sx of [1, -1]) {
-    const mat = toon(sx > 0 ? C.N : C.S);
-    const b = M(new THREE.BoxGeometry(0.07, 0.05, 0.04), mat); b.position.set(sx * 0.105, -0.26, 0); g.add(b);
-    const spring = M(new THREE.BoxGeometry(0.06, 0.012, 0.012), C.dark); spring.position.set(sx * 0.165, -0.26, 0); g.add(spring);
-    brushes.push(b);
-  }
-  return { group: g, rotor, coils, segs, ang: 0 };
-})();
-// 3) 伺服（RC 舵機）
+// 2) 伺服（RC 舵機）：前壁剖掉，看得到馬達、兩級齒輪、電位器與控制板
 models.servo = (() => {
-  const g = new THREE.Group();
-  const base = M(new THREE.BoxGeometry(0.8, 0.04, 0.4), C.house); base.position.y = -0.2; g.add(base);
-  const back = M(new THREE.BoxGeometry(0.8, 0.4, 0.03), C.house); back.position.set(0, 0, -0.185); g.add(back);
-  const side = M(new THREE.BoxGeometry(0.03, 0.4, 0.4), C.house); side.position.set(-0.385, 0, 0); g.add(side);
-  const ear = M(new THREE.BoxGeometry(1.0, 0.03, 0.4), C.house); ear.position.y = 0.08; ear.visible = false; g.add(ear);
-  const motor = M(cyl(0.075, 0.26), C.steel); motor.position.set(-0.24, -0.04, 0.02); g.add(motor);
-  const gears = [];
-  const mk = (n, r, x, z, y, col) => { const m = M(extrude(gearShape(n, r, r * 0.12, 0.012), 0.03), col); const grp = new THREE.Group(); grp.position.set(x, y, z); grp.add(m); g.add(grp); gears.push({ grp, n }); return grp; };
-  mk(10, 0.04, -0.24, 0.02, 0.09, C.yellow);   // 馬達小齒輪
-  mk(40, 0.13, -0.08, 0.02, 0.09, C.white);
-  mk(12, 0.045, -0.08, 0.02, 0.125, C.yellow);
-  mk(36, 0.12, 0.13, 0.02, 0.125, C.white);
-  const pot = M(cyl(0.06, 0.08), C.orange); pot.position.set(0.13, -0.13, 0.02); g.add(pot);
-  const potShaft = M(cyl(0.012, 0.24), C.shaft); potShaft.position.set(0.13, 0.0, 0.02); g.add(potShaft);   // 輸出軸同軸帶動電位器
-  const out = new THREE.Group(); out.position.set(0.13, 0.17, 0.02);
-  out.add(M(cyl(0.035, 0.08), C.shaft));
-  const horn = M(new THREE.BoxGeometry(0.42, 0.025, 0.06), C.white); horn.position.y = 0.05; out.add(horn);
-  const hole = M(cyl(0.015, 0.03), C.dark); hole.position.set(0.18, 0.05, 0); out.add(hole);
-  g.add(out);
-  return { group: g, gears, out, angle: 0, target: 0, motorAng: 0 };
+  const g = new THREE.Group(), S = MG.servo(), add = (geo, c, x, y, z, o, p = g) => { const m = M(geo, c, o !== false); m.position.set(x || 0, y || 0, z || 0); p.add(m); return m; }, CASE = '#4a5a6e', WH = '#eceff2';
+  // 平面圖的 (x, y) 對到 (x, −z)：後壁在 −z、開口朝 +z
+  add(S.wall, plastic(CASE)); add(S.floor, plastic(CASE)); add(S.ears, plastic(CASE)); { const m = new THREE.Mesh(S.cut, sectionMat({ side: THREE.DoubleSide, color: '#dea698' })); g.add(m); }
+  add(S.can, C.steel, -0.24, -0.055, 0.02); add(S.canDark, '#39424e', -0.24, -0.055, 0.02, false); add(S.tabs, C.copper, -0.24, -0.055, 0.02, false);
+  const gears = []; [[-0.24, 0.105, C.yellow], [-0.08, 0.105, WH], [-0.08, 0.142, C.yellow], [0.13, 0.142, WH]].forEach(([x, y, c], i) => { const grp = new THREE.Group(); grp.position.set(x, y, 0.02); grp.add(M(S.gears[i], plastic(c))); g.add(grp); gears.push({ grp }); });
+  add(S.pin, C.shaft, -0.08, 0.09, 0.02, false);
+  add(S.pot, plastic(C.orange), 0.13, -0.13, 0.02); add(S.potPins, C.copper, 0.13, -0.13, 0.02, false); add(S.potShaft, C.shaft, 0.13, 0.0, 0.02, false);
+  // 控制板：直立在後壁前
+  const bd = pcb({ w: 0.3, h: 0.17, t: 0.012, holes: [[-0.13, 0.065], [0.13, 0.065]], parts: [['soic', -0.05, 0.0, 8], ['soic', 0.06, 0.0, 8], ['r', -0.12, -0.05], ['r', -0.12, -0.02], ['c', 0.12, -0.05], ['c', 0.12, -0.02], ['r', 0.0, 0.06], ['r', 0.03, 0.06]], pads: [[-0.1, -0.072], [-0.075, -0.072], [-0.05, -0.072], [0.05, -0.072], [0.08, -0.072]], traces: [[[-0.1, -0.072], [-0.1, -0.03], [-0.07, 0]], [[0.05, -0.072], [0.05, -0.03]], [[-0.02, 0.0], [0.03, 0.0]]] }); addPcb(g, bd, M).position.set(-0.03, -0.06, -0.155);
+  const out = new THREE.Group(); out.position.set(0.13, 0.17, 0.02); add(S.boss, C.shaft, 0, 0.02, 0, true, out); add(S.spline, C.shaft, 0, 0.01, 0, false, out); add(S.horn, plastic(C.white), 0, 0.0, 0, true, out); add(S.hornScrew, '#8d96a3', 0, 0, 0, false, out); g.add(out);
+  return { group: g, gears, out, angle: 0, target: 0, motorAng: 0, floor: -0.226 };
 })();
-// 4) 步進（NEMA 17 混合式，200 步）：軸朝上，俯視即為剖面。角度慣例同無刷模型。
+// 3) 步進（NEMA 17 混合式，200 步）：軸朝上，俯視即為剖面。角度慣例同無刷模型。
 //    定子 8 極（A：0、2、4、6；B：1、3、5、7），極面各 5 齒；轉子兩片 50 齒齒盤（上 N、下 S）錯開半齒距。
 models.stepper = (() => {
-  const g = new THREE.Group(), P = 2 * Math.PI / 50, H = 0.26, pol = (r, a) => [r * Math.cos(a), r * Math.sin(a)];
-  const yoke = M(extrude(sector(0.27, 0.31, 0, Math.PI * 2, 64), H), C.steel); yoke.position.y = -H / 2; g.add(yoke);
-  const flange = M(new THREE.BoxGeometry(0.66, 0.04, 0.66), C.dark); flange.position.y = -H / 2 - 0.03; g.add(flange);
-  // 極：齒頸 + 極靴，極靴內緣 5 個小齒（齒距與轉子相同 7.2°）
-  const shoe = new THREE.Shape(), nh = 0.035, rf = 0.158, rv = 0.168, ro = 0.205;
-  shoe.moveTo(...pol(0.275, -nh / 0.275)); shoe.lineTo(...pol(ro, -nh / ro)); shoe.lineTo(...pol(ro, -2.6 * P)); shoe.lineTo(...pol(rv, -2.6 * P));
-  for (let j = -2; j <= 2; j++) { const c = j * P; shoe.lineTo(...pol(rv, c - 0.22 * P)); shoe.lineTo(...pol(rf, c - 0.22 * P)); shoe.lineTo(...pol(rf, c + 0.22 * P)); shoe.lineTo(...pol(rv, c + 0.22 * P)); }
-  shoe.lineTo(...pol(rv, 2.6 * P)); shoe.lineTo(...pol(ro, 2.6 * P)); shoe.lineTo(...pol(ro, nh / ro)); shoe.lineTo(...pol(0.275, nh / 0.275)); shoe.closePath();
-  const shoeGeo = extrude(shoe, H);
-  const cw = 0.11, ch = H + 0.03, cs = new THREE.Shape(); cs.moveTo(-cw / 2, -ch / 2); cs.lineTo(cw / 2, -ch / 2); cs.lineTo(cw / 2, ch / 2); cs.lineTo(-cw / 2, ch / 2); cs.closePath();
-  const hp = new THREE.Path(); hp.moveTo(-nh, -H / 2); hp.lineTo(-nh, H / 2); hp.lineTo(nh, H / 2); hp.lineTo(nh, -H / 2); hp.closePath(); cs.holes.push(hp);
-  const coilGeo = new THREE.ExtrudeGeometry(cs, { depth: 0.055, bevelEnabled: false }); coilGeo.rotateY(Math.PI / 2); coilGeo.translate(0.212, 0, 0);
+  const g = new THREE.Group(), P = 2 * Math.PI / 50, H = 0.26, S = MG.stepper(H, P), add = (geo, c, x, y, z, o, p = g) => { const m = M(geo, c, o !== false); m.position.set(x || 0, y || 0, z || 0); p.add(m); return m; }, LP = H / 20;
+  add(S.yoke, lamMat('#98a3af', LP)); add(S.flange, '#c6ccd4'); add(S.screws, '#4d5763', 0, 0.001, 0, false);
+  for (const y of [-H / 2 - 0.06]) { add(S.bearing.steel, '#cfd6de', 0, y, 0, false); add(S.bearing.cage, '#c59a35', 0, y, 0, false); }
   const poles = [];
   for (let k = 0; k < 8; k++) {
     const a = k * Math.PI / 4, ph = k % 2 ? 'B' : 'A', sign = (k % 4 < 2) ? 1 : -1;
-    const fmat = toon(C.steel), sp = M(shoeGeo, fmat); sp.position.y = -H / 2; sp.rotation.y = a; g.add(sp);
-    const base = ph === 'A' ? EM.PH_COL[0] : EM.PH_COL[1], cmat = toon(base), c = M(coilGeo, cmat); c.rotation.y = a; g.add(c);
+    const fmat = lamMat(C.steel, LP), sp = add(S.pole, fmat); sp.rotation.y = a; add(S.bobbin, plastic('#eef0f2'), 0, 0, 0, false).rotation.y = a;
+    const base = ph === 'A' ? EM.PH_COL[0] : EM.PH_COL[1], cmat = toon(base); add(S.coil, cmat, 0, 0, 0, false).rotation.y = a;
     poles.push({ k, ph, sign, fmat, cmat, base, a });
   }
+  add(S.plug, plastic('#eef0f2'), 0.345, -0.13, 0); add(S.pins, '#d9b24a', 0.345, -0.13, 0, false);
   const rotor = new THREE.Group(); g.add(rotor);
-  const disc = (col, y, off) => { const m = M(extrude(gearShape(50, 0.152, 0.012, 0.03), 0.1), col); m.position.y = y; m.rotation.y = -0.45 * P + off; rotor.add(m); };
+  const disc = (col, y, off) => { const m = add(S.disc, lamMat(col, 0.0125), 0, y, 0, true, rotor); m.rotation.y = -0.35 * P + off; };
   disc('#ef8f92', 0.015, 0); disc('#7fb2e3', -0.115, P / 2);
-  const mag = M(cyl(0.11, 0.03), C.dark); rotor.add(mag);
-  const sh = M(cyl(0.025, 0.42), C.shaft); sh.position.y = 0.06; rotor.add(sh);
-  const flat = M(new THREE.BoxGeometry(0.05, 0.08, 0.02), C.yellow); flat.position.set(0.026, 0.22, 0); rotor.add(flat);
-  return { group: g, rotor, poles, phase: 0, P };
+  add(S.magnet, '#4b5563', 0, 0, 0, false, rotor); add(S.shaft, C.shaft, 0, 0, 0, true, rotor); add(S.flat, C.yellow, 0, 0, 0, false, rotor);   // 黃色標記在軸的平面上，看轉了多少
+  return { group: g, rotor, poles, phase: 0, P, floor: -H / 2 - 0.092 };
 })();
-// 5) 教學用有刷直流：一對磁鐵、可換成單匝線圈或三組線圈、換向器、電刷、電池
+// 4) 教學用有刷直流：一對磁鐵、可換成單匝線圈或三組線圈、換向器、電刷、電池
 const DCC = { B: '#7048e8', I: '#ffd43b', F: '#2f9e44', wire: '#8d5b3e' };
 function label(text, color = '#17202b', size = 0.09) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
@@ -207,8 +120,8 @@ function label(text, color = '#17202b', size = 0.09) {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false, transparent: true })); sp.scale.set(size, size, 1); sp.renderOrder = 5; return sp;
 }
 function arrowMesh(color) {
-  const g = new THREE.Group(), mat = new THREE.MeshToonMaterial({ color, gradientMap });
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 10), mat), head = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.07, 14), mat);
+  const g = new THREE.Group(), mat = toon(color);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 16), mat), head = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.07, 24), mat);
   shaft.add(new THREE.Mesh(shaft.geometry, outlineMat)); head.add(new THREE.Mesh(head.geometry, outlineMat));
   g.add(shaft, head);
   g.userData.set = (len) => { const L = Math.max(0.001, len - 0.07); shaft.scale.y = L; shaft.position.y = L / 2; head.position.y = L + 0.035; g.visible = len > 0.02; };
@@ -220,15 +133,19 @@ const tubeZ = (r, len) => { const g = new THREE.CylinderGeometry(r, r, len, 12);
 const tubeX = (r, len) => { const g = new THREE.CylinderGeometry(r, r, len, 12); g.rotateZ(Math.PI / 2); return g; };
 models.dc = (() => {
   const g = new THREE.Group(), RC = 0.2, LZ = 0.56, ZC = 0.4;
-  // 磁鐵與底座
-  const magN = M(new THREE.BoxGeometry(0.12, 0.62, 0.66), C.N); magN.position.x = -0.42; g.add(magN);
-  const magS = M(new THREE.BoxGeometry(0.12, 0.62, 0.66), C.S); magS.position.x = 0.42; g.add(magS);
-  const yoke = M(new THREE.BoxGeometry(0.96, 0.05, 0.66), '#c3cad3'); yoke.position.y = -0.335; g.add(yoke);
+  // 磁鐵、磁軛底座（螺栓鎖磁鐵座）、兩端的軸承架
+  const slab = (w, h, d, b = 0.012) => PG.slab(PG.rect(w, h, 0.02), -d / 2, d / 2, { b, seg: 2 });
+  const magN = M(slab(0.12, 0.6, 0.66), C.N); magN.position.set(-0.42, 0.005, 0); g.add(magN);
+  const magS = M(slab(0.12, 0.6, 0.66), C.S); magS.position.set(0.42, 0.005, 0); g.add(magS);
+  { const sh = PG.poly([[-0.48, -0.33], [0.48, -0.33], [0.48, 0.33], [0.075, 0.33], [0.075, 0.6], [-0.075, 0.6], [-0.075, 0.33], [-0.48, 0.33]], 0.03), win = [-1, 1].map(s => PG.rect(0.2, 0.34, 0.04, s * 0.2, 0)); g.add(M(MG.up(sh, -0.345, -0.297, { b: 0.006, seg: 2, holes: win }).rotateY(Math.PI), '#97a1ac'));
+    const cl = []; for (const x of [-1, 1]) { cl.push(PG.slab(PG.poly([[x * 0.355, -0.297], [x * 0.355, -0.262], [x * 0.31, -0.297]], 0.004), -0.26, 0.26, { b: 0.003 })); } g.add(M(PG.merge(cl), '#97a1ac'));
+    const B = MG.small(s => PG.alongY(PG.bolt(0.034 * s))); g.add(M(PG.merge([-1, 1].flatMap(x => [-0.29, 0.29].map(z => B.clone().translate(x * 0.32, -0.297, z)))), '#6b7683', false));
+    for (const z of [-0.5, 0.55]) { const s0 = PG.poly([[-0.075, -0.297], [0.075, -0.297], [0.03, -0.24], [0.036, -0.03], [0.036, 0.02], [0.018, 0.038], [-0.018, 0.038], [-0.036, 0.02], [-0.036, -0.03], [-0.03, -0.24]], 0.014); if (z < 0) g.add(M(MG.up(PG.poly([[-0.09, 0.3], [0.09, 0.3], [0.09, 0.56], [-0.09, 0.56]], 0.02), -0.345, -0.297, { b: 0.006 }), '#97a1ac')); g.add(M(PG.slab(s0, z - 0.018, z + 0.018, { b: 0.004, holes: [PG.circle(0.023, 0, 0, 24)] }), '#7d8794')); const br = PG.mapParts(MG.small(s => PG.bearing(0.0145 * s, 0.0235 * s, 0.03 * s, 7)), PG.alongZ); g.add(M(br.steel.translate(0, 0, z - 0.015), '#cfd6de', false)); } }
   const lN = label('N', '#ffffff', 0.13); lN.position.set(-0.42, 0, 0.34); g.add(lN);
   const lS = label('S', '#ffffff', 0.13); lS.position.set(0.42, 0, 0.34); g.add(lS);
   // 磁力線 N → S
   const field = new THREE.Group(), flow = [], fmat = new THREE.MeshBasicMaterial({ color: DCC.B, transparent: true, opacity: 0.45 });
-  const cmat = new THREE.MeshToonMaterial({ color: DCC.B, gradientMap });
+  const cmat = new THREE.MeshStandardMaterial({ color: DCC.B, roughness: 0.5 });
   for (const y of [-0.15, 0, 0.15]) for (const z of [-0.22, 0, 0.22]) {
     const ln = new THREE.Mesh(tubeX(0.004, 0.72), fmat); ln.position.set(0, y, z); field.add(ln);
     for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.045, 10), cmat); c.rotation.z = -Math.PI / 2; c.position.set(0, y, z); c.userData.off = k / 3; field.add(c); flow.push(c); }
@@ -236,24 +153,21 @@ models.dc = (() => {
   g.add(field);
   // 轉子：軸、單匝線圈、三組線圈、兩種換向器
   const rotor = new THREE.Group(); g.add(rotor);
-  rotor.add(M(tubeZ(0.014, 1.1), C.shaft));
+  rotor.add(M(PG.alongZ(PG.rod(0.014, -0.55, 0.6, 0.003)), C.shaft));
   const coil1 = new THREE.Group(), cu = DCC.wire;
-  for (const sx of [1, -1]) { const s = M(tubeZ(0.018, LZ), cu); s.position.x = sx * RC; coil1.add(s); }
-  const back = M(tubeX(0.018, 2 * RC), cu); back.position.z = -LZ / 2; coil1.add(back);
-  for (const sx of [1, -1]) { const f = M(tubeX(0.018, RC - 0.05), cu); f.position.set(sx * (RC + 0.05) / 2, 0, LZ / 2); coil1.add(f);
-    const lead = M(tubeZ(0.012, ZC - LZ / 2 + 0.01), cu); lead.position.set(sx * 0.05, 0, (LZ / 2 + ZC) / 2); coil1.add(lead); }
+  coil1.add(M(MG.bent([[0.05, 0, ZC], [0.05, 0, LZ / 2], [RC, 0, LZ / 2], [RC, 0, -LZ / 2], [-RC, 0, -LZ / 2], [-RC, 0, LZ / 2], [-0.05, 0, LZ / 2], [-0.05, 0, ZC]], 0.016, 0.036), cu));   // 一條銅線彎成的單匝線圈，兩端接到換向片
   rotor.add(coil1);
   const coil3 = new THREE.Group();
   for (let k = 0; k < 3; k++) { const a = new THREE.Group(); a.rotation.z = k * 2 * Math.PI / 3;
-    for (const sx of [1, -1]) { const s = M(tubeZ(0.013, LZ * 0.9), cu); s.position.x = sx * RC * 0.92; a.add(s); }
-    const b = M(tubeX(0.013, 2 * RC * 0.92), cu); b.position.z = -LZ * 0.45; a.add(b); const f = M(tubeX(0.013, 2 * RC * 0.92), cu); f.position.z = LZ * 0.45; a.add(f);
+    const x = RC * 0.92, z = LZ * 0.45; for (const [dx, dz, w] of [[0, 0, 0.009], [0.017, 0.017, 0.009], [-0.017, -0.017, 0.009]]) a.add(M(MG.bent([[x + dx, 0, -z - dz], [x + dx, 0, z + dz], [-x - dx, 0, z + dz], [-x - dx, 0, -z - dz]], w, 0.03, { closed: true, m: 9 }), cu, false));
     coil3.add(a); }
   rotor.add(coil3);
   // 換向器（單匝 2 片、三組 3 片）：縫隙放在線圈平面轉到垂直時剛好經過電刷
-  const comm1 = [], comm3 = [];
-  for (let k = 0; k < 2; k++) { const mat = toon('#c99a6e'); const s = M(extrude(sector(0.035, 0.06, -Math.PI / 2 + k * Math.PI + 0.12, Math.PI / 2 + k * Math.PI - 0.12, 12), 0.08), mat);
+  const comm1 = [], comm3 = [], seg3 = (a0, a1) => { const o = [], n = 14; for (let i = 0; i <= n; i++) o.push([0.06, a0 + (a1 - a0) * i / n]); for (let i = n; i >= 0; i--) o.push([0.032, a0 + (a1 - a0) * i / n]); return MG.up(new THREE.Shape(o.map(([r, a]) => new THREE.Vector2(r * Math.cos(a), r * Math.sin(a)))), 0, 0.08, { b: 0.003 }); };
+  { const core = M(PG.alongZ(PG.turned([[0.014, ZC - 0.052], [0.034, ZC - 0.052], [0.034, ZC + 0.052], [0.014, ZC + 0.052]], 0.003)), '#3d4652', false); rotor.add(core); comm1.core = core; }   // 換向片之間的絕緣套
+  for (let k = 0; k < 2; k++) { const mat = toon('#c99a6e'); const s = M(seg3(-Math.PI / 2 + k * Math.PI + 0.12, Math.PI / 2 + k * Math.PI - 0.12), mat);
     s.rotation.set(Math.PI / 2, 0, 0); s.position.z = ZC - 0.04; rotor.add(s); comm1.push({ mesh: s, mat }); }
-  for (let k = 0; k < 3; k++) { const mat = toon(C.copper), a0 = k * 2 * Math.PI / 3 - Math.PI / 3; const s = M(extrude(sector(0.035, 0.06, a0 + 0.1, a0 + 2 * Math.PI / 3 - 0.1, 10), 0.08), mat);
+  for (let k = 0; k < 3; k++) { const mat = toon(C.copper), a0 = k * 2 * Math.PI / 3 - Math.PI / 3; const s = M(seg3(a0 + 0.1, a0 + 2 * Math.PI / 3 - 0.1), mat);
     s.rotation.set(Math.PI / 2, 0, 0); s.position.z = ZC - 0.04; rotor.add(s); comm3.push({ mesh: s, mat }); }
   // 電流小點（沿單匝線圈的路徑）
   const path = [[RC, 0, -LZ / 2], [RC, 0, LZ / 2], [0.05, 0, LZ / 2], [-0.05, 0, LZ / 2], [-RC, 0, LZ / 2], [-RC, 0, -LZ / 2], [RC, 0, -LZ / 2]].map(p => new THREE.Vector3(...p));
@@ -261,19 +175,20 @@ models.dc = (() => {
   for (let k = 0; k < 12; k++) { const d = new THREE.Mesh(dgeo, dmat); d.add(new THREE.Mesh(dgeo, outlineMat)); d.userData.s = k / 12; d.renderOrder = 3; coil1.add(d); dots.push(d); }
   // 電刷、電池、導線（固定不轉）
   const brushes = new THREE.Group();
-  for (const sx of [1, -1]) { const b = M(new THREE.BoxGeometry(0.06, 0.04, 0.05), '#3d4652'); b.position.set(sx * 0.09, 0, ZC); brushes.add(b);
-    const w1 = M(tubeX(0.008, 0.08), sx > 0 ? C.N : '#3d4652'); w1.position.set(sx * 0.16, 0, ZC); brushes.add(w1);
-    const w2 = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.4, 8), toon(sx > 0 ? C.N : '#3d4652')); w2.position.set(sx * 0.2, -0.2, ZC); brushes.add(w2); }
-  const bat = M(tubeX(0.05, 0.3), '#5b6573'); bat.position.set(0, -0.4, ZC); brushes.add(bat);
-  const cap = M(tubeX(0.052, 0.04), C.N); cap.position.set(0.15, -0.4, ZC); brushes.add(cap);
-  const lp = label('+', C.N, 0.08); lp.position.set(0.24, -0.4, ZC + 0.06); brushes.add(lp);
-  const lm = label('−', '#17202b', 0.08); lm.position.set(-0.24, -0.4, ZC + 0.06); brushes.add(lm);
+  for (const sx of [1, -1]) { const q = [], col = sx > 0 ? C.N : '#3d4652';
+    const b = M(PG.plate((() => { const p = [[-0.022, -0.016], [0.022, -0.016], [0.022, 0.016], [-0.022, 0.016]]; return PG.poly(p, 0.003); })(), 0.0612, 0.105, { b: 0.002 }), '#2f353d'); if (sx < 0) b.rotation.y = Math.PI; b.position.z = ZC; brushes.add(b);   // 碳刷，外面套黃銅刷握，彈簧從後面頂
+    const h = M(PG.merge(PG.plate(PG.rect(0.062, 0.05, 0.006), 0.082, 0.15, { b: 0.003, holes: [PG.rect(0.046, 0.034, 0.003)] }), PG.plate(PG.rect(0.062, 0.05, 0.006), 0.15, 0.158, { b: 0.002 })), '#b8923c'); if (sx < 0) h.rotation.y = Math.PI; h.position.z = ZC; brushes.add(h);
+    brushes.add(M(MG.bent([[sx * 0.158, 0, ZC], [sx * 0.215, 0, ZC], [sx * 0.215, -0.42, ZC], [sx * 0.17, -0.42, ZC]], 0.009, 0.035), plastic(col))); }
+  { const bat = M(PG.turned([[0, -0.15], [0.052, -0.15], [0.052, 0.09, 0], [0, 0.09, 0]], 0.007, { n: 48 }), '#4d5763'); bat.position.set(0, -0.42, ZC); brushes.add(bat);
+    const cap = M(PG.merge(PG.turned([[0, 0.09, 0], [0.052, 0.09, 0], [0.052, 0.15], [0, 0.15]], 0.007, { n: 48 })), C.N); cap.position.set(0, -0.42, ZC); brushes.add(cap); const tp = M(PG.merge(PG.rod(0.018, 0.15, 0.163, 0.003), PG.rod(0.034, -0.156, -0.15, 0.002)), '#d5dbe2', false); tp.position.set(0, -0.42, ZC); brushes.add(tp); }
+  const lp = label('+', C.N, 0.08); lp.position.set(0.27, -0.42, ZC + 0.06); brushes.add(lp);
+  const lm = label('−', '#17202b', 0.08); lm.position.set(-0.27, -0.42, ZC + 0.06); brushes.add(lm);
   g.add(brushes);
   // 受力箭頭（世界座標，方向永遠垂直）
   const forces = Array.from({ length: 6 }, () => { const a = arrowMesh(DCC.F); g.add(a); return a; });
   // 力臂
   const arm = new THREE.Mesh(tubeX(0.005, 2 * RC), new THREE.MeshBasicMaterial({ color: '#17202b', transparent: true, opacity: 0.5 })); rotor.add(arm);
-  return { group: g, rotor, field, flow, coil1, coil3, comm1, comm3, dots, path, brushes, forces, arm, RC, LZ, ang: 0 };
+  return { group: g, rotor, field, flow, coil1, coil3, comm1, comm3, dots, path, brushes, forces, arm, RC, LZ, ang: 0, floor: -0.475 };
 })();
 models.brushed = models.dc; delete models.dc;
 
@@ -499,12 +414,12 @@ TYPES.bldc = {
     if (!bl.paused) m.ang += dt * bl.spd / 100 * (reduceMotion ? 0.3 : 1.6) * (bl.step === 2 || bl.step === 3 ? 0.35 : 1);
     m.rotor.rotation.y = m.ang;
     const thE = m.ang * 7, cur = EM.currents(thE, bl.mode, bl.load / 100, bl.beta * Math.PI / 180);
-    m.coils.forEach(c => { const F = (bl.only >= 0 && c.x !== bl.only) ? 0 : Math.min(1, Math.abs(c.s * cur[c.x]) * 1.15), col = new THREE.Color(c.base); c.mat.color.copy(col.lerp(new THREE.Color('#d6dbe1'), 0.85 * (1 - F))); });
+    m.coils.forEach(c => { const F = (bl.only >= 0 && c.x !== bl.only) ? 0 : Math.min(1, Math.abs(c.s * cur[c.x]) * 1.15); tint(c.mat, new THREE.Color(c.base).lerp(OFF, 0.72 * (1 - F))); });
     // 剖面：切面高度與剖面卡透明度漸變
     const want = BL_STEPS[bl.step].cut ? 1 : 0; m.cutK = (m.cutK || 0) + Math.sign(want - (m.cutK || 0)) * Math.min(Math.abs(want - (m.cutK || 0)), dt / 0.6);
     CUT.constant = m.cutK > 0.001 ? 0.12 * (1 - m.cutK) + 0.0005 : 10;
     m.card.material.opacity = Math.max(0, (m.cutK - 0.4) / 0.6); m.card.visible = m.cutK > 0.4;
-    m.outlines.forEach(o => { o.visible = m.cutK < 0.02; });
+    m.outlines.forEach(o => { o.visible = m.cutK < 0.02; }); m.under.forEach(o => { o.visible = m.cutK < 0.4; });
     if (m.card.visible) { EM.drawSection(m.cv, Object.assign(this.st(), { solid: true })); m.tex.needsUpdate = true; }
     if (!bl.paused && bl.step >= 1 && bl.step <= 4) this.update();
   },
@@ -625,7 +540,7 @@ TYPES.brushed = {
     const m = models.brushed, k = dc.step, slow = reduceMotion ? 0.3 : 1;
     // 顯示哪些部件
     m.rotor.visible = k >= 1; m.coil1.visible = k >= 1 && k <= 3; m.coil3.visible = k >= 4;
-    m.comm1.forEach(c => c.mesh.visible = k === 3); m.comm3.forEach(c => c.mesh.visible = k >= 4);
+    m.comm1.core.visible = k >= 3; m.comm1.forEach(c => c.mesh.visible = k === 3); m.comm3.forEach(c => c.mesh.visible = k >= 4);
     m.brushes.visible = k >= 3; m.arm.visible = k === 2;
     m.field.children.forEach(o => { if (o.material) o.material.opacity = o.geometry.type === 'CylinderGeometry' ? 0.18 + 0.4 * dc.B : 1; });
     // 轉子動態
@@ -645,12 +560,12 @@ TYPES.brushed = {
       d.position.lerpVectors(P[i], P[i + 1], Math.min(1, x / segL[i])); d.visible = Math.abs(sgn) > 0.02;
       d.quaternion.setFromUnitVectors(UP, P[i + 1].clone().sub(P[i]).normalize().multiplyScalar(Math.sign(sgn) || 1)); });
     // 換向片：接 + 的亮紅
-    m.comm1.forEach((c, i) => { const plus = (Math.cos(dc.th) >= 0) === (i === 0); c.mat.color.set(plus ? C.N : '#5b6573'); });
+    m.comm1.forEach((c, i) => { const plus = (Math.cos(dc.th) >= 0) === (i === 0); tint(c.mat, plus ? C.N : '#5b6573'); });
     m.comm3.forEach((c, i) => { const a = (((-dc.th - (i * 2 * Math.PI / 3 - Math.PI / 3)) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), onP = a < 2 * Math.PI / 3;
-      const b = (((Math.PI - dc.th - (i * 2 * Math.PI / 3 - Math.PI / 3)) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), onN = b < 2 * Math.PI / 3; c.mat.color.set(onP ? C.N : onN ? '#5b6573' : C.copper); });
+      const b = (((Math.PI - dc.th - (i * 2 * Math.PI / 3 - Math.PI / 3)) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), onN = b < 2 * Math.PI / 3; tint(c.mat, onP ? C.N : onN ? '#5b6573' : C.copper); });
     // 三組線圈：通電的發亮
     m.coil3.children.forEach((grp, i) => { const c = Math.cos(dc.th + i * 2 * Math.PI / 3), on = Math.abs(c) > 0.25;
-      grp.traverse(o => { if (o.material && o.material.isMeshToonMaterial) o.material.color.set(on ? DCC.I : DCC.wire); }); });
+      grp.traverse(o => { if (o.material && o.material.isMeshStandardMaterial) tint(o.material, on ? DCC.I : DCC.wire); }); });
     // 受力箭頭：方向永遠上下
     m.forces.forEach(a => a.visible = false);
     const sideF = (i, x, y, s) => { const len = 0.26 * dc.B * Math.abs(s); if (len < 0.02) return; aim(m.forces[i], new THREE.Vector3(x, y, 0.16), new THREE.Vector3(0, Math.sign(s), 0), len); };
@@ -941,7 +856,7 @@ const tools = document.createElement('div'); tools.className = 'stage-tools mtoo
 const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'tool-btn'; rb.textContent = '重設視角';
 rb.addEventListener('click', () => goShot()); tools.appendChild(rb); stage.appendChild(tools);
 // 爆炸圖：只在 3.2 無刷出現；開啟時隱藏剖面模型，右側改為零件表
-XP = initExplode({ scene, camera, canvas, stage, info, tools, M, toon, C, RW, EM, extrude, sector, cyl, reduceMotion,
+XP = initExplode({ scene, camera, canvas, stage, info, tools, M, toon, C, RW, EM, OR, LAM, reduceMotion,
   canExplode: () => cur === 'bldc', busy: () => !!tween, goShot: () => goShot(),
   hideMain: h => { models.bldc.group.visible = !h && (cur === 'bldc' || (cur === 'compare' && TYPES.compare.base === 'bldc')); },
   restore: () => { if (cur === 'bldc') TYPES.bldc.render(); } });
@@ -975,5 +890,7 @@ renderer.setAnimationLoop(() => {
   if (XP) XP.tick(dt);
   if (tween) { tween.k = Math.min(1, tween.k + dt / 0.9); const e = 1 - Math.pow(1 - tween.k, 3);
     camera.position.lerpVectors(tween.p0, tween.p, e); controls.target.lerpVectors(tween.t0, tween.t, e); if (tween.k >= 1) tween = null; }
+  const on = Object.values(models).find(m => m.group.visible); shade.visible = !!on || !!(XP && XP.on); if (on) { shade.position.y = on.floor + 0.002; shade.scale.set(on === models.brushed ? 1.7 : on === models.servo ? 1.45 : 1.25, on === models.brushed ? 1.5 : 1.1, 1); } else if (XP && XP.on) { shade.position.y = XP.floor; shade.scale.set(1, 1, 1); }
   controls.update(); renderer.render(scene, camera); drawLabels();
 });
+window.MOTOR_DBG = renderer;

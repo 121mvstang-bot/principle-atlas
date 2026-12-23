@@ -63,7 +63,7 @@ function render_info(id) {
         <input type="range" id="s-alt" min="0" max="3500" step="50"></div>
       <div class="ctl"><label for="s-mass">全機重量</label><output id="v-mass"></output>
         <input type="range" id="s-mass" min="500" max="3500" step="50"></div>
-      ${resBox([['r-T', '單顆推力'], ['r-T4', '四顆總推力'], ['r-twr', '推重比（此轉速）'], ['r-hover', '懸停所需轉速'], ['r-tmax', '滿油門總推力（瞬間）'], ['r-t40', '電池 40 A 上限總推力'], ['r-uh', '懸停油門（佔空比）']])}
+      ${resBox([['r-T', '單顆推力'], ['r-T4', '四顆總推力'], ['r-twr', '推重比（此轉速）'], ['r-hover', '懸停所需轉速'], ['r-tmax', '滿油門總推力（瞬間）'], ['r-t40', `電池 ${BAT().Icont} A 上限總推力`], ['r-uh', '懸停油門（佔空比）']])}
       <canvas id="curve" aria-label="推力對轉速曲線"></canvas>
     </section>
 
@@ -88,8 +88,8 @@ function render_info(id) {
       ${resBox([['r-tip', '槳尖速度'], ['r-eff', '功率負載（g/W）'], ['r-ph', '懸停總耗電'], ['r-time', '估計懸停時間'], ['r-rpmmax', '滿油門轉速・相電流']])}
       <details class="small"><summary>假設</summary>
         <p>C<sub>T</sub> ≈ (0.0176 + 0.17·P/D) × (B/2)<sup>0.6</sup>，C<sub>P</sub> ≈ (0.019 + 0.06·P/D) × (B/2)<sup>0.8</sup>（估計值）：8×3.8 雙葉時 C<sub>T</sub> 0.098、C<sub>P</sub> 0.047、FM 0.52，與第 2 節葉素動量模型一致；小型槳實測 FM 常見 0.5–0.6，APC 廠商理論值（C<sub>T</sub> 0.137）一般偏高。</p>
-        <p>滿油門由馬達與槳的平衡點求出：V<sub>t</sub> = I·R + n/K<sub>V</sub>，K<sub>t</sub>(I − I<sub>0</sub>) = 槳的阻力矩；四顆共用電池，端電壓 V<sub>t</sub> = 標稱 − 4I·R<sub>電池</sub>（每芯 18 mΩ，估計值）。R 含馬達線阻 58 mΩ（EMAX 原廠）與電變、導線、接頭 85 mΩ。85 mΩ 是以 Hobbywing 2807 1300KV 6S 實測推力校正的等效值，也吸收了模型沒算到的損耗（如馬達鐵損），不等於電變本身的電阻；電變本身的損耗見第 4 節第 8 步。若不計電池壓降，滿油門推力會高估約 2.4 倍。滿油門時電池電流超過原廠上限 40 A、每芯掉到約 2.2 V，會傷電池，只能瞬間出現；評估設計時請用「電池 40 A 上限總推力」：以佔空比限制電池電流不超過 40 A 時的推力。</p>
-        <p>懸停電功率 = 四顆 I·(n/K<sub>V</sub> + I·R)，不計電變開關損耗與機上電子設備。電池標稱 3.7 V/芯（原廠 22.2 V），用 80% 容量。槳尖超過 60% 音速標紅。全機重量預設 1138 g（實測最低起飛重量，含電池）。</p>
+        <p>滿油門由馬達與槳的平衡點求出：V<sub>t</sub> = I·R + n/K<sub>V</sub>，K<sub>t</sub>(I − I<sub>0</sub>) = 槳的阻力矩；四顆共用電池，端電壓 V<sub>t</sub> = 標稱 − 4I·R<sub>電池</sub>（每芯 6 mΩ，估計值）。R 含馬達線阻 58 mΩ（EMAX 原廠）與電變、導線、接頭 85 mΩ。85 mΩ 是以 Hobbywing 2807 1300KV 6S 實測推力校正的等效值，也吸收了模型沒算到的損耗（如馬達鐵損），不等於電變本身的電阻；電變本身的損耗見第 4 節第 8 步。若不計電池壓降，滿油門推力會高估約 1.5 倍。滿油門時電池電流約 134 A，超過連續上限 99 A，每芯掉到約 2.9 V，只能瞬間出現；評估設計時請看「電池 99 A 上限總推力」：把佔空比壓低，讓電池電流不超過 99 A 時的推力。</p>
+        <p>懸停電功率 = 四顆 I·(n/K<sub>V</sub> + I·R)，不計電變開關損耗與機上電子設備。電池標稱 3.7 V/芯（整組 22.2 V），用 80% 容量。槳尖超過 60% 音速標紅。全機重量預設 1195 g（含電池，由材料清單相加，估計值）。</p>
       </details>
     </section>
 
@@ -180,6 +180,7 @@ function closePanel() {
 function select(key) {
   if (!key) { closePanel(); return; }
   if (!key.includes(':')) key = 'prop:' + key;
+  if (key === 'gimbal:main') key = 'cam:main';   // 舊網址
   if (key !== 'intro:main' && poseDemo) { poseDemo = null; showPose(); }
   selected = key; paint();
   const part = partOfKey(key), id = idOfKey(key);

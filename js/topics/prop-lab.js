@@ -1,6 +1,6 @@
 // 原理圖鑑｜無人機 2 螺旋槳原理
 // 3D 舞台（prop-stage.js）＋說明欄計算：動量理論、葉素動量理論（BEMT，含 Prandtl 槳尖損失）、Joukowski 翼型位勢流、效率、槳尖速度與噪音、地面效應
-import { createStage } from './prop-stage.js?v=1350';
+import { createStage } from './prop-stage.js?v=1360';
 const $ = id => document.getElementById(id);
 const cv = $('pcanvas'), stage = cv.parentElement, info = $('pinfo');
 const active = () => document.body.dataset.view === 'prop';
@@ -75,8 +75,8 @@ function hoverRpm(o, Treq) { let lo = 1000, hi = 30000; for (let i = 0; i < 30; 
 
 // ---------- 狀態 ----------
 const ps = { step: 0, T: 2.8, D: 8, rpm: 6990, P: 3.8, B: 2, rr: 0.75, alpha: 6, h: 1.5, ctx: null, t: 0, audio: null };
-// 預設轉速 = 本頁 BEMT 算出的懸停轉速（每顆推力 = 全機 1138 g ÷ 4），與全站共用工作點一致
-ps.rpm = Math.round(hoverRpm({ D: 8, P: 3.8, B: 2 }, ((window.PARTS && window.PARTS.mass) || 1138) * 9.80665 / 4000) / 10) * 10;
+// 預設轉速 = 本頁 BEMT 算出的懸停轉速（每顆推力 = 全機重量 ÷ 4），與全站共用工作點一致
+ps.rpm = Math.round(hoverRpm({ D: 8, P: 3.8, B: 2 }, ((window.PARTS && window.PARTS.mass) || 1195) * 9.80665 / 4000) / 10) * 10;
 
 // 粒子（動量理論、地面效應共用）
 const parts = Array.from({ length: 220 }, () => ({ f: Math.random() * 2 - 1, x: Math.random(), j: Math.random() }));

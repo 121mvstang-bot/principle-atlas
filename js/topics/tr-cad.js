@@ -7,8 +7,8 @@ import * as THREE from 'three';
 
 const load = p => p.then(async m => make(await unpack(m.DATA), m.GEOS, m.PARTS));
 let drv = null, eng = null;
-export function loadDrivetrain() { return drv || (drv = load(import('../data/drivetrain-cad.js?v=1350'))); }
-export function loadEngine() { return eng || (eng = load(import('../data/engine-cad.js?v=1350'))); }
+export function loadDrivetrain() { return drv || (drv = load(import('../data/drivetrain-cad.js?v=1360'))); }
+export function loadEngine() { return eng || (eng = load(import('../data/engine-cad.js?v=1360'))); }
 
 async function unpack(DATA) {
   const bin = Uint8Array.from(atob(DATA), c => c.charCodeAt(0));
@@ -124,7 +124,7 @@ export function applyCad({ drive: H, fly, cad, mk, drop }) {
 // ---------- 第三批：PTO、鼓煞、液壓、轉向（js/data/misc-cad.js，約 900 KB）；換上的規則在 tr-misc.js ----------
 // 比傳動系多兩個欄位：tilt_z_deg、quat（在 offset 之前轉）；mirror(n) 是左側用的鏡像（z → −z，三角形繞向一併反過來）
 let msc = null;
-export function loadMisc() { return msc || (msc = load(import('../data/misc-cad.js?v=1350')).then(turned)); }
+export function loadMisc() { return msc || (msc = load(import('../data/misc-cad.js?v=1360')).then(turned)); }
 function turned(cad) {
   const own = {}, left = {}, geometry = n => { const p = cad.part(n); if (!p || (!p.tilt_z_deg && !p.quat)) return cad.geometry(n); if (own[n]) return own[n];
     const o = p.offset, g = cad.geometry(n).clone().translate(-o[0], -o[1], -o[2]); if (p.tilt_z_deg) g.rotateZ(p.tilt_z_deg * Math.PI / 180); if (p.quat) g.applyQuaternion(new THREE.Quaternion(...p.quat));

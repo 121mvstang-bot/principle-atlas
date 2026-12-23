@@ -1,11 +1,11 @@
 // 原理圖鑑｜無人機 9 通訊與定位
-// 沿用無人機頁的整機 CAD（GPS M10、R9DS 接收機、SiK 數傳皆為使用者提供的 STEP 轉檔）。
+// 沿用無人機頁的整機模型（js/drone/quad-model.js）。
 // 場景 1 單位 = 0.1 m；衛星與地面站距離不依比例，只表示方向。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1350';
+import { evenLights } from './mach-light.js?v=1360';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { limitZoom } from './zoom-limit.js?v=1350';
+import { simple as quadModel } from '../drone/quad-model.js?v=1360';
+import { limitZoom } from './zoom-limit.js?v=1360';
 
 const $ = id => document.getElementById(id);
 const canvas = $('cmcanvas'), stage = canvas.parentElement, info = $('cminfo');
@@ -50,23 +50,16 @@ function M(geom, color, outline = true) {
 }
 const put3 = (par, m, x, y, z) => { m.position.set(x, y, z); par.add(m); return m; };
 
-// ---------- 無人機（整機 CAD） ----------
+// ---------- 無人機（整機模型） ----------
 const DRONE = new THREE.Vector3(0, 0, 0);
 const body = new THREE.Group(); body.position.copy(DRONE); scene.add(body);
 const PARTS = { gps: new THREE.Vector3(0, 1.5, 0), rx: new THREE.Vector3(0.3, 0, 0.6), telem: new THREE.Vector3(0.3, 0.3, -0.6) };
-const SYS_COL = { frame: '#adb5bd', motor: '#ced4da', prop: '#e9ecef', power: '#ced4da', fc: '#868e96', comms: '#adb5bd', guard: '#e9ecef', screw: '#ced4da' };
+const SYS_COL = { frame: '#adb5bd', motor: '#ced4da', prop: '#e9ecef', power: '#ced4da', fc: '#868e96', comms: '#adb5bd', fpv: '#ced4da' };
 let modelTried = false;
 function sysOf(o) { for (let n = o; n; n = n.parent) if (n.userData && n.userData.sys) return n.userData; return {}; }
-function inNode(o, name) { for (let n = o; n; n = n.parent) if (n.name === name) return true; return false; }
-function loadModel() {
+function loadModel() {   // 整機模型由程式產生（js/drone/quad-model.js）；機頭轉到 −x
   if (modelTried) return; modelTried = true;
-  if (!window.DRONE_GLB_B64) { if (window.ASSET) return void ASSET.drone().then(() => { modelTried = false; loadModel(); }, () => fallback()); return fallback(); }   // 模型資料按需下載（js/core/asset-load.js）
-  setTimeout(() => {
-    try {
-      const bin = atob(window.DRONE_GLB_B64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-      new GLTFLoader().parse(u.buffer, '', g => build(g.scene), () => fallback());
-    } catch (e) { fallback(); }
-  }, 50);
+  setTimeout(() => { try { build(quadModel({ rotY: Math.PI / 2 })); } catch (e) { console.warn(e); fallback(); } }, 50);
 }
 function build(model) {
   model.updateMatrixWorld(true);
@@ -74,13 +67,10 @@ function build(model) {
   const holder = new THREE.Group(); holder.scale.setScalar(10); holder.position.copy(c).multiplyScalar(-10); body.add(holder); holder.add(model);
   const ms_ = []; model.traverse(o => { if (o.isMesh) ms_.push(o); });
   const boxes = { gps: new THREE.Box3(), rx: new THREE.Box3(), telem: new THREE.Box3() };
-  ms_.forEach(o => { const ud = sysOf(o), sys = ud.sys || 'frame', tex = o.material && o.material.map;
-    let col = SYS_COL[sys] || '#adb5bd', key = null;
-    if (inNode(o, 'MOVE_R02_12_R9DS_LEFT_LOWER')) { col = '#2f9e44'; key = 'rx'; }
-    else if (inNode(o, 'MOVE_R02_13_SIK_LEFT_UPPER')) { col = '#7048e8'; key = 'telem'; }
-    else if (ud.part === 'gps' && !ud.wire) { col = '#1c7ed6'; if (/GPS_M10/.test(o.name) || /GPS_M10/.test(o.parent && o.parent.name)) key = 'gps'; }
-    o.material = tex ? new THREE.MeshBasicMaterial({ map: tex, transparent: true }) : toon(col, sys === 'prop' ? { transparent: true, opacity: 0.4 } : {});
-    if (!tex && o.geometry.attributes.position.count > 30 && sys !== 'prop') o.add(new THREE.Mesh(o.geometry, outlineMat));
+  const COL = { rx: '#2f9e44', telem: '#7048e8', gps: '#1c7ed6' };
+  ms_.forEach(o => { const ud = sysOf(o), sys = ud.sys || 'frame', key = COL[ud.part] && !ud.wire ? ud.part : null;
+    o.material = toon(COL[ud.part] || SYS_COL[sys] || '#adb5bd', sys === 'prop' ? { transparent: true, opacity: 0.4 } : {});
+    if (ud.hull && sys !== 'prop') o.add(new THREE.Mesh(ud.hull, outlineMat));
     if (key) boxes[key].union(new THREE.Box3().setFromObject(o)); });
   body.updateMatrixWorld(true);
   for (const k in boxes) if (!boxes[k].isEmpty()) PARTS[k] = body.worldToLocal(boxes[k].getCenter(new THREE.Vector3()));
@@ -425,7 +415,7 @@ function update() {
   const h0 = 30, up = 60 - h0, tUp = up / 3, tX = ms.dist / 5, tDn = 60 / 1, tR = tUp + tX + tDn;
   const o = (() => { try { return window.droneMotorOps && window.droneMotorOps(); } catch (e) { return null; } })();
   const Ih = o ? (o.hover.Itot || o.hover.Ibat) : 9;   // 懸停總電流（含航電），讀無人機頁共用工作點
-  const Q = ((window.PARTS && window.PARTS.battery && window.PARTS.battery.mah) || 4000) / 1000, used = Ih * tR / 3600 / Q * 100, left = ms.soc - used;
+  const Q = ((window.PARTS && window.PARTS.battery && window.PARTS.battery.mah) || 3300) / 1000, used = Ih * tR / 3600 / Q * 100, left = ms.soc - used;
   put('o-m-dist', fmt(ms.dist) + ' m'); put('o-m-soc', fmt(ms.soc) + '%');
   put('r-trtl', fmt(tR) + ' s（' + fmt(tR / 60, 1) + ' 分）'); put('r-erl', fmt(used, 1) + '%'); put('r-left', fmt(left, 1) + '%', left < 7);
   // 12/11：失聯時電量、距離 → 電量長條（返航耗掉的一段）與 3D 返航路徑顏色

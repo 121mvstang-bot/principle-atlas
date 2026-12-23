@@ -1,146 +1,78 @@
-// 曳引機 3.1 離合器、3.2 變速箱與同步器：小步說明、操作與小圖（12/22 幫手 trb）
-// 模型在 tr-trb.js（由 tractor-drive.js 建立）；host 由 tractor-lab.js 提供。
-// 數值除註明來源外皆為教學模型估計值；3D 位移為了看得見而放大，真實尺寸顯示在結果卡。
-import { EX, GEAR_I, GEAR_KEYS, GEAR_NAME, SEL, RANGE, MAIN, CLP, clampK } from './tr-trb.js?v=1350';
+// 曳引機 3.1 離合器、3.2 變速箱與整串減速：小步說明、操作與小圖（12/23 依 ARCH3 改寫）
+// 第 1 層只留本機的位置、連接、數字與一個操作；拆解、踏板曲線、起步打滑在離合器頁（#clutch），同步器在變速箱頁（#gearbox）。
+// 模型在 tr-trb.js（由 tractor-drive.js 建立）；host 由 tractor-lab.js 提供。數值除註明來源外皆為教學模型估計值；3D 位移為了看得見而放大。
+import { EX, GEAR_I, GEAR_KEYS, GEAR_NAME, SEL, RANGE, MAIN, CLP, clampK } from './tr-trb.js?v=1360';
 
 const TAU = Math.PI * 2;
-// 離合器真實尺寸（估計值）：踏板總行程 140 mm、踏板 → 壓板總槓桿比 25、9 支彈簧合計剛度 360 N/mm
-const PED = { travel: 140, ratio: 25, kSpr: 360, ret: 20 };
-// 起步模擬：引擎與飛輪轉動慣量 1.2 kg·m²（估計值）、調速器在設定轉速以上 150 rpm 內把扭矩降到 0
-const LAUNCH = { Je: 1.2, droop: 150 };
-// 同步器（估計值）：錐面平均半徑 31 mm、錐角 7°、黃銅對鋼（油中）μ 0.10、輸入側（摩擦片＋輸入軸＋副軸組）轉動慣量 0.02 kg·m²
-const SY = { rc: 0.031, alpha: 7 * Math.PI / 180, mu: 0.10, J: 0.02, n0: 2000 };
+// 離合器（估計值）：踏板總行程 140 mm、踏板 → 壓板總槓桿比 25
+const PED = { travel: 140, ratio: 25 };
 
 export function createTrbSteps(host) {
   const { q, put, fmt, ts, LAB, ENG, VEH, Tfull, CL } = host;
-  const S = { sub: { 6: 0, 7: 0 }, cex: 0.6, sex: 0.5, sF: 300, rel: 1.2, lg: '1', play: null, from: '2' };
-  const SUBS = {
-    6: ['構造', '踏板與連桿', '扭矩與起步'],
-    7: ['檔位與動力路徑', '同步器', '車速與轉速'],
-  };
+  const S = { sub: { 6: 0, 7: 0 } };
+  const SUBS = { 6: ['位置與踏板', '可傳扭矩'], 7: ['檔位', '整串減速', '車速'] };
   const css = `.trb-cv{width:100%;height:180px;display:block;margin:6px 0 8px}.trb-sub button{font-size:12.5px;padding:6px 2px;line-height:1.25}
 .trb-gear{grid-template-columns:repeat(4,1fr)!important}.trb-gear button{font-size:13px}.trb-key{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin:-2px 0 6px}.trb-key i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:4px}
 .trb-parts{margin:4px 0 8px;padding-left:1.3em}.trb-parts li{margin:2px 0}.trb-play{margin:4px 0 2px}`;
   if (!document.getElementById('trb-css')) { const s = document.createElement('style'); s.id = 'trb-css'; s.textContent = css; document.head.appendChild(s); }
-  const ctl = (id, label, min, max, step, val) => `<div class="ctl"><label for="${id}">${label}</label><output id="o-${id}"></output><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"></div>`;
   const labCtl = host.ctl, res = host.res;
-  const gearSeg = keys => `<div class="seg trb-gear" data-lab="gear" role="group" aria-label="檔位"${keys.length < 4 ? ` style="grid-template-columns:repeat(${keys.length},1fr)!important"` : ''}>${keys.map(k => `<button type="button" data-v="${k}" aria-pressed="${k === LAB.gear}">${k === 'R' ? '倒 R' : k === 'R2' ? '倒 R2' : k + ' 檔'}</button>`).join('')}</div>`;
+  const gearSeg = keys => `<div class="seg trb-gear" data-lab="gear" role="group" aria-label="檔位">${keys.map(k => `<button type="button" data-v="${k}" aria-pressed="${k === LAB.gear}">${k === 'R' ? '倒 R' : k === 'R2' ? '倒 R2' : k + ' 檔'}</button>`).join('')}</div>`;
   const subNav = step => `<div class="seg trb-sub" role="group" aria-label="小步" style="grid-template-columns:repeat(${SUBS[step].length},1fr)">${SUBS[step].map((t, i) => `<button type="button" data-trbsub="${i}" aria-pressed="${i === S.sub[step]}">${i + 1}. ${t}</button>`).join('')}</div>`;
-
-  // 通用原理寫在離合器頁（#clutch）、變速箱頁（#gearbox），這裡只留本機的配置與數值
-  const cl = (k, t) => `<a href="#clutch" data-goto="clutch:${k}">${t}</a>`, gb = (k, t) => `<a href="#gearbox" data-goto="gearbox:${k}">${t}</a>`;
+  const cl = (k, t) => `<a href="#clutch" data-goto="clutch:${k}">${t}</a>`, gb = (k, t) => `<a href="#gearbox" data-goto="gearbox:${k}">${t}</a>`, tq = (k, t) => `<a href="#torque" data-goto="torque:${k}">${t}</a>`;
+  const ALL = ['1', '2', '3', 'R', '4', '5', '6', 'R2'];
 
   // ---------- 各小步內容 ----------
   const BODY = {
     6: [
-      () => `<p>拖動滑桿把它拆開，從右邊的引擎往左看，依序是飛輪、摩擦片、壓板、9 支壓緊彈簧、離合器蓋、3 支分離槓桿和分離軸承。沒有人踩踏板時，彈簧把壓板推向飛輪，摩擦片夾在中間跟著轉。每個零件做什麼，見${cl(2, '離合器的構造')}。</p>
-        ${ctl('trb-cex', '拆開零件', 0, 1, 0.01, S.cex)}
-        <p class="small">同年代的小型曳引機多半用螺旋彈簧加三支槓桿，所以照這個型式畫（推測）。</p>`,
-      () => `<p>拖動踏板行程，3D 裡的分離軸承往引擎方向頂住槓桿，壓板就往後退。踏板總共踩 14 cm，壓板只退開 2.5 mm 左右（估計值），3D 有放大。</p><p>剛踩下去的 15% 是空的，軸承還沒碰到槓桿。15% 到 55% 是半離合，圖上的橘線在這一段往下掉，過了 55% 就完全分開（估計值）。力怎麼一路傳過去，見${cl(3, '踏板與分離')}。</p>
+      () => `<p>踩下踏板，拉桿推動殼子下面的分離叉，叉子把<b>離合器</b>（clutch）的壓板拉開，引擎和變速箱就分開了。拖動踏板行程，看叉子和壓板跟著動。</p>
+        <p>踏板總共踩 14 cm，壓板只退開 2.5 mm 左右（估計值，3D 有放大）。前 15% 是空的，過了 55% 就完全分開。裡面有哪些零件，見${cl(2, '離合器的構造')}。</p>
         ${labCtl('l-clPed', '離合器踏板行程', 0, 1, 0.01)}
-        <canvas class="trb-cv" id="trb-cv6b" aria-label="踏板行程與可傳扭矩"></canvas>
-        <div class="trb-key"><span><i style="background:#e8590c"></i>可傳扭矩</span><span><i style="background:#1c7ed6"></i>踏板力</span><span><i style="background:#868e96"></i>引擎全負載扭矩</span></div>
-        ${res([['trb-te', '可傳扭矩', ''], ['trb-pf', '踏板力', ''], ['trb-pmm', '踏板行程', ''], ['trb-lift', '壓板退開', '']])}`,
-      () => `<p>這顆離合器可以傳約 210 N·m，引擎最大 108 N·m，多了將近一倍（估計值）。把摩擦係數往下拉，等於摩擦片沾了油，可傳扭矩掉到引擎扭矩以下就會打滑。算法見${cl(1, '摩擦面數與半徑')}。</p>
-        ${labCtl('l-clF', '彈簧壓緊力 F', 1000, 6000, 100)}${labCtl('l-clMu', '摩擦係數 μ（沾油＝變小）', 0.1, 0.45, 0.01)}
-        <p>接著按「播放起步」。換成 4 檔，或把放開踏板的時間縮短，看引擎轉速會被拉下來多少。磨出來的熱從哪裡來，見${cl(4, '起步時的打滑')}。</p>
-        <div class="seg" data-trblg role="group" aria-label="起步檔位" style="grid-template-columns:repeat(3,1fr)">${['1', '3', '4'].map(g => `<button type="button" data-v="${g}" aria-pressed="${g === S.lg}">${g} 檔起步</button>`).join('')}</div>
-        ${ctl('trb-rel', '放開踏板花的時間', 0.3, 3, 0.1, S.rel)}
-        <button type="button" class="tool-btn trb-play" id="trb-play">播放起步（3D 踏板放開）</button>
-        <canvas class="trb-cv" id="trb-cv6c" aria-label="起步時引擎與摩擦片轉速"></canvas>
-        <div class="trb-key"><span><i style="background:#e8590c"></i>引擎（飛輪）</span><span><i style="background:#1c7ed6"></i>摩擦片（輸入軸）</span></div>
-        ${res([['r-sfc', '扭矩餘裕', ''], ['trb-heat', '摩擦片吸收的熱', ''], ['r-tc', '最大可傳扭矩', ''], ['trb-slipT', '打滑時間', ''], ['trb-nmin', '引擎最低轉速', '']])}`,
+        ${res([['trb-te', '可傳扭矩（估計值）', ''], ['trb-lift', '壓板退開（估計值）', '']])}`,
+      () => `<p>這顆離合器最多可以傳約 210 N·m，引擎最大 108 N·m，多了將近一倍（估計值）。多留的這一段，用來應付磨耗和突然的衝擊。</p>
+        <p>把摩擦係數往下拉，等於摩擦片沾了油。橘色那條縮到比灰色短，離合器就會打滑。怎麼算的見${cl(1, '摩擦面數與半徑')}，起步時的打滑見${cl(4, '起步時的打滑')}。</p>
+        ${labCtl('l-clMu', '摩擦係數（沾油＝變小）', 0.1, 0.45, 0.01)}
+        <canvas class="trb-cv" id="trb-cv6" style="height:74px" aria-label="離合器可傳扭矩和引擎最大扭矩比較"></canvas>`,
     ],
     7: [
-      () => `<p>按不同的檔位，橘線就是動力走的路，這一檔出力的齒輪也會變成橘色。動力從右邊的輸入軸進來，先經過高低段，傳到下面的<b>副軸</b>（countershaft），再由主變速齒輪送回上面的<b>主軸</b>（main shaft），往左去後橋。</p>
-        ${gearSeg(['1', '2', '3', 'R', '4', '5', '6', 'R2'])}
-        <p>上排按鈕是低速段，下排是高速段。沒選到的齒輪也在轉，原因見${gb(0, '常嚙合的齒輪組')}。倒檔多一顆齒輪，見${gb(4, '倒檔與惰輪')}。</p><p class="small">同系列 312R 是 6 前進檔、2 倒檔，2–26 km/h。3 速乘高低段是推測，為什麼這樣排見${gb(5, '副變速與五速變速箱')}。</p>
-        ${res([['trb-g', '目前檔位', ''], ['trb-it', '總減速比', ''], ['trb-ig', '變速箱減速比', ''], ['r-vb', '車速（台架）', ''], ['trb-nc', '副軸轉速', ''], ['r-nm', '主軸轉速', '']])}
-        <table class="steps" id="t-gears"></table>`,
-      () => `<p>教具是 1950 年代的車，推測沒有<b>同步器</b>（synchronizer），換檔要先停車，或踩兩次離合器。本頁只把 2、3 檔畫成同步器，看後來的車怎麼做到一推就進檔。</p>
-        ${ctl('trb-sex', '拆開同步器', 0, 1, 0.01, S.sex)}
-        ${gearSeg(['2', '3'])}
-        ${ctl('trb-sF', '換檔推力（手推排檔桿）', 100, 600, 10, S.sF)}
-        <p>按 2 檔或 3 檔，3D 會慢動作播放。鎖環先貼上齒輪的錐面，把兩邊磨到一樣快，套筒才滑得過去。推力加大，圖上兩條線會更早碰在一起。零件的作用見${gb(2, '同步器的換檔過程')}。</p><p class="small">假設換檔時引擎在 2,000 rpm。</p>
-        <canvas class="trb-cv" id="trb-cv7b" aria-label="同步時齒輪與主軸轉速"></canvas>
-        <div class="trb-key"><span><i style="background:#1c7ed6"></i>目標齒輪</span><span><i style="background:#e8590c"></i>主軸（套筒）</span></div>
-        ${res([['trb-ts', '同步時間', ''], ['trb-ph', '目前階段', ''], ['trb-Ts', '同步扭矩', ''], ['trb-dn', '換檔前轉速差', '']])}`,
-      () => `<p>圖上每條斜線是一個檔位，引擎轉多快，車就跑多快。作業時引擎多半在 1,500 到 2,200 rpm 之間。在 2,200 rpm 升一檔，轉速會掉到原來的三分之二左右，剛好還在這個範圍裡。</p>
-        ${gearSeg(['1', '2', '3', 'R', '4', '5', '6', 'R2'])}${host.labRpm()}
-        <canvas class="trb-cv" id="trb-cv7c" aria-label="各檔車速與引擎轉速" style="height:210px"></canvas>
-        ${res([['trb-v', '目前車速', ''], ['trb-up', '在額定轉速升檔後', ''], ['trb-step', '相鄰兩檔比', '']])}`,
+      () => `<p>按不同的檔位，橘線就是動力走的路。它從右邊的離合器進來，先經過高低段，傳到下面的<b>副軸</b>（countershaft），再由主齒輪送回上面的<b>主軸</b>（main shaft），往左去後橋。</p>
+        <p>上排按鈕是低速段，下排是高速段，3 組主齒輪乘上高低兩段，共 6 個前進檔（推測）。沒選到的齒輪為什麼也在轉，見${gb(0, '常嚙合的齒輪組')}。</p>
+        ${gearSeg(ALL)}
+        ${res([['trb-it', '引擎到後輪的總減速比', ''], ['r-vb', '車速（目前轉速）', '']])}
+        <div class="adv-only">${res([['trb-g', '目前檔位', ''], ['trb-ig', '變速箱減速比', ''], ['trb-nc', '副軸轉速', '']])}<table class="steps" id="t-gears"></table></div>`,
+      () => `<p>選 1 檔，從引擎看到後輪，一共減速四次。引擎只有 108 N·m，到後輪軸放大成約 1.7 萬 N·m（估計值），轉速同時降成 190 分之一。為什麼轉得慢就有力，見${tq(2, '扭矩與轉速的交換')}。</p>
+        <p>照這樣算，1 檔推得出 26 kN，可是兩個後輪只抓得住約 6.3 kN（估計值）。所以低檔拖得太重時，輪子會先打滑，引擎不會熄火。</p>
+        ${gearSeg(ALL)}
+        <canvas class="trb-cv" id="trb-cv7t" style="height:158px" aria-label="引擎到後輪各級的扭矩與轉速"></canvas>`,
+      () => `<p>圖上每條斜線是一個檔位。額定 2,200 rpm 時，1 檔每小時走 2.9 公里，用來犁田，6 檔 22.8 公里，用來趕路（估計值）。</p>
+        <p>作業時引擎多半在 1,500 到 2,200 rpm 之間，也就是綠色那一帶。在 2,200 rpm 升一檔，轉速會掉到三分之二左右，剛好還在裡面。</p>
+        ${gearSeg(ALL)}${host.labRpm()}
+        <canvas class="trb-cv" id="trb-cv7c" aria-label="各檔車速與引擎轉速" style="height:210px"></canvas>`,
     ],
   };
-
   const html = step => `${subNav(step)}<div class="trb-body" data-trbstep="${step}">${BODY[step].map((f, i) => `<div data-trbpane="${i}"${i === S.sub[step] ? '' : ' hidden'}>${f()}</div>`).join('')}</div>`;
 
   // ---------- 事件 ----------
   const setSub = (step, i) => { S.sub[step] = i;
     host.info.querySelectorAll('[data-trbsub]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.trbsub === i));
     host.info.querySelectorAll('[data-trbpane]').forEach(p => { p.hidden = +p.dataset.trbpane !== i; });
+    if (step === 7 && i === 1 && LAB.gear !== '1') { LAB.gear = '1'; host.info.querySelectorAll('.seg[data-lab="gear"] [data-v]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === '1')); }
     enter(step); const sh = shot(step); if (sh) host.flyShot(sh); else host.goShot(); host.markDirty(); update(step); };
   host.info.addEventListener('click', e => {
     const b = e.target.closest('[data-trbsub]'); if (b && (ts.step === 6 || ts.step === 7)) { setSub(ts.step, +b.dataset.trbsub); return; }
-    const lg = e.target.closest('[data-trblg] [data-v]'); if (lg) { S.lg = lg.dataset.v; lg.parentElement.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x === lg)); update(6); return; }
-    if (e.target.closest('#trb-play')) { S.play = { t: 0 }; }
-    const gb = e.target.closest('.seg[data-lab="gear"] [data-v]'); if (gb && ts.step === 7) { S.from = S.last || S.from; host.info.querySelectorAll('.seg[data-lab="gear"] [data-v]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === gb.dataset.v)); }
+    const gb = e.target.closest('.seg[data-lab="gear"] [data-v]'); if (gb && ts.step === 7) host.info.querySelectorAll('.seg[data-lab="gear"] [data-v]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === gb.dataset.v));
   });
-  host.info.addEventListener('input', e => { const id = e.target.id; if (!/^trb-/.test(id)) return; const v = +e.target.value;
-    if (id === 'trb-cex') { const was = S.cex > 0.05; S.cex = v; if (was !== (v > 0.05)) { const sh = shot(6); if (sh) host.flyShot(sh); else host.goShot(); } } else if (id === 'trb-sex') S.sex = v; else if (id === 'trb-sF') S.sF = v; else if (id === 'trb-rel') S.rel = v;
-    host.markDirty(); update(ts.step); });
 
   // ---------- 進出本節 ----------
-  function enter(step) { EX.path = step === 7 && S.sub[7] === 0; }
-  function leave() { EX.path = false; S.play = null; }
-  const shot = step => step === 6 ? (S.sub[6] === 0 && S.cex > 0.05 ? [[-11.0, 0.6, 7.6], [-6.9, -2.1, 1.2]] : [[-8.6, -0.4, 4.6], [-6.3, -2.4, 0.3]]) : step === 7 && S.sub[7] === 1 ? [[-6.0, 0.9, 7.8], [-8.0, -1.9, 0.9]] : null;
-
-  // ---------- 每幀 ----------
-  function tick(dt) {   // tractor-lab 每幀呼叫（在 driveTrain 之前）
-    const on6 = !ts.drive && ts.open && ts.step === 6, on7 = !ts.drive && ts.open && ts.step === 7;
-    const tc = on6 && S.sub[6] === 0 ? S.cex : 0, ts7 = on7 && S.sub[7] === 1 ? S.sex : 0;
-    let moving = false;
-    for (const [k, t] of [['clutch', tc], ['sync', ts7]]) { const d = t - EX[k]; if (Math.abs(d) > 1e-3) { EX[k] += d * Math.min(1, dt * 6); moving = true; } else EX[k] = t; }
-    EX.path = on7 && S.sub[7] === 0;
-    if (S.play && on6) { S.play.t += dt; const u = Math.min(1, S.play.t / S.rel); LAB.clPed = 0.6 * (1 - u); const el = q('l-clPed'); if (el) el.value = LAB.clPed;
-      if (u >= 1) S.play = null; moving = true; }
-    else if (S.play && !on6) S.play = null;
-    if (moving || EX.path) host.markDirty();
-    S.last = LAB.gear;
-  }
-  // 3.2 同步器小步：換檔慢動作（da.shift 的速度，1/s）；同步段的長短照同步時間比例
-  const shiftRate = () => (!ts.drive && ts.open && ts.step === 7 && S.sub[7] === 1) ? 1 / Math.max(0.8, Math.min(3, syncCalc().t * 5)) : 3;
+  const pathOn = () => !ts.drive && ts.open && ts.step === 7 && S.sub[7] < 2;
+  function enter() { EX.path = pathOn(); }
+  function leave() { EX.path = false; }
+  const shot = step => step === 6 ? [[-8.6, -0.4, 4.6], [-6.3, -2.4, 0.3]] : S.sub[7] === 1 ? [[-7.6, 2.4, 13.2], [-10.6, -2.4, 0.4]] : null;
+  function tick() { EX.clutch = EX.sync = 0; EX.path = pathOn(); if (EX.path) host.markDirty(); }   // tractor-lab 每幀呼叫（在 driveTrain 之前）
+  const shiftRate = () => 3;
 
   // ---------- 計算 ----------
   const capOf = ped => LAB.clMu * LAB.clF * CL.n * CL.rm * clampK(ped);
-  const pedForce = ped => { const s = Math.max(0, ped - CLP.free) * PED.travel / PED.ratio; return ped <= CLP.free ? PED.ret * ped / CLP.free : (LAB.clF + PED.kSpr * s) / PED.ratio + PED.ret; };
   const liftMM = ped => Math.max(0, ped - CLP.off) * PED.travel / PED.ratio;
-  function launch() {   // 起步模擬：引擎設定在目前手油門轉速，車在平地靜止；踏板從 60% 在 rel 秒內放開到 0
-    const nSet = Math.max(ENG.idle, ts.target || ENG.idle), i = Math.abs(GEAR_I[S.lg]) * 4 * 6, r = VEH.rRear;
-    const Jv = VEH.m * r * r / (i * i) / VEH.eta, Tres = VEH.crr * VEH.m * 9.81 * r / i / VEH.eta;
-    let we = nSet * TAU / 60, wd = 0, t = 0, E = 0, tSlip = null, nMin = nSet, stall = false, lock = false; const dt = 0.002, out = [];
-    for (let k = 0; t < S.rel + 2; k++, t += dt) {
-      const ped = 0.6 * Math.max(0, 1 - t / S.rel), cap = capOf(ped), n = we * 60 / TAU;
-      const Te = n < 200 ? 0 : Tfull(Math.max(ENG.idle, Math.min(ENG.rated, n))) * Math.max(0, Math.min(1, (nSet + LAUNCH.droop - n) / LAUNCH.droop));   // 全負載扭矩 × 調速器
-      const Treq = (Te * Jv + Tres * LAUNCH.Je) / (LAUNCH.Je + Jv);   // 一起轉時離合器要傳的扭矩
-      if (lock && cap < Treq) lock = false;
-      if (!lock && we - wd < 0.3 && cap >= Treq && t > 0.01) { lock = true; if (tSlip === null) tSlip = t; }
-      if (lock) { we = wd = Math.max(0, we + (Te - Tres) / (LAUNCH.Je + Jv) * dt); }
-      else { const Tc = cap * Math.sign(we - wd); E += Math.abs(Tc * (we - wd)) * dt; we += (Te - Tc) / LAUNCH.Je * dt;
-        if (Tc > Tres || wd > 0) wd = Math.max(0, wd + (Tc - Tres) / Jv * dt); }
-      if (we <= 0) { we = 0; stall = true; }
-      nMin = Math.min(nMin, we * 60 / TAU);
-      if (k % 10 === 0) out.push([t, we * 60 / TAU, wd * 60 / TAU]);
-    }
-    return { out, E, tSlip, nMin, stall: stall || nMin < 300, nSet };
-  }
-  function syncCalc() {   // 換檔前後：從 S.from 換到目前 2/3 檔；離合器踩下，主軸轉速由車速決定（不變），輸入側轉速要改變
-    const to = LAB.gear === '2' || LAB.gear === '3' ? LAB.gear : '3', from = to === '3' ? '2' : '3';
-    const nE = SY.n0, nMain = nE / Math.abs(GEAR_I[from]);   // 換檔前：引擎 2,000 rpm（常見升檔點）時踩離合器，輸入軸從這個轉速開始
-    const nIn1 = nMain * Math.abs(GEAR_I[to]);           // 同步後輸入軸應有的轉速
-    const kRg = RANGE.L, nGear = n => n / kRg / MAIN[to];   // 目標齒輪轉速（由輸入軸經副軸推）
-    const T = SY.mu * S.sF * SY.rc / Math.sin(SY.alpha), dW = Math.abs(nIn1 - nE) * TAU / 60, t = SY.J * dW / T;
-    return { to, from, nE, nMain, nIn1, nG0: nGear(nE), nG1: nGear(nIn1), T, t };
-  }
 
   // ---------- 小圖 ----------
   function prep(id) {
@@ -165,30 +97,19 @@ export function createTrbSteps(host) {
   const line = (g, pts, col, w = 2, dash) => { g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.setLineDash([]); };
   const dot = (g, x, y, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, 4.5, 0, TAU); g.fill(); };
 
-  function draw6b() {
-    const c = prep('trb-cv6b'); if (!c) return; const { g } = c, Tmax = LAB.clMu * LAB.clF * CL.n * CL.rm, ymax = Math.max(250, Math.ceil(Tmax / 50) * 50);
-    const A = axes(c, { x0: 0, x1: 100, y0: 0, y1: ymax, xl: '踏板行程（%）', yl: '扭矩 N·m', xt: [0, 15, 55, 100], yt: [0, ymax / 2, ymax], y2: { max: 300, t: [0, 150, 300], l: '踏板力 N' } });
-    g.fillStyle = 'rgba(134,142,150,.10)'; g.fillRect(A.X(0), A.T, A.X(15) - A.X(0), A.H); g.fillStyle = 'rgba(232,89,12,.08)'; g.fillRect(A.X(15), A.T, A.X(55) - A.X(15), A.H);
-    g.fillStyle = c.muted; g.textAlign = 'center'; g.fillText('自由行程', A.X(7.5), A.T + 12); g.fillText('半離合', A.X(35), A.T + 12); g.fillText('分離', A.X(77), A.T + 12);
-    const Te = Tfull(Math.max(ENG.idle, ts.rpm || ENG.idle)); line(g, [[A.X(0), A.Y(Te)], [A.X(100), A.Y(Te)]], '#868e96', 1.5, [5, 4]);
-    const pts = [], pf = []; for (let p = 0; p <= 100; p++) { pts.push([A.X(p), A.Y(capOf(p / 100))]); pf.push([A.X(p), A.T + A.H - Math.min(300, pedForce(p / 100)) / 300 * A.H]); }
-    line(g, pts, '#e8590c', 2.5); line(g, pf, '#1c7ed6', 2, [6, 3]);
-    dot(g, A.X(LAB.clPed * 100), A.Y(capOf(LAB.clPed)), '#e8590c'); dot(g, A.X(LAB.clPed * 100), A.T + A.H - Math.min(300, pedForce(LAB.clPed)) / 300 * A.H, '#1c7ed6');
+  function draw6() {   // 可傳扭矩（橘）和引擎最大扭矩（灰）
+    const c = prep('trb-cv6'); if (!c) return; const { g, w } = c, mx = 320, X = v => 8 + v / mx * (w - 90), cap = capOf(0);
+    [['離合器', cap, cap < ENG.Tmax ? '#e03131' : '#e8590c'], ['引擎最大', ENG.Tmax, '#868e96']].forEach(([t, v, col], i) => { const y = 14 + i * 32; g.textAlign = 'left'; g.fillStyle = c.muted; g.fillText(t, 8, y - 2); g.fillStyle = col; g.fillRect(8, y + 3, X(v) - 8, 10); g.fillStyle = c.ink; g.fillText(`${fmt(v)} N·m${i === 0 && v < ENG.Tmax ? '：打滑' : ''}`, X(v) + 6, y + 12); });
   }
-  function draw6c(L) {
-    const c = prep('trb-cv6c'); if (!c) return; const { g } = c, tmax = S.rel + 2, ymax = Math.max(1000, Math.ceil(L.nSet / 500) * 500 + 250);
-    const A = axes(c, { x0: 0, x1: tmax, y0: 0, y1: ymax, xl: '時間（s）', yl: 'rpm', xt: Array.from({ length: Math.floor(tmax) + 1 }, (_, i) => i), yt: [0, Math.round(ymax / 2), ymax] });
-    g.fillStyle = 'rgba(232,89,12,.08)'; if (L.tSlip !== null) g.fillRect(A.X(0), A.T, A.X(L.tSlip) - A.X(0), A.H);
-    line(g, L.out.map(([t, ne]) => [A.X(t), A.Y(ne)]), '#e8590c', 2.5); line(g, L.out.map(([t, , nd]) => [A.X(t), A.Y(nd)]), '#1c7ed6', 2.5);
-    if (S.play) { const x = A.X(S.play.t); line(g, [[x, A.T], [x, A.T + A.H]], c.ink, 1); }
-    if (L.stall) { g.fillStyle = '#c92a2a'; g.textAlign = 'right'; g.fillText('引擎熄火', A.X(tmax) - 4, A.T + 14); }
+  // 引擎 → 副軸 → 主軸 → 差速器殼 → 後輪軸：最大扭矩（1,500 rpm）逐級放大；總效率 0.85 平均分給四級
+  function train() {
+    const [r, m] = SEL[LAB.gear] || SEL.N, ks = [RANGE[r], Math.abs(GEAR_I[LAB.gear]) / RANGE[r], 4, 6]; let T = ENG.Tmax, n = 1500; const e = VEH.eta ** 0.25, out = [['引擎', T, n, '']]; void m;
+    ['副軸', '主軸', '差速器殼', '後輪軸（兩輪）'].forEach((t, i) => { T *= ks[i] * e; n /= ks[i]; out.push([t, T, n, `× ${fmt(ks[i], 2)}`]); }); return out;
   }
-  function draw7b(Y) {
-    const c = prep('trb-cv7b'); if (!c) return; const { g } = c, tt = Math.max(0.1, Y.t), tmax = Math.max(0.6, tt * 1.8), ymax = Math.ceil(Math.max(Y.nG0, Y.nG1, Y.nMain) / 250) * 250 + 250;
-    const A = axes(c, { x0: 0, x1: tmax, y0: 0, y1: ymax, xl: '時間（s）', yl: 'rpm', xt: [0, +(tmax / 2).toFixed(2), +tmax.toFixed(2)], yt: [0, ymax / 2, ymax] });
-    g.fillStyle = 'rgba(232,89,12,.08)'; g.fillRect(A.X(0), A.T, A.X(tt) - A.X(0), A.H); g.fillStyle = c.muted; g.textAlign = 'center'; g.fillText('錐面摩擦同步', A.X(tt / 2), A.T + 12);
-    const tg = []; for (let k = 0; k <= 40; k++) { const t = k / 40 * tmax; tg.push([A.X(t), A.Y(t < tt ? Y.nG0 + (Y.nMain - Y.nG0) * t / tt : Y.nMain)]); }
-    line(g, [[A.X(0), A.Y(Y.nMain)], [A.X(tmax), A.Y(Y.nMain)]], '#e8590c', 2.5); line(g, tg, '#1c7ed6', 2.5);
+  function draw7t() {
+    const c = prep('trb-cv7t'); if (!c) return; const { g, w } = c, L = train(), x0 = 128, x1 = w - 84, X = v => x0 + Math.sqrt(v / 18000) * (x1 - x0);   // 開根號刻度，小扭矩才看得到
+    L.forEach(([t, T, n, k], i) => { const y = 8 + i * 30; g.textAlign = 'left'; g.fillStyle = c.ink; g.fillText(t, 4, y + 10); g.fillStyle = c.muted; g.fillText(k, 4, y + 23);
+      g.fillStyle = '#e8590c'; g.fillRect(x0, y + 1, Math.max(2, X(T) - x0), 12); g.fillStyle = c.ink; g.fillText(`${fmt(T)} N·m`, X(T) + 5, y + 11); g.fillStyle = c.muted; g.fillText(`${fmt(n, n < 100 ? 1 : 0)} rpm`, x0, y + 25); });
   }
   function draw7c() {
     const c = prep('trb-cv7c'); if (!c) return; const { g } = c, vmax = 25, nmax = 2400;
@@ -206,39 +127,21 @@ export function createTrbSteps(host) {
 
   // ---------- 讀值 ----------
   function update(step) {
-    if (step === 6) {
-      const sb = S.sub[6], ped = LAB.clPed, cap = capOf(ped), Te = Tfull(Math.max(ENG.idle, ts.rpm || ENG.idle)), run = ts.run && ts.crankT <= 0;
-      put('o-trb-cex', fmt(S.cex * 100) + '%'); put('o-trb-rel', fmt(S.rel, 1) + ' s');
-      if (sb === 1) { put('trb-pmm', `${fmt(ped * PED.travel)} mm（估計值）`); put('trb-lift', ped <= CLP.free ? '0 mm（自由行程）' : ped < CLP.off ? '0 mm（壓緊力放掉中）' : `${fmt(liftMM(ped), 1)} mm`);
-        put('trb-pf', `${fmt(pedForce(ped))} N（估計值）`); put('trb-te', `${fmt(cap)} N·m${run && cap < Te ? '（小於引擎扭矩：打滑）' : ''}`, run && cap < Te && cap > 0); draw6b(); }
-      if (sb === 2) { const Tmax = capOf(0), L = launch();
-        put('r-tc', `${fmt(Tmax)} N·m`); put('r-sfc', `${fmt(Tmax / ENG.Tmax, 2)} 倍`, Tmax < ENG.Tmax);
-        put('trb-slipT', L.stall ? '—' : L.tSlip === null ? '超過模擬時間' : `${fmt(L.tSlip, 2)} s`); put('trb-heat', `${fmt(L.E / 1000, 1)} kJ`, L.E > 30000);
-        put('trb-nmin', `${fmt(Math.max(0, L.nMin))} rpm${L.stall ? '（熄火）' : ''}`, L.stall); draw6c(L); }
-    }
+    if (step === 6) { const ped = LAB.clPed, cap = capOf(ped), Te = Tfull(Math.max(ENG.idle, ts.rpm || ENG.idle)), run = ts.run && ts.crankT <= 0;
+      if (S.sub[6] === 0) { put('trb-lift', `${fmt(liftMM(ped), 1)} mm`); put('trb-te', `${fmt(cap)} N·m${run && cap < Te && cap > 0 ? '（打滑）' : ''}`, run && cap < Te && cap > 0); } else draw6(); }
     if (step === 7) {
-      const sb = S.sub[7], g = LAB.gear, ig = GEAR_I[g] || 0, it = Math.abs(ig) * 24, n = Math.max(ENG.idle, ts.rpm || ENG.idle);
-      put('o-trb-sex', fmt(S.sex * 100) + '%'); put('o-trb-sF', fmt(S.sF) + ' N');
-      if (sb === 0) { put('trb-g', GEAR_NAME[g] || g); put('trb-ig', `${fmt(Math.abs(ig), 2)}${ig < 0 ? '（反轉）' : ''}`); put('trb-it', `${fmt(it, 1)} : 1`);
+      const g = LAB.gear, ig = GEAR_I[g] || 0, n = Math.max(ENG.idle, ts.rpm || ENG.idle);
+      if (S.sub[7] === 0) { put('trb-g', GEAR_NAME[g] || g); put('trb-ig', `${fmt(Math.abs(ig), 2)}${ig < 0 ? '（反轉）' : ''}`); put('trb-it', `${fmt(Math.abs(ig) * 24)} : 1`);
         const [r] = SEL[g] || SEL.N; put('trb-nc', `${fmt(n / RANGE[r])} rpm`);
         const tg = q('t-gears'); if (tg && tg.dataset.k !== g) { tg.dataset.k = g; tg.innerHTML = `<tr><th>檔</th><th>副變速 × 主變速</th><th>變速箱 i</th><th>${fmt(ENG.rated)} rpm 車速</th></tr>` + GEAR_KEYS.map(k => { const [rr, m] = SEL[k]; return `<tr${k === g ? ' class="tr-ctl-on"' : ''}><td>${k}</td><td>${fmt(RANGE[rr], 2)} × ${fmt(MAIN[m], 2)}</td><td>${fmt(Math.abs(GEAR_I[k]), 2)}</td><td>${fmt(Math.abs(host.vAt(k, ENG.rated)), 1)} km/h</td></tr>`; }).join(''); } }
-      if (sb === 1) { const Y = syncCalc(), P = host.syncPhase();
-        put('trb-ph', { push: '① 推鎖環碰錐面', sync: '② 錐面摩擦同步中', lock: '③ 套筒咬入', done: `已入 ${Y.to} 檔`, idle: '空檔' }[P] || '—');
-        put('trb-Ts', `${fmt(Y.T, 1)} N·m`); put('trb-ts', `${fmt(Y.t, 2)} s`); put('trb-dn', `${fmt(Math.abs(Y.nIn1 - Y.nE))} rpm（${Y.from} → ${Y.to} 檔，引擎 ${fmt(Y.nE)} rpm 時換檔）`); draw7b(Y); }
-      if (sb === 2) { const v = Math.abs(host.vAt(g, n)), gi = GEAR_KEYS.indexOf(g), nx = /^[1-5]$/.test(g) ? String(+g + 1) : null;
-        put('trb-v', `${fmt(v, 1)} km/h`); put('trb-up', nx ? `${fmt(ENG.rated * GEAR_I[nx] / GEAR_I[g])} rpm（${nx} 檔）` : '—'); put('trb-step', nx ? `${fmt(GEAR_I[g] / GEAR_I[nx], 2)}` : '—'); void gi; draw7c(); }
+      if (S.sub[7] === 1) draw7t();
+      if (S.sub[7] === 2) draw7c();
     }
   }
-  // 3D 標籤（位置是模型座標；拆解時跟著零件）
-  function labels(step) {
-    const e = EX.clutch, s = EX.sync, Y0 = -2.41;
-    if (step === 6) return S.sub[6] === 0 && e > 0.3
-      ? [['摩擦片', [-5.93 + 0.35 * e, Y0 + 0.35 * e + 1.0, 2.2 * e]], ['壓板', [-6.03 - 0.25 * e, Y0 + 0.35 * e - 1.05, 2.2 * e]], ['壓緊彈簧', [-6.17 - 0.6 * e, Y0 + 0.35 * e + 0.85, 2.2 * e]],
-        ['離合器蓋', [-6.1 - 0.95 * e, Y0 + 0.35 * e - 1.15, 2.2 * e]], ['分離槓桿', [-6.32 - 1.25 * e, Y0 + 0.35 * e + 0.95, 2.2 * e]], ['分離軸承', [-6.45 - 1.6 * e, Y0 + 0.35 * e - 0.4, 2.2 * e]]]
-      : [['飛輪', [-5.8, -1.3, 0.3]], ['摩擦片', [-5.93, -1.5, 0.3]], ['壓板', [-6.03, -3.3, 0.4]], ['分離槓桿', [-6.32, -1.8, 0.5]], ['分離軸承', [-6.4, -2.1, 0.4]], ['分離叉', [-6.55, -2.95, 0.3]]];
-    if (S.sub[7] === 1 && s > 0.3) { const y = Y0 + 0.5 * s, z = 1.9 * s;
-      return [['3 檔齒輪', [-7.75 + 0.9 * s, y + 0.5, z]], ['鎖環', [-7.955 + 0.45 * s, y - 0.35, z]], ['套筒', [-8.04 + 0.22 * s, y + 0.42, z]], ['轂', [-8.04, y - 0.32, z]], ['滑塊', [-8.04 - 0.22 * s, y + 0.35, z]], ['鎖環', [-8.125 - 0.45 * s, y - 0.35, z]], ['2 檔齒輪', [-8.33 - 0.9 * s, y + 0.55, z]]]; }
-    return [['輸入軸', [-6.6, -2.0, 0.3]], ['副變速（高／低）', [-7.12, -1.95, 0.4]], ['同步器 2/3', [-8.04, -1.95, 0.4]], ['撥爪 1/R', [-9.06, -1.95, 0.4]], ['副軸', [-9.3, -3.3, 0.3]], ['惰輪（倒檔）', [-9.37, -2.9, -0.6]], ['撥叉軸', [-8.6, -1.5, 0.5]], ['主軸', [-10.6, -2.25, 0.2]]];
+  function labels(step) {   // 3D 標籤（模型座標）
+    if (step === 6) return [['飛輪', [-5.8, -1.3, 0.3]], ['摩擦片', [-5.93, -1.5, 0.3]], ['壓板', [-6.03, -3.3, 0.4]], ['分離槓桿', [-6.32, -1.8, 0.5]], ['分離叉', [-6.55, -2.95, 0.3]]];
+    if (S.sub[7] === 1) return [['引擎側', [-5.9, -1.3, 0.3]], ['副軸', [-9.3, -3.3, 0.3]], ['主軸', [-10.6, -2.25, 0.2]], ['盤形齒輪', [-12.2, -1.7, -0.2]], ['最終減速', [-12.6, -1.2, 3.4]]];
+    return [['輸入軸', [-6.6, -2.0, 0.3]], ['高低段', [-7.12, -1.95, 0.4]], ['2、3 檔', [-8.04, -1.95, 0.4]], ['1 檔、倒檔', [-9.06, -1.95, 0.4]], ['副軸', [-9.3, -3.3, 0.3]], ['主軸', [-10.6, -2.25, 0.2]]];
   }
   return { html, update, tick, enter, leave, labels, shot, shiftRate, S };
 }

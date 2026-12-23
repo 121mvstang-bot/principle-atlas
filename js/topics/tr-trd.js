@@ -89,22 +89,22 @@ export function createHydDetail(h) {
   hyd.add(seals);
 
   // ---------- 小步 ----------
+  const hy = (k, s) => `<a href="#hydraulic" data-goto="hydraulic:${k}">${s}</a>`;   // 通用原理寫在 #hydraulic，這裡只留本機的配置與數值
   const SUBS = {
     16: [
       { s: '齒輪泵', t: '齒輪泵：轉一圈送固定油量', shot: [[-0.6, -0.35, 6.2], [-2.07, -1.12, 1.9]],
-        body: () => `<p>剖面窗裡是兩個互相咬合的<b>外嚙合齒輪</b>（external gears）。油卡在齒間，沿殼壁從<span style="color:#3d9be0">吸油側</span>帶到<span style="color:#e8590c">出油側</span>；中間咬合處把油擠出去，不會倒流。</p><p>換引擎轉速：齒輪轉速、油管油珠與泵流量一起變。熄火時齒輪停住。</p>` },
+        body: () => `<p>剖面窗：油從<span style="color:#3d9be0">吸油側</span>沿殼壁帶到<span style="color:#e8590c">出油側</span>。換引擎轉速，齒輪、油珠與泵流量一起變；熄火時停住。為什麼油不會倒流、壓力從哪裡來，見${hy(2, '齒輪泵：連續送油')}。</p>` },
       { s: '油管', t: '壓力管與回油管', shot: [[-7.6, 1.4, 18.5], [-7.6, -2.2, 0.8]],
         body: () => `<p>兩支銀色鋼管沿車身右側往後。<b>壓力管</b>（pressure line）把油送到舉升器（橘色油珠）；<b>回油管</b>（return line）從殼內把油吸回泵（藍色油珠）。</p><p>舉升時壓力管的油珠變紅、變大。</p>` },
       { s: '控制閥', t: '控制閥：閥芯決定油往哪裡走', shot: [[-9.75, 2.35, 1.75], [-12.15, -0.4, 0.0]],
-        body: () => `<p>控制閥是一支<b>滑閥</b>（spool valve）：閥芯（spool）上有兩個<b>凸肩</b>（land），前後移動就遮住或打開閥孔裡的環槽，接通不同的油口。</p>
-          <table class="steps"><tr><th>閥芯</th><th>油路</th></tr><tr><td>往後（舉升）</td><td>P 口 → A 口 → 油缸</td></tr><tr><td>中間（中立）</td><td>P 口 → 殼內；A 口封住</td></tr><tr><td>往前（下降）</td><td>A 口 → 殼內；P 口也通殼內</td></tr></table>
-          <p>拉控制桿看閥芯移動；到位後回饋把閥芯推回中間。</p>` },
+        body: () => `<p>閥芯往後是舉升，中間是中立，往前是下降（推測為開中心式）。拉控制桿看閥芯移動；到位後回饋把閥芯推回中間。油口怎麼接通見${hy(3, '滑閥：油往哪裡走')}。</p>
+          <table class="steps"><tr><th>閥芯</th><th>油路</th></tr><tr><td>舉升</td><td>P 口 → A 口 → 油缸</td></tr><tr><td>中立</td><td>P 口 → 殼內；A 口封住</td></tr><tr><td>下降</td><td>A 口 → 殼內；P 口也通殼內</td></tr></table>` },
       { s: '釋壓閥', t: '釋壓閥：壓力太高就洩油', shot: [[-11.45, 1.35, 1.75], [-11.98, 0.02, -0.08]],
-        body: () => `<p><b>釋壓閥</b>（relief valve）是彈簧壓住的鋼珠。油壓推鋼珠的力超過彈簧力，鋼珠被頂開，油直接洩回殼內。</p><p>按住「舉升到底」：舉升臂到頂後油缸不能再動，泵還在送油，壓力升到設定值，鋼珠被頂開。</p>
+        body: () => `<p>本機的<b>釋壓閥</b>（relief valve）設定 150 bar（312R 原廠值，311R 推測相同），打開時油直接洩回殼內。原理與發熱見${hy(4, '釋壓閥：壓力的上限')}。</p><p>按住「舉升到底」：舉升臂到頂後油缸不能再動，泵還在送油，壓力升到設定值，鋼珠被頂開。</p>
           <div class="trc-ped tr-ctl-hold"><button type="button" class="tool-btn" data-labhold="hold16">按住舉升到底</button></div>` } ],
     10: [
       { s: '油缸', t: '單動油缸：油只推一邊', shot: [[-11.6, -1.5, 4.3], [-12.35, -0.9, 0]],
-        body: () => `<p>油從前端蓋進入油缸，推活塞往後。活塞在缸裡只走直線，後面的<b>推桿</b>（push rod）兩端都是球頭，跟著曲柄小幅擺動。活塞上兩道<b>密封環</b>（seal）擋住油不漏到後面。</p><p>只有舉升靠油壓；下降時閥把油缸的油放回殼內，農具靠自重下來，所以叫<b>單動</b>（single-acting）。</p>` },
+        body: () => `<p>油從前端蓋進入，推活塞往後；兩道<b>密封環</b>（seal）擋住油。活塞只走直線，後面的<b>推桿</b>（push rod）兩端是球頭，跟著曲柄小幅擺動。下降時油回殼內，農具靠自重下來。和雙動油缸的差別見${hy(5, '油缸的型式')}。</p>` },
       { s: '搖臂軸', t: '曲柄把直線推力變成轉動', shot: [[-19.5, 3.6, 11.5], [-14.4, -0.4, 0]],
         body: () => `<p>推桿推<b>曲柄</b>（crank），曲柄轉動<b>搖臂軸</b>（rockshaft），軸兩端的<b>舉升臂</b>（lift arm）一起往上擺。</p>
           <canvas class="trd-fig" id="trd-cap" aria-label="舉升能力與舉升位置"></canvas><p class="trd-cap"><span class="trd-key" style="background:#e8590c"></span>舉升能力<span class="trd-key" style="background:#495057"></span>農具重量<span class="trd-key" style="background:#4dabf7"></span>目前位置。曲柄角度一變，槓桿比就變，所以能力不是定值（曲線形狀依 3D 連桿，示意）。</p>` },

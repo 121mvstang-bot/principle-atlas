@@ -34,3 +34,11 @@
 /* 變速箱（gearbox-lab.js） */
 .gb-ph { list-style: none; counter-reset: p; margin: 10px 0; padding: 0; font-size: .86rem; } .gb-ph li { counter-increment: p; display: flex; gap: 8px; padding: 4px 8px; color: var(--muted); border-left: 2px solid var(--line); line-height: 1.55; } .gb-ph li::before { content: counter(p); font: .74rem/1.9 var(--font-mono); } .gb-ph li.on { color: var(--ink); border-color: var(--accent); background: var(--bg); }
 .lab-l.gb-bad { background: #e03131; color: #fff; font-weight: 600; } .gb-g { color: #2f8f6c; }
+/* 液壓（hydraulic-lab.js） */
+.hy-cv { height: 122px; } .cl-cmp .hy-bh { grid-column: 1 / -1; font-weight: 500; font-size: .78rem; color: var(--muted); margin-top: 2px; } .cl-cmp:has(.hy-bh) em { min-width: 74px; }
+.mstage .stage-labels .lab-l.hy-grab { background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 2px 10px; font-weight: 600; pointer-events: none; }
+.hy-scale { position: absolute; right: 18px; top: 18px; display: flex; align-items: center; gap: 6px; font: .7rem var(--font-mono); color: var(--muted); pointer-events: none; } .hy-scale i { width: 84px; height: 8px; border-radius: 2px; }
+:is([data-view="hydraulic"], [data-view="diff"]) .eg-note:empty { display: none !important; } :is([data-view="hydraulic"], [data-view="diff"]) .eg-note { padding: 1px 8px; border-radius: 4px; background: var(--bg); } .eg-play[hidden] { display: none; }
+[data-view="hydraulic"] .lab-steps button { padding: 6px 2px; gap: 3px; }
+@media (max-width: 760px) { :is([data-view="hydraulic"], [data-view="diff"]) .eg-note { display: block; left: auto; bottom: auto; right: 6px; top: 24px; transform: none; font-size: .66rem; } .hy-scale { top: 8px; right: 10px; } .hy-scale i { width: 60px; } }
+.df-parts { grid-template-columns: repeat(3, 1fr); }

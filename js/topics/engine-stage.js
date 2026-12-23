@@ -1,12 +1,12 @@
 // 原理圖鑑｜引擎頁的 3D 舞台：一顆單缸引擎，零件依步驟裝上；姿勢（活塞高度或曲軸角）、箭頭、標籤、直接拖曳零件、鏡頭
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1290';
-import { evenLights, contactShadow } from './mach-light.js?v=1290';
-import { makeKit } from './engines-models.js?v=1290';
-import { K, u, DIM, BUILD, makePartKit, fade } from './engine-parts.js?v=1290';
-import { makeGas } from './engine-gas.js?v=1290';
-import { slider } from './engine-core.js?v=1290';
+import { limitZoom } from './zoom-limit.js?v=1300';
+import { evenLights, contactShadow } from './mach-light.js?v=1300';
+import { makeKit } from './engines-models.js?v=1300';
+import { K, u, DIM, BUILD, makePartKit, fade } from './engine-parts.js?v=1300';
+import { makeGas } from './engine-gas.js?v=1300';
+import { slider } from './engine-core.js?v=1300';
 
 const DEG = Math.PI / 180, V3 = THREE.Vector3;
 const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;

@@ -37,15 +37,21 @@
       { topic: 'tractor', num: '3.2', label: '變速箱與同步器', goto: 'machinery:7' },
       { topic: 'car', num: '3.2', label: '五速變速箱與同步器（5 速全同步）', goto: 'car:8' },
     ] },
-    { id: 'differential', layer: 2, name: '差速器', en: 'Differential', theory: ['torque'], 出現處: [
+    { id: 'differential', layer: 2, name: '差速器', en: 'Differential', page: 'diff:0', theory: ['torque'], 出現處: [
       { topic: 'tractor', num: '3.3', label: '差速器：轉彎時左右輪不同速', goto: 'machinery:8' },
       { topic: 'car', num: '3.3', label: '差速器：轉彎時左右輪不同速', goto: 'car:9' },
+    ] },
+    { id: 'hydraulic', layer: 2, name: '液壓', en: 'Hydraulics', page: 'hydraulic:0', 出現處: [
+      { topic: 'tractor', num: '4.1', label: '液壓泵與控制閥', goto: 'machinery:16', short: '泵與控制閥' },
+      { topic: 'tractor', num: '4.2', label: '油缸與舉升臂', goto: 'machinery:10', short: '油缸' },
+      { topic: 'tractor', num: '4.3', label: '三點懸吊與農具', goto: 'machinery:17', short: '三點懸吊' },
+      { topic: 'car', num: '6.3', label: '煞車油壓', goto: 'car:13' },
     ] },
     { id: 'steering', layer: 2, name: '轉向與阿克曼幾何', en: 'Steering & Ackermann Geometry', 出現處: [
       { topic: 'tractor', num: '5.1', label: '轉向機構：中央轉向臂與阿克曼', goto: 'machinery:11' },
       { topic: 'car', num: '5.1', label: '轉向機構：齒條齒輪與阿克曼', goto: 'car:11' },
     ] },
-    { id: 'brake', layer: 2, name: '煞車', en: 'Brakes', theory: ['torque', 'friction'], 出現處: [
+    { id: 'brake', layer: 2, name: '煞車', en: 'Brakes', page: 'brake:0', theory: ['torque', 'friction'], 出現處: [
       { topic: 'tractor', num: '3.4', label: '最終減速與煞車', goto: 'machinery:9' },
       { topic: 'car', num: '6.3', label: '四輪碟煞', goto: 'car:13' },
     ] },

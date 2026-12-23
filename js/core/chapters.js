@@ -27,9 +27,9 @@
       { n: '3.6', name: 'PTO 動力輸出', tractor: 15, car: null },
     ] },
     { n: '4', name: '液壓舉升與三點懸吊', subs: [
-      { n: '4.1', name: '液壓泵與控制閥', tractor: 16, car: null },
-      { n: '4.2', name: '油缸與舉升臂', tractor: 10, car: null },
-      { n: '4.3', name: '三點懸吊與農具', tractor: 17, car: null },
+      { n: '4.1', name: '液壓泵與控制閥', tractor: 16, car: null, c: 'hydraulic' },
+      { n: '4.2', name: '油缸與舉升臂', tractor: 10, car: null, c: 'hydraulic' },
+      { n: '4.3', name: '三點懸吊與農具', tractor: 17, car: null, c: 'hydraulic' },
     ] },
     { n: '5', name: '轉向與操縱', subs: [
       { n: '5.1', name: '轉向機構', tractor: 11, car: 11, c: 'steering' },

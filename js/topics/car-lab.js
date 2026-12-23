@@ -7,22 +7,22 @@
 //   轉速、相位可用慢動作（sf）播放；讀值一律用實際轉速。
 // 車殼：js/data/car-glb.js（開發期暫用的 Countach 模型，loadCarBody 自動對齊）；載不到時用程序建立的示意外形。
 import * as THREE from 'three';
-import { guardLoop } from './loop-guard.js?v=1290';
+import { guardLoop } from './loop-guard.js?v=1300';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as EN from './car-engine.js?v=1290';
-import * as CD from './car-drive.js?v=1290';
-import * as BD from './car-body.js?v=1290';
-import * as LOOK from './mach-look.js?v=1290';   // 分色／實際外觀切換（和曳引機共用）
-import * as MP from './mach-pick.js?v=1290';     // 零件點選與零件介紹面板（和曳引機共用）
-import * as MI from './mach-intro.js?v=1290';    // 讀取進度、就緒淡入、開場運鏡（和曳引機共用）
-import * as ML from './mach-light.js?v=1290';   // 12/11：均勻打光、地面陰影
-import * as MS from './mach-settings.js?v=1290';   // 12/10：「顯示設定」浮動面板（和曳引機共用）
-import * as MO from './mach-orbit.js?v=1290';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和曳引機共用）
-import { carFlow } from './car-flow.js?v=1290';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、齒輪油
-import * as MT from './mach-tour.js?v=1290';     // 12/11：「自動講解」播放器（和曳引機共用）
-import * as TT from './car-tour.js?v=1290';      // 汽車的講解腳本（先做第 1 章：1.1、1.2）
-import { createCarEngineSteps } from './car-engine-steps.js?v=1290';   // 12/11：2.1、2.2 一步一步組 V12（小步、曲軸角拖桿、即時小圖；同曳引機 engine-steps.js）
+import * as EN from './car-engine.js?v=1300';
+import * as CD from './car-drive.js?v=1300';
+import * as BD from './car-body.js?v=1300';
+import * as LOOK from './mach-look.js?v=1300';   // 分色／實際外觀切換（和曳引機共用）
+import * as MP from './mach-pick.js?v=1300';     // 零件點選與零件介紹面板（和曳引機共用）
+import * as MI from './mach-intro.js?v=1300';    // 讀取進度、就緒淡入、開場運鏡（和曳引機共用）
+import * as ML from './mach-light.js?v=1300';   // 12/11：均勻打光、地面陰影
+import * as MS from './mach-settings.js?v=1300';   // 12/10：「顯示設定」浮動面板（和曳引機共用）
+import * as MO from './mach-orbit.js?v=1300';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和曳引機共用）
+import { carFlow } from './car-flow.js?v=1300';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、齒輪油
+import * as MT from './mach-tour.js?v=1300';     // 12/11：「自動講解」播放器（和曳引機共用）
+import * as TT from './car-tour.js?v=1300';      // 汽車的講解腳本（先做第 1 章：1.1、1.2）
+import { createCarEngineSteps } from './car-engine-steps.js?v=1300';   // 12/11：2.1、2.2 一步一步組 V12（小步、曲軸角拖桿、即時小圖；同曳引機 engine-steps.js）
 
 const $ = id => document.getElementById(id);
 const canvas = $('carcanvas'), stage = canvas.parentElement, info = $('carinfo');
@@ -619,7 +619,7 @@ const STEPS = [
     <ul class="simple small"><li>彈簧硬：車身晃動小、過彎側傾小，但凸起傳上來的力大，不舒適；跑車通常比一般車硬。</li><li>非彈簧質量越輕，輪子越能跟著路面，獨立懸吊的好處之一。</li><li>3D 的雙 A 臂、彈簧避震器是依原理畫的示意件（尺寸估計值）；車殼模型的前懸吊是一整塊網格，本節先隱藏。右半剖開時只畫左前角。</li></ul>
     ${src(SRC.lambo + '（懸吊形式）', '彈簧剛度、質量與輪胎剛度為估計值')}` },
   { t: '煞車：四輪碟煞', e: 'Four-Wheel Disc Brakes', s: '碟煞', shot: [[-16, 16, -42], [12, 2.5, -4]], drive: true, html: () => `
-    <p>Countach 四輪皆為<b>碟煞</b>（disc brake）：踏板推動主缸，煞車油把壓力送到卡鉗（caliper），活塞把來令片夾在碟盤兩面，以摩擦把動能轉為熱。碟盤外露、散熱好，連續重煞時較不易熱衰退（fade）。</p>
+    <p>Countach 四輪皆為<b>碟煞</b>（disc brake）：踏板推動主缸，煞車油把壓力送到卡鉗（caliper），活塞把來令片夾在碟盤兩面，以摩擦把動能轉為熱。碟盤外露、散熱好，連續重煞時較不易<a href="#brake" data-goto="brake:4">熱衰退</a>（fade）；油壓怎麼傳到四輪見<a href="#brake" data-goto="brake:5">踏板到車輪的力</a>。</p>
     <p class="small">先選檔位讓後輪在台架上轉，再踩踏板看它減速。</p>
     ${labBox(`${ctl('l-pedF', '煞車踏板力', 0, 600, 10)}${ctl('l-v0', '開始煞車時的車速', 30, 300, 10)}`, '踏板力 150 N 時台架上的後輪煞住（簡化）')}
     ${fx('T = 2 μ p A<sub>活塞</sub> r<sub>eff</sub>', 'c-bT')}

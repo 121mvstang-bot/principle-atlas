@@ -1,8 +1,8 @@
 // 原理圖鑑｜引擎 第 4 章「轉得更順、更久」：平衡重 → 多缸 → 點火順序與曲柄排列 → 冷卻 → 潤滑
 import * as THREE from 'three';
-import { G, RAD, P0, slider, solveCycle, sample } from './engine-core.js?v=1290';
-import { u, DIM, COL, BUILD, cyl, at, merge, extrude, lathe } from './engine-parts.js?v=1290';
-import { tempColor } from './engine-gas.js?v=1290';
+import { G, RAD, P0, slider, solveCycle, sample } from './engine-core.js?v=1300';
+import { u, DIM, COL, BUILD, cyl, at, merge, extrude, lathe } from './engine-parts.js?v=1300';
+import { tempColor } from './engine-gas.js?v=1300';
 const mod = (a, b) => ((a % b) + b) % b;
 const SRC = { hey: 'Heywood, J. B.（2018）<i>Internal Combustion Engine Fundamentals</i>, 2nd ed., McGraw-Hill', bosch: 'Robert Bosch GmbH（2022）<i>Automotive Handbook</i>, 11th ed.', ham: 'Hamrock, B. J., Schmid, S. R. & Jacobson, B. O.（2004）<i>Fundamentals of Fluid Film Lubrication</i>, 2nd ed., CRC Press' };
 const LOW = ['piston', 'rings', 'pin', 'rod', 'crank', 'ccase', 'fly'], SEC = ['liner', 'glass', ...LOW, 'head', 'plug', 'vin', 'vex', 'sprI', 'sprE', 'camP', 'camI', 'camE', 'cspr', 'chain'];

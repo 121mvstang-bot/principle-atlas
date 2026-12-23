@@ -4,7 +4,7 @@
 // 座標：場景單位 1 = 0.1535 m；車頭朝 +x、右側 +z。顏色一律寫成螢幕色（sRGB），著色器不再轉換
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { moldboard as board } from './tractor-tools.js?v=1290';
+import { moldboard as board } from './tractor-tools.js?v=1300';
 
 const U = m => m / 0.1535, UNIT = 0.1535;
 export const LOW = Math.min(innerWidth, innerHeight) < 600 || (navigator.hardwareConcurrency || 8) <= 2;
@@ -67,22 +67,24 @@ function hill(x, z) { const dx = Math.max(REG.x0 - x, 0, x - REG.x0 - REG.w), dz
 const D0 = U(0.18), WC = U(0.356);
 const SLICE = (() => { const A = board(1, 0.85, new THREE.Vector3()), B = board(1, 0, new THREE.Vector3()), C0 = A.clone().add(B).multiplyScalar(0.5), ev = A.clone().sub(B); return { A, B, C0, phi0: Math.atan2(ev.y, ev.z), len0: Math.hypot(ev.y, ev.z), dx: ev.x, xe: C0.x - 5.2 }; })();
 function sliceGeometry() {
-  const N = 48, K = 8, NA = 20, T = SLICE, P = [], F = [], v = new THREE.Vector3();
+  const N = 88, K = 12, NA = 34, T = SLICE, P = [], F = [], v = new THREE.Vector3();
   const at = (i, k) => { const q = k / K; if (i <= NA) { const t = i / NA; return board(q + (1 - q) * t, 0.85 * (1 - q) * t, new THREE.Vector3()); }
     const s = (i - NA) / (N - NA), e = s * s * (3 - 2 * s), phi = T.phi0 + (0.72 - T.phi0) * e, L = T.len0 + (WC * 1.12 - T.len0) * e, c = (0.5 - q) * L;   // q = 0 是土垡左緣（翻到右上，成為土壟的稜），q = 1 是右緣（鉸點，落在溝邊）
     return v.clone().set(T.C0.x + (T.xe - T.C0.x) * s + T.dx * (0.5 - q) * (1 - e), T.C0.y + (D0 + 0.12 - T.C0.y) * e + 1.5 * Math.sin(Math.PI * s) * (1 - s) - 0.55 * s * s * s, T.C0.z + (WC * 0.72 - T.C0.z) * e).add(v.set(0, Math.sin(phi) * c, Math.cos(phi) * c)); };
   for (let i = 0; i <= N; i++) { const r = []; for (let k = 0; k <= K; k++) r.push(at(i, k)); P.push(r); F.push(i ? F[i - 1] + r[K >> 1].distanceTo(P[i - 1][K >> 1]) : 0); }
   const nrm = (i, k) => { const a = P[Math.min(N, i + 1)][k].clone().sub(P[Math.max(0, i - 1)][k]), b = P[i][Math.min(K, k + 1)].clone().sub(P[i][Math.max(0, k - 1)]); return b.cross(a).normalize(); };   // 朝土垡外側（原地表那一面）
   const O = P.map((r, i) => r.map((p, k) => p.clone().addScaledVector(nrm(i, k), D0 * (0.92 - 0.42 * i / N) * Math.min(1, 0.55 + i / 5)))), I = P.map((r, i) => r.map((p, k) => p.clone().addScaledVector(nrm(i, k), 0.07)));
-  const pos = [], ak = [], idx = []; const face = (a, b, n, kind, flip) => { const o = pos.length / 3; for (let i = 0; i <= N; i++) for (let k = 0; k <= n; k++) { const p = n === K ? a[i][k] : (k ? b : a)[i][0]; pos.push(p.x, p.y, p.z); ak.push(kind, F[i], n === K ? k / K : k * 0.4 + (kind > 0.6 ? 0.6 : 0)); }
-    for (let i = 0; i < N; i++) for (let k = 0; k < n; k++) { const A = o + i * (n + 1) + k, B = A + 1, C = A + n + 1, D = C + 1; flip ? idx.push(A, B, C, B, D, C) : idx.push(A, C, B, B, C, D); } };
-  const edge = (m, k) => m.map(r => [r[k]]);
-  face(O, null, K, 1, true); face(I, null, K, 0, false); face(edge(O, 0), edge(I, 0), 1, 0.5, false); face(edge(O, K), edge(I, K), 1, 0.5, true);
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(ak, 3)); g.setIndex(idx); g.computeVertexNormals(); g.userData.len = F[N]; return g;
+  // 屬性：aK（面別、沿流動方向的長度、橫向 0–1）、aD（往外的方向，兩面與側邊共用 → 接縫不裂）、aE（兩側邊緣往外的方向，做粗糙邊）
+  const pos = [], ak = [], ad = [], ae = [], idx = [], vert = (a, i, k, kind, sg) => { const p = a[i][k], n = nrm(i, k), e = P[i][K].clone().sub(P[i][0]).normalize().multiplyScalar(Math.sign(k / K - 0.5) * Math.pow(Math.abs(2 * k / K - 1), 3)); pos.push(p.x, p.y, p.z); ak.push(kind, F[i], k / K); ad.push(n.x * sg, n.y * sg, n.z * sg); ae.push(e.x, e.y, e.z); };
+  const quad = (o, w, flip) => { for (let i = 0; i < N; i++) for (let k = 0; k < w; k++) { const A = o + i * (w + 1) + k, B = A + 1, C = A + w + 1, D = C + 1; flip ? idx.push(A, B, C, B, D, C) : idx.push(A, C, B, B, C, D); } };
+  const sheet = (a, kind, sg, flip) => { const o = pos.length / 3; for (let i = 0; i <= N; i++) for (let k = 0; k <= K; k++) vert(a, i, k, kind, sg); quad(o, K, flip); };
+  const side = (k, flip) => { const o = pos.length / 3; for (let i = 0; i <= N; i++) { vert(O, i, k, 0.5, 1); vert(I, i, k, 0.5, -0.35); } quad(o, 1, flip); };
+  sheet(O, 1, 1, true); sheet(I, 0, -0.35, false); side(0, false); side(K, true);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(ak, 3)); g.setAttribute('aD', new THREE.Float32BufferAttribute(ad, 3)); g.setAttribute('aE', new THREE.Float32BufferAttribute(ae, 3)); g.setIndex(idx); g.computeVertexNormals(); g.userData.len = F[N]; return g;
 }
 
 // 畫質等級（drive-quality.js 決定用哪一級）：草叢比例、像素比上限、樹的描邊、近處地面網格粗細。田面資料與著色不變，降級時痕跡不會消失
-export const QUALITY = [{ grass: 1, pr: 1.5, hull: true, fine: true }, { grass: 0.72, pr: 1.25, hull: true, fine: true }, { grass: 0.5, pr: 1, hull: true, fine: true }, { grass: 0.32, pr: 1, hull: false, fine: false }];
+export const QUALITY = [{ grass: 1, pr: 1.5, hull: true, mesh: 0 }, { grass: 0.72, pr: 1.25, hull: true, mesh: 1 }, { grass: 0.5, pr: 1, hull: true, mesh: 1 }, { grass: 0.32, pr: 1, hull: false, mesh: 2 }];
 export function createField(scene, renderer, camera, G) {
   const root = new THREE.Group(); root.visible = false; scene.add(root);
   // ---- 共用 uniform ----
@@ -93,7 +95,7 @@ export function createField(scene, renderer, camera, G) {
   const C = { uS: { value: tex }, uN: { value: ntex }, uReg: { value: new THREE.Vector4(REG.x0, REG.z0, 1 / REG.w, 1 / REG.h) }, uF: { value: new THREE.Vector4(FIELD.x0, FIELD.z0, FIELD.x1, FIELD.z1) },
     uSoil: { value: 1 }, uT: { value: 0 }, uDark: { value: 0 }, uFog: { value: 1 / 1050 }, uHaze: { value: new THREE.Vector3() }, uL: { value: SUN }, uEye: { value: new THREE.Vector3() }, uLamp: { value: new THREE.Vector4(0, 0, 1, 0) },
     uC: { value: new THREE.Vector2() }, uG: { value: new THREE.Vector2() }, uRes: { value: new THREE.Vector2(1, 1) }, uSh: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uShS: { value: [new THREE.Vector3(1, 1, 0), new THREE.Vector3(1, 1, 0)] }, uDeck: { value: new THREE.Vector3(0, 0, 0) },
-    uFlow: { value: 0 }, uGrow: { value: new THREE.Vector2(0, 0) }, uBw: { value: 1 } };
+    uFlow: { value: 0 }, uGrow: { value: new THREE.Vector2(0, 0) }, uPc: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uPs: { value: [new THREE.Vector3(1, 1, 99), new THREE.Vector3(1, 1, 99)] }, uBw: { value: 1 } };
   const LOD = { grass: null, n: 0, now: 1, want: 1, hulls: [], near: null, idx: null };
   const mat = (vs, fs, o = {}) => new THREE.ShaderMaterial(Object.assign({ uniforms: C, vertexShader: COMMON + vs, fragmentShader: COMMON + FINISH + fs }, o));
 
@@ -165,7 +167,12 @@ export function createField(scene, renderer, camera, G) {
       sh = 0.84 + 0.2 * smoothstep(0.75, 1.2, dot(n, uL) / uL.y); }
     gl_FragColor = vec4(finish(col * sh, vW), 1.0); }`;
   { const near = new THREE.PlaneGeometry(PS, PS, PN, PN).rotateX(-Math.PI / 2); near.deleteAttribute('uv'); near.deleteAttribute('normal');
-    { const N1 = PN + 1, id = []; for (let j = 0; j < PN; j += 2) for (let i = 0; i < PN; i += 2) { const a = j * N1 + i, b = a + 2, c = a + 2 * N1, d = c + 2; id.push(a, c, b, b, c, d); } LOD.near = near; LOD.idx = [near.index, new THREE.Uint32BufferAttribute(id, 1)]; }   // 粗網格：同一批頂點，隔一個取一個
+    { const N1 = PN + 1, id = []; for (let j = 0; j < PN; j += 2) for (let i = 0; i < PN; i += 2) { const a = j * N1 + i, b = a + 2, c = a + 2 * N1, d = c + 2; id.push(a, c, b, b, c, d); } LOD.near = near;
+      const mid = [], q0 = PN / 4, q1 = PN * 3 / 4, inn = (i, j) => i >= q0 && i < q1 && j >= q0 && j < q1, at = (i, j) => j * N1 + i;   // 中等：中央一半細、外圈粗；交界的粗格多放中點，接縫不裂
+      for (let j = 0; j < PN; j += 2) for (let i = 0; i < PN; i += 2) { if (inn(i, j)) { for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) { const v = at(i + a, j + b); mid.push(v, v + N1, v + 1, v + 1, v + N1, v + N1 + 1); } continue; }
+        const L = inn(i - 2, j), Rr = inn(i + 2, j), T = inn(i, j - 2), B = inn(i, j + 2); if (!(L || Rr || T || B)) { const a = at(i, j), b = a + 2, c = a + 2 * N1; mid.push(a, c, b, b, c, c + 2); continue; }
+        const ring = [at(i, j)]; if (L) ring.push(at(i, j + 1)); ring.push(at(i, j + 2)); if (B) ring.push(at(i + 1, j + 2)); ring.push(at(i + 2, j + 2)); if (Rr) ring.push(at(i + 2, j + 1)); ring.push(at(i + 2, j)); if (T) ring.push(at(i + 1, j)); const m = at(i + 1, j + 1); for (let k = 0; k < ring.length; k++) mid.push(m, ring[k], ring[(k + 1) % ring.length]); }
+      LOD.idx = [near.index, new THREE.Uint32BufferAttribute(mid, 1), new THREE.Uint32BufferAttribute(id, 1)]; }   // 粗網格：同一批頂點，隔一個取一個
     const m = new THREE.Mesh(near, mat(`varying vec3 vW; varying vec3 vNn; uniform vec2 uC; void main() { vec2 p = position.xz + uC; vec2 e = abs(position.xz); float k = 1.0 - smoothstep(${(PS / 2 - 8).toFixed(1)}, ${(PS / 2 - 0.5).toFixed(1)}, max(e.x, e.y));
       vec2 uv = suv(p); float h = all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0))) ? (textureLod(uS, uv, 0.0).r - 0.50196) * ${(HS * 2).toFixed(2)} : 0.0;
       vW = vec3(p.x, ${G.toFixed(3)} + h * k, p.y); vNn = vec3(0.0, 1.0, 0.0); gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`, GFS)); m.frustumCulled = false; m.renderOrder = 2; root.add(m);
@@ -234,7 +241,7 @@ export function createField(scene, renderer, camera, G) {
     const N = GN * GN, o = new Float32Array(N * 4), d = GS / GN; for (let i = 0; i < N; i++) { o[i * 4] = ((i % GN) + rnd()) * d; o[i * 4 + 1] = (Math.floor(i / GN) + rnd()) * d; o[i * 4 + 2] = rnd(); o[i * 4 + 3] = rnd(); } 
     for (let i = N - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); if (j < i) for (let c = 0; c < 4; c++) { const t = o[i * 4 + c]; o[i * 4 + c] = o[j * 4 + c]; o[j * 4 + c] = t; } }   // 打亂一次順序：只畫前 n 叢就是均勻變疏
     g.setAttribute('aO', new THREE.InstancedBufferAttribute(o, 4)); g.instanceCount = N; LOD.grass = g; LOD.n = N;
-    const m = new THREE.Mesh(g, mat(`attribute vec3 aB; attribute vec4 aO; uniform float uBw; uniform vec2 uG; uniform vec3 uDeck; varying vec3 vC, vW;
+    const m = new THREE.Mesh(g, mat(`attribute vec3 aB; attribute vec4 aO; uniform float uBw; uniform vec2 uG; uniform vec3 uDeck; uniform vec4 uPc[2]; uniform vec3 uPs[2]; varying vec3 vC, vW;
       void main() { vec2 o = aO.xy + floor((uG - aO.xy) / ${GS.toFixed(1)} + 0.5) * ${GS.toFixed(1)}; vec2 e = abs(o - uG); float fade = 1.0 - smoothstep(${(GS * 0.36).toFixed(1)}, ${(GS * 0.5).toFixed(1)}, max(e.x, e.y));
         float fld = box(o, uF), st = fld * uSoil; if (st > 0.5) o.y = (floor(o.y / 1.6) + 0.5) * 1.6 + (aO.w - 0.5) * 0.35;
         vec2 uv = suv(o); vec4 s = textureLod(uS, uv, 0.0); float ok = all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0))) ? 1.0 : 0.0;
@@ -247,6 +254,8 @@ export function createField(scene, renderer, camera, G) {
         float gust = sin(uT * 1.5 + o.x * 0.11 + o.y * 0.07) * 0.6 + sin(uT * 2.9 + o.x * 0.37) * 0.22; p.xz += vec2(gust, gust * 0.4) * 0.11 * t * t * H * (1.0 - cut) * (1.0 - st);
         vec2 dir = normalize(aB.xy + vec2(1.8, 0.3)); p.xz += dir * lay * H * t * 0.85; p.y *= 1.0 - 0.72 * lay;                               // 壓倒：往前倒
         vec2 dd = o - uDeck.xy; float k = uDeck.z > 0.0 ? smoothstep(uDeck.z + 1.6, uDeck.z - 0.4, length(dd)) : 0.0; p.y *= 1.0 - 0.7 * k * (1.0 - cut); p.xz += normalize(dd + 1e-4) * k * t * H * 0.7 * (1.0 - cut);  // 刀盤罩下的草
+        for (int i = 0; i < 2; i++) { vec2 q = o - uPc[i].xy, ax = uPc[i].zw, l = vec2(dot(q, ax), dot(q, vec2(-ax.y, ax.x))), e2 = abs(l) - uPs[i].xy; float d = max(e2.x, e2.y), top = max(H, 0.01) * (1.0 - 0.72 * lay);   // 車身與農具底下：草尖壓到底盤以下，外緣一圈往外倒，不會穿出板面
+          float in1 = smoothstep(1.5, 0.3, d), f = mix(1.0, min(1.0, uPs[i].z / top), in1); p.y *= f; p.xz += dir * t * (1.0 - f) * H * 0.5 * step(d, 0.0); if (d > 0.0) p.xz += (e2.x > e2.y ? ax * sign(l.x) : vec2(-ax.y, ax.x) * sign(l.y)) * in1 * (1.0 - f) * t * H * 0.6; }
         if (lit > 0.5) { p.xz = mix(aB.xy * 0.12, p.xz, 0.42); p.y = p.y * 0.5 + 0.22 * t; p.xz += aB.xy * t * 0.9; }                                                                // 落下的草屑：橫躺
         p *= fade * ok * step(0.06, s.a); p.y += (s.r - 0.50196) * ${(HS * 2).toFixed(2)};
         vW = vec3(o.x + p.x, ${G.toFixed(3)} + p.y, o.y + p.z);
@@ -259,14 +268,23 @@ export function createField(scene, renderer, camera, G) {
 
   // ---- 翻土帶（掛在犁上）：原地表（殘株）那面翻到底下，濕的溝底面朝上；沿流動方向有裂塊 ----
   const sliceG = sliceGeometry(), SL = sliceG.userData.len;
-  const sliceV = body => `attribute vec3 aK; uniform float uFlow; varying vec3 vK, vW, vNn; ${body}`;
-  const sliceDisp = 'vec3 p = position; vec2 q = vec2(aK.y - uFlow, aK.z * 2.3); float r = smoothstep(0.0, 6.0, aK.y); float b = textureLod(uN, q * 0.012, 0.0).b; p += normal * ((b - 0.5) * 0.62 * r - 0.24 * r * smoothstep(0.75, 1.0, sin(q.x * 1.7 + b * 4.0)));';
+  // 土塊：隨土流動的不規則格（Worley），越往後裂得越開；每塊高低、明暗、傾斜不同，兩側邊緣參差
+  const CLOD = `
+  vec2 h2(vec2 i) { i.x = mod(i.x, 311.0); return fract(sin(vec2(dot(i, vec2(12.71, 31.17)), dot(i, vec2(26.95, 18.33)))) * 4375.85); }
+  vec4 clods(vec2 p) { vec2 i = floor(p), f = p - i, id = i; float a = 9.0, b = 9.0; for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 g = vec2(float(x), float(y)), r = g + h2(i + g) * 0.86 + 0.07 - f; float d = dot(r, r); if (d < a) { b = a; a = d; id = i + g; } else if (d < b) b = d; } return vec4(sqrt(b) - sqrt(a), h2(id + 3.0), h2(id + 9.0).x); }
+  vec2 cq(vec3 k, float flow) { float u = k.y - flow, v = k.z * 2.5; return vec2(u * 0.92 + sin(v * 2.1 + u * 0.7) * 0.22, v * 0.92 + sin(u * 1.3) * 0.25); }`;
+  const sliceV = body => `attribute vec3 aK, aD, aE; uniform float uFlow; varying vec3 vK, vW, vNn; ${CLOD} ${body}`;
+  const sliceDisp = `vec3 p = position; vec2 q = cq(aK, uFlow); float r = smoothstep(1.5, 9.0, aK.y); vec4 k = clods(q), s = clods(q * 2.3 + 5.0); float crack = 1.0 - smoothstep(0.0, 0.26, k.x);
+    p += aD * r * ((k.y - 0.45) * 0.62 - crack * 0.55 + (s.y - 0.5) * 0.26 - (1.0 - smoothstep(0.0, 0.3, s.x)) * 0.12); p += aE * r * ((k.z - 0.6) * 0.75 + (s.z - 0.5) * 0.4 - crack * 0.3);`;
   const sliceM = mat(sliceV(`void main() { vK = aK; ${sliceDisp} vW = (modelMatrix * vec4(p, 1.0)).xyz; vNn = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`),
-    `varying vec3 vK, vW, vNn; uniform float uFlow; uniform vec2 uGrow; void main() { if (vK.y > uGrow.y || vK.y < uGrow.x) discard; vec3 n = normalize(vNn), nf = normalize(cross(dFdx(vW), dFdy(vW))); if (dot(nf, uEye - vW) < 0.0) nf = -nf; if (dot(n, nf) < 0.0) n = -n; n = normalize(n + nf * 0.7); vec2 q = vec2(vK.y - uFlow, vK.z * 2.3); float b = texture2D(uN, q * 0.02).b, a = texture2D(uN, q * 0.05).a;
-      vec3 so = mix(vec3(0.29, 0.18, 0.12), vec3(0.47, 0.32, 0.20), smoothstep(0.3, 0.65, b)), st = mix(vec3(0.80, 0.68, 0.43), vec3(0.64, 0.51, 0.32), smoothstep(0.35, 0.6, a));
-      vec3 c = vK.x > 0.75 ? mix(st, so, max(smoothstep(0.56, 0.62, b) * 0.8, smoothstep(5.5, 10.0, vK.y + b * 3.0))) : vK.x > 0.25 ? so * 1.12 : so; c *= 1.0 - 0.45 * smoothstep(0.86, 0.95, sin(q.x * 1.7 + b * 4.0)) * smoothstep(1.0, 5.0, vK.y);
+    `varying vec3 vK, vW, vNn; uniform float uFlow; uniform vec2 uGrow; ${CLOD} void main() { if (vK.y > uGrow.y || vK.y < uGrow.x) discard; vec3 n = normalize(vNn), nf = normalize(cross(dFdx(vW), dFdy(vW))); if (dot(nf, uEye - vW) < 0.0) nf = -nf; if (dot(n, nf) < 0.0) n = -n;
+      float r = smoothstep(1.5, 9.0, vK.y); vec2 q = cq(vK, uFlow); vec4 k = clods(q), s = clods(q * 2.3 + 5.0), m = clods(q * 5.2 + 11.0); float b = texture2D(uN, q * 0.02).b, a = texture2D(uN, vec2(vK.y - uFlow, vK.z * 2.5) * 0.05).a, px = fwidth(q.x) + fwidth(q.y), fine = 1.0 - smoothstep(0.05, 0.22, px);
+      n = normalize(n * 0.5 + nf * 0.8 + r * (vec3(k.y, k.w, k.z) - 0.5) * 0.9 + r * (vec3(s.z, s.y, s.w) - 0.5) * 0.7 + r * fine * (vec3(m.y, m.w, m.z) - 0.5) * 0.6);
+      vec3 so = mix(vec3(0.29, 0.18, 0.12), vec3(0.47, 0.32, 0.20), smoothstep(0.25, 0.7, b * 0.5 + k.w * 0.5)), st = mix(vec3(0.80, 0.68, 0.43), vec3(0.64, 0.51, 0.32), smoothstep(0.35, 0.6, a)); so = mix(so, vec3(0.56, 0.40, 0.27), step(0.86, m.y) * r * fine * 0.8);
+      float turf = vK.x > 0.75 ? 1.0 - max(step(0.62, b + s.y * 0.25) * r, smoothstep(6.0, 9.5, vK.y + k.y * 4.0)) : 0.0; vec3 c = mix(vK.x > 0.25 && vK.x < 0.75 ? so * 1.1 : so, st, turf);   // 殘株面隨土塊一塊塊翻下去
+      c *= 1.0 - 0.55 * r * (1.0 - smoothstep(0.03, 0.16, k.x)); c *= 1.0 - 0.28 * r * (1.0 - smoothstep(0.02, 0.12, s.x));
       gl_FragColor = vec4(finish(c * toon(n), vW), 1.0); }`, { side: THREE.DoubleSide });
-  const sliceH = mat(sliceV(`uniform vec2 uRes; void main() { vK = aK; ${sliceDisp} vNn = normal; vW = (modelMatrix * vec4(p, 1.0)).xyz; vec4 c = projectionMatrix * viewMatrix * vec4(vW, 1.0); vec2 d = normalize((projectionMatrix * viewMatrix * modelMatrix * vec4(normal, 0.0)).xy + 1e-6); c.xy += d * 2.2 / uRes * c.w; gl_Position = c; }`),
+  const sliceH = mat(sliceV(`uniform vec2 uRes; void main() { vK = aK; ${sliceDisp} vNn = normal; vW = (modelMatrix * vec4(p, 1.0)).xyz; vec4 c = projectionMatrix * viewMatrix * vec4(vW, 1.0); vec2 d = normalize((projectionMatrix * viewMatrix * modelMatrix * vec4(normal, 0.0)).xy + 1e-6); c.xy += d * 2.0 / uRes * c.w; c.z += 0.0004 * c.w; gl_Position = c; }`),
     'varying vec3 vK, vW, vNn; uniform vec2 uGrow; void main() { if (vK.y > uGrow.y - 0.3 || vK.y < uGrow.x || vK.y < 1.2) discard; gl_FragColor = vec4(finish(vec3(0.15, 0.10, 0.08), vW), 1.0); }', { side: THREE.BackSide });
   const slices = [0, 1, 2].map(() => { const g = new THREE.Group(), m = new THREE.Mesh(sliceG, sliceM), h = new THREE.Mesh(sliceG, sliceH); m.frustumCulled = h.frustumCulled = false; m.raycast = h.raycast = () => {}; g.add(m, h); g.visible = false; return g; });
 
@@ -333,7 +351,7 @@ export function createField(scene, renderer, camera, G) {
   const trace = (key, m, lx, lz, active, op, qa, qb, skew, cap) => { const p = pt(key); _w.set(lx, G, lz).applyMatrix4(m); if (!active) { p.on = false; return -1; } if (!p.on) { p.x = _w.x; p.z = _w.z; p.on = true; return -1; }
     const L = Math.hypot(_w.x - p.x, _w.z - p.z); if (L < 0.5) return -1; if (L > 14) { p.x = _w.x; p.z = _w.z; return -1; } dist = p.d; const n = strip(op, p.x, p.z, _w.x, _w.z, qa, qb, skew, cap); p.d += L; p.x = _w.x; p.z = _w.z; return n; };
   const KC = ['c0', 'c1', 'c2'], KY = ['y0', 'y1', 'y2'];
-  const st = { grow: 0, tail: 0, wasIn: false, flow: 0, emit: 0, cutN: 0 }; const tw = new THREE.Matrix4(), _c = new THREE.Vector3(), _s = new THREE.Vector3();
+  const st = { crumb: 0, grow: 0, tail: 0, wasIn: false, flow: 0, emit: 0, cutN: 0 }; const tw = new THREE.Matrix4(), _c = new THREE.Vector3(), _s = new THREE.Vector3();
 
   // c：{ veh, dv（v m/s、psi）, tool, kind, on（已掛好）, rise（離作業位置的高度）, pto, wheelR, wheelF:[x, z] 半輪距 }
   F.step = (dt, c) => { const v = c.v, u = v / UNIT, vm = c.veh.matrixWorld, cs = Math.cos(c.psi), sn = Math.sin(c.psi), fx = cs, fz = -sn, rx = sn, rz = cs;   // fx,fz：車頭方向；rx,rz：右側
@@ -349,6 +367,8 @@ export function createField(scene, renderer, camera, G) {
           st.wasIn = false; st.drop = 1; }
         if (!inn && st.grow > 0) { st.tail += Math.max(9, u) * dt; if (st.tail > SL) { st.grow = st.tail = 0; } }
         C.uGrow.value.set(st.tail, st.grow); const vis = st.grow > 0.05; for (let k = 0; k < slices.length; k++) { const s = slices[k], on = vis && k < cuts.length; s.visible = on; if (on) { if (s.parent !== T.g) T.g.add(s); s.position.set(cuts[k].x, cuts[k].y, cuts[k].z); } }
+        if (inn && fwd) { st.crumb += u * dt; while (st.crumb > 0.55) { st.crumb -= 0.55; const k = R() * cuts.length | 0, f = R(); if (!cuts[k] || st.grow < SL) break;   // 土垡翻轉時從上緣掉下的碎土
+            _w.set(cuts[k].x + SLICE.C0.x - 0.5 - f * 3.6, 0, cuts[k].z + WC * (0.35 + f * 0.75)).applyMatrix4(tw); emit(clod, _w.x, G + 1.9 - f * 0.9, _w.z, rx * (1 + R() * 2.5) + fx * u * 0.25, 0.6 + R() * 1.4, rz * (1 + R() * 2.5) + fz * u * 0.25, 0.14 + R() * R() * 0.5, 0.42, 0.29, 0.18); } }
         if (inn && fwd && st.emit > 3.2) { st.emit = 0; const k = R() * cuts.length | 0; if (cuts[k] && st.grow >= SL) { _w.set(cuts[k].x + SLICE.xe + 1.6, 0, cuts[k].z + WC * 0.8).applyMatrix4(tw); emit(clod, _w.x, G + 1.9, _w.z, rx * (2 + R() * 3) + fx * u * 0.2, 1.5 + R() * 2, rz * (2 + R() * 3) + fz * u * 0.2, 0.55 + R() * 0.8, 0.42, 0.29, 0.18); if (R() < 0.35) puffDust(_w.x, G + 1.2, _w.z, fx * u * 0.15, fz * u * 0.15); } } }
       else { for (const s of slices) s.visible = false; st.grow = 0; st.wasIn = false; }
       if (c.kind === 'tiller') { HW = w / 2; const low = c.on && c.rise < REACH.tiller, inn = low && c.pto && F.type === 'soil'; trace('t', tw, T.work.x, T.work.z, inn && fwd, OP.till, -HW, HW);
@@ -362,11 +382,11 @@ export function createField(scene, renderer, camera, G) {
     else { for (const s of slices) s.visible = false; st.grow = 0; }
     stepP(clod, dt, false); stepP(chip, dt, true); stepD(dt); flush();
     // 影子：車身與農具各一塊，畫在地面著色器裡，會貼著犁溝起伏
-    _c.set(c.wheelF[0] * 0.5 + c.wheelR[0] * 0.5, 0, 0).applyMatrix4(vm); C.uSh.value[0].set(_c.x + 0.8, _c.z + 1.6, fx, fz); C.uShS.value[0].set(12, 7.2, 0.42);
-    if (T && T.bb) { T.bb.getCenter(_c).applyMatrix4(tw); T.bb.getSize(_s); C.uSh.value[1].set(_c.x + 0.4, _c.z + 0.9, fx, fz); C.uShS.value[1].set(_s.x * 0.45, _s.z * 0.45, 0.34 - 0.05 * Math.min(3, Math.max(0, c.rise))); } else C.uShS.value[1].z = 0;
+    _c.set(c.wheelF[0] * 0.5 + c.wheelR[0] * 0.5, 0, 0).applyMatrix4(vm); C.uSh.value[0].set(_c.x + 0.8, _c.z + 1.6, fx, fz); C.uShS.value[0].set(12, 7.2, 0.42); C.uPc.value[0].set(_c.x, _c.z, fx, fz); C.uPs.value[0].set(10.5, 6.6, 1.1);
+    if (T && T.bb) { T.bb.getCenter(_c).applyMatrix4(tw); T.bb.getSize(_s); C.uPc.value[1].set(_c.x, _c.z, fx, fz); C.uPs.value[1].set(_s.x * 0.5, _s.z * 0.5, Math.max(0.3, (c.kind === 'mower' ? 0.55 : 0.4) + c.rise)); C.uSh.value[1].set(_c.x + 0.4, _c.z + 0.9, fx, fz); C.uShS.value[1].set(_s.x * 0.45, _s.z * 0.45, 0.34 - 0.05 * Math.min(3, Math.max(0, c.rise))); } else { C.uShS.value[1].z = 0; C.uPs.value[1].z = 99; }
     _c.set(c.wheelF[0] + 3, 0, 0).applyMatrix4(vm); C.uLamp.value.set(_c.x, _c.z, fx, fz); };
 
-  F.quality = (q, now) => { LOD.want = q.grass; if (now) LOD.now = q.grass; for (const h of LOD.hulls) h.visible = q.hull; LOD.near.setIndex(LOD.idx[q.fine ? 0 : 1]); thin(0); };
+  F.quality = (q, now) => { LOD.want = q.grass; if (now) LOD.now = q.grass; for (const h of LOD.hulls) h.visible = q.hull; LOD.near.setIndex(LOD.idx[q.mesh]); thin(0); };
   const thin = dt => { const d = LOD.want - LOD.now; LOD.now += Math.abs(d) < dt * 0.35 ? d : Math.sign(d) * dt * 0.35; LOD.grass.instanceCount = Math.round(LOD.n * LOD.now); C.uBw.value = 1 + (1 - LOD.now) * 0.55; };   // 草慢慢變疏、葉片略加寬，看不出跳動
   // 圍籬：車頭或農具尾端碰到就停住；只擋「更往外」的移動，所以可以倒車或轉向離開。回傳 true = 擋住
   const over = (x, z) => Math.max(0, BOUND.x0 - x, x - BOUND.x1, BOUND.z0 - z, z - BOUND.z1);

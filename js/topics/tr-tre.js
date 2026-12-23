@@ -158,7 +158,7 @@ export function createSteerPedal(host) {
         labels: () => [['離合器踏板', [-8.1, -1.8, -1.85]], ['踏板橫軸', [DT.PED.piv.x, DT.PED.piv.y - 0.3, -0.6]], ['離合器拉桿', [-8.0, -3.4, -1.3]], ['分離叉', [-6.45, -3.0, -1.3]]] },
       { s: '煞車', t: '左右煞車踏板與連接片', shot: shot([-5.0, 0.2, 5.6], [-8.2, -2.1, 1.8]), hl: null, iso: ['drive', 'pedal'], body: () => `
         <p>右腳前方有兩片<b>煞車踏板</b>（brake pedal），左片管左後輪、右片管右後輪。在田頭只踩內側一片，那一側後輪停住，車子就繞著它小半徑迴轉。</p>
-        <p>上路前要把<b>連接片</b>（interlock plate）扣上，兩片一起踩，兩輪同時煞，車子才不會在高速時突然偏轉。</p>
+        <p>上路前要把<b>連接片</b>（interlock plate）扣上，兩片一起踩，兩輪同時煞，車子才不會在高速時突然偏轉。只踩一片時的行進路線見<a href="#brake" data-goto="brake:5">踏板到車輪的力</a>。</p>
         ${labSegP('sp-side', [['L', '踩左片'], ['R', '踩右片']], S.brSide)}${labSegP('sp-link', [['off', '連接片翻開'], ['on', '連接片扣上']], S.link)}
         ${ctlP('sp-bf', '腳踩力', 0, 300, 5)}${cv('sp-cv', 190, '迴轉軌跡俯視圖')}
         ${res([['sp-r1', '被煞住的輪'], ['sp-r2', '每輪煞車鼓扭矩'], ['sp-r3', '迴轉半徑（後軸中心）']])}`,
@@ -371,7 +371,7 @@ export function createSteerPedal(host) {
         put('sp-r1', c > 0.98 ? '接合：動力傳到後輪' : c > 0.02 ? `半離合（傳 ${fmt(c * 100)}%）` : '分離：動力切斷', c <= 0.02);
         put('sp-r2', `${fmt(150 * BK.ped * BK.eff)} N`); { const b = bench(ts.run && ts.crankT <= 0); put('sp-r3', `${fmt((b ? b.vL : 0) / VEH.rRear * 60 / (2 * Math.PI), 1)} rpm`); }
         const p = prep('sp-cv'); if (p) drawPedal(p); break; }
-      case '12:1': { const [bl, br] = brakes(), Fs = S.brF * BK.ped * BK.cam * BK.eff, Td = BK.bf * BK.mu * Fs * BK.r, one = (bl > 0.99) !== (br > 0.99);
+      case '12:1': { const [bl, br] = brakes(), Fs = S.brF * BK.ped * BK.cam * BK.eff, Td = BK.bf * Fs * BK.r, one = (bl > 0.99) !== (br > 0.99);
         put('o-sp-bf', `${fmt(S.brF)} N`);
         put('sp-r1', linked() ? '左＋右（連接片扣上）' : S.brSide === 'L' ? '只有左後輪' : '只有右後輪');
         put('sp-r2', `${fmt(Td)} N·m`); put('sp-r3', one ? `${fmt(host.B_REAR / 2, 2)} m（繞煞住的輪）` : bl > 0.99 ? '直線停車' : `${fmt(VEH.L / Math.tan(VEH.dMax), 1)} m（只靠方向盤）`, false);

@@ -5,12 +5,12 @@
 // 轉動件都放在 axle()：群組已轉 90°，裡面的零件一律以本地 z 為軸（本地 z = 場景 x）。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss, term } from './lab-kit.js?v=1290';
-import { gearParts } from './gear-geo.js?v=1290';
-import { contactShadow } from './mach-light.js?v=1290';
-import { TEETH, RANGE, MAIN, SEL, GEAR_I, SLV } from './tr-trb.js?v=1290';
-import { GEAR_I as CAR_I, FINAL as CAR_F } from './car-drive.js?v=1290';
-import { loadDrivetrain } from './tr-cad.js?v=1290';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss, term } from './lab-kit.js?v=1300';
+import { gearParts } from './gear-geo.js?v=1300';
+import { contactShadow } from './mach-light.js?v=1300';
+import { TEETH, RANGE, MAIN, SEL, GEAR_I, SLV } from './tr-trb.js?v=1300';
+import { GEAR_I as CAR_I, FINAL as CAR_F } from './car-drive.js?v=1300';
+import { loadDrivetrain } from './tr-cad.js?v=1300';
 
 const TAU = Math.PI * 2, D = Math.PI / 180, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 const C = { in: '#f2a33a', out: '#5b8def', cnt: '#4dab8c', free: '#c9d1da', slv: '#e9c46a', rail: '#9a8fd0', dark: '#8b96a3', brass: '#d6a13b', force: '#e8590c', bad: '#e03131', tyre: '#5c6570' };

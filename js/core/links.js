@@ -34,7 +34,7 @@
       if (!live.has(o.view) && o.step != null) put('link:' + o.view, { step: o.step }); location.hash = o.view; },
     a: (goto, html, title = '') => `<a class="lk" href="#${esc(goto.split(':')[0])}" data-goto="${esc(goto)}"${title ? ` title="${esc(title)}"` : ''}>${html}</a>`,
     // 膠囊：前面小字是層級（元件／理論）；沒有獨立頁的條目不產生
-    pill(id) { const c = window.CONCEPTS.get(id); return c && c.page ? LINK.a(c.page, `<i>${REG().layer(c.layer).name}</i>${esc(V(c.page.split(':')[0]).name)}`, c.name) : c && c.layer === 3 ? `<span class="lk plan" title="規劃中"><i>${REG().layer(3).name}</i>${esc(c.name)}</span>` : ''; },
+    pill(id) { const c = window.CONCEPTS.get(id); return c && c.page ? LINK.a(c.page, `<i>${REG().layer(c.layer).name}</i>${esc(V(c.page.split(':')[0]).name)}`, c.name) : c && (c.layer === 3 || c.plan) ? `<span class="lk plan" title="規劃中"><i>${REG().layer(c.layer).name}</i>${esc(c.name)}</span>` : ''; },
     pills(ids) { const h = ids.map(LINK.pill).filter(Boolean).join(''); return h ? `<div class="lk-row">${h}</div>` : ''; },
     // 用到這個元件或理論的系統小節（理論：包含用到它的元件的出現處）
     places(id) { const C = window.CONCEPTS, c = C.get(id); if (!c) return []; const seen = new Set(), out = [];

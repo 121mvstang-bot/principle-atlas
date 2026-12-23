@@ -1,6 +1,6 @@
 // 原理圖鑑｜引擎 第 1 章「爆炸與轉動」：密閉燃燒 → 活塞 → 活塞環 → 連桿與曲軸 → 飛輪
-import { Shot, Runner, leakArea, G, P0, RAD, GAS, PHI_MIN, slider } from './engine-core.js?v=1360';
-import { tempColor } from './engine-gas.js?v=1360';
+import { Shot, Runner, leakArea, G, P0, RAD, GAS, PHI_MIN, slider } from './engine-core.js?v=1370';
+import { tempColor } from './engine-gas.js?v=1370';
 import { Color } from 'three';
 const jc = new Color();
 const bar = p => p / 1e5, N0 = 260;
@@ -39,7 +39,7 @@ export function chapter1(X) {
     // ---------------------------------------------------------------- 1.1
     { s: '燃燒', t: '密閉空間裡的燃燒', prob: '一個鐵罐，容積大約是三分之一瓶礦泉水，裡面裝著空氣和 16 mg 的汽油蒸氣，換成液體還不到一滴。',
       ground: () => 158, parts: ['linerS', 'glassS', 'floor', 'lid', 'plug', 'gauge'], view: { at: [14, 212, 0], az: 22, el: 15, h: 170, w: 240, hm: 176, wm: 190, atm: [14, 214, 0] },
-      html: () => `<p>按「點火」。氣體在幾十毫秒內燒到兩千多度，想膨脹，四面卻都是牆，只好用力往外頂。旁邊的錶會衝到 7 bar 多（平常的大氣大約 1 bar），光是蓋子就被頂了三百多公斤的力。平均到每一塊面積上，這個力叫<b>壓力</b>（pressure）。</p>
+      html: () => `<p>按「點火」。氣體在幾十毫秒內燒到兩千多度，想膨脹，四面卻都是牆，只好用力往外頂。旁邊的錶會衝到 7 bar 多（平常的大氣大約 1 bar），光是蓋子就被頂了三百多公斤的力。這種往四面頂的力，用<a href="#pressure" data-goto="pressure:0">壓力</a>來算。</p>
         <p>接著把蓋子打開，再點一次。火一樣大，也一樣燙，可是氣體從上面跑掉了，指針幾乎沒動。</p>
         ${ui.ctl('e-fuel', '燃料量', 6, 30, 1, fuel, v => v + ' mg')}
         ${ui.chart('罐子裡的壓力')}${ui.res([['e-r1', '最高壓力'], ['e-r2', '頂在蓋子上的力']])}
@@ -64,7 +64,7 @@ export function chapter1(X) {
     { s: '活塞', t: '活塞', prob: '剛才的底板鎖得死死的。這次換上一塊剛好塞進汽缸、可以上下滑的圓柱。',
       ground: () => 84, parts: ['liner', 'glass', 'lid', 'plug', 'gauge', 'piston'], fresh: ['liner', 'piston'], view: { at: [10, 178, 0], az: 22, el: 12, h: 236, w: 260, hm: 236, wm: 190, atm: [12, 180, 0] },
       html: () => `<p>這塊圓柱叫<b>活塞</b>（piston），先用手拖拖看。往上壓，粒子擠在一起，壓力升高，一放手它就彈回來，跟堵住針筒的口再去推它一樣。</p>
-        <p>然後點火。燃氣推著活塞往下跑，空間變大，壓力也跟著掉。推力乘上走過的距離叫<b>功</b>（work），圖上曲線底下塗橘色的面積，就是這一次做了多少功。</p>
+        <p>然後點火。燃氣推著活塞往下跑，空間變大，壓力也跟著掉。圖上曲線底下塗橘色的面積，就是活塞這一趟得到的<a href="#energy" data-goto="energy:0">功</a>。</p>
         ${ui.chart('壓力與容積（p–V 圖）', 178)}${ui.res([['e-r1', '目前的推力'], ['e-r2', '對活塞做的功']])}
         ${adv(`<ul class="simple small"><li>推力 = (汽缸壓力 − 大氣壓力) × 活塞面積。缸徑 80 mm，面積 50.3 cm²，每 1 bar 壓差約 500 N。</li><li>p–V 圖上，曲線往右走所蓋住的面積就是做的功：W = ∫ p dV。</li><li>同樣 16 mg 燃料，活塞會動的時候最高壓力比上一步低，因為火還在燒，空間已經變大。</li><li>用手拖活塞時以絕熱壓縮計算：p V<sup>1.36</sup> 為定值。活塞與負載合計 3 kg、阻力 250 N（設定值），這一步先當作完全不漏氣。</li></ul>`, '進階：推力與功的算法')}${src(SRC.hey)}`,
       next: '活塞要滑得動，就得做得比汽缸小一點。只是多了這圈縫，氣體會從旁邊漏掉。',
@@ -106,10 +106,9 @@ export function chapter1(X) {
     { s: '曲軸', t: '連桿與曲軸', prob: '踩腳踏車的時候，膝蓋只是上下動，輪子卻會轉，靠的是踏板那支曲柄。引擎也是這樣做。',
       parts: ['liner', 'glass', 'lid', 'plug', 'gauge', 'piston', 'rings', 'pin', 'rod', 'crank', 'ccase'], ground: () => -102, fresh: ['ccase', 'crank', 'rod', 'pin'], view: { at: [0, 88, 0], az: 22, el: 10, h: 424, w: 330, hm: 440, wm: 240, atm: [0, 78, 0] },
       html: () => `<p>活塞下面接一支<b>連桿</b>（connecting rod），連桿的另一頭套在一根彎曲的軸上，那根軸叫<b>曲軸</b>（crankshaft）。先按 75° 再點火，看曲軸被推著轉過去。</p>
-        <p>再按「上死點」試一次。這時連桿和曲柄排成一直線，活塞推得再大力，也只是頂著軸心，曲軸動都不動。上死點是活塞走到最高的位置，最低的叫下死點，兩個地方都推不動。3D 裡那條橘線是力臂，轉過上死點 70 多度時最長。</p>
+        <p>再按「上死點」試一次。這時連桿和曲柄排成一直線，活塞推得再大力，也只是頂著軸心，曲軸動都不動。上死點是活塞走到最高的位置，最低的叫下死點，兩個地方都推不動。3D 裡那條橘線是<a href="#torque" data-goto="torque:0">力臂</a>，轉過上死點 70 多度時最長。</p>
         <div class="viz-row en-chips" id="e-ang">${[0, 30, 75, 120, 180].map(a => `<button type="button" class="tool-btn" data-ang="${a}">${a === 0 ? '上死點' : a === 180 ? '下死點' : a + '°'}</button>`).join('')}</div>
         ${ui.chart('曲軸轉到各角度時的力臂', 150)}${ui.res([['e-r1', '目前的力臂'], ['e-r2', '這次的最大扭矩']])}
-        ${window.LINK.pills ? window.LINK.pills(['torque']) : ''}
         ${adv(`<ul class="simple small"><li>上死點（top dead center, TDC）、下死點（bottom dead center, BDC）：活塞換方向的兩個位置。</li><li>扭矩（torque，N·m）= 活塞推力 × 有效力臂。圖上的紅點是目前角度，負值代表會把曲軸往回推。</li><li>有效力臂 = r sin φ [1 + r cos φ ÷ √(L² − r² sin² φ)]；曲柄半徑 r = 40 mm、連桿長 L = 130 mm，最大值約 42 mm，出現在 74° 左右。</li><li>活塞走過的距離叫<b>行程</b>（stroke），等於曲柄半徑的兩倍：80 mm。</li><li>每次點火前，汽缸裡都是 1 bar 的新鮮混合氣，所以靠近上死點時氣體較少（設定）。</li><li>3D 省略了前側的曲柄臂與主軸承，讓連桿和曲柄銷露出來。</li></ul>`, '進階：扭矩、力臂公式與行程')}${src(SRC.hey)}`,
       next: '點一次火，曲軸轉不到半圈就停了，自己過不了下死點。',
       labels: () => [['活塞銷', [12, pose.yPin, 24]], ['連桿', [Math.sin(pose.th) * 22 + 8, 85, 8]], ['曲柄', [Math.sin(pose.th) * 12 + 26, Math.cos(pose.th) * 12 - 22, 0]], ['曲軸箱', [-84, -40, 0], 'l']],

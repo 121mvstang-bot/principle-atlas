@@ -2,8 +2,8 @@
 // 各頁原本自己寫的 gradientMap／outlineMat／toon／M 改成從這裡拿，其餘程式不用動：
 //   const K = droneKit(renderer, scene, { c: [0, 0, 0], r: 0.9, y: -0.4 });  const { toon, M, outlineMat, tint } = K;
 import * as THREE from 'three';
-import { lookOf, lookMat, surface, sectionMat, studioEnv, studioLights } from './lab-look.js?v=1360';
-import { contactShadow } from './mach-light.js?v=1360';
+import { lookOf, lookMat, surface, sectionMat, studioEnv, studioLights } from './lab-look.js?v=1370';
+import { contactShadow } from './mach-light.js?v=1370';
 
 // 塑膠：不反射的射出件（外殼、齒輪、接頭）
 export const plastic = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, metalness: 0, roughness: 0.48, envMapIntensity: 0.75, ...o });

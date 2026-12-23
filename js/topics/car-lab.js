@@ -7,23 +7,24 @@
 //   轉速、相位可用慢動作（sf）播放；讀值一律用實際轉速。
 // 車殼：js/data/car-glb.js（開發期暫用的 Countach 模型，loadCarBody 自動對齊）；載不到時用程序建立的示意外形。
 import * as THREE from 'three';
-import { guardLoop } from './loop-guard.js?v=1360';
+import { guardLoop } from './loop-guard.js?v=1370';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as EN from './car-engine.js?v=1360';
-import { buildCooling, buildTanks } from './car-acc.js?v=1360';
-import * as CD from './car-drive.js?v=1360';
-import * as BD from './car-body.js?v=1360';
-import * as LOOK from './mach-look.js?v=1360';   // 分色／實際外觀切換（和曳引機共用）
-import * as MP from './mach-pick.js?v=1360';     // 零件點選與零件介紹面板（和曳引機共用）
-import * as MI from './mach-intro.js?v=1360';    // 讀取進度、就緒淡入、開場運鏡（和曳引機共用）
-import * as ML from './mach-light.js?v=1360';   // 12/11：均勻打光、地面陰影
-import * as MS from './mach-settings.js?v=1360';   // 12/10：「顯示設定」浮動面板（和曳引機共用）
-import * as MO from './mach-orbit.js?v=1360';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和曳引機共用）
-import { carFlow } from './car-flow.js?v=1360';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、齒輪油
-import * as MT from './mach-tour.js?v=1360';     // 12/11：「自動講解」播放器（和曳引機共用）
-import * as TT from './car-tour.js?v=1360';      // 汽車的講解腳本（先做第 1 章：1.1、1.2）
-import { createCarEngineSteps } from './car-engine-steps.js?v=1360';   // 12/11：2.1、2.2 一步一步組 V12（小步、曲軸角拖桿、即時小圖；同曳引機 engine-steps.js）
+import * as EN from './car-engine.js?v=1370';
+import { buildCooling, buildTanks } from './car-acc.js?v=1370';
+import { buildRig } from './car-rig.js?v=1370';
+import * as CD from './car-drive.js?v=1370';
+import * as BD from './car-body.js?v=1370';
+import * as LOOK from './mach-look.js?v=1370';   // 分色／實際外觀切換（和曳引機共用）
+import * as MP from './mach-pick.js?v=1370';     // 零件點選與零件介紹面板（和曳引機共用）
+import * as MI from './mach-intro.js?v=1370';    // 讀取進度、就緒淡入、開場運鏡（和曳引機共用）
+import * as ML from './mach-light.js?v=1370';   // 12/11：均勻打光、地面陰影
+import * as MS from './mach-settings.js?v=1370';   // 12/10：「顯示設定」浮動面板（和曳引機共用）
+import * as MO from './mach-orbit.js?v=1370';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和曳引機共用）
+import { carFlow } from './car-flow.js?v=1370';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、齒輪油
+import * as MT from './mach-tour.js?v=1370';     // 12/11：「自動講解」播放器（和曳引機共用）
+import * as TT from './car-tour.js?v=1370';      // 汽車的講解腳本（先做第 1 章：1.1、1.2）
+import { createCarEngineSteps } from './car-engine-steps.js?v=1370';   // 12/11：2.1、2.2 一步一步組 V12（小步、曲軸角拖桿、即時小圖；同曳引機 engine-steps.js）
 
 const $ = id => document.getElementById(id);
 const canvas = $('carcanvas'), stage = canvas.parentElement, info = $('carinfo');
@@ -80,7 +81,7 @@ const SYS = {
   drive:    { name: '傳動',       color: '#3d9a5f' },
   wheel:    { name: '車輪',       color: '#5b6270' },
   steer:    { name: '轉向',       color: '#b5651d' },
-  susp:     { name: '前懸吊（示意）', color: '#d6336c' },   // 6 節的程序雙 A 臂與彈簧避震器（car-body.js buildFrontRig）   // 方向盤、轉向柱下段、小齒輪、齒條、拉桿（5.1）
+  susp:     { name: '懸吊與車架', color: '#d6336c' },   // 6 節的程序雙 A 臂與彈簧避震器（car-body.js buildFrontRig）   // 方向盤、轉向柱下段、小齒輪、齒條、拉桿（5.1）
 };
 const bySys = {};                 // 系統 → [{ mesh, mat, hull, kind }]；kind：solid（聚焦時換淡灰）、ghost（半透明殼體）、fx（火花、氣體等）
 const reg = (sys, mesh, mat, hull, kind = 'solid') => { (bySys[sys] ||= []).push({ mesh, mat, hull, kind }); mesh.userData.sys = sys; mesh.userData.mat0 = mat; };   // mat0：原始 toon 材質（兩種外觀的快取掛在它上面）
@@ -124,7 +125,7 @@ const drive = CD.buildCarDrive(car, (geo, kind, name, pid, o) => { const m = M(g
 const gbGhost = drive.case;   // 離合器殼、變速箱殼（左半，實體）
 const shell = BD.buildShell(car);
 const chassis = BD.buildChassis(car, M);
-const RIG = BD.buildFrontRig(car, M);   // 5.1 轉向柱下段＋齒條＋拉桿、6 前懸吊雙 A 臂＋彈簧避震器（程序教學件，只在該節顯示）
+const RIG = buildRig(car, M);   // 四輪懸吊、輪轂與碟煞、齒條轉向、踏板、鋼管車架（car-rig.js）
 const procW = {};
 for (const [k, x, s] of [['RL', 0, -1], ['RR', 0, 1], ['FL', BD.DIM.WB, -1], ['FR', BD.DIM.WB, 1]]) {
   const steer = new THREE.Group(); steer.position.set(x, BD.DIM.rW, s * (k[0] === 'F' ? BD.DIM.trackF : BD.DIM.trackR) / 2); car.add(steer);
@@ -236,7 +237,7 @@ function driveTrain(dt) {
 }
 
 // ---------- 系統聚焦 ----------
-const FOCUS = { 0: null, 1: ['engine'], 2: ['valve', 'engine'], 3: ['fuel', 'engine', 'valve'], 4: ['cooling', 'engine', 'valve'], 5: ['electric', 'engine', 'valve'], 6: ['ignition', 'engine', 'valve'], 7: ['drive', 'engine', 'valve'], 8: ['drive'], 9: ['drive', 'wheel'], 10: ['drive', 'engine', 'valve', 'wheel'], 11: ['wheel', 'steer'], 12: ['wheel', 'susp'], 13: ['wheel', 'drive'], 14: null, 15: null, 16: null };   // 15 = 1.1（分段鈕可只看一個系統）、16 = 1.2
+const FOCUS = { 0: null, 1: ['engine'], 2: ['valve', 'engine'], 3: ['fuel', 'engine', 'valve'], 4: ['cooling', 'engine', 'valve'], 5: ['electric', 'engine', 'valve'], 6: ['ignition', 'engine', 'valve'], 7: ['drive', 'engine', 'valve'], 8: ['drive'], 9: ['drive', 'wheel'], 10: ['drive', 'engine', 'valve', 'wheel'], 11: ['wheel', 'steer', 'susp'], 12: ['wheel', 'susp', 'drive'], 13: ['wheel', 'steer', 'susp', 'drive'], 14: null, 15: null, 16: null };   // 15 = 1.1（分段鈕可只看一個系統）、16 = 1.2
 var bodyBare = false, lodFar = false;
 // 遠看時（整台車入鏡）小零件不畫描邊：線擠在一起只會變成一團黑，也省一半三角形
 const lodSmall = it => { if (it.small === undefined) { const g = it.mesh.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); it.small = !it.mesh.userData.nm && g.boundingSphere.radius < 4.2; } return it.small; };
@@ -245,18 +246,20 @@ function lodVis() { const far = camera.position.distanceTo(controls.target) > 34
 function applyFocus() {
   const f = cs.drive ? null : cs.iso || (cs.open ? FOCUS[cs.step] : null);
   if (PK) PK.unpaint();   // 零件點選的高亮：換材質前還原、換完再塗回
+  bodyBare = !!(f && !f.includes('body') && cs.step >= 1 && cs.step <= 13 && LOOK.getLook() !== 'flow');
   for (const [sys, list] of Object.entries(bySys)) {
-    const on = !f || f.includes(sys);
+    const on = !f || f.includes(sys), hide = bodyBare && !on && /^(drive|cooling|fuel|ignition|electric)$/.test(sys);   // 近看的小節：無關的系統整個不畫（淡化後只剩一片霧，也省三角形）
     for (const it of list) {
       if (it.kind === 'ghost') { it.mesh.visible = !!(cs.shell && on && !cs.drive); continue; }
       if (it.kind === 'fx') continue;
+      if (/^(drive|cooling|fuel|ignition|electric)$/.test(sys)) it.mesh.visible = !hide;
       it.mesh.material = on ? LOOK.lookMat(it.mat, sysCol(sys)) : ghostMat;
       if (it.hull) it.hull.visible = !!on && !(lodFar && lodSmall(it));
     }
   }
   shell.visible = !!(cs.body && !glb.root);
-  if (glb.root) { const bare = bodyBare = f && !f.includes('body') && cs.step >= 1 && cs.step <= 10 && LOOK.getLook() !== 'flow'; const dup = cs.cut && !cs.drive && cs.shell;   // 剖開時改看程序建立的排氣管，車殼模型自己的那一組收起來
-    for (const y of ['body', 'chassis', 'wheel']) for (const it of bySys[y] || []) if (it.mesh.userData.nm) it.mesh.visible = (!bare || f.includes(y)) && !(dup && /Exhausts6/.test(it.mesh.userData.nm));   // 引擎、傳動的近看小節：淡化的車殼只剩一片霧，整個收起來
+  if (glb.root) { const bare = bodyBare; const dup = cs.cut && !cs.drive && cs.shell;   // 剖開時改看程序建立的排氣管，車殼模型自己的那一組收起來
+    for (const y of ['body', 'chassis', 'wheel']) for (const it of bySys[y] || []) if (it.mesh.userData.nm) it.mesh.visible = (!bare || f.includes(y)) && !(dup && /Exhausts6|Suspension[FR]|Caliper/.test(it.mesh.userData.nm));   // 引擎、傳動的近看小節：淡化的車殼只剩一片霧，整個收起來
     glb.root.visible = !!cs.body; if (glb.boot) glb.boot.visible = !!cs.body; }
   if (PK) PK.paint();
   layVis();
@@ -294,6 +297,7 @@ const SRC = {
   fer: '<a href="https://en.wikipedia.org/wiki/Ferruccio_Lamborghini" target="_blank" rel="noopener">Wikipedia：Ferruccio Lamborghini</a>',
   trat: '<a href="https://www.lamborghini-tractors.com/en-eu/history" target="_blank" rel="noopener">Lamborghini Trattori 官網</a>',
   gt: '<a href="https://en.wikipedia.org/wiki/Lamborghini_350_GT" target="_blank" rel="noopener">Wikipedia：350 GT</a>',
+  sn: '<a href="https://supercarnostalgia.com/blog/lamborghini-countach-lp400" target="_blank" rel="noopener">Supercar Nostalgia</a>',
   scn: '<a href="https://supercarnostalgia.com/blog/lamborghini-countach-lp400-s" target="_blank" rel="noopener">Supercar Nostalgia：LP400 S（LP400 與 S 的輪圈比較）</a>',
 };
 const REFS = `<div class="refs-h">延伸閱讀與數據來源</div><ul class="refs">
@@ -304,7 +308,7 @@ const REFS = `<div class="refs-h">延伸閱讀與數據來源</div><ul class="re
 // ---------- 各節專屬控制（同曳引機 tractor-lab.js 的 LAB／updLab）：狀態放 LAB，3D、台架模擬與駕駛模型讀它 ----------
 // 數值皆為教學模型的估計值，除非註明來源
 const LAB = { m: 75, load: 100, cr: ENG.cr, ivc: EN.VT.ivc, evo: EN.VT.evo, thr: 100, dV: 36, amb: 30, fan: 'auto', vcar: 60,
-  vbat: 12.6, tc: 20, advM: 'auto', adv: 30, clPed: 0, clF: CL.F, clMu: CL.mu, nShift: 7000, muL: 1.0, dk: 'open', lay: 'cnt',
+  vbat: 12.6, tc: 20, advM: 'auto', adv: 30, clPed: 0, clF: CL.F, clMu: CL.mu, nShift: 7000, muL: 1.0, dk: 'lsd', lay: 'cnt', vw11: 'rack', vw12: 'f', vw13: 'd',
   sw: 0, bump: 0, kS: 30, pedF: 0, v0: 100, Cd: 0.42, A: 1.7, sysV: 'all', hcg: 0.45, ay: 0.8 };   // 最後三個：1.1 看一個系統、1.2 重心高度 m、側向加速度 g
 const labOn = k => !cs.drive && cs.open && cs.step === k;
 // 1.1「看一個系統」：分段鈕 → 只顯示這些系統（同右上目錄點章名；和曳引機 1.1 一樣）
@@ -371,9 +375,9 @@ function steerCalc() {   // 方向盤角 → 平均前輪角（轉向比 = 滿�
 }
 const SU = { mu: 45, kt: 200 };                                                      // 每輪非彈簧質量 kg、輪胎剛度 N/mm（估計值）
 const suCalc = () => { const ms = (mTot() - 4 * SU.mu) / 4, k = LAB.kS * 1000; return { ms, k, f: Math.sqrt(k / ms) / TAU, fw: Math.sqrt((k + SU.kt * 1000) / SU.mu) / TAU, sag: ms * g0 / k, dF: k * LAB.bump / 1000 }; };
-const BKC = { ped: 4.5, dm: 0.0222, dpF: 0.048, dpR: 0.038, mu: 0.38, rF: 0.115, rR: 0.11, h: 0.45, mDisc: 6, c: 460, front: 0.7 };   // 踏板比、主缸直徑、卡鉗活塞直徑（每側 2 個）、來令 μ、有效半徑 m、重心高、碟盤質量 kg、比熱、前輪吸收比例（估計值）
+const BKC = { ped: 4.5, boost: 2, dm: 0.0222, dpF: 0.048, dpR: 0.038, mu: 0.38, rF: 0.11, rR: 0.11, h: 0.45, mDisc: 6, c: 460, front: 0.7 };   // 踏板比、主缸直徑、卡鉗活塞直徑（每側 2 個）、來令 μ、有效半徑 m、重心高、碟盤質量 kg、比熱、前輪吸收比例（估計值）
 function brakeCalc() {
-  const p = LAB.pedF * BKC.ped / (Math.PI / 4 * BKC.dm ** 2), Ap = d => 2 * Math.PI / 4 * d * d;
+  const p = LAB.pedF * BKC.ped * BKC.boost / (Math.PI / 4 * BKC.dm ** 2), Ap = d => 2 * Math.PI / 4 * d * d;
   const Tf = 2 * BKC.mu * p * Ap(BKC.dpF) * BKC.rF, Tr = 2 * BKC.mu * p * Ap(BKC.dpR) * BKC.rR, m = mTot();
   let a = 2 * (Tf + Tr) / VEH.r / m;   // 未鎖死時的減速度
   const Nf = m * g0 * (1 - VEH.rearShare) + m * Math.min(a, g0) * BKC.h / VEH.L, Nr = m * g0 - Nf;   // 減速時重量往前移
@@ -422,8 +426,11 @@ function layVis() {   // applyFocus 之後也要呼叫（它會重設所有半�
 // 引擎的兩種畫法：平常是實體鑄件（切開右半），2.1、2.2 單看一缸的小步改用半透明外形；左排蓋著時，裡面看不到的零件不畫
 function engVis() {
   const ces = (labOn(1) || labOn(2)) && !(CES && CES.full()), f = cs.drive ? null : cs.iso || (cs.open ? FOCUS[cs.step] : null), cast = cs.shell && !ces && !cs.drive, inn = !cast || LOOK.getLook() === 'flow';
+  const only = bodyBare && (cs.step === 8 || cs.step === 9 || cs.step >= 11) && LOOK.getLook() !== 'flow';   // 只看傳動、轉向、懸吊、煞車的小節：引擎室整組收起來，不留一片霧
+  E.root.visible = COOL.root.visible = TANKS.root.visible = !only; if (cs.step >= 11 && bodyBare) drive.case.visible = false; else if (!cs.drive) drive.case.visible = !!cs.shell && !(labOn(10) && LAB.lay === 'std');
+  const fl = WH.FL; if (fl && fl.steer) fl.spin.visible = !(labOn(13) && LAB.vw13 === 'd');   // 6.3 看碟煞：左前輪拆下
   E.cast.visible = cast; for (const m of E.shells) m.visible = ces && cs.shell && (!f || f.includes(m.userData.sys));
-  E.rightIn.visible = TANKS.right.visible = !cs.cut || labOn(3); COOL.rightH.visible = !cs.cut || labOn(4); COOL.right.visible = TANKS.tankR.visible = !labOn(1); E.rightEx.visible = !cs.cut;
+  E.rightIn.visible = TANKS.right.visible = !cs.cut || labOn(3); COOL.rightH.visible = !cs.cut || labOn(4); COOL.right.visible = !labOn(1); TANKS.tankR.visible = !cs.cut || labOn(3); E.rightEx.visible = !cs.cut;
   if (!inn) { for (let i = 0; i < 6; i++) { E.pistons[i].visible = E.gas[i].g.visible = false; E.sparks[i].visible = false; } for (const v of E.valves) if (v.c.b === 0) v.vg.visible = false; for (const cm of E.cams) if (cm.b === 0) cm.g.visible = false; engVis.off = true; }
   else if (engVis.off) { engVis.off = false; if (!ces) { E.pistons.forEach(o => { o.visible = true; }); E.gas.forEach(o => { o.g.visible = true; }); E.valves.forEach(v => { v.vg.visible = true; }); } for (const cm of E.cams) cm.g.visible = true; }
 }
@@ -431,13 +438,14 @@ function wheelLab() {   // 每幀：方向盤轉角（5.1 滑桿或駕駛）；�
   const swA = cs.drive ? dv.steer * VEH.swRatio * VEH.dMax : labOn(11) ? LAB.sw * D2R : 0;   // 方向盤轉角 rad（正＝左轉＝駕駛看是逆時針）
   if (glb.sw) glb.sw.pivot.quaternion.setFromAxisAngle(glb.sw.axis, swA);
   const on11 = labOn(11), on12 = labOn(12);
-  RIG.steer.visible = on11; RIG.susp.visible = on12; for (const m of glb.suspF || []) m.visible = !on12 && !bodyBare;   // 6：車殼模型的前懸吊（一個網格、不能拆臂）換成程序的雙 A 臂
+  RIG.root.visible = !cs.drive && (!!cs.cut || !glb.root || bodyBare) && !(bodyBare && cs.step <= 10);   // 剖開時顯示程序建立的懸吊、煞車、車架；車殼模型自己的懸吊與卡鉗收起來（applyFocus 的 dup）
   if (cs.drive) return;
   const s = on11 ? steerCalc() : null, sg = Math.sign(LAB.sw);
   for (const [k, side] of [['FL', -1], ['FR', 1]]) { const w = WH[k]; if (!w) continue;
     w.steer.rotation.y = s && s.d > 1e-3 ? sg * Math.atan(VEH.L / (s.Rr + sg * side * VEH.Bf / 2)) : 0;
-    w.c0 ??= w.steer.position.y; w.steer.position.y = w.c0 + (k === 'FL' && on12 ? LAB.bump / 100 : 0); }   // mm → 場景單位（÷ 100）
-  if (on11 || on12) RIG.update({ wheels: WH, rack: -sg * 0.009 * Math.abs(LAB.sw) * D2R * 10, pinA: swA, dy: bodyDy, bump: { FL: on12 ? LAB.bump / 100 : 0 }, cut: cs.cut });   // 齒條位移 = r_p θ（m → 場景單位 × 10）；左轉齒條往左（−z）
+    w.c0 ??= w.steer.position.y; w.steer.position.y = w.c0 + (on12 && k === (LAB.vw12 === 'r' ? 'RL' : 'FL') ? LAB.bump / 100 : 0); }
+  for (const [k, side] of [['RL', 'L'], ['RR', 'R']]) { const w = WH[k]; if (!w) continue; w.c0 ??= w.steer.position.y; w.steer.position.y = w.c0 + (on12 && k === 'RL' && LAB.vw12 === 'r' ? LAB.bump / 100 : 0); drive.setWheel(side, w.steer.position.y - w.c0); }   // mm → 場景單位（÷ 100）
+  if (RIG.root.visible) RIG.update({ wheels: WH, rack: -sg * 0.009 * Math.abs(LAB.sw * (on11 ? 1 : 0)) * D2R * 10, pinA: swA, dy: bodyDy, clutch: labOn(7) ? LAB.clPed : cs.clutch ? 1 : 0, brake: labOn(13) ? LAB.pedF / 600 : 0, gas: labOn(3) ? LAB.thr / 100 : 0, armR: !cs.cut || bodyBare && (cs.step === 11 || cs.step === 13) });   // 齒條位移 = r_p θ（m → 場景單位 × 10）；左轉齒條往左（−z）
 }
 var LAYV = (() => {   // var：applyFocus 可能更早被呼叫（那時還是 undefined）；3.5 的比較：一般中置佈局的變速箱（半透明，在後軸後方）＋重心標記
   const alt = ghost(new THREE.BoxGeometry(2.6, 2.4, 2.6), '#e8590c', 'drive'); alt.position.set(LAYM.xGb.std * 10, 3.6, 0); car.add(alt); alt.visible = false;
@@ -459,7 +467,7 @@ const LC = {
 const labBox = (inner, note) => `<div class="tr-ctl-lab"><div class="tr-ctl-h">本節操作${note ? `<span>${note}</span>` : ''}</div>${inner}</div>`;
 const labSeg = (key, opts) => `<div class="seg" data-lab="${key}" role="group" style="grid-template-columns:repeat(${opts.length},1fr)">${opts.map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${String(k) === String(LAB[key])}">${l}</button>`).join('')}</div>`;
 info.addEventListener('input', e => { const c = LC[e.target.id]; if (!c) return; LAB[c[0]] = +e.target.value; labApply(); upd(); });
-info.addEventListener('click', e => { const b = e.target.closest('.seg[data-lab] [data-v]'); if (!b) return; const g = b.closest('.seg'); LAB[g.dataset.lab] = b.dataset.v;
+info.addEventListener('click', e => { const b = e.target.closest('.seg[data-lab] [data-v]'); if (!b) return; const g = b.closest('.seg'); LAB[g.dataset.lab] = b.dataset.v; if (/^vw/.test(g.dataset.lab)) { labApply(); goShot(); }
   g.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x === b)); labApply(); upd(); });
 const src = (...xs) => `<p class="small muted tr-ctl-src">來源：${xs.join('；')}</p>`;
 
@@ -491,7 +499,7 @@ const STEPS = [
     <p class="small">車殼是 25th Anniversary 版，輪胎比 LP400 寬；引擎與傳動是照 LP400 規格畫的教學模型。</p>
     ${src(SRC.wiki, SRC.lambo, SRC.scn, 'Longstone Tyres（原廠與 25th Anniversary 輪胎）', 'Fiat 311R 數據見曳引機頁 1.2（同系列 312R：TractorData、Koneviesti）')}` },
   // 12/11：2.1、2.2 改成「一步一步組 V12」（car-engine-steps.js 的小步；操作框裡有小步切換、曲軸角拖桿與即時小圖）；鏡頭依目前小步（CES.shot）
-  { t: 'V12 引擎本體：60° V 型 12 缸', e: '60° V12 Four-Stroke', s: 'V12', get shot() { return (CES && CES.shot(1)) || [[-9, 12.5, 15], [5, 5.4, 0]]; }, html: () => `
+  { t: 'V12 引擎本體', e: '60° V12 Four-Stroke', s: 'V12', get shot() { return (CES && CES.shot(1)) || [[-9, 12.5, 15], [5, 5.4, 0]]; }, html: () => `
     ${labBox(CES ? CES.html(1) : '', '')}
     ${fx('s = r cos ψ + √(L² − r² sin² ψ)', 'c-pis')}
     ${fx('有效力臂 = r sin ψ [1 + r cos ψ ÷ √(L² − r² sin² ψ)]；扭矩 = (p − p₀) A × 有效力臂', 'c-arm')}
@@ -502,7 +510,7 @@ const STEPS = [
       <li>單缸排氣量 ${fmt(Vd / 12 * 1e6)} cc，曳引機 ${fmt(TR.Vd1 * 1e6)} cc；點火間隔 60°，曳引機 4 缸 180°。</li><li>汽油引擎靠火星塞點火（2.6），壓縮比 10.5；柴油曳引機靠壓縮自燃，壓縮比 17（TractorData）。</li>
       <li>3D 是依 LP400 規格建立的教學模型，不是實車內構。其他汽缸數與排列見<a href="#engine" data-goto="engine:5.2">引擎種類</a>。</li></ul>
     ${src(SRC.lambo + '（缸徑、行程、壓縮比、最大扭力）', '<a href="https://ciechanow.ski/internal-combustion-engine/" target="_blank" rel="noopener">Bartosz Ciechanowski：Internal Combustion Engine</a>（一步一步組引擎的教學順序參考）', '扭力曲線、p–V 循環與連桿長為估計值；曲柄排列與點火順序為推測')}` },
-  { t: '配氣：雙頂置凸輪軸 DOHC', e: 'Double Overhead Camshafts', s: 'DOHC', get shot() { return (CES && CES.shot(2)) || [[9, 15, 9], [4.8, 6.8, 0]]; }, html: () => `
+  { t: '雙頂置凸輪軸', e: 'Double Overhead Camshafts', s: 'DOHC', get shot() { return (CES && CES.shot(2)) || [[9, 15, 9], [4.8, 6.8, 0]]; }, html: () => `
     ${labBox(CES ? CES.html(2) : '', '')}
     ${fx('r<sub>eff</sub> = V(IVC) ÷ V<sub>c</sub>', 'c-reff')}
     ${fx('凸輪軸轉速 = 曲軸 ÷ 2；錯一齒 = 360° ÷ 40 齒 × 2 = 18°（曲軸角）', 'c-chain')}
@@ -511,18 +519,18 @@ const STEPS = [
     <ul class="simple small"><li>曳引機是頂置氣門（OHV）：凸輪軸在缸體內，經挺桿、推桿、搖臂才推到氣門（${tr(2)}）。</li><li>8,000 rpm 時進氣門每次只開幾毫秒；往復的零件越輕，彈簧越能讓氣門跟上凸輪，不會「浮動」（valve float）。拿掉推桿與搖臂，就是 DOHC 能轉得比 OHV 高的主因。</li>
       <li>3D 的凸輪外形照原廠正時的估計值建立；滑桿只改氣門的開關時機，凸輪外形不重建（示意）。</li></ul>
     ${src(SRC.lambo + '（正時鏈、每缸 2 氣門）', '氣門正時、升程與鏈輪齒數為估計值')}` },
-  { t: '燃油與進氣：化油器', e: 'Carburettor & Throttle', s: '化油器', shot: [[9.5, 15, 14], [5, 6.0, 1.2]], html: () => `
-    <p>左右兩排的外側各掛 3 具 Weber 45 DCOE <b>化油器</b>（carburettor），一具兩個喉口，12 個喉口剛好一缸配一個（${SRC.lambo}）。空氣從外側的喇叭口橫著吸進來，彎過凸輪蓋，再從兩支凸輪軸中間往下進汽缸；汽油由引擎兩旁的油箱，經電動泵送到化油器上方的油管。</p>
+  { t: '化油器', e: 'Carburettor & Throttle', s: '化油器', shot: [[9.5, 15, 14], [5, 6.0, 1.2]], html: () => `
+    <p>左右兩排的外側各掛 3 具 Weber 45 DCOE <b>化油器</b>（carburettor），一具兩個喉口，12 個喉口剛好一缸配一個（${SRC.lambo}）。空氣從外側的喇叭口橫著吸進來，彎過凸輪蓋，再從兩支凸輪軸中間往下進汽缸；汽油裝在引擎兩旁的油箱，一邊 60 公升，由兩個電動泵送到化油器上方的油管。</p>
     <p>油門踏板拉的是喉口裡那片黑色圓板。把節氣門開度往下拉，看右排切開的六個喉口（左排的空氣濾清器外殼照裝），圓板會慢慢把路擋住，歧管裡的真空跟著變大。曳引機的柴油引擎沒有這片板子，出力看噴油量（${tr(3)}）。</p>
     ${labBox(ctl('l-thr', '節氣門開度（油門）', 5, 100, 5), '')}
     ${res([['r-pman', '進氣歧管壓力（估計值）', ''], ['r-thrA', '蝶形閥轉角', '']])}
-    ${ctl('l-dV', '文氏管喉徑 d', 28, 42, 1)}${res([['r-vv2', '文氏管平均流速（目前設定）', 'Q ÷ (π d² ÷ 4)']])}
+    <div class="adv-only">${ctl('l-dV', '文氏管喉徑 d', 28, 42, 1)}${res([['r-vv2', '文氏管平均流速（目前設定）', 'Q ÷ (π d² ÷ 4)']])}</div>
     ${fx('Δp = ½ ρ v²', 'c-carb')}
     ${res([['r-qa', '引擎進氣量（估計值）', 'V<sub>d</sub> · n ÷ 120 · η<sub>v</sub>'], ['r-qt', '每個喉口平均氣流', '÷ 12'], ['r-vv', '文氏管平均流速（估計值）', 'Q ÷ (π d² ÷ 4)'], ['r-dp', '文氏管平均負壓（估計值）', '½ ρ v²'], ['r-fuel', '額定時油耗（估計值）', 'P · BSFC'], ['r-afr', '空燃比（估計值）', '空氣質量 ÷ 汽油質量']])}
     ${gloss([['η<sub>v</sub>', '容積效率（volumetric efficiency，無單位）：全開 0.9，隨節氣門開度線性下降到 0.07（估計值）。'], ['d', '文氏管喉徑（venturi diameter，mm）：預設 36 mm（估計值；45 DCOE 的 45 是節氣門口徑 mm，喉管可換）。'], ['ρ', '空氣密度 1.2 kg/m³。'], ['BSFC', '比油耗 280 g/kWh（估計值）；汽油密度 0.74 kg/L。']])}
     <ul class="simple small"><li>實際氣流是一缸一缸脈動的，瞬間流速比平均值高好幾倍；這裡只算平均。</li><li>理論空燃比約 14.7；全負荷時化油器會給稍濃的混合氣。</li></ul>
-    ${src(SRC.lambo + '（6 具 Weber 45 DCOE）', '喉徑、容積效率與比油耗為估計值；化油器裝在兩排外側、進氣道從凸輪軸中間進去、油箱和泵的位置都是推測')}` },
-  { t: '冷卻：兩側水箱與電動風扇', e: 'Liquid Cooling', s: '冷卻', shot: [[-16, 21, 9], [4.5, 4.8, 0]], html: () => `
+    ${src(SRC.lambo + '（6 具 Weber 45 DCOE）', '喉徑、容積效率與比油耗為估計值；油箱 60 L × 2（Octane）、在門檻後端（Supercar Nostalgia）、兩個 Bendix 電動泵（lambocars）', '化油器裝在兩排外側、進氣道從凸輪軸中間進去、油箱外形與泵的位置是推測')}` },
+  { t: '兩側水箱', e: 'Liquid Cooling', s: '冷卻', shot: [[-16, 21, 9], [4.5, 4.8, 0]], html: () => `
     <p>這台車的水箱在引擎左右兩邊，一邊一個，正對車身側面的進氣盒，車頭沒有水箱（${SRC.wiki}）。橘色水管從 V 谷中間的出水口出來，送熱水到兩側水箱上緣；藍色水管接水箱下緣，回到車尾的水泵。水泵由曲軸後端的皮帶帶動（推測）。跟著白點看水往哪邊流。</p>
     <p>風扇是電動的，車停著也能吹。先把車速拉到 0、風扇關掉，水溫會一路往上；再切回自動，看它停在哪裡。</p>
     ${labBox(`${ctl('l-vcar', '車速（0 = 塞車停住）', 0, 280, 5)}${ctl('l-amb', '環境溫度', -10, 45, 1)}${labSeg('fan', [['auto', '風扇自動'], ['off', '風扇關'], ['on', '風扇常開']])}<div class="tr-cw"><button type="button" class="tool-btn" id="cwc-cold">冷車起動</button><button type="button" class="tool-btn" id="cwc-fast" aria-pressed="${CW.fast}">快轉暖機</button></div>`, '暖機模擬比實際快 20 倍')}
@@ -534,7 +542,7 @@ const STEPS = [
     ${res([['r-qf', '額定時燃料功率（估計值）', 'P ÷ η'], ['r-qc', '冷卻水帶走的熱（估計值）', '燃料功率 × 28%'], ['r-flow', '所需冷卻水流量（估計值）', 'Q ÷ (c<sub>p</sub> · ΔT)']])}
     ${gloss([['η', '有效熱效率 28%（估計值）。'], ['ΔT', '冷卻水經過引擎的溫升 8 K（估計值）。'], ['風扇', '電動風扇數量與尺寸查無，本頁每側畫一個。']])}
     ${src(SRC.wiki + '（側置水箱、電動風扇）', '散熱效能、風量與熱效率為估計值')}` },
-  { t: '啟動：起動馬達', e: 'Electric Starting', s: '啟動', shot: [[17, 9, 14], [7.6, 3.9, -0.8]], html: () => `
+  { t: '起動馬達', e: 'Electric Starting', s: '啟動', shot: [[17, 9, 14], [7.6, 3.9, -0.8]], html: () => `
     <p>飛輪外緣有一圈齒，140 齒（估計值），起動馬達就裝在它斜下方。一按起動，電磁開關把 10 齒的小齒輪推出來咬住齒圈，馬達轉 14 圈，曲軸才轉 1 圈。引擎發動後小齒輪縮回去，免得被飛輪反過來帶著飛轉。</p>
     <p>先熄火，再按起動。接著把電瓶電壓拉到 9 V、氣溫拉到 −20 °C 再試一次，轉速不到 80 rpm 就發不動（估計值）。紅色粗線是電瓶到馬達的正極線，電瓶放在引擎室左邊是推測。</p>
     ${labBox(`${ctl('l-vbat', '電瓶電壓（沒電＝變低）', 8, 13, 0.1)}${ctl('l-tc', '氣溫（冷＝機油黏）', -20, 40, 1)}<div class="viz-row"><button type="button" class="tool-btn primary" id="b-start">起動</button><button type="button" class="tool-btn" id="b-stop">熄火</button></div>`, '')}
@@ -545,7 +553,7 @@ const STEPS = [
     ${res([['r-ratio', '齒圈減速比（估計值）', '齒圈齒數 ÷ 小齒輪齒數'], ['r-stn', '起動時馬達轉速', '起動轉速 × 減速比'], ['r-state', '引擎狀態', '']])}
     ${gloss([['齒數', '飛輪齒圈 140 齒、小齒輪 10 齒（估計值）。'], ['起動轉速', '本頁取 150 rpm（估計值）；曳引機取 160 rpm。']])}
     ${src('起動馬達、齒圈與拖曳扭矩參數為估計值（LP400 規格查無）')}` },
-  { t: '點火系統：火星塞、線圈與分電盤', e: 'Spark Ignition', s: '點火', shot: [[15.5, 14.5, 8], [6.0, 6.5, 0]], html: () => `
+  { t: '點火系統', e: 'Spark Ignition', s: '點火', shot: [[15.5, 14.5, 8], [6.0, 6.5, 0]], html: () => `
     <p>兩支進氣凸輪軸的車頭端各接一個<b>分電盤</b>（distributor），蓋子切開一半，看得到裡面的黃色分火頭。它跟著凸輪軸轉，曲軸轉兩圈它轉一圈，剛好把一排 6 缸輪流點過一次。高壓電由 V 谷前端的兩個紫色線圈供應，再經黑色高壓線送到 12 支火星塞。</p>
     <p>2 個線圈配 2 個 Marelli 分電盤是原廠規格（${SRC.lambo}），一個管一排是推測。改成手動，把點火提前角往兩邊拉，看扭力掉多少；太早會爆震，原因在<a href="#engine" data-goto="engine:3.4">引擎 3.4 爆震</a>。</p>
     <canvas class="anim" id="cv-ign" style="height:110px" aria-label="點火順序時間軸"></canvas>
@@ -556,8 +564,8 @@ const STEPS = [
     ${gloss([['θ<sub>燃</sub>', '從跳火到壓力最高的曲軸角（burn angle，°）：本頁設為自動提前角＋15°，轉速越高角度越大（估計值）。'], ['θ<sub>峰</sub>', '壓力峰值位置（peak pressure angle，° ATDC）：約上死點後 15° 時扭力最大（MBT，估計值）。'], ['負載', '在 2.1 調；高於 60% 時太早點火會爆震（推測）。']])}
     ${res([['r-order', '點火順序（推測）', '由曲柄排列推得'], ['r-gap2', '點火間隔', '720° ÷ 12'], ['r-spd', '每個分電盤每秒跳火', 'n ÷ 120 × 6'], ['r-adv', '點火提前角（估計值）', '隨轉速增加'], ['r-advt', '提前角換成時間', '提前角 ÷ (6 n)'], ['r-tcomp', '壓縮終點溫度：Countach vs 曳引機（估計值）', 'T₁ · r<sub>c</sub><sup>γ−1</sup>']])}
     ${gloss([['提前角', '燃燒從點火到壓力最高約要 1–2 ms（估計值），轉速越高越要提早點火；本頁設 900 rpm 時 10°、4,500 rpm 以上 35° BTDC（估計值）。'], ['γ', '比熱比 1.35；T₁ = 300 K。曳引機壓縮比 17（TractorData）。']])}
-    ${src(SRC.lambo + '（2 個線圈、2 個 Marelli 分電盤）', '點火提前曲線與燃燒角為估計值')}` },
-  { t: '離合器：乾式單片、液壓操作', e: 'Hydraulic Dry Clutch', s: '離合器', shot: [[13.2, 7.4, 8.2], [8.5, 4.3, -0.2]], drive: true, html: () => `
+    ${src(SRC.lambo + '（2 個線圈、2 個 Marelli 分電盤）', SRC.sn, '點火提前曲線與燃燒角為估計值')}` },
+  { t: '乾式單片離合器', e: 'Hydraulic Dry Clutch', s: '離合器', shot: [[13.2, 7.4, 8.2], [8.5, 4.3, -0.2]], drive: true, html: () => `
     <p>離合器夾在引擎和變速箱中間，位置就在座艙後牆的後面。它是 Fichtel & Sachs 的乾式單片，摩擦片直徑 241.3 mm（${SRC.lambo}）。從右邊切開看，靠引擎的是飛輪，接著是摩擦片、壓板、膜片彈簧，最外面罩著一個開窗的蓋子。</p>
     <p>踏板在車頭，離這裡兩公尺多，所以用油壓傳：踏板推主缸，油走車底那條細管到分泵，分泵再頂分離叉。先入檔，再拖動踏板，看分離軸承往飛輪方向壓，壓板退開，輸入軸慢慢停下來。可傳扭矩怎麼算，見<a href="#clutch" data-goto="clutch:1">摩擦面數與半徑</a>。</p>
     ${labBox(ctl('l-clPed', '離合器踏板行程', 0, 1, 0.02), '踩到 60% 完全分離（估計值）')}
@@ -567,8 +575,8 @@ const STEPS = [
     ${res([['r-tc', '完全接合時可傳扭矩', 'μ F n r<sub>m</sub>'], ['r-sfc', '扭矩餘裕', 'T<sub>c</sub> ÷ 365 N·m'], ['r-cst', '台架：離合器', ''], ['r-ne', '飛輪轉速', '引擎轉速'], ['r-nin', '摩擦片（輸入軸）轉速', '接合時 = 引擎']])}
     ${gloss([['μ', '摩擦係數（friction coefficient，無單位）0.3（估計值）。'], ['F', '壓緊力（clamp force，N）7,500 N（估計值；曳引機 3,500 N）。'], ['n', '摩擦面數（friction faces）：單片 2 面。'], ['r<sub>m</sub>', '摩擦片平均半徑 0.10 m（由片徑 241.3 mm 估計）。']])}
     ${src(SRC.lambo + '（Fichtel & Sachs、片徑 241.3 mm、液壓操作）', '壓緊力與摩擦係數為估計值；分泵、分離叉與油管走向為推測')}` },
-  { t: '五速變速箱與同步器', e: '5-Speed All-Synchromesh Gearbox', s: '變速箱', shot: [[18.5, 10.5, 12.5], [11.6, 4.5, 0]], drive: true, html: () => `
-    <p>變速箱就在兩個座椅中間，排檔桿直接站在殼子上，不用長拉桿。上面那根輸入軸和曲軸同一直線，下面那根輸出軸往後走，穿過引擎的油底殼到後軸。畫成兩根軸是簡化，實車的軸數還沒查到。</p>
+  { t: '五速變速箱', e: '5-Speed All-Synchromesh Gearbox', s: '變速箱', shot: [[18.5, 10.5, 12.5], [11.6, 4.5, 0]], drive: true, html: () => `
+    <p>變速箱就在兩個座椅中間，排檔桿直接站在殼子上，不用長拉桿。上面那根輸入軸和曲軸同一直線，下面那根輸出軸往後走，穿過引擎的油底殼到後軸。畫成兩根軸是簡化，實車的軸數還沒查到。同步器是 Porsche 式的（conceptcarz）。</p>
     <p>換幾個檔位看看。橘色的一對齒輪正在出力，金色套筒被撥叉推過去，把那個齒輪鎖在軸上。1 檔齒比 2.256，5 檔 0.775（${SRC.lambo}），所以 5 檔時輸出軸轉得比引擎還快。套筒推過去之前，兩邊轉速怎麼先對齊，見<a href="#gearbox" data-goto="gearbox:2">同步器的換檔過程</a>。</p>
     ${res([['r-gear', '目前檔位', ''], ['r-v', '車速（台架模擬）', '']])}
     <div class="adv-only">${ctl('l-nShift', '升檔時的引擎轉速 n₁', 4000, 8000, 100)}${res([['r-drop', '目前檔位升檔後', '車速不變，轉速照齒比下降']])}<table class="steps" id="t-gears"></table></div>
@@ -577,67 +585,75 @@ const STEPS = [
     ${res([['r-nin2', '輸入軸轉速', ''], ['r-nout', '輸出軸轉速', '輸入 ÷ i']])}
     ${gloss([['齒比', '2.256／1.769／1.310／0.990／0.775，倒檔 2.134，最終傳動比 4.091（lambocars）。'], ['車速', '以滾動半徑 0.32 m（估計值）計算；lambocars 寫極速 316 km/h，8,000 rpm 的 5 檔算出值和它接近。駕駛模式限轉 7,000 rpm。'], ['兩軸式', 'Countach 變速箱實際的軸數與排列查無，本頁為示意。']])}
     ${src(SRC.lambo + '（齒比、最終傳動比、極速宣稱值）', '滾動半徑為估計值')}` },
-  { t: '差速器：轉彎時左右輪不同速', e: 'Differential', s: '差速器', shot: [[-8.5, 9.5, 5.5], [0.2, 3.0, 0]], drive: true, html: () => `
+  { t: '限滑差速器', e: 'Differential', s: '差速器', shot: [[-8.5, 9.5, 5.5], [0.2, 3.0, 0]], drive: true, html: () => `
     <p>傳動軸從油底殼後面出來，就是後軸中間的差速器。小齒輪帶動大的盤形齒輪，方向轉 90°，轉速降成 1/4.091（${SRC.lambo}），再由左右半軸送到後輪。半軸兩頭各有一個等速萬向節，輪子上下跳的時候照樣傳動。</p>
-    <p>先入檔，再把轉彎往左拉。左後輪變慢，右後輪變快，中間的行星小齒輪開始自轉。接著把左輪附著拉到最低，像壓到冰，左輪空轉，車就推不動了，原因在<a href="#diff" data-goto="diff:4">一輪打滑與差速鎖</a>。這台車有沒有裝限滑還沒查到，本頁畫開放式。</p>
-    ${labBox(`${ctl('c-turn', '轉彎（左 ← → 右）', -1, 1, 0.05)}${ctl('l-muL', '左後輪附著係數 μ<sub>左</sub>（冰、泥＝小）', 0.05, 1, 0.01)}`, '')}
+    <p>先入檔，再把轉彎往左拉。左後輪變慢，右後輪變快，中間的行星小齒輪開始自轉。這台裝的是 Lamborghini 自製的<b>限滑差速器</b>（${SRC.lambo}、${SRC.sn}），行星齒輪兩側各有一疊離合器片，兩輪轉速差太多時會互相拖住。把左輪附著拉到 0.30，像壓到鬆砂，車還是走得動；切成開放式再看，左輪就自己空轉。原因見<a href="#diff" data-goto="diff:4">一輪打滑與差速鎖</a>。</p>
+    ${labBox(`${ctl('c-turn', '轉彎（左 ← → 右）', -1, 1, 0.05)}${ctl('l-muL', '左後輪附著係數 μ<sub>左</sub>（冰、泥＝小）', 0.05, 1, 0.01)}${labSeg('dk', [['lsd', '這台車：限滑'], ['open', '開放式（比較用）']])}`, '')}
     ${res([['r-wl', '左後輪轉速', ''], ['r-wr', '右後輪轉速', ''], ['r-dS', '起步情況（估計值）', '']])}
-    <div class="adv-only">${labSeg('dk', [['open', '開放式'], ['lsd', '限滑差速器（比較用）']])}</div>
     ${fx('ω<sub>殼</sub> = (ω<sub>左</sub> + ω<sub>右</sub>) ÷ 2', 'c-diff')}
     ${fx('F<sub>開放</sub> = 2 μ<sub>左</sub> N', 'c-dl')}
-    ${res([['r-dF', '可用驅動力', '開放式被低附著那側限制'], ['r-dN', '每個後輪荷重 N', 'm g × 58% ÷ 2']])}
+    ${res([['r-dF', '可用驅動力', '被低附著那側限制'], ['r-dN', '每個後輪荷重 N', 'm g × 58% ÷ 2']])}
     ${res([['r-Rturn', '轉彎半徑（後軸中心）', ''], ['r-wc', '差速器殼轉速', '兩者平均'], ['r-wsp', '行星小齒輪自轉', '(ω<sub>左</sub> − ω<sub>右</sub>) ÷ 2 × z<sub>側</sub> ÷ z<sub>星</sub>']])}
-    ${gloss([['B', '後輪距（rear track，m）1.52（lambocars）。'], ['R', '後軸中心的轉彎半徑（turning radius，m）；本頁最小 6 m（估計值）。'], ['μ<sub>右</sub>', '右後輪在乾燥柏油上 1.0（估計值）。'], ['TBR', '限滑差速器的扭矩偏配比（torque bias ratio）2.5（估計值；Countach 是否有限滑查無，只做比較）。'], ['需要', '起步要 0.25 g 的加速度（估計值）。']])}
-    ${src(SRC.lambo + '（後輪距）', '荷重分配、附著係數與限滑參數為估計值')}` },
-  { t: '縱置中置：變速箱在前、動力折返', e: 'Longitudinal Mid-Engine, Gearbox Forward', s: '佈局', shot: [[4, 19, 23], [6.0, 3.6, 0]], drive: true, html: () => `
-    <p>一般中置跑車是引擎、差速器、變速箱一路往後排，變速箱掛在後軸後面。這台把引擎轉了 180°，飛輪朝車頭，變速箱伸到兩個座椅中間，動力再從底下那根長軸穿過油底殼，折回後軸（${SRC.wiki}）。</p>
+    ${gloss([['B', '後輪距（rear track，m）1.52（lambocars）。'], ['R', '後軸中心的轉彎半徑（turning radius，m）；本頁最小 6 m（估計值）。'], ['μ<sub>右</sub>', '右後輪在乾燥柏油上 1.0（估計值）。'], ['TBR', '限滑差速器的扭矩偏配比（torque bias ratio）2.5（估計值；片數與預壓沒查到）。'], ['需要', '起步要 0.25 g 的加速度（估計值）。']])}
+    ${src(SRC.lambo + '（後輪距、限滑差速器）', SRC.sn, '荷重分配、附著係數、扭矩偏配比與離合器片數為估計值')}` },
+  { t: '縱置中置佈局', e: 'Longitudinal Mid-Engine, Gearbox Forward', s: '佈局', shot: [[4, 19, 23], [6.0, 3.6, 0]], drive: true, html: () => `
+    <p>一般中置跑車是引擎、差速器、變速箱一路往後排，變速箱掛在後軸後面。這台把引擎轉了 180°，飛輪朝車頭，變速箱伸到兩個座椅中間，動力再從一根包在套管裡的長軸穿過引擎底部，折回後軸（${SRC.wiki}）。</p>
     <p>切到「一般中置」，橘色方塊就是變速箱搬到後軸後面的位置，橘色球是整車重心，看它往後移了多少。重的東西都擠在車子中間，轉向反應比較快，不過引擎因為底下多一根軸被墊高，座艙中間也被變速箱佔掉一塊（推測）。</p>
     ${labBox(labSeg('lay', [['cnt', 'Countach：變速箱在前'], ['std', '一般中置：變速箱在後']]), '')}
     ${res([['r-lw', '前後軸重分配（估計值）', ''], ['r-lcg', '重心位置（估計值）', '']])}
     ${fx('I = Σ m (x − x<sub>cg</sub>)²', 'c-lI')}
     ${res([['r-lI', '引擎＋變速箱的偏航轉動慣量（估計值）', '越小，轉向反應越快']])}
     ${gloss([['m, x', '引擎 250 kg、在後軸前 0.50 m；變速箱 60 kg、Countach 在後軸前 1.12 m，一般中置在後軸後 0.45 m（皆估計值）。'], ['x<sub>cg</sub>', '整車重心到後軸的距離（m）：Countach 以後軸 58% 反推（估計值）。'], ['I', '偏航轉動慣量（yaw moment of inertia，kg·m²）：只算動力總成對重心的部分。']])}
-    ${src(SRC.wiki + '（變速箱在座椅之間、傳動軸穿過油底殼到後方差速器）', '重量與重心為估計值')}
+    ${src(SRC.wiki + '（變速箱在座椅之間、傳動軸穿過油底殼到後方差速器）', 'Octane 雜誌（傳動軸有套管、從變速箱側邊接出；3D 畫在正下方是簡化）', '重量與重心為估計值')}
     <p class="small adv-only">和曳引機比（${tr(9)}）：曳引機也是縱置、也用盤形齒輪轉 90°，但引擎在前、動力一路往後，最後還要輪邊正齒輪再減速一次。</p>
     ${res([['r-itot', '目前總減速比', 'i<sub>檔</sub> × 4.091'], ['r-Tw', '每個後輪扭矩（最大扭力時，估計值）', 'T<sub>max</sub> i η ÷ 2'], ['r-dir', '轉向', '每經過一對外嚙合齒輪反向一次']])}
     ${gloss([['η', '傳動效率 0.9（估計值）。'], ['3D', '變速箱兩軸、傳動軸高度與盤形齒輪無偏置都是示意；實際剖面待查。']])}` },
-  { t: '轉向：齒條齒輪與阿克曼幾何', e: 'Rack-and-Pinion Steering', s: '轉向', shot: [[8, 26, 30], [21, 4, -2]], html: () => `
-    <p>Countach 使用<b>齒條齒輪</b>（rack and pinion）轉向：方向盤軸末端的小齒輪咬住橫向齒條，轉動方向盤即讓齒條左右移動，經轉向拉桿推動左右轉向節。無動力輔助，左右滿舵 3.1 圈（lambocars）。</p>    ${labBox(ctl('l-sw', '方向盤角度（正＝左轉）', -558, 558, 6), '3D 方向盤、小齒輪、齒條與左右前輪跟著轉（內側輪轉得比較多）')}
+  { t: '齒條齒輪轉向', e: 'Rack-and-Pinion Steering', s: '轉向', get shot() { return LAB.vw11 === 'col' ? [[15.8, 9.5, 5.5], [22.2, 4.8, -2.9]] : [[40.5, 16, 7], [25.2, 3.4, 0.6]]; }, html: () => `
+    <p>方向盤轉的是一根細軸。它從儀表板後面往車頭走，中間用兩個萬向節轉彎，最後接到前軸前方的小齒輪。小齒輪咬著一根橫放的<b>齒條</b>（rack），齒條往左或往右推，兩邊的拉桿就扳動前輪的轉向臂。齒條殼切開了一段，看得到齒。</p>
+    <p>拖動方向盤，兩個前輪轉的角度不一樣，彎道內側那個轉得比較多。從最左打到最右 3.1 圈，沒有動力輔助（${SRC.lambo}），停車時全靠手臂的力氣。齒條和小齒輪怎麼配，見<a href="#steering" data-goto="steering:4">齒條齒輪</a>。</p>
+    ${labBox(`${labSeg('vw11', [['rack', '齒條與前輪'], ['col', '轉向柱與踏板']])}${ctl('l-sw', '方向盤角度（正＝左轉）', -558, 558, 6)}`, '')}
+    ${res([['r-dmean', '平均前輪角', ''], ['r-R', '轉彎半徑（估計值）', '']])}
     ${fx('δ<sub>內</sub> = atan(L ÷ (R − B ÷ 2))', 'c-ack')}
-    ${res([['r-dmean', '平均前輪角', '方向盤角 ÷ 轉向比'], ['r-R', '轉彎半徑（後軸中心，估計值）', 'L ÷ tan δ'], ['r-ack', '理想阿克曼：內輪／外輪', ''], ['r-rack', '齒條位移（估計值）', 'r<sub>p</sub> θ']])}
+    ${res([['r-ack', '理想阿克曼：內輪／外輪', ''], ['r-rack', '齒條位移（估計值）', 'r<sub>p</sub> θ']])}
     ${gloss([['L', '軸距（wheelbase，m）2.45（lambocars）。'], ['B', '前輪距（front track，m）1.50（lambocars）。'], ['轉向比', '方向盤轉角 ÷ 前輪轉角（steering ratio）：滿舵 3.1 圈、前輪最大 32°（估計值）→ 約 17 : 1。'], ['r<sub>p</sub>', '小齒輪節圓半徑（pinion radius，m）0.009（估計值）。']])}
     <ul class="simple small"><li>本頁的前輪角是用理想阿克曼算的；實際連桿只在某個角度附近準確（推測）。</li><li>迴轉直徑用後軸中心半徑加半個輪距與車身外伸估算，實車數據查無。</li></ul>
-    ${src(SRC.lambo + '（齒條齒輪、滿舵 3.1 圈、軸距與輪距）', '轉向比與最大轉角為估計值')}` },
-  { t: '懸吊：四輪雙 A 臂', e: 'Double-Wishbone Suspension', s: '懸吊', shot: [[44, 14, 10], [24.5, 3.2, -5.5]], html: () => `
-    <p>Countach 四輪皆為<b>獨立懸吊</b>：一個輪子壓過凸起時，只有那一角上移，另一側不受影響。前輪為不等長雙 A 臂（double wishbone）；後輪為上橫向連桿、下反向 A 臂加縱向臂，每側兩組彈簧與避震器（lambocars）。</p>
-    <p class="small">對照：曳引機後軸為剛性、前軸擺動，大尺寸輪胎本身就是主要的彈簧。</p>
-    ${labBox(`${ctl('l-bump', '左前輪壓過的凸起高度', 0, 80, 2)}${ctl('l-kS', '彈簧剛度（每輪）k', 15, 60, 1)}`, '3D 左前輪往上抬，上下 A 臂繞內側樞軸擺、彈簧被壓短；彈簧越軟，車身靜態下沉越多')}
+    ${src(SRC.lambo + '（齒條齒輪、滿舵 3.1 圈、軸距與輪距）', '轉向比與最大轉角為估計值；齒條裝在前軸前方、轉向柱與踏板的位置為推測')}` },
+  { t: '四輪獨立懸吊', e: 'Independent Suspension', s: '懸吊', get shot() { return LAB.vw12 === 'r' ? [[-9.8, 9.2, 0.2], [0.3, 3.5, -4.9]] : [[34.5, 8.8, -2.2], [24.5, 4.25, -5.3]]; }, html: () => `
+    <p>前輪上下各有一支 A 字形的臂，內端鉸在車架上。車架是 40 mm 圓鋼管焊的，由 Marchesi 製作。臂的外端是球接頭，抓著中間的直立架。上臂比下臂短，輪子抬起來時角度才不會跑掉太多。彈簧套在避震器外面，下端壓著下 A 臂，上端頂著車架（${SRC.lambo}）。藍色橫桿是<b>防傾桿</b>（anti-roll bar），一邊輪子抬高時會被扭，減少車身側傾。</p>
+    <p>把凸起拉高，只有這個輪子往上抬，臂跟著擺，彈簧被壓短。再切到後輪看，上面是一支橫向連桿，下面的 A 臂反過來裝，尖端在車身側，前後方向靠兩支縱向臂拉著。每個後輪有兩組彈簧避震器，半軸從中間穿過去。</p>
+    ${labBox(`${labSeg('vw12', [['f', '左前輪'], ['r', '左後輪']])}${ctl('l-bump', '輪子壓過的凸起高度', 0, 80, 2)}`, '')}
+    ${res([['r-dF2', '凸起傳到車身的力（估計值）', '']])}
+    <div class="adv-only">${ctl('l-kS', '彈簧剛度（每輪）k', 15, 60, 1)}</div>
     ${fx('f = √(k ÷ m<sub>s</sub>) ÷ 2π', 'c-f')}
-    ${res([['r-f', '車身自然頻率（估計值）', '人覺得舒適約 1–1.5 Hz'], ['r-fw', '車輪跳動頻率（估計值）', '√((k + k<sub>t</sub>) ÷ m<sub>u</sub>) ÷ 2π'], ['r-ssag', '靜態下沉（估計值）', 'm<sub>s</sub> g ÷ k'], ['r-dF2', '凸起傳到車身的力（估計值）', 'k × h']])}
+    ${res([['r-f', '車身自然頻率（估計值）', '人覺得舒適約 1–1.5 Hz'], ['r-fw', '車輪跳動頻率（估計值）', '√((k + k<sub>t</sub>) ÷ m<sub>u</sub>) ÷ 2π'], ['r-ssag', '靜態下沉（估計值）', 'm<sub>s</sub> g ÷ k']])}
     ${gloss([['k', '每輪彈簧剛度（wheel rate，N/mm），預設 30（估計值）。'], ['m<sub>s</sub>', '每一角的彈簧上質量（sprung mass，kg）＝（車重 − 4 × 45）÷ 4。'], ['m<sub>u</sub>', '每輪非彈簧質量（unsprung mass，kg）：輪胎、輪圈、煞車、轉向節，45（估計值）。'], ['k<sub>t</sub>', '輪胎剛度（tyre stiffness，N/mm）200（估計值）。'], ['h', '凸起高度（bump height，mm）：慢慢壓過時，彈簧多壓縮 h。']])}
-    <ul class="simple small"><li>彈簧硬：車身晃動小、過彎側傾小，但凸起傳上來的力大，不舒適；跑車通常比一般車硬。</li><li>非彈簧質量越輕，輪子越能跟著路面，獨立懸吊的好處之一。</li><li>3D 的雙 A 臂、彈簧避震器是依原理畫的示意件（尺寸估計值）；車殼模型的前懸吊是一整塊網格，本節先隱藏。右半剖開時只畫左前角。</li></ul>
-    ${src(SRC.lambo + '（懸吊形式）', '彈簧剛度、質量與輪胎剛度為估計值')}` },
-  { t: '煞車：四輪碟煞', e: 'Four-Wheel Disc Brakes', s: '碟煞', shot: [[-16, 16, -42], [12, 2.5, -4]], drive: true, html: () => `
-    <p>Countach 四輪皆為<b>碟煞</b>（disc brake）：踏板推動主缸，煞車油把壓力送到卡鉗（caliper），活塞把來令片夾在碟盤兩面，以摩擦把動能轉為熱。碟盤外露、散熱好，連續重煞時較不易<a href="#brake" data-goto="brake:4">熱衰退</a>（fade）；油壓怎麼傳到四輪見<a href="#brake" data-goto="brake:5">踏板到車輪的力</a>。</p>
-    <p class="small">先選檔位讓後輪在台架上轉，再踩踏板看它減速。</p>
-    ${labBox(`${ctl('l-pedF', '煞車踏板力', 0, 600, 10)}${ctl('l-v0', '開始煞車時的車速', 30, 300, 10)}`, '踏板力 150 N 時台架上的後輪煞住（簡化）')}
+    <ul class="simple small"><li>彈簧硬：車身晃動小、過彎側傾小，但凸起傳上來的力大，不舒適；跑車通常比一般車硬。</li><li>非彈簧質量越輕，輪子越能跟著路面，獨立懸吊的好處之一。</li><li>臂長、樞軸位置和車架鋼管的走法是照這種懸吊形式的常見做法畫的（推測）。</li><li>曳引機後軸是剛性的、前軸只能擺動，主要靠大輪胎當彈簧。</li></ul>
+    ${src(SRC.lambo + '（懸吊形式、40 mm 鋼管車架）', 'conceptcarz（上下縱向臂、前後防傾桿）', '彈簧剛度、質量與輪胎剛度為估計值')}` },
+  { t: '四輪碟煞', e: 'Four-Wheel Disc Brakes', s: '碟煞', get shot() { return { d: [[29.5, 7.5, -14.5], [24.5, 3.1, -7.2]], p: [[17.2, 6.6, 2.6], [22.8, 4.0, -3.2]], l: [[13, 30, 32], [14, 1.5, 0]] }[LAB.vw13]; }, drive: true, html: () => `
+    <p>左前輪先拆下來，看得到直徑 267 mm 的 Girling 碟盤，前後一樣大，紅色卡鉗跨在上面。踩煞車時，卡鉗裡的活塞從兩邊把來令片夾上碟盤。卡鉗鎖在直立架上，會跟著輪子轉向和上下，不會跟著滾。四個輪子都是這種碟煞（${SRC.lambo}、${SRC.sn}）。</p>
+    <p>腳踩的力先經過一個真空助力器放大，再到主缸變成油壓。油路分前後兩路，紅色到前輪，紫色到後輪，一路漏了還有另一路。先入檔讓後輪在台架上轉，再慢慢加踏板力，看它停下來。油壓怎麼放大，見<a href="#brake" data-goto="brake:5">踏板到車輪的力</a>；連踩幾次煞不住的原因，見<a href="#brake" data-goto="brake:4">熱衰退</a>。</p>
+    ${labBox(`${labSeg('vw13', [['d', '碟盤與卡鉗'], ['p', '踏板與主缸'], ['l', '全車油管']])}${ctl('l-pedF', '煞車踏板力', 0, 600, 10)}`, '')}
+    ${res([['r-ba', '減速度（估計值）', ''], ['r-bd', '煞車距離（估計值）', '']])}
+    <div class="adv-only">${ctl('l-v0', '開始煞車時的車速', 30, 300, 10)}</div>
     ${fx('T = 2 μ p A<sub>活塞</sub> r<sub>eff</sub>', 'c-bT')}
-    ${res([['r-ba', '減速度（估計值）', '前後各自受抓地力限制'], ['r-bd', '煞車距離（估計值）', 'v² ÷ (2a)'], ['r-bdT', '前碟盤溫升（一次煞停，估計值）', 'E × 70% ÷ 2 ÷ (m c)'], ['r-bp', '煞車油壓', 'F × 踏板比 ÷ A<sub>主缸</sub>'], ['r-bT', '每輪煞車扭矩', ''], ['r-bE', '要吸收的動能', '½ m v²']])}
-    ${gloss([['p', '煞車油壓（brake pressure，bar）：踏板比 4.5、主缸直徑 22.2 mm（估計值）；Countach 是否有真空助力查無，本頁不計助力。'], ['A<sub>活塞</sub>', '卡鉗每側活塞面積（piston area，cm²）：前每側 2 × ⌀48 mm、後 2 × ⌀38 mm（估計值）。'], ['μ', '來令片摩擦係數（pad friction coefficient）0.38（估計值）。'], ['r<sub>eff</sub>', '碟盤有效半徑（effective radius，m）：前 0.115、後 0.11（估計值；LP400 碟盤尺寸查無）。'], ['m, c', '碟盤質量 6 kg、比熱 460 J/(kg·K)（鑄鐵，估計值）。'], ['重量轉移', '減速時重心高 0.45 m（估計值）讓前輪變重、後輪變輕，所以前輪煞車做得比較大。']])}
-    ${src(SRC.wiki + '（四輪碟煞）', '卡鉗、碟盤與主缸尺寸為估計值（LP400 規格查無）')}
+    ${res([['r-bdT', '前碟盤溫升（一次煞停，估計值）', 'E × 70% ÷ 2 ÷ (m c)'], ['r-bp', '煞車油壓', 'F × 踏板比 × 助力 ÷ A<sub>主缸</sub>'], ['r-bT', '每輪煞車扭矩', ''], ['r-bE', '要吸收的動能', '½ m v²']])}
+    ${gloss([['p', '煞車油壓（brake pressure，bar）：踏板比 4.5、真空助力 2 倍、主缸直徑 22.2 mm（估計值）。'], ['A<sub>活塞</sub>', '卡鉗每側活塞面積（piston area，cm²）：前每側 2 × ⌀48 mm、後 2 × ⌀38 mm（估計值）。'], ['μ', '來令片摩擦係數（pad friction coefficient）0.38（估計值）。'], ['r<sub>eff</sub>', '碟盤有效半徑（effective radius，m）：前後都取 0.11（估計值；碟盤直徑 267 mm）。'], ['m, c', '碟盤質量 6 kg、比熱 460 J/(kg·K)（鑄鐵，估計值）。'], ['重量轉移', '減速時重心高 0.45 m（估計值）讓前輪變重、後輪變輕，所以前輪煞車做得比較大。']])}
+    ${src(SRC.lambo + '（Girling 267 mm 碟盤、真空助力、前後雙迴路）', SRC.sn, '卡鉗、主缸尺寸與助力倍率為估計值；碟盤中間的風道、油管走法與踏板位置為推測')}
     ${REFS}` },
-  { t: '輪胎與性能：極速與加速', e: 'Tyres, Top Speed & Acceleration', s: '性能', shot: [[58, 20, 34], [12, 4, 0]], html: () => `
-    <p>極速出現在引擎功率與行駛阻力功率打平之處；空氣阻力與車速平方成正比，所需功率因此約與車速的<b>三次方</b>成正比。</p>
-    <p>Countach 車身低矮，但寬胎與（後期的）尾翼使阻力不小；LP400 的阻力係數 C<sub>d</sub> 查無，本頁用 0.42（估計值）。</p>
-    ${labBox(`${ctl('l-Cd', '阻力係數 C<sub>d</sub>', 0.3, 0.55, 0.01)}${ctl('l-A', '迎風面積 A', 1.5, 2.0, 0.01)}${ctl('l-m', '乘員與行李質量', 0, 300, 5)}`, '也會改變駕駛模式的阻力與車重；載越重，3D 車身越低（放大 3 倍）')}
+  { t: '輪胎與性能', e: 'Tyres, Top Speed & Acceleration', s: '性能', shot: [[58, 20, 34], [12, 4, 0]], html: () => `
+    <p>四個輪子各只有一小塊橡膠貼著地。原廠胎是 Michelin XWX，前輪 205/70 VR14，後輪有兩種記載，lambocars 寫 205/70，Wikipedia、conceptcarz 寫 215/70。它比同年代一般轎車寬，因為 365 N·m 要從後面兩個輪子推出去。3D 的車殼是後期版本，後輪畫得更寬。</p>
+    <p>跑到極速時，280 kW 幾乎都在推空氣。車速加倍，要的功率大約變八倍，所以馬力再多也快不了多少。把阻力係數從 0.42 拉到 0.30，看極速多了幾 km/h。LP400 的阻力係數沒查到，0.42 是估計值；lambocars 寫的極速是 316 km/h，常被認為偏高（推測）。</p>
+    ${labBox(ctl('l-Cd', '阻力係數 C<sub>d</sub>', 0.3, 0.55, 0.01), '')}
+    ${res([['r-vmax', '極速（估計值）', ''], ['r-t100', '0–100 km/h（估計值）', '']])}
+    <div class="adv-only">${ctl('l-A', '迎風面積 A', 1.5, 2.0, 0.01)}${ctl('l-m', '乘員與行李質量（越重車身越低，3D 放大 3 倍）', 0, 300, 5)}</div>
     ${fx('η P = (C<sub>rr</sub> m g + ½ ρ C<sub>d</sub> A v²) v', 'c-vmax')}
-    ${res([['r-vmax', '極速（估計值）', '取兩者較小'], ['r-t100', '0–100 km/h（估計值）', '7,000 rpm 換檔'], ['r-t200', '0–200 km/h（估計值）', ''], ['r-vpow', '功率打平的車速', ''], ['r-vrev', '5 檔 8,000 rpm 的車速', '']])}
-    <canvas class="anim" id="cv-perf" style="height:150px" aria-label="各檔驅動功率與行駛阻力功率對車速"></canvas>
+    ${res([['r-t200', '0–200 km/h（估計值）', ''], ['r-vpow', '功率打平的車速', ''], ['r-vrev', '5 檔 8,000 rpm 的車速', '']])}
+    <canvas class="anim adv-only" id="cv-perf" style="height:150px" aria-label="各檔驅動功率與行駛阻力功率對車速"></canvas>
     ${gloss([['P', '最大功率（max power，kW）280（375 bhp，lambocars）。'], ['η', '傳動效率 0.9（估計值）。'], ['C<sub>rr</sub>', '滾動阻力係數（rolling resistance coefficient）0.015（估計值）。'], ['A', '迎風面積（frontal area，m²）1.7（估計值；全寬 1.89 m × 全高 1.07 m × 約 0.85）。'], ['輪胎', 'LP400 原廠 205/70 VR14（前），後輪來源記為 205/70 或 215/70 VR14；滾動半徑 0.32 m（估計值）。V 表示可跑 210 km/h 以上。'], ['宣稱值', 'lambocars 寫極速 316 km/h（原廠宣稱，常被認為偏高，推測）。']])}
     <ul class="simple small"><li>汽車胎和曳引機胎的差別見<a href="#tyre" data-goto="tyre:5">曳引機胎與汽車胎</a>。</li><li>加速用簡單模型逐步算：引擎扭力曲線、齒比、後輪抓地力上限、每次換檔 0.3 s 沒有動力；沒有算離合器起步打滑與重量轉移。</li></ul>
     ${src(SRC.lambo + '（最大功率、極速宣稱值）', 'C<sub>d</sub>、迎風面積與滾動阻力為估計值')}` },
   // ---- 以下是新加的節（序號 15–16；節號見 js/core/chapters.js：1.1、1.2） ----
-  { t: '認識 Countach：中置 V12 跑車', e: 'Meet the Countach', s: '認識', shot: [[44, 17, 44], [13, 4, 0]], html: () => `
+  { t: '認識 Countach', e: 'Meet the Countach', s: '認識', shot: [[44, 17, 44], [13, 4, 0]], html: () => `
     <p>門往上掀、車身像一片楔子，引擎藏在兩個座椅後面，這是 1974 年開始量產的 Lamborghini Countach，外形出自 Bertone 的 Marcello Gandini。LP400 的 LP 是義大利文 longitudinale posteriore，意思是引擎直放在後面（${SRC.wiki}）。</p>
     <p>按上面的按鈕，一次只留一個系統，先認出引擎和傳動各佔車子的哪一段。這家公司原本做曳引機，1963 年才開始做跑車，所以兩台放在同一頁，章節編號也共用。</p>
     ${labBox(`${labSeg('sysV', [['all', '全部'], ['engine', '引擎'], ['drive', '傳動'], ['chassis', '底盤'], ['body', '車身']])}`, '')}
@@ -780,10 +796,6 @@ function carPkTag() {
   const T = (o, sub, pid) => o && o.traverse && o.traverse(x => { if (x.isMesh && !CTAG.has(x)) CTAG.set(x, [sub, pid || null]); });
   const cyl = x => (x.geometry && x.geometry.type === 'CylinderGeometry' ? x.geometry.parameters : null), side = x => ((x.geometry ? carC(x) : car.worldToLocal(x.getWorldPosition(new THREE.Vector3()))).z < 0 ? '左' : '右');
   car.traverse(x => { if (x.userData.pk) CTAG.set(x, x.userData.pk); });   // 引擎：名稱在建立時就標在零件上（car-engine.js、car-engine-cast.js 的 tag）
-  // 前軸教學件（buildFrontRig）：轉向依建立順序；懸吊每側 15 件依建立順序（4 支臂、立柱、避震器筒與活塞桿、彈簧、4 個襯套、2 個球接頭、上座）
-  ['轉向中間軸', '轉向小齒輪', '齒條', '左齒條殼', '右齒條殼', '左轉向拉桿', '右轉向拉桿', '左轉向臂', '右轉向臂'].forEach((n, i) => T(RIG.steer.children[i], n));
-  const UN = ['上 A 臂', '上 A 臂', '下 A 臂', '下 A 臂', '轉向節立柱', '避震器筒', '避震器活塞桿', '螺旋彈簧', '上 A 臂襯套', '上 A 臂襯套', '下 A 臂襯套', '下 A 臂襯套', '上球接頭', '下球接頭', '避震器上座'];
-  RIG.susp.children.forEach((g, j) => g.children.forEach((x, i) => T(x, (j ? '右前' : '左前') + (UN[i] || '懸吊'))));
   // 示意外形（車殼模型載不到時才顯示）
   chassis.children.forEach(x => { if (!x.isMesh) return; const t = x.geometry.type, p = x.geometry.parameters || {};
     T(x, t === 'TorusGeometry' ? '方向盤' : x.userData.sys === 'body' ? side(x) + '座椅' : p.width > 10 ? side(x) + '門檻' : '橫樑'); });
@@ -1122,18 +1134,19 @@ const LABELS = [
   () => [['V12 引擎（縱置）', [CD.EX, 8.6, 0]], ['變速箱（座椅之間）', [11.6, 5.8, 0]], ['傳動軸（穿過油底殼）', [4, 2.4, 0]], ['差速器', [0, 1.6, 0]], ['水箱', [4.4, 7.2, 7]], ['離合器', [XF + 0.3, 6.0, 0]]],
   () => (CES && CES.labels(1)) || [['1–6 缸', bankPt(0, 3.4, 0, zR)], ['7–12 缸', bankPt(1, 3.4, 0, zR)], ['活塞', bankPt(1, 1.9, 0, zR + 0.2)], ['連桿', E2C(C0.x + 0.5, C0.y + 0.6, zR + 0.4).toArray()], ['曲軸', E2C(C0.x, C0.y - 0.5, zR + 0.6).toArray()], ['飛輪', [XF, C0.y + EN.FLY_R + 0.2, 0]]],
   () => (CES && CES.labels(2)) || [['進氣凸輪軸', bankPt(1, EN.CAM_T + 0.2, -0.2, zF + 0.6)], ['排氣凸輪軸', bankPt(1, EN.CAM_T + 0.2, 0.2, zF + 1.4)], ['桶形挺桿', bankPt(0, EN.CAM_T - 0.3, 0.2, zF + 1)], ['氣門', bankPt(0, EN.DECK + 0.1, -0.2, zF + 0.6)], ['正時鏈', E2C(C0.x, C0.y + 1.9, zR + 0.4).toArray()]],
-  () => [['化油器（右排切開）', E2C(C0.x + 3.0, C0.y + 3.5, 0).toArray()], ['進氣喇叭口', E2C(C0.x + 3.9, C0.y + 2.75, zF + 0.6).toArray()], ['進氣歧管', E2C(C0.x + 1.9, C0.y + 3.4, 1.5).toArray()], ['節氣門', E2C(C0.x + 2.85, C0.y + 2.7, zR - 0.6).toArray()], ['空氣濾清器外殼', E2C(C0.x - 4.2, C0.y + 3.6, 0).toArray()], ['油箱', [5.8, 2.9, 5.1]], ['汽油泵', [8.6, 2.9, 4.7]]],
+  () => [['化油器（右排切開）', E2C(C0.x + 3.0, C0.y + 3.5, 0).toArray()], ['進氣喇叭口', E2C(C0.x + 3.9, C0.y + 2.75, zF + 0.6).toArray()], ['進氣歧管', E2C(C0.x + 1.9, C0.y + 3.4, 1.5).toArray()], ['節氣門', E2C(C0.x + 2.85, C0.y + 2.7, zR - 0.6).toArray()], ['空氣濾清器外殼', E2C(C0.x - 4.2, C0.y + 3.6, 0).toArray()], ['油箱（60 L）', [5.0, 4.3, 7.4]], ['汽油泵', [9.1, 3.0, 4.7]]],
   () => [['水箱（左右各一）', [4.4, 7.0, 7.0]], ['電動風扇', [4.4, 6.5, 6.3]], ['熱水', COOL.curves[2].getPointAt(0.55).toArray()], ['冷水', COOL.curves[3].getPointAt(0.35).toArray()], ['水泵', ept([E.pumpPos[0] + 0.5, E.pumpPos[1] - 0.45, E.pumpPos[2]]).toArray()], ['皮帶', ept([0.4, 0.75, 3.8]).toArray()]],
-  () => [['起動馬達', E2C(E.starter.position.x + 0.3, E.starter.position.y - 0.3, EN.FLY_Z + 0.6).toArray()], ['小齒輪', E2C(E.starter.position.x, E.starter.position.y, EN.FLY_Z).toArray()], ['飛輪齒圈', [XF, C0.y + EN.FLY_R, 0.2]], ['電瓶', [7.0, 5.6, -5.0]], ['正極線', [7.6, 2.0, -0.6]]],
+  () => [['起動馬達', E2C(E.starter.position.x + 0.3, E.starter.position.y - 0.3, EN.FLY_Z + 0.6).toArray()], ['小齒輪', E2C(E.starter.position.x, E.starter.position.y, EN.FLY_Z).toArray()], ['飛輪齒圈', [XF, C0.y + EN.FLY_R, 0.2]], ['電瓶', [7.3, 7.9, -5.2]], ['正極線', [7.6, 2.0, -0.6]]],
   () => [['分電盤', ept([-1.04, 3.2, zF - 0.4]).toArray()], ['分電盤', ept([1.04, 3.2, zF - 0.4]).toArray()], ['點火線圈', ept([0, 2.45, -2.6]).toArray()], ['高壓線', ept([-0.45, 2.95, 0.4]).toArray()], ['火星塞', ept([0.75, 2.05, 1.6]).toArray()]],
   () => [['飛輪', [XF, C0.y + 1.45, 0]], ['摩擦片', [XF + 0.12, C0.y - 1.35, 0.2]], ['壓板', [XF + 0.22, C0.y + 1.0, 0.75]], ['膜片彈簧', [XF + 0.35, C0.y - 0.55, 0.4]], ['分離軸承', [XF + 0.62, C0.y + 0.4, 0.2]], ['分泵', [XF + 1.35, C0.y + 0.35, -1.7]], ['輸入軸', [XF + 1.0, C0.y - 0.25, 0.1]]],
   () => [['輸入軸', [13.75, CD.CR.y + 0.3, 0]], ['輸出軸（往後穿過油底殼）', [8.7, CD.OUT.y - 0.3, 0.1]], ['套筒 1／2 檔', [12.6, CD.OUT.y - 0.5, 0.3]], ['套筒 3／4 檔', [11.2, CD.OUT.y - 0.5, 0.3]], ['套筒 5／R 檔', [9.8, CD.OUT.y - 0.5, 0.3]], ['排檔桿', [13.0, 7.8, 0]], ['撥叉軸', [14.0, 3.0, -1.1]]],
   () => [['盤形齒輪', [-0.4, CD.OUT.y + 1.05, 0.35]], ['小齒輪', [1.1, CD.OUT.y + 0.35, 0]], ['行星小齒輪', [0, CD.OUT.y + 0.35, -0.1]], ['半軸', [0, 3.2, 3.6]], ['等速萬向節', [0, 3.4, 1.5]], ['傳動軸', [2.6, CD.OUT.y + 0.2, 0]]],
   () => [['曲軸（輸出端朝前）', [XF - 0.6, C0.y + 0.2, 0]], ['離合器', [XF + 0.3, C0.y + 1.4, 0]], ['變速箱', [11.2, 5.4, 0]], ['折返的傳動軸', [5, CD.OUT.y - 0.1, 0]], ['盤形齒輪＋差速器', [0, 1.5, 0]]]
     .concat(labOn(10) ? [['重心', [LAYV.cg.position.x, 5.2, 0]]].concat(LAB.lay === 'std' ? [['變速箱（一般中置）', [LAYM.xGb.std * 10, 5.2, 0]]] : []) : []),
-  () => [['左前輪', [BD.DIM.WB, 6.2, -BD.DIM.trackF / 2]], ['右前輪', [BD.DIM.WB, 6.2, BD.DIM.trackF / 2]], ['齒條（橫向）', [BD.DIM.WB + 1.1, 3.0, 1.0]], ['小齒輪', [BD.DIM.WB + 0.9, 4.2, BD.SW.c[2]]], ['方向盤', [BD.SW.c[0], BD.SW.c[1] + 1.9, BD.SW.c[2]]]],
-  () => [['左前輪（壓過凸起）', [BD.DIM.WB, 6.4 + LAB.bump / 100, -BD.DIM.trackF / 2]], ['上 A 臂', [BD.DIM.WB - 1.1, 5.2, -4.4]], ['下 A 臂', [BD.DIM.WB - 1.5, 1.2, -3.6]], ['彈簧＋避震器', [BD.DIM.WB, 6.6, -4.9]]],
-  () => [['前碟煞卡鉗', [BD.DIM.WB, 4.6, -BD.DIM.trackF / 2 - 0.6]], ['後碟煞卡鉗', [0, 4.6, -BD.DIM.trackR / 2 - 0.6]]],
+  () => LAB.vw11 === 'col' ? [['方向盤', [BD.SW.c[0], BD.SW.c[1] + 1.9, BD.SW.c[2]]], ['中間軸', [22.6, 5.2, -3.1]], ['萬向節', [25.3, 4.3, -2.9]], ['離合器踏板', [21.7, 3.0, -4.2]], ['煞車踏板', [21.7, 2.7, -3.5]], ['油門踏板', [21.7, 3.0, -2.8]], ['主缸與油壺', [23.2, 5.6, -3.7]]]
+    : [['齒條', [26.0, 3.7, -1.6]], ['小齒輪', [25.6, 3.9, -2.9]], ['轉向拉桿', [25.9, 3.5, 4.6]], ['轉向臂', [25.7, 3.5, 6.3]], ['防塵套', [26.0, 2.8, 3.4]], ['左前輪', [BD.DIM.WB, 6.2, -BD.DIM.trackF / 2]], ['右前輪', [BD.DIM.WB, 6.2, BD.DIM.trackF / 2]]],
+  () => { const h = LAB.bump / 100; return LAB.vw12 === 'r' ? [['上橫向連桿', [0, 4.8 + h / 2, -5.0]], ['下 A 臂（尖端朝車身）', [0, 1.5, -4.0]], ['下縱向臂', [2.0, 1.7, -5.0]], ['上縱向臂', [2.0, 4.5, -5.2]], ['彈簧避震器 ×2', [-1.0, 5.8, -5.0]], ['半軸', [0, 3.2 + h / 2, -3.6]], ['防傾桿', [-2.05, 2.8, -3.8]], ['直立架', [0.2, 3.9 + h, -6.6]]] : [['上 A 臂', [23.7, 4.8 + h / 2, -5.4]], ['下 A 臂', [25.6, 1.7, -4.8]], ['彈簧避震器', [24.5, 5.4, -4.9]], ['防傾桿', [26.6, 2.7, -3.0]], ['球接頭', [24.5, 4.5 + h, -6.6]], ['直立架', [24.5, 3.1 + h, -6.6]], ['車架', [25.0, 6.7, -4.75]]]; },
+  () => LAB.vw13 === 'd' ? [['碟盤（通風式）', [25.2, 4.1, -7.0]], ['卡鉗', [23.2, 3.4, -7.2]], ['來令片', [23.5, 2.5, -7.0]], ['輪轂', [24.5, 3.0, -7.9]], ['煞車油管', [23.3, 3.6, -5.6]]] : LAB.vw13 === 'p' ? [['煞車踏板', [21.7, 2.8, -3.5]], ['離合器踏板', [21.7, 3.2, -4.3]], ['真空助力器', [23.0, 4.2, -3.2]], ['煞車主缸', [23.9, 4.5, -3.5]], ['油壺', [23.2, 5.7, -3.7]]] : [['主缸', [23.2, 5.7, -3.6]], ['前煞車油管', [23.6, 1.9, 0]], ['後煞車油管', [14, 1.95, -2.3]], ['左前卡鉗', [23.4, 3.6, -7.0]], ['左後卡鉗', [-1.2, 3.6, -7.0]], ['右後卡鉗', [-1.2, 3.6, 7.0]]],
   () => [['迎風面積 A', [BD.DIM.x0 + BD.DIM.L - 2, 7, 0]], ['前輪 205/70 VR14（LP400）', [BD.DIM.WB, 6.4, -BD.DIM.trackF / 2]]],
   // 15 = 1.1、16 = 1.2
   () => LABELS[0](),

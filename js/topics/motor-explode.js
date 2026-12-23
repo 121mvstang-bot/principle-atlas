@@ -4,8 +4,8 @@
 // 這裡另建一顆「完整、未剖開」的馬達；原本的剖面模型（models.bldc）在爆炸圖模式中隱藏。
 // 由 motor-lab.js 呼叫 initExplode(ctx)，ctx 帶入場景、鏡頭、共用材質與工具函式。
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1360';
-import { plastic, lamMat } from './drone-kit.js?v=1360';
+import * as PG from './part-geo.js?v=1370';
+import { plastic, lamMat } from './drone-kit.js?v=1370';
 
 // 對應解說頁：view = 路由名稱，p = LINK.go 的參數，t = 顯示在按鈕上的名稱
 const GO = {

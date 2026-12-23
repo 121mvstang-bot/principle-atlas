@@ -2,7 +2,7 @@
 // 之後 CAD 單缸零件到位時，只要用同名、同樞軸的幾何取代 BUILD[name]，其他程式不用改（交接規格：ENGINE_CAD_REQUEST.md）。
 // 座標：曲軸中心 = 原點，曲軸沿 z（+z 朝讀者）、汽缸沿 +y、進氣在 −x、排氣在 +x；剖切面 z = 0，前半（z > 0）拿掉。長度單位 mm，乘 K 變成場景單位。
 import * as THREE from 'three';
-import { lookMat, sectionMat } from './lab-look.js?v=1360';
+import { lookMat, sectionMat } from './lab-look.js?v=1370';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 export const K = 0.05, u = v => v * K;
 export const DIM = {

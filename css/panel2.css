@@ -70,3 +70,6 @@ aside.info:has(> .p2) { background: var(--bg); padding: 0; }
 @media (max-width: 860px) { :is(#p2,.p2) .panel-close { top: 8px; right: 8px; } }
 :is(#p2,.p2) :is(.p2-off, .lk-row) { display: none !important; }
 :is(#p2,.p2) .step-body > details:last-child { border-bottom: 0; }
+.p2-foot.many .p2-next { max-width: 9.5em; }
+/* 段數多：只標目前這一段的編號，其他的滑過才顯示 */
+:is(#p2,.p2) .p2-foot.many .p2-seg button b { opacity: 0; left: -12px; right: -12px; } :is(#p2,.p2) .p2-foot.many .p2-seg :is([aria-selected="true"], :hover) b { opacity: 1; } :is(#p2,.p2) .p2-foot.many .p2-seg:hover button:not(:hover) b { opacity: 0; }

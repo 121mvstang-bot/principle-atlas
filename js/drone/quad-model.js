@@ -2,7 +2,7 @@
 // 全部用程式畫出來，沒有模型檔要下載。單位 mm：右 +x、上 +y、機頭 −z；機臂底面 y = 0。輸出時縮成公尺。
 // 機架（8 吋、軸距 367 mm）、馬達 2807、槳 8×3.8、飛控、數傳、接收機沿用原本的尺寸與位置；其餘是一般 FPV 機的通用零件，不代表特定廠牌。
 import * as THREE from 'three';
-import * as G from '../topics/part-geo.js?v=1360';
+import * as G from '../topics/part-geo.js?v=1370';
 
 const { merge, at, poly, rect, circle, slab, turned, rod, tube, alongY, alongZ, loft, plate } = G;
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
@@ -288,18 +288,22 @@ function video() {
 
 // ==================== 輸出 ====================
 let cache = null;
-export function parts() {
-  if (cache) return cache; L = [];
-  frame(); drive(); escs(); stack(); battery(); comms(); video();
-  for (const p of L) { p.geo.deleteAttribute('skip'); p.geo.scale(0.001, 0.001, 0.001); }
-  return (cache = L);
+const STAGES = [frame, drive, escs, stack, battery, comms, video];
+const run = (f, my) => { const n = my.length; L = my; f(); const out = my.slice(n); for (const p of out) { p.geo.deleteAttribute('skip'); p.geo.scale(0.001, 0.001, 0.001); } return out; };
+export function parts() { if (!cache) { const my = []; for (const f of STAGES) run(f, my); cache = my; } return cache; }
+// 分段建模型：每做完一段就讓畫面更新一次，each(這一段的零件, 進度 0–1)。做完後 group() 直接拿現成的
+export async function prepare(each) {
+  const my = [], next = () => new Promise(r => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r, 0); }); });
+  for (let i = 0; i < STAGES.length; i++) { const out = cache ? [] : run(STAGES[i], my); if (each) each(out, (i + 1) / STAGES.length); await next(); }
+  if (!cache) cache = my;
 }
+export const matOf = p => { const [c, r, m] = C[p.mat]; return new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m }); };
 // 整機群組：每個網格帶 userData.sys／part（同舊模型），螺旋槳叫 PROP_M1…、電池在 BATTERY 群組、相機在 FPV_CAM（原點 = 仰角轉軸）
 export function group({ rotY = 0 } = {}) {
   const g = new THREE.Group(), mats = {}, sub = {}, mm = v => v.map(x => x / 1000);
   const node = (name, pos) => { if (!sub[name]) { const n = sub[name] = new THREE.Group(); n.name = name; if (pos) n.position.set(...pos); g.add(n); } return sub[name]; };
   for (const p of parts()) {
-    const [c, r, m] = C[p.mat], mat = mats[p.mat] ||= new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m }), o = new THREE.Mesh(p.geo, mat);
+    const mat = mats[p.mat] ||= matOf(p), o = new THREE.Mesh(p.geo, mat);
     o.userData = { sys: p.sys, part: p.part, wire: p.wire ? 1 : 0, id: p.id || '', line: p.line, kase: p.kase };
     if (p.sys === 'prop') node('PROP_' + p.id).add(o); else if (p.cam) node('FPV_CAM', mm(DIM.cam)).add(o); else if (p.part === 'battery') node('BATTERY').add(o); else g.add(o);
   }

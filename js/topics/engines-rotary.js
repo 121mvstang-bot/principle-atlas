@@ -1,10 +1,10 @@
 // 原理圖鑑｜引擎種類：轉子引擎（Wankel，單轉子；轉子平面 = x–y，偏心軸沿 z，讀者在 +z）
 // 殼體是鑄件：外旋輪線內壁、一圈冷卻水道、水道之間的拉緊螺栓、前後側板。尺寸為示意比例（生成半徑 1、偏心距 0.15）。
 import * as THREE from 'three';
-import { COL, lathe, merge } from './engine-parts.js?v=1360';
-import { cad } from './engines-recip.js?v=1360';
-import { putCast } from './engines-two.js?v=1360';
-import { TAU, DEG, PH, partKit, gasMat, flow, tube, curve, mod, box, cylZ, G } from './engines-models.js?v=1360';
+import { COL, lathe, merge } from './engine-parts.js?v=1370';
+import { cad } from './engines-recip.js?v=1370';
+import { putCast } from './engines-two.js?v=1370';
+import { TAU, DEG, PH, partKit, gasMat, flow, tube, curve, mod, box, cylZ, G } from './engines-models.js?v=1370';
 
 const ext = (s, d, { b = 0.012, z = 0, seg = 24 } = {}) => new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: seg }).translate(0, 0, z - d / 2 + b);
 const shp = P => { const s = new THREE.Shape(); P.forEach((p, i) => s[i ? 'lineTo' : 'moveTo'](p.x ?? p[0], p.y ?? p[1])); s.closePath(); return s; };
@@ -86,10 +86,16 @@ if (!cast) {
   const chMats = [0, 1, 2].map(() => { const m = gasMat(PH.in, { side: THREE.DoubleSide }); m.userData.pk = 'chamber'; return m; });
   const chambers = chMats.map(m => { const me = new THREE.Mesh(new THREE.BufferGeometry(), m); me.userData.pk = 'chamber'; me.position.z = 0.16; group.add(me); return me; });
   const phase = beta => ['in', 'comp', 'pow', 'ex'][Math.floor(mod(beta - 270 * DEG, TAU) / (Math.PI / 2)) % 4], faceBeta = (k, th) => th / 3 + apexAng[k] + Math.PI / 3;   // 面 k 的中線方向：θ/3 + 頂點角 + 60°
-  const names = [['冷卻水道', -1.17, 0.62, 0.3], ['鍍鉻的滑動面', 0.98, -0.44, 0.31], ['前側殼（剖開）', 0.5, -0.86, 0.58], ['排氣管', -1.62, -1.32, 0.2], ...(isCad ? [['進氣管', 2.1, -0.2, -0.5]] : []), ['頂封', 0, 0, 0], ['固定齒輪座', 0.1, -0.44, 0.6]].filter(a => a[0] !== '頂封').map(([t, x, y, z]) => { const o = new THREE.Object3D(); o.position.set(x, y, z); group.add(o); return { obj: o, text: t, name: true }; });
+  const names = [['冷卻水道', -1.17, 0.62, 0.3], ['鍍鉻的滑動面', 0.98, -0.44, 0.31], ['前側殼（剖開）', 0.5, -0.86, 0.58], ['排氣管', -1.72, -1.24, 0.1], ...(isCad ? [['進氣管', 2.1, -0.2, -0.5]] : []), ['頂封', 0, 0, 0], ['固定齒輪座', 0.1, -0.44, 0.6]].filter(a => a[0] !== '頂封').map(([t, x, y, z]) => { const o = new THREE.Object3D(); o.position.set(x, y, z); group.add(o); return { obj: o, text: t, name: true }; });
   // 展示座：前後兩支橫樑托著腳座，排氣管從中間往左穿出去
   if (cast) { const rr = (a, b, q) => shp([[-a + q, -b], [a - q, -b], [a, -b + q], [a, b - q], [a - q, b], [-a + q, b], [-a, b - q], [-a, -b + q]]), L = [ext(rr(1.62, 0.95, 0.1), 0.12, { b: 0.018 }).rotateX(-Math.PI / 2).translate(0, -2.03, -0.05)];
     for (const z of [0.46, -0.46]) { L.push(ext(rr(1.3, 0.2, 0.03), 0.07, { b: 0.012 }).rotateX(-Math.PI / 2).translate(0, -1.538, z), ext(rr(1.3, 0.2, 0.03), 0.07, { b: 0.012 }).rotateX(-Math.PI / 2).translate(0, -1.94, z)); for (const x of [-0.92, 0.92]) L.push(ext(rr(0.13, 0.17, 0.03), 0.36, { b: 0.01 }).translate(x, -1.74, z)); } group.add(M(merge(L), 'stand', '#3e4854')); }
+  // 排氣管尾端：焊上圓凸緣，三支螺栓準備接消音器；管子由底座上的管夾托住（管中心 x −1.735、y −1.65，外半徑 0.215）
+  if (isCad) { const yc = -1.65, xe = -1.735, X = (g, x = 0) => g.rotateY(Math.PI / 2).translate(x, yc, 0), lathX = (p, x) => lz(p, { seg: 56 }).rotateY(Math.PI / 2).translate(x, yc, 0);
+    group.add(M(lathX([[0.187, -0.045], [0.33, -0.045], [0.34, -0.035], [0.34, 0.035], [0.33, 0.045], [0.245, 0.045], [0.215, 0.085], [0.187, 0.085]], xe), 'rport', 'steel'));
+    group.add(M(merge([90, 210, 330].flatMap(d => { const y = 0.285 * Math.sin(d * DEG), z = 0.285 * Math.cos(d * DEG); return [X(cylZ(0.026, 0.17, 14), xe - 0.02).translate(0, y, z), X(cylZ(0.046, 0.04, 6), xe + 0.065).translate(0, y, z)]; })), 'rport', 'spring', { outline: false }));
+    const S = shp([[-0.34, -1.985], [0.34, -1.985], [0.34, -1.94], [0.25, -1.9], [0.25, yc], ...Array.from({ length: 17 }, (_, i) => [0.218 * Math.cos(-i / 16 * Math.PI), yc + 0.218 * Math.sin(-i / 16 * Math.PI)]), [-0.25, yc], [-0.25, -1.9], [-0.34, -1.94]]), B = shp([...Array.from({ length: 17 }, (_, i) => [0.25 * Math.cos(i / 16 * Math.PI), yc + 0.25 * Math.sin(i / 16 * Math.PI)]), [-0.36, yc], [-0.36, yc + 0.0], ...Array.from({ length: 17 }, (_, i) => [-0.218 * Math.cos(i / 16 * Math.PI), yc + 0.218 * Math.sin(i / 16 * Math.PI)])]);
+    group.add(M(ext(S, 0.12, { b: 0.01 }).rotateY(Math.PI / 2).translate(-1.45, 0, 0), 'stand', '#3e4854'), M(ext(B, 0.09, { b: 0.006 }).rotateY(Math.PI / 2).translate(-1.45, 0, 0), 'stand', 'steel')); }
   let cut = true; function setCut(on) { cut = on; front.visible = !on; if (cast) { if (!on && !done) set.full().then(buildFull); const c = on || !done; CUT.visible = c; FULL.visible = !c; } chambers.forEach(c => { c.visible = on; }); }
   const tmp = new THREE.Color(), pc = new THREE.Color(PH.pow), pc2 = new THREE.Color('#ffc078');
   function update(th, dt) {

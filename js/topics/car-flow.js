@@ -3,8 +3,8 @@
 // 進氣、排氣、燃油的走法和 car-engine-cast.js、car-acc.js 的零件一致；位置依一般配置畫（推測）。
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { createFlow, crankClock, valveFlow } from './mach-flow.js?v=1360';
-import { FLUIDS, COOL_T, T2t, coolGrad } from './tractor-flow.js?v=1360';
+import { createFlow, crankClock, valveFlow } from './mach-flow.js?v=1370';
+import { FLUIDS, COOL_T, T2t, coolGrad } from './tractor-flow.js?v=1370';
 
 // 圓角箱形容器（box：[x0, y0, z0, x1, y1, z1]，r：圓角）；液面 level 以上切平（mach-flow.js levelize）
 const rbox = (b, r = 0.15) => new RoundedBoxGeometry(b[3] - b[0], b[4] - b[1], b[5] - b[2], 3, r).translate((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2);
@@ -38,11 +38,11 @@ export function carFlow(ctx) {
   const fuel = [];
   for (const s of [-1, 1]) {   // 走法同 car-acc.js（油箱、汽油泵、油管）與 car-engine-cast.js（化油器上方的油管）
     const y = C0.y + 3.62, z = s * 3.06;
-    fuel.push({ pts: [V(6.0, 2.5, s * 5.0), V(7.9, 2.7, s * 4.7), V(8.45, 2.75, s * 4.7), V(8.6, 3.9, s * 4.5), V(8.7, 6.2, s * 3.7), V(8.55, 7.8, s * 3.1), V(8.2, y, z), V(3.0, y, z)], r: 0.03 });
+    fuel.push({ pts: [V(6.0, 2.5, s * 5.6), V(8.2, 2.5, s * 4.7), V(9.05, 2.6, s * 4.7), V(9.1, 3.9, s * 4.4), V(9.0, 6.3, s * 3.8), V(8.7, 7.75, s * 3.2), V(8.2, y, z), V(3.0, y, z)], r: 0.03 });
     for (const x of carbX) fuel.push({ pts: [V(x, y, z), V(x, y - 0.24, z), V(x, C0.y + 3.0, s * 2.9)], r: 0.022, arrows: false });
   }
-  defs.push({ id: 'fuel', ...FLUIDS.fuel, en: 'Petrol', paths: fuel, fills: [-1, 1].map(s => ({ geo: rbox([3.6, 2.1, s < 0 ? -5.8 : 4.4, 8.0, 3.3, s < 0 ? -4.4 : 5.8], 0.25), level: 2.9, opacity: 0.2 })),   // 油箱位置推測
-    st: [{ t: '油箱（推測）', at: [5.8, 3.5, 5.1], main: true }, { t: '油箱（推測）', at: [5.8, 3.5, -5.1] }, { t: '化油器（6 具）', at: [carbX[1], C0.y + 3.8, 3.1] }, { t: '油管', at: [8.7, 5.9, 3.8] }] });
+  defs.push({ id: 'fuel', ...FLUIDS.fuel, en: 'Petrol', paths: fuel, fills: [-1, 1].map(s => ({ geo: rbox([3.75, 2.05, s < 0 ? -8.15 : 4.3, 8.3, 4.1, s < 0 ? -4.3 : 8.15], 0.25), level: 3.6, opacity: 0.2 })),   // 油箱位置推測
+    st: [{ t: '油箱（60 L）', at: [5.8, 4.3, 6.2], main: true }, { t: '油箱（60 L）', at: [5.8, 4.3, -6.2] }, { t: '化油器（6 具）', at: [carbX[1], C0.y + 3.8, 3.1] }, { t: '油管', at: [9.0, 5.9, 3.9] }] });
   // ---- 冷卻水：水泵 → 兩排水套 → 缸頭 → V 內側出水口 → 左右出水管 → 側面水箱 → 回水管 → 水泵 ----
   const cool = [];
   const P0 = L(C0.x + E.pumpPos[0], C0.y + E.pumpPos[1], E.pumpPos[2]), HOT0 = L(C0.x + E.hotPos[0], C0.y + E.hotPos[1], E.hotPos[2]);

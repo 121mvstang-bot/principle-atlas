@@ -2,10 +2,11 @@
 // 飛控板（Pixhawk 6C Mini，1 單位 = 10 mm）放在原點；右側依序排著放大的 MEMS 加速度計、MEMS 陀螺儀、氣壓計剖面，
 // 左側是 GPS 磁力計與電源線。換步驟只移動鏡頭、開關圖層。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1360';
+import { evenLights } from './mach-light.js?v=1370';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { group as quadGroup } from '../drone/quad-model.js?v=1360';
-import { limitZoom } from './zoom-limit.js?v=1360';
+import { group as quadGroup } from '../drone/quad-model.js?v=1370';
+import { limitZoom } from './zoom-limit.js?v=1370';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1370';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scanvas'), stage = canvas.parentElement, info = $('sninfo');
@@ -237,87 +238,61 @@ const notchH = (f, f0, bw) => { const a = f * f - f0 * f0; return Math.max(0.031
 const dampT = (f, fn = 30, z = 0.15) => { const r = f / fn; return Math.sqrt((1 + (2 * z * r) ** 2) / ((1 - r * r) ** 2 + (2 * z * r) ** 2)); };
 
 // ---------- 步驟 ----------
-const REFS = `<h3 class="refs-h">延伸閱讀</h3>
-  <ul class="refs"><li>TDK InvenSense, ICM-42688-P Datasheet, DS-000347；TE Connectivity, MS5611-01BA03 Datasheet.</li><li>V. Kaajakari, <i>Practical MEMS</i>, Small Gear Publishing, 2009, Ch. 19–20（加速度計、陀螺儀）。</li><li>R. Mahony, T. Hamel, J.-M. Pflimlin, “Nonlinear Complementary Filters on the Special Orthogonal Group,” <i>IEEE TAC</i>, 53(5), 2008.</li><li>PX4 User Guide, “Sensor and Estimator Tuning,” “Filter/Control Latency Tuning.”</li></ul>`;
+const REFS = refs(['TDK InvenSense, ICM-42688-P Datasheet, DS-000347；TE Connectivity, MS5611-01BA03 Datasheet.', 'V. Kaajakari, <i>Practical MEMS</i>, Small Gear Publishing, 2009, Ch. 19–20（加速度計、陀螺儀）。', 'R. Mahony, T. Hamel, J.-M. Pflimlin, “Nonlinear Complementary Filters on the Special Orthogonal Group,” <i>IEEE TAC</i>, 53(5), 2008.', 'PX4 User Guide, “Sensor and Estimator Tuning,” “Filter/Control Latency Tuning.”']);
 const STEPS = [
-  { t: '角色與配置', e: 'Role & Layout', s: '配置', html: () => `
-    <p>飛控（flight controller）每秒數千次讀取感測器，推算機體的姿態、高度與航向，再交給控制器修正。感測器全部以機體座標表示：PX4 採 FRD 慣例，x 向前、y 向右、z 向下。</p>
-    <table class="steps"><tr><th>感測器</th><th>型號</th><th>量什麼</th><th>介面</th></tr>
-      <tr><td>陀螺儀（gyroscope）</td><td>ICM-42688-P、BMI055</td><td>角速度（°/s）</td><td>SPI</td></tr>
-      <tr><td>加速度計（accelerometer）</td><td>同上兩顆 IMU</td><td>比力（g），靜止時讀到 1 g 向上（與重力相反）</td><td>SPI</td></tr>
-      <tr><td>氣壓計（barometer）</td><td>MS5611</td><td>氣壓 → 高度</td><td>SPI</td></tr>
-      <tr><td>磁力計（magnetometer）</td><td>IST8310（用 GPS 天線盒內那顆；飛控板上也有一顆，通常停用，因為離電源線太近）</td><td>地磁 → 航向</td><td>I²C</td></tr></table>
-    ${gloss([['IMU', '慣性量測單元（inertial measurement unit）：陀螺儀與加速度計做在同一顆晶片。'], ['MEMS', '微機電系統（micro-electro-mechanical systems）：在矽晶片上蝕刻出可動的微結構。'], ['FRD', '前-右-下（forward-right-down）機體座標，PX4 的慣例。']])}
-    <ul class="simple small"><li>兩顆不同廠牌的 IMU 互為備援，一顆故障或振動飽和時，飛控的姿態估計程式（EKF2，見第 8 節飛行控制第 8 步）可以切換到另一顆。</li><li>氣壓計上方的黃色泡棉擋住螺旋槳下洗氣流與光線（MS5611 對光敏感）。</li><li>磁力計放在 GPS 天線桿上，是為了遠離電源線與馬達的磁場（步驟 7）。</li></ul>` },
-  { t: 'MEMS 加速度計', e: 'MEMS Accelerometer', s: '加速度', html: () => `
-    <p>加速度計是一塊用彈簧懸吊的質量塊（proof mass）。機體加速或傾斜時，質量塊因慣性相對外框偏移，兩側梳狀電極的間距跟著改變，量電容差就得到加速度。它量的是比力（specific force）：靜止時讀到 1 g 向上，因此可以從重力方向推算傾角。</p>
-    ${ctl('s-tilt', '俯仰傾角', -90, 90, 1)}
-    ${fx(`x = f ÷ ω<sub>0</sub>²，f<sub>x</sub> = g · sin ${T('s-tilt', 'θ')}`, 'c-ax')}
-    ${fx('ΔC ÷ C<sub>0</sub> ≈ 2x ÷ d，θ = atan2(f<sub>x</sub>, −f<sub>z</sub>)', 'c-dc')}
-    ${gloss([['x', '質量塊位移（m）。'], ['f', '比力（specific force，m/s²）：加速度減去重力加速度。FRD 座標的 z 向下，靜止時讀到 f<sub>z</sub> = −g，所以算傾角時取 −f<sub>z</sub>。'], ['ω<sub>0</sub>', `機械共振角頻率（rad/s）：2π × ${MEMS.fa / 1000} kHz（估計值）。`], ['d', `電極間隙（gap，m）：${MEMS.gap * 1e6} µm（估計值）。`], ['ΔC／C<sub>0</sub>', '差動電容的相對變化（無因次）。']])}
-    ${res([['r-fx', '沿 x 的比力', 'g sin θ'], ['r-x', '質量塊位移', 'f ÷ ω₀²'], ['r-dc', '電容相對變化', '2x ÷ d'], ['r-res', '解析度（1 kHz 頻寬）', `${IMU.aN * 1e6} µg/√Hz × √1000`]])}
-    <ul class="simple small"><li>畫面中的位移放大了約一億倍；實際只有幾奈米，比原子間距大不了多少。</li><li>藍色箭頭是重力，紅色箭頭是讀到的比力。質量塊往低的一側偏，所以讀值方向相反。</li><li>機體加速飛行時，比力不只來自重力，單用加速度計算傾角會出錯（步驟 5）。</li></ul>` },
-  { t: 'MEMS 陀螺儀', e: 'MEMS Gyroscope', s: '陀螺儀', html: () => `
-    <p>MEMS 陀螺儀沒有旋轉的轉子。它讓一塊質量以固定頻率來回振動（驅動模態）；機體旋轉時，科氏力（Coriolis force）把質量推向與振動垂直的方向（感測模態），推力大小與角速度成正比。</p>
-    ${ctl('s-rate', '角速度 Ω', -500, 500, 5)}
-    ${fx(`F<sub>c</sub> = −2m (${T('s-rate', 'Ω')} × v)，v<sub>max</sub> = 2π f<sub>d</sub> A<sub>d</sub>`, 'c-cor')}
-    ${fx('y = F<sub>c</sub> ÷ k<sub>s</sub>，k<sub>s</sub> = m (2π f<sub>s</sub>)²', 'c-y')}
-    ${gloss([['m', `振動質量（kg）：${MEMS.m} kg（估計值）。`], ['f<sub>d</sub>', `驅動頻率（drive frequency，Hz）：${MEMS.fd / 1000} kHz（估計值）。`], ['A<sub>d</sub>', `驅動振幅（m）：${MEMS.Ad * 1e6} µm（估計值）。`], ['f<sub>s</sub>', `感測模態頻率（Hz）：${MEMS.fs / 1000} kHz（估計值）。`], ['Ω', '機體角速度（°/s）。']])}
-    ${res([['r-v', '驅動速度峰值', '2π f_d A_d'], ['r-fc', '科氏力峰值', '2 m Ω v'], ['r-y', '感測位移', 'F ÷ k_s'], ['r-gres', '角速度雜訊（1 kHz 頻寬）', `${IMU.gN} °/s/√Hz × √1000`]])}
-    <ul class="simple small"><li>橘色外框沿 x 驅動振動，藍色感測質量多了一個 z 方向的擺動，紅色箭頭是科氏力，和驅動速度同步變號。</li><li>感測位移只有零點幾奈米。晶片把感測頻率調得接近驅動頻率，利用共振放大訊號（估計值未計入）。</li><li>量測範圍 ±${IMU.gFS} °/s；飛行中翻滾可超過 1000 °/s。</li></ul>` },
-  { t: '誤差：偏差與雜訊', e: 'Bias & Noise', s: '誤差', html: () => `
-    <p>陀螺儀讀值積分可得角度，但讀值裡有固定的偏差（bias）和隨機雜訊（noise）。偏差積分後線性累積，雜訊積分後形成隨機漫步（random walk），角度誤差隨時間越來越大。</p>
-    ${ctl('s-bias', '陀螺儀偏差', 0, 1, 0.01)}
-    ${ctl('s-aoff', '加速度計偏差（mg = 千分之一 g）', 0, 50, 1)}
-    <canvas id="cv-drift" class="anim" style="height:160px" aria-label="陀螺儀積分漂移"></canvas>
-    <div class="legend-row"><span style="--c:#d9480f">偏差累積</span><span class="dash" style="--c:#8e6bd8">雜訊 ±3σ</span></div>
-    ${fx(`θ<sub>err</sub>(t) = ${T('s-bias', 'b')} · t ± 3 N √t`, 'c-drift')}
-    ${fx(`δθ<sub>acc</sub> = asin(${T('s-aoff', 'b<sub>a</sub>')} ÷ g)`, 'c-aoff')}
-    ${gloss([['b', '陀螺儀零點偏差（zero-rate offset，°/s）：靜止時讀值不為零的部分。'], ['N', `角度隨機漫步係數（angle random walk，°/√s）：即雜訊密度 ${IMU.gN} °/s/√Hz。`], ['b<sub>a</sub>', '加速度計零點偏差（mg）。']])}
-    ${res([['r-d60', '60 秒後角度誤差', 'b × 60 s'], ['r-arw', '60 秒雜訊（3σ）', '3 N √60'], ['r-atilt', '加速度計造成的傾角誤差', 'asin(b<sub>a</sub>/g)'], ['r-spec', '規格書最大值', `陀螺 ±${IMU.zro} °/s、加速度 ±${IMU.aOff * 1000} mg`]])}
-    <ul class="simple small"><li>左側 3D：板子其實完全沒動，但只靠陀螺儀積分時，偏差會讓估計的傾角一直增加（標籤顯示累積角度，畫面放大 3 倍）。</li><li>偏差會隨溫度改變，飛控開機時靜止校正一次，飛行中再由 EKF2 持續估計。</li><li>陀螺儀雜訊很小，主要誤差是偏差；加速度計則長期準確，但短時間受振動與機動加速度干擾。兩者互補（步驟 5）。</li></ul>` },
-  { t: '姿態估計：互補濾波', e: 'Attitude Estimation', s: '融合', html: () => `
-    <p>互補濾波（complementary filter）高頻信任陀螺儀、低頻信任加速度計：每一步先用陀螺儀積分，再往加速度計算出的角度拉回一點點。α 越接近 1，越信任陀螺儀，等效的時間常數越長。</p>
-    ${ctl('s-alpha', '權重 α', 0.9, 0.999, 0.001)}
-    ${ctl('s-an', '加速度計雜訊', 0, 10, 0.5)}
-    <canvas id="cv-fuse" class="anim" style="height:190px" aria-label="姿態估計比較"></canvas>
-    <div class="legend-row"><span style="--c:#17202b">真實</span><span style="--c:#ced4da">加速度計</span><span style="--c:#8e6bd8">陀螺儀積分</span><span style="--c:#d9480f">融合</span></div>
-    ${fx(`θ̂<sub>k</sub> = ${T('s-alpha', 'α')} (θ̂<sub>k−1</sub> + ω Δt) + (1 − α) θ<sub>acc</sub>`, 'c-cf')}
-    ${fx('τ = α Δt ÷ (1 − α)', 'c-tau')}
-    ${gloss([['θ̂', '估計的傾角（°）。'], ['ω', '陀螺儀角速度（°/s），含偏差與雜訊。'], ['Δt', '更新週期（s）：此處 250 Hz。'], ['τ', '交越時間常數（time constant，s）：比 τ 慢的變化信加速度計，比 τ 快的信陀螺儀。']])}
-    ${res([['r-tau', '時間常數 τ', 'αΔt/(1−α)'], ['r-racc', '只用加速度計 RMS 誤差', '20 s 模擬'], ['r-rgy', '只用陀螺儀 RMS 誤差', '20 s 模擬'], ['r-rfu', '融合後 RMS 誤差', '20 s 模擬']])}
-    <ul class="simple small"><li>模擬條件：陀螺偏差取步驟 4 的設定、雜訊 0.3 °/s；左側 3D 飛控板依真實角度滾轉。</li><li>PX4 實際使用擴展卡爾曼濾波器 EKF2（extended Kalman filter），同時估計姿態、速度、位置與感測器偏差，並依各感測器的雜訊大小自動決定權重；互補濾波是它最容易理解的簡化版。</li></ul>` },
-  { t: '氣壓計', e: 'Barometer', s: '氣壓', html: () => `
-    <p>MEMS 氣壓計是一片蓋在真空腔上的矽薄膜。外面的氣壓把薄膜往下壓彎，邊緣的壓阻（piezoresistor）受拉伸而改變電阻，惠斯登電橋量出電壓差。高度越高、氣壓越低，薄膜彎得越少。</p>
-    ${ctl('s-h', '海拔高度', 0, 3000, 10)}
-    ${fx(`p = p<sub>0</sub> (1 − ${T('s-h', 'h')} ÷ 44330)<sup>5.255</sup>`, 'c-p')}
-    ${fx('Δh ≈ −Δp ÷ (ρ g)', 'c-dh')}
-    ${gloss([['p<sub>0</sub>', '海平面標準氣壓 1013.25 hPa。'], ['ρ', '空氣密度（kg/m³）：隨高度變化。'], ['h', '海拔高度（m），國際標準大氣（ISA）模型。']])}
-    ${res([['r-p', '氣壓', '標準大氣'], ['r-rho', '空氣密度', 'p ÷ (R T)'], ['r-dpm', '每升高 1 m 氣壓變化', 'ρ g'], ['r-hres', '高度解析度', `${BARO.res} hPa ÷ ρg`]])}
-    <ul class="simple small"><li>天氣變化一天可讓氣壓改變數 hPa，相當於數十公尺，所以氣壓計只適合量相對高度，起飛時歸零。</li><li>螺旋槳下洗、高速飛行的動壓、接近地面的地面效應都會造成高度誤差，泡棉與機殼開孔位置可以減輕。</li><li>MS5611 同時量溫度，用來補償壓阻的溫度漂移。</li></ul>` },
-  { t: '磁力計與干擾', e: 'Magnetometer', s: '磁力', html: () => `
-    <p>磁力計量地球磁場的水平分量來求航向。但電池線的大電流也會產生磁場，疊加後指向偏掉。磁場隨距離衰減，正負線並排時兩者的磁場大致抵消。所以 GPS 模組要離電源線遠一點，電源線也要並排或絞在一起。</p>
-    ${ctl('s-I', '電源線電流', 0, 120, 1)}
-    ${ctl('s-r', '與磁力計距離', 2, 30, 1)}
-    <div class="ctl"><label>走線</label>${seg('s-pair', [[0, '單線'], [1, '正負並排 5 mm']], ss.pair)}</div>
-    ${fx(`B<sub>單線</sub> = μ<sub>0</sub> ${T('s-I', 'I')} ÷ (2π ${T('s-r', 'r')})，B<sub>並排</sub> ≈ μ<sub>0</sub> I d ÷ (2π r²)`, 'c-bw')}
-    ${fx('ψ<sub>err</sub> = atan(B<sub>線</sub> ÷ H<sub>地</sub>)', 'c-psi')}
-    ${gloss([['μ<sub>0</sub>', '真空磁導率 4π × 10⁻⁷ T·m/A。'], ['d', '正負線中心距（m）：5 mm。'], ['H<sub>地</sub>', `地磁水平分量（T）：臺灣約 ${HEARTH * 1e6} µT（估計值）。`]])}
-    ${res([['r-bw', '電源線磁場', '單位 µT'], ['r-ratio', '與地磁水平分量比', 'B ÷ H'], ['r-psi', '最大航向誤差', 'atan(B/H)']])}
-    <ul class="simple small"><li>藍色箭頭是地磁（指北），橘色是電源線磁場，紫色是磁力計實際量到的合成方向，指針跟著它轉。</li><li>機上固定的鐵件造成定值偏移（硬鐵，hard iron），讓磁場扭曲的造成軟鐵（soft iron）誤差；這兩種由起飛前轉機體做校正。電流造成的干擾隨油門變化，校正抓不到，PX4 可設 CAL_MAG_COMP_TYP（配合 CAL_MAGx_XCOMP 等係數）依電流補償。</li><li>電流預設帶入懸停電流。</li></ul>` },
-  { t: '振動與濾波', e: 'Vibration & Filtering', s: '濾波', html: () => `
-    <p>馬達轉子不平衡與槳葉通過造成的振動，出現在固定頻率：馬達轉速頻率與其倍數。這些振動會進入陀螺儀與加速度計。飛控用低通濾波器（low-pass filter）削掉高頻，並用陷波濾波器（notch filter）對準馬達頻率；硬體上再用減震球隔離。</p>
-    ${ctl('s-fc', '陀螺儀低通截止頻率', 10, 200, 1)}
-    <div class="ctl"><label>動態陷波</label>${seg('s-notch', [[0, '關'], [1, '開']], ss.notch)}</div>
-    <div class="ctl"><label>減震球</label>${seg('s-damp', [[0, '無'], [1, '有']], ss.damp)}</div>
-    <canvas id="cv-vib" class="anim" style="height:190px" aria-label="振動頻譜"></canvas>
-    <div class="legend-row"><span style="--c:#ced4da">原始振動</span><span style="--c:#d9480f">濾波後</span><span class="dash" style="--c:#2f9e44">控制頻寬 10 Hz</span></div>
-    ${fx(`|H<sub>LP</sub>| = 1 ÷ √(1 + (f ÷ ${T('s-fc', 'f<sub>c</sub>')})⁴)，φ = atan2(√2 x, 1 − x²)`, 'c-lp')}
-    ${fx('f<sub>m</sub> = n ÷ 60，f<sub>bp</sub> = 2 f<sub>m</sub>（2 葉槳）', 'c-fm')}
-    ${gloss([['f<sub>c</sub>', '截止頻率（cutoff frequency，Hz）：PX4 參數 IMU_GYRO_CUTOFF，預設 40 Hz。'], ['f<sub>m</sub>', '馬達轉速頻率（Hz）。'], ['f<sub>bp</sub>', '槳葉通過頻率（blade-pass frequency，Hz）。'], ['φ', '濾波器相位延遲（°）。'], ['x', 'f ÷ f<sub>c</sub>（無因次）。']])}
-    ${res([['r-fm', '懸停馬達頻率', 'n ÷ 60'], ['r-att', '馬達頻率衰減', '低通 × 陷波 × 減震'], ['r-ph', '10 Hz 相位延遲', '低通（2 階巴特沃斯）＋ 陷波'], ['r-lag', '等效時間延遲', 'φ ÷ (360 × 10 Hz)']])}
-    <ul class="simple small"><li>截止頻率越低，濾得越乾淨，但相位延遲越大，控制器反應變慢，增益調不高。這是濾波與控制之間的取捨。</li><li>動態陷波以電變回傳的轉速（雙向 DShot）或頻譜分析追蹤馬達頻率，只削窄頻帶，延遲很小。實際陷波深度受追蹤誤差限制，本頁取最深 −30 dB（估計值）。</li><li>減震球的共振頻率取 30 Hz、阻尼比 0.15（估計值）；高於約 42 Hz 才開始隔振，低頻反而放大。</li></ul>
-    ${REFS}` },
+  { t: '板子上的感測器', html: () => step({
+    p: ['拆開飛控的外殼，電路板上有幾顆米粒大的黑色晶片。它們每秒量上千次，告訴處理器機身斜了多少、轉多快、飛多高。',
+      '陀螺儀量轉多快，加速度計量往哪邊歪，兩個做在同一顆晶片裡，叫 <b>IMU</b>。旁邊貼黃色泡棉的是氣壓計，用氣壓猜高度。指北用的磁力計放在 GPS 模組裡，離電源線遠一點才準。'],
+    notes: '<table class="steps"><tr><th>感測器</th><th>型號</th><th>量什麼</th></tr><tr><td>陀螺儀、加速度計</td><td>ICM-42688-P、BMI055</td><td>轉多快、往哪邊歪</td></tr><tr><td>氣壓計</td><td>MS5611</td><td>氣壓，換算成高度</td></tr><tr><td>磁力計</td><td>IST8310</td><td>地球磁場，換算成方向</td></tr></table>' + list(['IMU 有兩顆，廠牌不同。一顆壞掉或被振動弄亂時，飛控可以改信另一顆。', '泡棉擋住槳吹來的風和光線，MS5611 照到光讀數會跑掉。', '紅、綠、藍箭頭是機身的前、右、下，飛控裡的角度都照這三個方向算。']), src: REFS }) },
+  { t: '加速度計', html: () => step({
+    p: ['手上提一個用橡皮筋吊著的重物，走路一加速，重物就往後甩。加速度計裡面也有這樣一小塊，用矽做的細彈簧撐著，兩旁有一排梳子狀的電極，專門量它偏了多少。',
+      '把板子傾斜看看。重力把小方塊往低的一邊拉，偏的量就對應傾斜的角度，所以靜止的時候，它能分辨哪邊是下面。飛機加速時多了別的力，光靠它就會看錯。'],
+    act: ctl('s-tilt', '傾斜角度', -90, 90, 1),
+    out: res([['r-fx', '讀到的加速度'], ['r-x', '小方塊偏了']]),
+    calc: fx(`x = f ÷ ω<sub>0</sub>²，f<sub>x</sub> = g · sin ${T('s-tilt', 'θ')}`, 'c-ax') + fx('ΔC ÷ C<sub>0</sub> ≈ 2x ÷ d，θ = atan2(f<sub>x</sub>, −f<sub>z</sub>)', 'c-dc') + res([['r-dc', '電容變化'], ['r-res', '分得出的最小值']]) + gloss([['f', '比力（specific force，m/s²）：加速度減去重力。靜止時讀到 1 g 朝上。'], ['ω<sub>0</sub>', `彈簧和小方塊的共振頻率，2π × ${MEMS.fa / 1000} kHz（估計值）。`], ['d', `電極的間隙，${MEMS.gap * 1e6} µm（估計值）。`], ['C', '電極之間的電容，間隙改變時跟著變。']]),
+    notes: list(['真正的位移只有幾奈米，畫面放大了約一億倍。', '這種在矽晶片上刻出來、會動的小零件叫 MEMS。', '藍箭頭是重力，紅箭頭是讀到的值，兩個方向相反。']), src: REFS }) },
+  { t: '陀螺儀', html: () => step({
+    p: ['老式的陀螺儀裡有個高速旋轉的輪子，晶片裡沒有。它讓一小塊矽一直來回抖動，每秒兩萬多次。機身一轉，抖動中的小塊會被推向側面，轉得快就推得多。',
+      '拉動轉速，藍色那塊開始往旁邊擺，紅色箭頭就是推它的力，叫<b>科氏力</b>（Coriolis force）。站在旋轉的遊樂設施上往前走，身體會被帶歪，也是這個力。量側面擺多大，就知道機身轉多快。'],
+    act: ctl('s-rate', '機身轉多快', -500, 500, 5),
+    out: res([['r-fc', '側推的力'], ['r-y', '往旁邊擺了']]),
+    calc: fx(`F = −2m (${T('s-rate', 'Ω')} × v)，v<sub>最大</sub> = 2π f<sub>d</sub> A<sub>d</sub>`, 'c-cor') + fx('y = F ÷ k，k = m (2π f<sub>s</sub>)²', 'c-y') + res([['r-v', '抖動的最高速度'], ['r-gres', '分得出的最小值']]) + gloss([['m', `小塊的質量，${MEMS.m} kg（估計值）。`], ['f<sub>d</sub>', `抖動頻率，${MEMS.fd / 1000} kHz（估計值）。`], ['A<sub>d</sub>', `抖動幅度，${MEMS.Ad * 1e6} µm（估計值）。`], ['f<sub>s</sub>', `側面的共振頻率，${MEMS.fs / 1000} kHz（估計值）。`]]),
+    notes: list(['側面只擺零點幾奈米。晶片把兩個方向的頻率調得接近，利用共振把訊號放大。', `最快量到每秒 ${IMU.gFS} 度，特技翻滾可以超過每秒 1000 度。`]), src: REFS }) },
+  { t: '漂移', html: () => step({
+    p: ['板子放在桌上沒有動，陀螺儀的讀數卻常常不是零，可能每秒多出 0.3 度。這點誤差叫<b>偏差</b>（bias）。飛控把轉速一直加起來算角度，過了一分鐘，就以為自己已經斜了 18 度。',
+      '左邊的板子其實完全沒動，歪掉的是它自己的想像。加速度計剛好相反，不會一直累積，可是一有振動就亂跳。飛控得兩個一起用，下一步來看怎麼合。'],
+    act: ctl('s-bias', '陀螺儀的偏差', 0, 1, 0.01) + ctl('s-aoff', '加速度計的偏差', 0, 50, 1),
+    out: chart('cv-drift', 160, '角度誤差隨時間累積') + legend([['#d9480f', '偏差累積出來的角度'], ['#8e6bd8', '雜訊的範圍', 1]]),
+    calc: fx(`θ<sub>誤差</sub>(t) = ${T('s-bias', 'b')} · t ± 3 N √t`, 'c-drift') + fx(`δθ = asin(${T('s-aoff', 'b<sub>a</sub>')} ÷ g)`, 'c-aoff') + res([['r-d60', '60 秒後的誤差'], ['r-arw', '其中雜訊'], ['r-atilt', '加速度計看錯的角度']]) + gloss([['N', `雜訊密度，${IMU.gN} °/s/√Hz。`], ['b<sub>a</sub>', '加速度計的偏差，單位 mg（千分之一的重力）。']]),
+    notes: list([`規格書寫的最大偏差：陀螺儀 ±${IMU.zro} °/s、加速度計 ±${IMU.aOff * 1000} mg。`, '偏差會隨溫度變。飛控開機時要放平不動，就是在量這個偏差，飛行中還會繼續修。', '3D 畫面把角度放大 3 倍。']), src: REFS }) },
+  { t: '合起來猜角度', html: () => step({
+    p: ['陀螺儀反應快，但是時間久了會跑掉。加速度計短時間亂跳，長時間平均下來卻是對的。飛控主要聽陀螺儀，每次再往加速度計的答案靠過去一點點，這種做法叫<b>互補濾波</b>。',
+      '圖上的灰線是加速度計，紫線是陀螺儀，橘線是合起來的結果，幾乎貼著真正的角度。把權重往 1 拉，它更相信陀螺儀，曲線平滑，可是偏差也修得慢。'],
+    act: ctl('s-alpha', '多相信陀螺儀', 0.9, 0.999, 0.001) + ctl('s-an', '振動有多大', 0, 10, 0.5),
+    out: chart('cv-fuse', 180, '三種角度比較') + legend([['#17202b', '真正的角度'], ['#ced4da', '加速度計'], ['#8e6bd8', '陀螺儀'], ['#d9480f', '合起來']]),
+    calc: fx(`θ<sub>新</sub> = ${T('s-alpha', 'α')} (θ<sub>舊</sub> + ω Δt) + (1 − α) θ<sub>加速度計</sub>`, 'c-cf') + fx('τ = α Δt ÷ (1 − α)', 'c-tau') + res([['r-rfu', '合起來平均差'], ['r-racc', '只用加速度計'], ['r-rgy', '只用陀螺儀'], ['r-tau', '時間常數 τ']]) + gloss([['ω', '陀螺儀量到的轉速。'], ['Δt', '更新一次的時間，這裡每秒 250 次。'], ['τ', '比 τ 慢的變化信加速度計，比 τ 快的信陀螺儀。']]),
+    notes: list(['陀螺儀的偏差用上一步的設定。', '真的飛控用卡爾曼濾波器，把 GPS、氣壓、磁力也一起合進來，並且自動決定該相信誰，見<a class="lk" href="#control" data-goto="control:7">飛行控制</a>。']), src: REFS }) },
+  { t: '用氣壓猜高度', html: () => step({
+    p: ['坐高鐵進隧道或搭電梯，耳朵會悶，因為外面的氣壓變了。氣壓計裡也有一片小耳膜，是蓋在真空小盒上的矽薄膜。氣壓高，薄膜就被壓得彎一點，邊緣的電阻跟著改變。',
+      '往上拉高度，薄膜慢慢彈回來。在平地每升高 1 公尺，氣壓只少 0.12 hPa，晶片還是分得出十幾公分的差別。天氣一變氣壓也會變，所以起飛前先把當時的高度當成零。'],
+    act: ctl('s-h', '海拔高度', 0, 3000, 10),
+    out: res([['r-p', '氣壓'], ['r-dpm', '每升高 1 m 少了']]),
+    calc: fx(`p = p<sub>0</sub> (1 − ${T('s-h', 'h')} ÷ 44330)<sup>5.255</sup>`, 'c-p') + fx('Δh ≈ −Δp ÷ (ρ g)', 'c-dh') + res([['r-rho', '空氣密度'], ['r-hres', '分得出的高度']]) + gloss([['p<sub>0</sub>', '海平面的標準氣壓，1013.25 hPa。'], ['ρ', '空氣密度（kg/m³）。']]),
+    notes: list(['槳吹的風、飛得快、靠近地面，都會讓讀數跑掉，所以要貼泡棉、外殼的孔也要挑位置。', '晶片同時量溫度，用來修正電阻受熱的變化。']), src: REFS }) },
+  { t: '指北的敵人', html: () => step({
+    p: ['磁力計像指南針，靠地球的磁場找北邊。電線通了電，周圍也會冒出磁場，大電流的電池線靠近一點，指針就被拉歪，飛控以為機頭偏了，會往錯的方向修。',
+      '把電線拉近、把電流調大，看紫色箭頭怎麼偏。改成正負線並排，兩條線的磁場方向相反，大半互相抵消。所以 GPS 和磁力計要離電源線遠遠的，紅黑線也要貼在一起走。'],
+    act: ctl('s-I', '電線的電流', 0, 120, 1) + ctl('s-r', '離磁力計多遠', 2, 30, 1) + `<div class="ctl"><label>走線</label>${seg('s-pair', [[0, '只有一條'], [1, '正負並排']], ss.pair)}</div>`,
+    out: res([['r-psi', '方向最多偏'], ['r-bw', '電線的磁場']]),
+    calc: fx(`B<sub>一條</sub> = μ<sub>0</sub> ${T('s-I', 'I')} ÷ (2π ${T('s-r', 'r')})，B<sub>並排</sub> ≈ μ<sub>0</sub> I d ÷ (2π r²)`, 'c-bw') + fx('ψ = atan(B<sub>線</sub> ÷ H<sub>地</sub>)', 'c-psi') + res([['r-ratio', '和地磁的比例']]) + gloss([['μ<sub>0</sub>', '4π × 10⁻⁷ T·m/A。'], ['d', '正負線相距 5 mm。'], ['H<sub>地</sub>', `地磁的水平部分，臺灣約 ${HEARTH * 1e6} µT（估計值）。`]]),
+    notes: list(['藍箭頭是地磁，橘箭頭是電線的磁場，紫箭頭是兩個加起來的結果。', '機身上的鐵螺絲也會影響，不過大小固定，起飛前拿著飛機轉幾圈校正就能扣掉。電流造成的干擾會隨油門變，校正抓不到。']), src: REFS }) },
+  { t: '振動與濾波', html: () => step({
+    p: ['馬達和槳轉起來，整台飛機都在抖，感測器也跟著抖。抖動的頻率很固定，懸停時每秒一百多次。飛控會把太快的變化削掉，叫低通濾波，再對準馬達的頻率挖一個洞，叫<b>陷波</b>（notch）。',
+      '把截止頻率往下拉，振動變乾淨了，可是訊號也變慢，飛控會晚一點才知道機身歪了。所以先從減振做起，用軟墊托住飛控、換掉缺角的槳，濾波就可以少用一點。'],
+    act: ctl('s-fc', '低通截止頻率', 10, 200, 1) + `<div class="ctl"><label>陷波</label>${seg('s-notch', [[0, '關'], [1, '開']], ss.notch)}</div>` + `<div class="ctl"><label>減振軟墊</label>${seg('s-damp', [[0, '無'], [1, '有']], ss.damp)}</div>`,
+    top: true, out: chart('cv-vib', 170, '振動頻譜') + legend([['#ced4da', '原來的振動'], ['#d9480f', '濾過之後'], ['#2f9e44', '控制用得到的範圍', 1]]),
+    calc: fx(`|H| = 1 ÷ √(1 + (f ÷ ${T('s-fc', 'f<sub>c</sub>')})⁴)，φ = atan2(√2 x, 1 − x²)`, 'c-lp') + fx('f<sub>馬達</sub> = n ÷ 60，f<sub>槳葉</sub> = 2 f<sub>馬達</sub>', 'c-fm') + res([['r-fm', '懸停馬達頻率'], ['r-att', '馬達振動剩下'], ['r-lag', '訊號晚了'], ['r-ph', '10 Hz 時的相位延遲']]) + gloss([['f<sub>c</sub>', '截止頻率；PX4 參數 IMU_GYRO_CUTOFF，預設 40 Hz。'], ['x', 'f ÷ f<sub>c</sub>。'], ['φ', '相位延遲（°）。']]),
+    notes: list(['馬達轉速一直在變，陷波要跟著移動。電變如果能回報轉速，就能對得很準。', '軟墊只隔得掉快的振動，慢的反而會放大。圖中軟墊共振頻率取 30 Hz（估計值）。', '陷波最深取 −30 dB（估計值）。']), src: REFS }) },
 ];
 
 // ---------- 鏡頭 ----------
@@ -352,23 +327,14 @@ const LABELS = [
 
 // ---------- 說明欄 ----------
 function render() {
-  const n = STEPS.length, S = STEPS[ss.step];
-  info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">7 · 感測器原理</div><h2>飛控感測器</h2><p class="sub">Pixhawk 6C Mini · ICM-42688-P · BMI055 · MS5611 · IST8310</p>
-    <div class="stepper s4" role="tablist">${STEPS.map((s, i) => `<button type="button" role="tab" data-s="${i}" aria-selected="${i === ss.step}" title="${s.t}"><span>${i + 1}</span>${s.s}</button>`).join('')}</div></div>
-    <div class="step-body"><div class="step-k">步驟 ${ss.step + 1}／${n}</div><h3>${S.t}</h3>${S.html()}</div>
-    <div class="step-nav"><button type="button" class="tool-btn" id="s-prev" ${ss.step ? '' : 'disabled'}>← 上一步</button>
-    <button type="button" class="tool-btn primary" id="s-fwd">${ss.step < n - 1 ? `下一步：${STEPS[ss.step + 1].t} →` : '下一節：8 飛行控制 →'}</button></div>`;
-  window.ADV && window.ADV.layer(info, 'sensor', ss.step);
-  info.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => go(+b.dataset.s)));
-  q('s-prev').addEventListener('click', () => go(ss.step - 1));
-  q('s-fwd').addEventListener('click', () => ss.step < n - 1 ? go(ss.step + 1) : window.LINK && window.LINK.go('control', { step: 0 }));
+  const k = ss.step;
+  info.innerHTML = `<div class="step-body"><h3>${STEPS[k].t}</h3>${STEPS[k].html()}</div>`;
+  dress(info, { id: 'sensor', here: '感測器', steps: STEPS.map(s => s.t), k, go, prev: ['pm', '分電板', { step: 5 }], next: ['control', '飛行控制'] });
   bind([['s-tilt', 'tilt'], ['s-rate', 'rate'], ['s-bias', 'bias'], ['s-aoff', 'aoff'], ['s-alpha', 'alpha'], ['s-an', 'an'], ['s-h', 'h'], ['s-I', 'I'], ['s-r', 'r'], ['s-fc', 'fc']], ss, update);
   segBind('s-pair', ss, 'pair', update); segBind('s-notch', ss, 'notch', update); segBind('s-damp', ss, 'damp', update);
   bindTerms(); info.scrollTop = 0; update();
 }
 function go(k) { ss.step = Math.max(0, Math.min(STEPS.length - 1, k)); render(); goShot(); }
-const back = () => window.LINK && window.LINK.go('drone', { open: 'fc:main' });
-info.addEventListener('click', e => { if (e.target.closest('[data-up]')) back(); });
 
 let FU = null, fuseKey = '';
 function update() {

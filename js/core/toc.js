@@ -2,23 +2,23 @@
 // 系統的章節：無人機在下面的 drone，曳引機與汽車由 js/core/chapters.js 產生；元件與理論由 js/core/concepts.js 產生，細項在 SUB
 (() => {
   const motor = [['brushed', '有刷馬達'], ['bldc', '無刷馬達'], ['servo', '伺服馬達'], ['stepper', '步進馬達']];
-  const propSteps = ['動量理論', '葉素理論', '翼型與失速', '效率與螺距', '槳尖速度與噪音', '地面效應'];
-  const batSteps = ['角色與規格', '電芯構造', '放電：鋰離子遷移', '充電與 CC-CV', '開路電壓與放電曲線', '內阻、壓降與發熱', '鋰電池的種類', '外形與其他電池'];
-  const pmSteps = ['角色與架構', '銅箔配電與發熱', '電壓量測：分壓器', '電流量測：分流電阻', '5 V 穩壓：降壓轉換器', '電量估計'];
-  const sensSteps = ['角色與配置', 'MEMS 加速度計', 'MEMS 陀螺儀', '誤差：偏差與雜訊', '姿態估計：互補濾波', '氣壓計', '磁力計與干擾', '振動與濾波'];
-  const ctlSteps = ['控制架構', '動力學模型', '比例控制', 'PID 與擾動', '串級：角度環', '延遲與穩定', '混控', '狀態估計：卡爾曼濾波'];
-  const comSteps = ['角色與介面', 'GNSS 測距與定位', '幾何與誤差', '無線電鏈路預算', '資料率與展頻', 'SBUS 與 UART', 'MAVLink 與頻寬', '失控保護'];
-  const frSteps = ['角色與規格', '機架構型', '軸距與槳尺寸', '材料選擇', '機臂剛性與共振', '重心', '下洗遮擋', '重量與推重比'];
-  const escSteps = ['角色與架構', '三相橋式逆變器', 'PWM 與佔空比', '換相時機', '指令協定', '韌體', '單顆與多合一', '損耗、發熱與選型'];
+  const propSteps = ['推空氣的圓盤', '切下一小段槳葉', '翼型與失速', '螺距與葉片數', '槳尖速度與噪音', '貼近地面'];
+  const batSteps = ['一包六片', '電芯裡的疊層', '放電', '充電', '電壓與剩餘電量', '內阻與壓降', '正極材料', '軟包、圓柱與方形'];
+  const pmSteps = ['一條電源分四路', '銅箔要多厚', '量電壓', '量電流', '降到 5 V', '還剩多少電'];
+  const sensSteps = ['板子上的感測器', '加速度計', '陀螺儀', '漂移', '合起來猜角度', '用氣壓猜高度', '指北的敵人', '振動與濾波'];
+  const ctlSteps = ['一層管一層', '推力差讓機身轉', '差多少，修多少', '加上 I 和 D', '要角度，不要轉速', '慢半拍的後果', '分配給四顆馬達', '估計高度'];
+  const comSteps = ['三條看不見的線', '用時間量距離', '衛星要散開', '傳得到多遠', '慢一點，傳遠一點', '搖桿變成數字', '回報要排隊', '斷線之後'];
+  const frSteps = ['一副骨架', '馬達怎麼排', '槳能裝多大', '用什麼材料', '機臂會抖', '重心', '風被機臂擋住', '推力夠不夠'];
+  const escSteps = ['電池與馬達之間', '六個電子開關', '佔空比', '換相的時機', '油門訊號', '韌體', '單顆與四合一', '發熱與選型'];
   // 無人機：[系統名稱旁的編號, 系統名稱, 零件列]；零件列 = [節號, 開啟的零件 key, 名稱, 馬達種類, 分頁, 原理頁步驟, 原理頁 key]
   // 原理頁的步驟只標序號（步驟 1、2…），不再往下編小數，避免和 9.1–9.3 這類零件節號混淆
   const drone = [['1', '無人機簡介', [['1.1', 'intro:main', '認識無人機', null, 'overview'], ['1.2', 'intro:main', '座標與姿態', null, 'frame'], ['1.3', 'intro:main', '移動方式', null, 'move']]],
     ['2–4', '動力系統', [['2', 'prop:M1', '螺旋槳', null, null, propSteps], ['3', 'motor:M1', '馬達', motor], ['4', 'esc:M1', '電子調速器', null, null, escSteps, 'esc']]],
     ['5–6', '電源', [['5', 'battery:main', '電池', null, null, batSteps, 'battery'], ['6', 'pm:main', '分電板', null, null, pmSteps, 'pm']]],
     ['7–8', '飛控', [['7', 'fc:main', '感測器', null, null, sensSteps, 'sensor'], ['8', 'fc:main', '飛行控制', null, 'pid', ctlSteps, 'control']]],
-    ['9', '通訊與定位', [['9', 'gps:main', '通訊與定位原理', null, null, comSteps, 'comms'], ['9.1', 'gps:main', 'GPS'], ['9.2', 'rx:main', '接收機'], ['9.3', 'telem:main', '數傳'], ['9.4', '#vtx', '圖傳原理', null, null, ['類比與數位圖傳', '頻段與頻道', '天線與極化', '發射功率與距離', '延遲鏈'], 'vtx']]],
+    ['9', '通訊與定位', [['9', 'gps:main', '通訊與定位原理', null, null, comSteps, 'comms'], ['9.1', 'gps:main', 'GPS'], ['9.2', 'rx:main', '接收機'], ['9.3', 'telem:main', '數傳'], ['9.4', '#vtx', '圖傳原理', null, null, ['類比與數位', '頻道別擠在一起', '天線的形狀', '眼鏡慢了多久'], 'vtx']]],
     ['10', '機架', [['10', 'frame:main', '機架', null, null, frSteps, 'frame']]],
-    ['11', '相機與雲台', [['11', '#camera', '相機與雲台原理', null, null, ['感光元件與鏡頭', '快門與果凍效應', '曝光三要素', '雲台', 'FPV 相機與空拍相機'], 'camera']]]];
+    ['11', '相機與雲台', [['11', '#camera', '相機與雲台原理', null, null, ['看得多寬', '果凍效應', '亮度三兄弟', '雲台', 'FPV 與空拍'], 'camera']]]];
   // 一列：{ n, t, to: [網址, payload], deep, tag }；沒有 to = 灰色
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const li = r => `<li${r.deep ? ' class="deep"' : ''}><button type="button" ${r.to ? `data-to="${esc(JSON.stringify(r.to))}"` : 'class="dis" disabled'}><span class="n">${r.n || ''}</span>${r.t}${r.tag ? `<span class="st">${r.tag}</span>` : ''}</button></li>`;
@@ -45,7 +45,7 @@
     friction: ['靜摩擦與動摩擦', '重量與接觸面積', '斜面與摩擦角', '滾動與滑動', '繞在圓柱上的繩子', '摩擦生熱與磨耗', '潤滑與油膜'],
   };
   const REG = window.TOPIC_REG, C = window.CONCEPTS.list, viewOf = c => c.page.split(':')[0];
-  const occ = c => `<span class="occ">${c.出現處.map(o => `<button type="button" data-to="${esc(JSON.stringify([o.goto.split(':')[0], { step: +o.goto.split(':')[1] }]))}" title="${esc(o.label)}">${window.CONCEPTS.topicName(o.topic)} ${o.num}</button>`).join('')}</span>`;
+  const occ = c => `<span class="occ">${c.出現處.map(o => `<button type="button" data-to="${esc(JSON.stringify(/^drone:/.test(o.goto) ? ['drone', { open: o.goto.slice(6).replace('-', ':') }] : [o.goto.split(':')[0], { step: +o.goto.split(':')[1] }]))}" title="${esc(o.label)}">${window.CONCEPTS.topicName(o.topic)} ${o.num}</button>`).join('')}</span>`;
   // 有獨立頁的（同一頁的多個條目只列一次），再列只在系統頁說明的
   const pages = n => [...new Set(C.filter(c => c.layer === n && c.page).map(viewOf))];
   const pageRow = v => ({ t: REG.VIEWS[v].name, to: [v, null] });

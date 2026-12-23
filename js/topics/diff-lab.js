@@ -3,14 +3,14 @@
 // 顏色：橘 = 殼與盤形齒輪（輸入）、黃 = 行星小齒輪、藍 = 左、綠 = 右。車輛左側在畫面左邊，前進方向是 −z（遠離鏡頭）。
 // 3–6 步用曳引機頁的 CAD 零件（tr-cad.js loadDrivetrain）；荷重、附著係數與曳引機 5.2 相同（tractor-lab.js VEH、dlCalc），限滑的扭矩偏配比與汽車 3.3 相同。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1360';
-import { contactShadow } from './mach-light.js?v=1360';
-import { profile } from './gear-geo.js?v=1360';
-import { hydKit, C as HC, TAU, clamp, lerp } from './hyd-kit.js?v=1360';
-import * as PG from './part-geo.js?v=1360';
-import { wheelG } from './lab-parts.js?v=1360';
-import { DIFF_X } from './tractor-drive.js?v=1360';
-import { loadDrivetrain } from './tr-cad.js?v=1360';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1370';
+import { contactShadow } from './mach-light.js?v=1370';
+import { profile } from './gear-geo.js?v=1370';
+import { hydKit, C as HC, TAU, clamp, lerp } from './hyd-kit.js?v=1370';
+import * as PG from './part-geo.js?v=1370';
+import { wheelG } from './lab-parts.js?v=1370';
+import { DIFF_X } from './tractor-drive.js?v=1370';
+import { loadDrivetrain } from './tr-cad.js?v=1370';
 
 const C = { in: '#f2a33a', in2: '#f6bf73', pl: '#f3d65c', L: '#5b8def', R: '#4dab8c', steel: '#c9d1da', dark: '#8b96a3', ink: '#5a5f68', tyre: '#4a4f57', rim: '#e9b949', bad: '#e8590c', ok: '#2f8f6c', ice: '#cfe6f5', soil: '#b8926c', board: '#eef1f5' };
 // ---------- 規格 ----------

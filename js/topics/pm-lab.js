@@ -3,9 +3,10 @@
 //   電池線 → 分流電阻 → 中央正極銅面 → 四角 ESC 焊盤；負極走外圈銅環回到電池。
 //   板上另有電壓分壓器、電流放大器、5 V 降壓轉換器（BEC）與接往飛控的 6-pin 線。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1360';
+import { evenLights } from './mach-light.js?v=1370';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1360';
+import { limitZoom } from './zoom-limit.js?v=1370';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1370';
 
 const $ = id => document.getElementById(id);
 const canvas = $('pmcanvas'), stage = canvas.parentElement, info = $('pminfo');
@@ -116,7 +117,7 @@ const cOut = [0.4, 0.58].map(z => { const c = M(box(0.1, 0.07, 0.16), '#b08d57')
 // 上緣：大電容（吸收電變開關突波）
 for (const x of [-0.25, 0.25]) { const c = M(new THREE.CylinderGeometry(0.11, 0.11, 0.28, 20), '#212529'); c.position.set(x, Y + 0.14, -1.0); board.add(c);
   const t = M(new THREE.CylinderGeometry(0.1, 0.1, 0.005, 20), '#adb5bd', false); t.position.set(x, Y + 0.283, -1.0); board.add(t); }
-// 6-pin GH 接頭與線（往飛控 POWER1）
+// 6-pin GH 接頭與線（往飛控）
 const gh = at(M(box(0.22, 0.12, 0.6), '#dee2e6'), 1.05, Y + 0.05, 0);
 const ghCurve = new THREE.CatmullRomCurve3([[1.16, Y + 0.06, 0], [1.6, Y + 0.08, 0], [2.3, Y + 0.12, 0.1], [3.1, Y + 0.1, 0.0]].map(p => new THREE.Vector3(...p)));
 for (let k = 0; k < 6; k++) { const off = (k - 2.5) * 0.04, c = new THREE.CatmullRomCurve3(ghCurve.points.map(p => p.clone().add(new THREE.Vector3(0, 0, off))));
@@ -240,74 +241,49 @@ function schem(cv, kind, val) {
 }
 
 // ---------- 步驟 ----------
-const REFS = `<h3 class="refs-h">延伸閱讀</h3>
-  <ul class="refs"><li>PX4 User Guide, “Holybro Micro Power Module (PM06)” 與 “Battery Estimation Tuning.”</li><li>IPC-2221B, <i>Generic Standard on Printed Board Design</i>（導體載流與溫升）。</li><li>R. W. Erickson, D. Maksimović, <i>Fundamentals of Power Electronics</i>, 3rd ed., Springer, 2020, Ch. 2.</li><li>Texas Instruments, “Current Sensing Techniques Using Different Amplifiers,” SBOA285.</li></ul>`;
+const REFS = refs(['PX4 User Guide, “Holybro Micro Power Module (PM06)” 與 “Battery Estimation Tuning.”', 'IPC-2221B, <i>Generic Standard on Printed Board Design</i>（導體載流與溫升）。', 'R. W. Erickson, D. Maksimović, <i>Fundamentals of Power Electronics</i>, 3rd ed., Springer, 2020, Ch. 2.', 'Texas Instruments, “Current Sensing Techniques Using Different Amplifiers,” SBOA285.']);
 const STEPS = [
-  { t: '角色與架構', e: 'Role & Architecture', s: '架構', html: () => `
-    <p>分電板（power distribution board, PDB）把電池的大電流分給四顆電子調速器（electronic speed controller, ESC）。本機使用的 PM06 V2 同時是電源模組（power module, PM）：板上還量測電池電壓與電流，並把電池電壓降成 5.2 V 供飛控使用。</p>
-    <table class="steps"><tr><th>功能</th><th>板上元件</th><th>輸出</th></tr>
-      <tr><td>配電</td><td>中央正極銅面、外圈負極銅環</td><td>電池電壓 → 四顆電變</td></tr>
-      <tr><td>電壓量測</td><td>分壓電阻 R1、R2</td><td>類比電壓 → 飛控 ADC</td></tr>
-      <tr><td>電流量測</td><td>分流電阻＋電流放大器</td><td>類比電壓 → 飛控 ADC</td></tr>
-      <tr><td>穩壓供電</td><td>降壓轉換器（BEC）</td><td>5.2 V、最大 3 A → 飛控</td></tr></table>
-    ${fx('I<sub>bat</sub> = Σ I<sub>ESC,k</sub> + I<sub>BEC,in</sub>', 'c-sum')}
-    ${gloss([['I<sub>bat</sub>', '電池電流（battery current，A）：流進分電板的總電流。'], ['I<sub>ESC,k</sub>', '第 k 顆電變的直流輸入電流（A）。'], ['BEC', '電池消除電路（battery eliminator circuit）：由主電池降壓供電給電子設備，不必另裝電池。']])}
-    ${res([['r-ih', '懸停總電流', '四顆電變 + BEC（電變部分與第 5 節電池相同）'], ['r-iesc', '每顆電變（電池側）', '四顆電功率 ÷ 端電壓 ÷ 4'], ['r-pin', '懸停輸入功率', 'V<sub>端</sub> × I（懸停端電壓）'], ['r-if', '滿油門電流', '已計入電池壓降；是否超過板子 120 A 額定']])}
-    <ul class="simple small"><li>黃色粒子為電流方向（慣用電流，由正極出發），粒子越密表示電流越大。</li><li>電流數值讀取無人機頁的槳、馬達設定。</li></ul>` },
-  { t: '銅箔配電與發熱', e: 'Copper Distribution & Heating', s: '銅箔', heat: true, html: () => `
-    <p>大電流經過的是電路板上的銅箔。銅箔很薄，電阻雖小，電流平方乘上去仍會發熱；板子靠加厚銅箔、加寬銅面與多層並聯來降低電阻與溫升。</p>
-    ${ctl('p-I', '電流', 0, 150, 1)}
-    <div class="ctl"><label>銅厚（1 oz ≈ 35 µm）</label>${seg('p-oz', [[1, '1 oz'], [2, '2 oz'], [3, '3 oz'], [4, '4 oz']], ps.oz)}</div>
-    <div class="ctl"><label>並聯層數</label>${seg('p-lay', [[1, '1'], [2, '2'], [4, '4']], ps.lay)}</div>
-    ${ctl('p-w', '銅面寬度', 5, 35, 1)}
-    ${fx(`R = ρ · L ÷ (${T('p-w', 'w')} · t · ${T('p-lay', 'n')})，P = ${T('p-I', 'I')}² · R`, 'c-cu')}
-    ${fx('ΔT = [ I<sub>層</sub> ÷ (k · A<sup>0.725</sup>) ]<sup>1/0.44</sup>', 'c-dt')}
-    ${gloss([['ρ', `銅電阻率（resistivity，Ω·m）：${RHO} Ω·m（20 °C）。`], ['L', '電流路徑長度（m）：本板取 20 mm。'], ['t', '銅厚（thickness，m）：1 oz/ft² ≈ 35 µm。'], ['n', '並聯的銅層數（無因次）。'], ['k', 'IPC-2221 外層係數 0.048（A 以 mil² 計）。'], ['ΔT', '溫升（temperature rise，°C）：相對環境溫度。']])}
-    ${res([['r-rcu', '銅箔電阻', 'ρL ÷ (w·t·n)'], ['r-pcu', '銅箔損耗', 'I² · R'], ['r-dt', '溫升（估計值）', 'IPC-2221 經驗式，每層分到 I ÷ n'], ['r-j', '電流密度', 'I ÷ (w·t·n)']])}
-    <ul class="simple small"><li>板上的銅面顏色隨溫升由銅色轉紅。</li><li class="adv-only">IPC-2221 經驗式的實驗範圍只到 35 A、400 mil 寬，超出範圍為外插，僅供比較設計（估計值）；實際溫升還受散熱、氣流與相鄰元件影響。</li><li>本板的實際銅厚與層數未公開，滑桿為示意。</li><li class="adv-only">線材與接頭也有電阻：12 AWG 矽膠線約 5.2 mΩ/m，XT60 接頭約 0.5 mΩ（估計值）。</li></ul>` },
-  { t: '電壓量測：分壓器', e: 'Voltage Sensing — Divider', s: '電壓', html: () => `
-    <p>飛控的類比數位轉換器（analog-to-digital converter, ADC）只能量 0–3.3 V，電池卻有 25 V。分壓器（voltage divider）用兩顆串聯電阻按比例把電壓縮小，飛控再乘回比例得到電池電壓。</p>
-    <canvas id="cv-div" class="anim" style="height:150px" aria-label="分壓器電路"></canvas>
-    ${ctl('p-Vc', '單芯電壓', 3.0, 4.2, 0.01)}
-    ${fx(`V<sub>adc</sub> = V<sub>bat</sub> · R2 ÷ (R1 + R2)`, 'c-vadc')}
-    ${fx('N = round(V<sub>adc</sub> ÷ V<sub>ref</sub> · 2<sup>b</sup>)，V<sub>bat</sub> = N · V<sub>ref</sub> ÷ 2<sup>b</sup> · V_DIV', 'c-code')}
-    ${gloss([['R1／R2', `分壓電阻（kΩ）：示意值 ${DIV.R1} kΩ／${DIV.R2} kΩ，比值符合 PM06 的 V_DIV。`], ['V_DIV', `分壓比（voltage divider ratio，無因次）：PM06 為 ${PMS.VDIV}，PX4 參數 BAT1_V_DIV。`], ['V<sub>ref</sub>', 'ADC 參考電壓（V）：3.3 V。'], ['b', `ADC 位元數（bits）：此處以 ${ADC.bits} 位元示意。`], ['N', 'ADC 讀值（code，無因次）。']])}
-    ${res([['r-vbat', '電池電壓', '6 × 單芯'], ['r-vadc', 'ADC 腳電壓', 'V<sub>bat</sub> ÷ V_DIV'], ['r-code', 'ADC 讀值', '取整數'], ['r-lsb', '解析度（電池端）', 'V<sub>ref</sub> ÷ 2<sup>b</sup> × V_DIV'], ['r-vmax', '可量測上限', 'V<sub>ref</sub> × V_DIV'], ['r-idiv', '分壓器耗電', 'V<sub>bat</sub> ÷ (R1 + R2)']])}
-    <ul class="simple small"><li>電阻越大越省電，但 ADC 取樣時需要充電流，太大的電阻會使讀值偏低；實際設計還會在 ADC 腳並一顆小電容濾波。</li><li class="adv-only">可量測上限約 60 V，因此 PM06 標準版只支援到 10S（42 V）以內並保有餘裕。</li><li class="adv-only">電阻有 ±1% 公差，所以飛控需以三用電錶校正 BAT1_V_DIV。</li></ul>` },
-  { t: '電流量測：分流電阻', e: 'Current Sensing — Shunt', s: '電流', html: () => `
-    <p>分流電阻（shunt resistor）是一片阻值極小、精度很高的合金電阻，串在正極路徑上。電流流過時產生很小的壓降，由電流感測放大器放大後送到飛控 ADC。電阻越小，損耗越低，但訊號也越小，需要更高的放大倍率。</p>
-    <canvas id="cv-sh" class="anim" style="height:150px" aria-label="分流電阻電路"></canvas>
-    ${ctl('p-Is', '電流', 0, 150, 1)}
-    ${fx(`V<sub>out</sub> = ${T('p-Is', 'I')} · R<sub>s</sub> · G，I = V<sub>out</sub> · A_PER_V`, 'c-vs')}
-    ${fx('P<sub>shunt</sub> = I² · R<sub>s</sub>', 'c-psh')}
-    ${gloss([['R<sub>s</sub>', `分流電阻（shunt resistance，Ω）：${SH.R * 1000} mΩ（估計值）。`], ['G', `放大倍率（gain，V/V）：${SH.G}（估計值；R<sub>s</sub> · G 由 A_PER_V 反推）。`], ['A_PER_V', `每伏特代表的電流（A/V）：PM06 為 ${PMS.APV}，PX4 參數 BAT1_A_PER_V。`]])}
-    <canvas id="cv-shp" class="anim" style="height:140px" aria-label="輸出電壓與電流"></canvas>
-    <div class="legend-row"><span style="--c:#d9480f">V<sub>out</sub></span><span style="--c:#3b8fd6">分流電阻發熱</span><span class="dash" style="--c:#9aa6b4">ADC 上限 3.3 V</span></div>
-    ${res([['r-vsh', '分流電阻壓降', 'I · R<sub>s</sub>'], ['r-vo', '放大後輸出', '× G'], ['r-imeas', '飛控讀到的電流', 'V<sub>out</sub> × A_PER_V'], ['r-psh', '分流電阻發熱', 'I² · R<sub>s</sub>'], ['r-isat', '量測上限', '3.3 V × A_PER_V']])}
-    <ul class="simple small"><li class="adv-only">放大器用四線式（Kelvin）接法，只量電阻兩端的壓降，不含焊點與銅箔的電阻。</li><li>量測上限恰好約 120 A，與板子額定一致；超過時讀值會停在上限（飽和）。</li><li class="adv-only">另一種做法是霍爾效應（Hall effect）電流感測器：量導體周圍的磁場，不必串接電阻、損耗趨近於零，但溫漂與零點誤差較大。</li><li class="adv-only">小電流時誤差相對較大，因為放大器有偏移電壓（offset），PX4 另有 BAT1_V_OFFS_CURR 可補償。</li></ul>` },
-  { t: '5 V 穩壓：降壓轉換器', e: 'BEC — Buck Converter', s: '穩壓', html: () => `
-    <p>飛控與感測器需要穩定的 5 V。最簡單的線性穩壓器（linear regulator）把多出來的電壓全部變成熱；降壓轉換器（buck converter）則用開關快速切換，再以電感、電容濾平，效率可達九成。</p>
-    ${ctl('p-Ib', '5 V 輸出電流', 0.1, 3, 0.05)}
-    <canvas id="cv-buck" class="anim" style="height:170px" aria-label="降壓轉換器波形"></canvas>
-    <div class="legend-row"><span style="--c:#9aa6b4">開關節點電壓</span><span style="--c:#d9480f">電感電流</span></div>
-    ${fx('D = V<sub>out</sub> ÷ V<sub>in</sub>，ΔI<sub>L</sub> = (V<sub>in</sub> − V<sub>out</sub>) · D ÷ (L · f)', 'c-d')}
-    ${fx(`P<sub>線性</sub> = (V<sub>in</sub> − V<sub>out</sub>) · ${T('p-Ib', 'I<sub>out</sub>')}；P<sub>降壓</sub> = P<sub>out</sub> · (1 ÷ η − 1)`, 'c-lin')}
-    ${gloss([['D', '佔空比（duty cycle，無因次）：開關導通時間的比例。'], ['L', `電感（inductance，H）：${BUCK.L * 1e6} µH（估計值）。`], ['f', `開關頻率（switching frequency，Hz）：${BUCK.f / 1000} kHz（估計值）。`], ['η', `轉換效率（efficiency，無因次）：取 ${BUCK.eta}（估計值）。`]])}
-    ${res([['r-vin', '輸入電壓', '6S 標稱'], ['r-duty', '佔空比', 'V<sub>out</sub> ÷ V<sub>in</sub>'], ['r-rip', '電感電流漣波', 'ΔI<sub>L</sub>'], ['r-pout', '輸出功率', '5.2 V × I<sub>out</sub>'], ['r-plin', '線性穩壓發熱', '(V<sub>in</sub> − V<sub>out</sub>) · I'], ['r-pbuck', '降壓轉換器發熱', 'P<sub>out</sub> (1/η − 1)'], ['r-iin', '從電池取的電流', 'P<sub>out</sub> ÷ η ÷ V<sub>in</sub>']])}
-    <ul class="simple small"><li>開關導通時電感儲能、電流上升；關斷時電感經二極體（或同步整流 MOSFET）放能、電流下降。平均下來輸出電壓等於 D · V<sub>in</sub>。</li><li>PM06 的 BEC 最大 3 A（PX4 文件）；長時間大電流輸出時須注意散熱。</li><li>輸出電流若低於漣波的一半，電感電流會降到零（不連續導通模式），此時公式不完全成立。</li></ul>` },
-  { t: '電量估計', e: 'State-of-Charge Estimation', s: '電量', html: () => `
-    <p>飛控用兩種方法估計還剩多少電。第一種看電壓：電量越少電壓越低，把電壓換算成百分比。第二種記帳：一直記錄流出多少電流、流了多久，累加起來就是用掉的電量（這就是積分）。兩種方法各有缺點，所以飛控把兩者結合起來。</p>
-    <p class="adv-only">飛控用兩種方法估計剩餘電量。電壓法：PX4 把每芯電壓放在「空電」與「滿電」兩個設定值之間做線性內插，不查放電曲線；大電流時電壓下沉，所以再用內阻做負載補償。庫侖計數（coulomb counting）：把電流對時間積分得到已用掉的電量。PX4 開機時以電壓法給初值，飛行中把兩者融合。</p>
-    ${ctl('p-R', '每芯內阻補償 BAT1_R_INTERNAL', 0, 0.04, 0.001)}
-    ${ctl('p-Ve', '空電電壓 BAT1_V_EMPTY', 2.7, 3.6, 0.05)}
-    <canvas id="cv-soc" class="anim" style="height:180px" aria-label="電量估計比較"></canvas>
-    <div class="legend-row"><span style="--c:#2f9e44">庫侖計數（實際）</span><span style="--c:#d9480f">電壓法估計</span><span style="--c:#ced4da">電流</span></div>
-    ${fx('SOC = 1 − ∫ I dt ÷ Q', 'c-cc')}
-    ${fx(`SOC<sub>V</sub> = (V<sub>cell</sub> − ${T('p-Ve', 'V<sub>empty</sub>')}) ÷ (V<sub>charged</sub> − V<sub>empty</sub>)，V<sub>cell</sub> = V<sub>meas</sub> ÷ S + I · ${T('p-R', 'R<sub>int</sub>')}`, 'c-comp')}
-    ${gloss([['Q', `電池容量（capacity，Ah）：${PB.mah / 1000} Ah，PX4 參數 BAT1_CAPACITY（mAh）。`], ['V<sub>empty</sub>', '空電電壓（V/芯）：BAT1_V_EMPTY。PX4 文件對 Li-ion 建議：不帶載 3.0 V、帶載實際下限 2.7 V；預設值就是給本機這種 LiPo 用的，改裝 Li-ion 時要改。'], ['V<sub>charged</sub>', '滿電電壓（V/芯）：BAT1_V_CHARGED，建議 4.05 V。'], ['R<sub>int</sub>', '每芯內阻（internal resistance per cell，Ω）：BAT1_R_INTERNAL，PX4 參數說明與程式都以「每芯」計算，不是整組電池；預設 −1 表示飛行中自動估計，0 表示不補償。開啟補償時，PX4 文件建議把 V<sub>empty</sub> 設得接近不帶載的空電電壓。'], ['V<sub>meas</sub>', '飛控量到的電池組電壓（V）。']])}
-    ${res([['r-flight', '飛行時間（剩 20% 時）', '0.8 · Q ÷ I<sub>懸停</sub>（含航電，與全站相同）'], ['r-err', '電壓法最大誤差', '與庫侖計數相比'], ['r-rtrue', '每芯實際內阻', `電芯與連接片（估計值）；整組 = 6 × 每芯`]])}
-    <ul class="simple small"><li>模擬：懸停電流定值，每 2 分鐘爬升 20 秒（電流 1.8 倍）。內阻補償設 0 時，每次爬升電壓下沉，電量估計就跳低。</li><li>即使補償正確，線性內插也和真實的放電曲線不同：鋰電池中段平坦、尾段陡降，所以中段會高估、接近空電時估計會快速下跌。</li><li class="adv-only">庫侖計數會累積電流量測誤差，也不知道換上去的電池是否充滿，所以兩者要融合。</li><li class="adv-only">電池老化後實際容量變小，需更新 BAT1_CAPACITY。</li></ul>
-    ${REFS}` },
+  { t: '一條電源分四路', html: () => step({
+    p: ['電池只有一對電源線，電變卻有四顆。這塊板子負責分配：中間一大片銅接正極，外圈一環接負極，四顆電變分別焊上去，叫<b>分電板</b>（power distribution board）。',
+      '它順便做三件小事。右下角量電壓和電流，左邊那顆黑色電感旁邊把電壓降到 5 V，再用一條細排線一起送給飛控。黃色粒子是電流，粒子多就代表電流大。'],
+    out: res([['r-ih', '懸停時總電流'], ['r-if', '滿油門總電流']]),
+    calc: fx('I<sub>電池</sub> = 四顆電變的電流 + 5 V 供電用掉的', 'c-sum') + res([['r-iesc', '每顆電變'], ['r-pin', '懸停輸入功率']]),
+    notes: list(['電流讀的是無人機頁目前的設定。同樣的電流流過內阻會讓電壓下降，見<a class="lk" href="#battery" data-goto="battery:5">電池</a>。', `這塊板子照 PM06 V2 畫，額定 ${PMS.Imax} A。滿油門會短暫超過，所以平常飛行不要一直推到底。`, '用四合一電變的機器，這些功能常常直接做在電變板上，就不必另外裝分電板。']), src: REFS }) },
+  { t: '銅箔要多厚', heat: true, html: () => step({
+    p: ['電路板上的銅箔只有一張紙的幾分之一厚。電流小的時候看不出問題，電流一大，銅箔本身的電阻就會發熱，顏色由銅色變紅，太燙時焊錫會軟掉。',
+      '先把電流拉高，再試試怎麼救。加厚銅箔、放寬銅面，或是多疊幾層一起走，電阻都會變小。大電流的板子常常三種一起用，空間不夠時還會在表面再焊一條銅線。'],
+    act: ctl('p-I', '電流', 0, 150, 1) + `<div class="ctl"><label>銅箔厚度</label>${seg('p-oz', [[1, '35 µm'], [2, '70 µm'], [3, '105 µm'], [4, '140 µm']], ps.oz)}</div>` + `<div class="ctl"><label>幾層一起走</label>${seg('p-lay', [[1, '1'], [2, '2'], [4, '4']], ps.lay)}</div>` + ctl('p-w', '銅面寬度', 5, 35, 1),
+    out: res([['r-dt', '溫度上升（估計值）'], ['r-pcu', '發熱']]),
+    calc: fx(`R = ρ · L ÷ (${T('p-w', 'w')} · t · ${T('p-lay', 'n')})，P = ${T('p-I', 'I')}² · R`, 'c-cu') + fx('ΔT = [ I<sub>層</sub> ÷ (k · A<sup>0.725</sup>) ]<sup>1/0.44</sup>', 'c-dt') + res([['r-rcu', '銅箔電阻'], ['r-j', '電流密度']]) + gloss([['ρ', `銅的電阻率，${RHO} Ω·m。`], ['L', '電流走的長度，取 20 mm。'], ['t', '銅厚。35 µm 在業界叫 1 oz。'], ['n', '並聯的層數。'], ['k', 'IPC-2221 外層係數 0.048（A 以 mil² 計）。']]),
+    notes: list(['溫升用 IPC-2221 的經驗式，實驗只做到 35 A，超過的部分是往外推，只適合拿來比較。', '這塊板子真正的銅厚沒有公開，滑桿是示意。', '電線和接頭也有電阻：12 AWG 矽膠線每公尺約 5.2 mΩ，XT60 約 0.5 mΩ（估計值）。']), src: REFS }) },
+  { t: '量電壓', html: () => step({
+    p: ['飛控的量測腳位最多只能吃 3.3 V，電池卻有 25 V，直接接上去會燒掉。板子上用兩顆電阻接成一串，從中間拉線出來，電壓就照比例縮小，叫<b>分壓器</b>（voltage divider）。',
+      '這塊板子縮成十八分之一左右。飛控量到以後再乘回去，就知道電池的電壓。電阻多少有一點誤差，第一次使用要拿電表量一次，把比例填進設定裡。'],
+    act: ctl('p-Vc', '每片電芯的電壓', 3.0, 4.2, 0.01),
+    out: chart('cv-div', 150, '分壓器電路') + res([['r-vbat', '電池電壓'], ['r-vadc', '飛控腳位看到的']]),
+    calc: fx('V<sub>腳位</sub> = V<sub>電池</sub> · R2 ÷ (R1 + R2)', 'c-vadc') + fx('N = V<sub>腳位</sub> ÷ 3.3 · 2<sup>b</sup>，V<sub>電池</sub> = N · 3.3 ÷ 2<sup>b</sup> · V_DIV', 'c-code') + res([['r-code', '讀到的數字 N'], ['r-lsb', '最小分得出'], ['r-vmax', '最高量得到'], ['r-idiv', '電阻自己耗電']]) + gloss([['R1／R2', `示意值 ${DIV.R1} kΩ、${DIV.R2} kΩ。`], ['V_DIV', `縮小的倍數，${PMS.VDIV}；PX4 參數 BAT1_V_DIV。`], ['b', `把電壓變成數字的位元數，這裡用 ${ADC.bits} 位元示意。`]]),
+    notes: list(['把電壓變成數字的電路叫類比數位轉換器（ADC）。', '電阻大比較省電，太大又會讓讀值偏低，實際會在腳位旁再加一顆小電容。']), src: REFS }) },
+  { t: '量電流', html: () => step({
+    p: [`正極的路上串了一小片合金，電阻只有 ${SH.R * 1000} mΩ，叫<b>分流電阻</b>（shunt）。電流流過去，兩端會出現很小的電壓差，量這個差就能算出電流。`,
+      '差值只有幾十毫伏，所以旁邊有一顆放大器先放大再送給飛控。把電流拉過 120 A 看看，橘線到頂就不動了，飛控以後讀到的都是 120 A。分流電阻自己也會發熱，電流大時很明顯。'],
+    act: ctl('p-Is', '電流', 0, 150, 1),
+    out: chart('cv-shp', 150, '放大器輸出與發熱') + legend([['#d9480f', '送給飛控的電壓'], ['#3b8fd6', '分流電阻發熱'], ['#9aa6b4', '上限 3.3 V', 1]]),
+    calc: fx(`V<sub>送出</sub> = ${T('p-Is', 'I')} · R<sub>s</sub> · G，I = V<sub>送出</sub> · A_PER_V`, 'c-vs') + fx('P = I² · R<sub>s</sub>', 'c-psh') + res([['r-imeas', '飛控讀到'], ['r-vsh', '電阻兩端'], ['r-vo', '放大後'], ['r-psh', '發熱'], ['r-isat', '最高量得到']]) + gloss([['R<sub>s</sub>', `分流電阻，${SH.R * 1000} mΩ（估計值）。`], ['G', `放大倍率，${SH.G}（估計值）。`], ['A_PER_V', `每 1 V 代表幾安培，${PMS.APV}；PX4 參數 BAT1_A_PER_V。`]]) + chart('cv-sh', 140, '分流電阻電路'),
+    notes: list(['放大器只接在合金兩端，不把焊點算進去，這種接法叫四線式（Kelvin）。', '另一種做法是用霍爾感測器量電線周圍的磁場，不必串電阻，但容易受溫度影響。']), src: REFS }) },
+  { t: '降到 5 V', html: () => step({
+    p: ['飛控和接收機要 5 V，電池卻有二十幾伏。最省事的辦法是把多出來的電壓直接燒成熱，可是輸出 1.5 A 就要燒掉二十幾瓦，小零件受不了。',
+      '板子上用的是<b>降壓轉換器</b>（buck converter）。開關每秒切五十萬次，一下接通、一下斷開，再用電感和電容把起伏抹平，剩下就是穩定的 5 V，發熱只有幾十分之一。'],
+    act: ctl('p-Ib', '5 V 輸出電流', 0.1, 3, 0.05),
+    out: chart('cv-buck', 170, '開關電壓與電感電流') + legend([['#9aa6b4', '開關的電壓'], ['#d9480f', '電感的電流'], ['#2f9e44', '平均 5.2 V', 1]]),
+    calc: fx('D = V<sub>出</sub> ÷ V<sub>入</sub>，ΔI = (V<sub>入</sub> − V<sub>出</sub>) · D ÷ (L · f)', 'c-d') + fx(`P<sub>直接燒掉</sub> = (V<sub>入</sub> − V<sub>出</sub>) · ${T('p-Ib', 'I')}；P<sub>降壓</sub> = P<sub>出</sub> · (1 ÷ η − 1)`, 'c-lin') + res([['r-plin', '直接燒掉的做法發熱'], ['r-pbuck', '降壓轉換器發熱'], ['r-duty', '開著的比例'], ['r-rip', '電流起伏'], ['r-pout', '輸出功率'], ['r-iin', '從電池拿的電流'], ['r-vin', '輸入電壓']]) + gloss([['L', `電感，${BUCK.L * 1e6} µH（估計值）。`], ['f', `每秒開關次數，${BUCK.f / 1000} kHz（估計值）。`], ['η', `效率，取 ${BUCK.eta}（估計值）。`]]),
+    notes: list(['調整開著的比例來改變平均電壓，跟<a class="lk" href="#esc" data-goto="esc:2">電變的佔空比</a>是同一招。', '直接燒掉多餘電壓的零件叫線性穩壓器，輸出很乾淨，小電流時還是常用。', `這塊板子的 5 V 最多給 ${PMS.Ibec} A。飛手把這一路供電叫 BEC。`]), src: REFS }) },
+  { t: '還剩多少電', html: () => step({
+    p: ['飛控有兩種辦法猜剩餘電量。一種像記帳，把流出去的電流一直累加，用掉多少很清楚，但是它不知道起飛前電池有沒有充飽。另一種看電壓，電壓低就當作快沒電。',
+      '看電壓的那條橘線會亂跳。每次爬升電流變大，電壓往下沉，它就以為電突然少了。把內阻補償拉到 6 mΩ 左右，沉下去的部分補回來，兩條線就靠近了。飛控會把兩種結果合在一起用。'],
+    act: ctl('p-R', '內阻補償（每片）', 0, 0.02, 0.001) + ctl('p-Ve', '幾伏當作沒電（每片）', 2.7, 3.6, 0.05),
+    out: chart('cv-soc', 180, '兩種電量估計') + legend([['#2f9e44', '記帳（實際）'], ['#d9480f', '看電壓'], ['#ced4da', '電流']]),
+    calc: fx('SOC = 1 − ∫ I dt ÷ Q', 'c-cc') + fx(`SOC<sub>V</sub> = (V<sub>片</sub> − ${T('p-Ve', 'V<sub>空</sub>')}) ÷ (V<sub>滿</sub> − V<sub>空</sub>)，V<sub>片</sub> = V<sub>量到</sub> ÷ S + I · ${T('p-R', 'R')}`, 'c-comp') + res([['r-err', '看電壓最多差'], ['r-flight', '飛到剩 20%'], ['r-rtrue', '實際內阻（每片）']]) + gloss([['SOC', '剩餘電量（state of charge，%）。'], ['Q', `容量，${PB.mah / 1000} Ah；PX4 參數 BAT1_CAPACITY。`], ['V<sub>空</sub>／V<sub>滿</sub>', 'PX4 參數 BAT1_V_EMPTY、BAT1_V_CHARGED。'], ['R', 'PX4 參數 BAT1_R_INTERNAL，以每片計算；−1 代表飛行中自動估。']]),
+    notes: list(['圖中每 2 分鐘爬升 20 秒，爬升時電流是懸停的 1.8 倍。', '記帳的正式名稱是庫侖計數（coulomb counting）。量電流有一點誤差，飛久了會慢慢累積。', '電壓和電量的關係不是直線，就算補償正確，中段還是會估得偏高。', '電池老了容量會變小，設定裡的容量也要跟著改。']), src: REFS }) },
 ];
 
 // ---------- 鏡頭 ----------
@@ -328,26 +304,19 @@ function goShot(instant) {
 }
 controls.addEventListener('start', () => { tween = null; });
 const LABELS = [
-  () => [['電池 XT60', [0, 0.45, 3.3]], ['分流電阻', [BP[0] - 0.05, 0.2, 1.0]], ['正極銅面', [0, 0.12, 0]], ['負極銅環', [-RM, 0.12, -0.6]], ['往電變 ×4', [escBoxes[0].position.x, 0.4, escBoxes[0].position.z]], ['降壓轉換器', [-1.0, 0.4, 0]], ['往飛控 POWER1', [3.1, 0.3, 0]]],
+  () => [['電池 XT60', [0, 0.45, 3.3]], ['分流電阻', [BP[0] - 0.05, 0.2, 1.0]], ['正極銅面', [0, 0.12, 0]], ['負極銅環', [-RM, 0.12, -0.6]], ['往四顆電變', [escBoxes[0].position.x, 0.4, escBoxes[0].position.z]], ['降壓轉換器', [-1.0, 0.4, 0]], ['往飛控', [3.1, 0.3, 0]]],
   () => [['正極銅面', [0, 0.12, 0]], ['負極銅環', [RM, 0.12, 0.6]], ['分流電阻', [BP[0] - 0.05, 0.2, 1.0]], ['電容（吸收突波）', [0, 0.45, -1.0]]],
   () => [['R1', [0.62, 0.17, 0.9]], ['R2', [0.62, 0.17, 1.2]], ['B−（外環）', [BN[0], 0.13, 1.5]]],
   () => [['分流電阻 R<sub>s</sub>', [BP[0], 0.2, 1.0]], ['電流放大器', [0.25, 0.18, 1.0]], ['Kelvin 走線', [0.05, 0.12, 0.87]], ['B+', [BP[0], 0.13, 1.5]]],
   () => [['降壓 IC', [-0.98, 0.18, -0.42]], ['電感 L', [-1.0, 0.36, 0.02]], ['輸入電容', [-0.98, 0.16, -0.7]], ['輸出電容', [-0.98, 0.16, 0.5]]],
-  () => [['6-pin GH：電壓、電流、5 V', [1.05, 0.25, 0]], ['往飛控 POWER1', [3.15, 0.3, 0]]],
+  () => [['六芯小接頭：電壓、電流、5 V', [1.05, 0.25, 0]], ['往飛控', [3.15, 0.3, 0]]],
 ];
 
 // ---------- 說明欄 ----------
 function render() {
-  const n = STEPS.length, S = STEPS[ps.step];
-  info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">6 · 分電板原理</div><h2>分電板與電源模組</h2><p class="sub">Holybro PM06 V2 · 120 A · 5.2 V BEC · 24 g</p>
-    <div class="stepper" role="tablist">${STEPS.map((s, i) => `<button type="button" role="tab" data-s="${i}" aria-selected="${i === ps.step}" title="${s.t}"><span>${i + 1}</span>${s.s}</button>`).join('')}</div></div>
-    <div class="step-body"><div class="step-k">步驟 ${ps.step + 1}／${n}</div><h3>${S.t}</h3>${S.html()}</div>
-    <div class="step-nav"><button type="button" class="tool-btn" id="p-prev" ${ps.step ? '' : 'disabled'}>← 上一步</button>
-    <button type="button" class="tool-btn primary" id="p-fwd">${ps.step < n - 1 ? `下一步：${STEPS[ps.step + 1].t} →` : '下一節：7 感測器原理 →'}</button></div>`;
-  window.ADV && window.ADV.layer(info, 'pm', ps.step);
-  info.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => go(+b.dataset.s)));
-  q('p-prev').addEventListener('click', () => go(ps.step - 1));
-  q('p-fwd').addEventListener('click', () => ps.step < n - 1 ? go(ps.step + 1) : window.LINK && window.LINK.go('sensor', { step: 0 }));
+  const k = ps.step;
+  info.innerHTML = `<div class="step-body"><h3>${STEPS[k].t}</h3>${STEPS[k].html()}</div>`;
+  dress(info, { update, id: 'pm', here: '分電板', steps: STEPS.map(s => s.t), k, go, prev: ['battery', '電池', { step: 7 }], next: ['sensor', '感測器'] });
   bind([['p-I', 'I'], ['p-w', 'w'], ['p-Vc', 'Vc'], ['p-Is', 'Is'], ['p-Ib', 'Ib'], ['p-R', 'Rint'], ['p-Ve', 'Ve']], ps, update);
   segBind('p-oz', ps, 'oz', update); segBind('p-lay', ps, 'lay', update);
   bindTerms(); info.scrollTop = 0; update();
@@ -357,8 +326,6 @@ function go(k) {
   const { Ih } = packI(); if (Ih && (ps.step === 1 || ps.step === 3)) { ps.I = ps.Is = Math.round(Ih); }
   render(); goShot();
 }
-const back = () => window.LINK && window.LINK.go('drone', { open: 'pm:main' });
-info.addEventListener('click', e => { if (e.target.closest('[data-up]')) back(); });
 
 // 目前流經板子的電流（動畫用）
 const animI = () => ps.step === 1 ? ps.I : ps.step === 3 ? ps.Is : (packI().Ih || 25);
@@ -367,7 +334,7 @@ function update() {
   const PI = packI(), { Ih, If } = PI, S = PB.cells, Vn = S * 3.7, Q = PB.mah / 1000, Vt = PI.Vt || Vn, Ibec = Ih ? PI.Itot - Ih : 0, Itot = Ih ? PI.Itot : null;
   // 1 架構
   put('r-ih', Ih ? fmt(Itot, 1) + ' A' : '開啟無人機頁後帶入'); put('r-iesc', Ih ? fmt(Ih / 4, 2) + ' A' : '—'); put('r-pin', Ih ? fmt(Vt * Itot) + ' W' : '—');
-  put('r-if', If ? `${fmt(If)} A（額定 ${PMS.Imax} A）` : '—', If > PMS.Imax);
+  put('r-if', If ? `${fmt(If)} A` : '—', If > PMS.Imax);
   put('c-sum', Ih ? `懸停：4 × ${fmt(Ih / 4, 2)} + ${fmt(Ibec, 2)} = <b>${fmt(Itot, 1)} A</b>（BEC：航電約 ${fmt(PI.Pav || 3.5, 1)} W ÷ 端電壓 ${fmt(Vt, 1)} V，估計值）` : '');
   // 2 銅箔
   const t = ps.oz * 35e-6, w = ps.w * 1e-3, A = w * t * ps.lay, Rcu = RHO * 0.02 / A, Pcu = ps.I * ps.I * Rcu;

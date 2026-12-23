@@ -55,12 +55,17 @@ function isolate(k) {
 }
 
 // 等所有 defer 腳本（各零件說明欄、main.js）都執行完才開始建模型，onLoad 才不會用到尚未定義的函式。
-// 模型由程式產生（js/drone/quad-model.js），不用下載；先讓進度條畫出來再開始算
+// 模型由程式產生（js/drone/quad-model.js），不用下載
 let modelStarted = false;
 function startModel() {
   if (modelStarted || document.body.dataset.view !== 'drone') return; modelStarted = true;
-  document.getElementById('bar').style.width = '40%';
-  setTimeout(() => { try { onLoad(QUAD.group()); } catch (err) { onFail(err); } }, 40);
+  // 一段一段出現：機架先畫出來，其他零件陸續裝上去；全部算好後換成可以點選的正式模型
+  const bar = document.getElementById('bar'), pre = new THREE.Group(); scene.add(pre);
+  grid.position.y = -0.011; controls.target.set(0, 0.046, 0); camera.position.set(-0.38, 0.386, 0.5); controls.update();
+  QUAD.prepare((list, k) => {
+    for (const p of list) { const m = new THREE.Mesh(p.geo, look === 'real' ? QUAD.matOf(p) : toon((SYSTEMS[p.sys] || SYSTEMS.frame).color)); if (p.cam) m.position.set(...QUAD.DIM.cam.map(v => v / 1000)); pre.add(m); }
+    bar.style.width = 85 * k + '%'; markDirty();
+  }).then(() => { onLoad(QUAD.group()); scene.remove(pre); }).catch(onFail);
 }
 // defer 腳本執行時 readyState 已是 interactive，DOMContentLoaded 會在全部 defer 腳本跑完後才觸發
 if (document.readyState === 'complete') startModel(); else document.addEventListener('DOMContentLoaded', startModel, { once: true });

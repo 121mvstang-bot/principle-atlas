@@ -7,8 +7,8 @@
 // host 由 tractor-lab.js 提供（見 TRC.create 呼叫處）
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { sliceZ } from './tr-cad.js?v=1360';
-import * as DT from './tractor-drive.js?v=1360';
+import { sliceZ } from './tr-cad.js?v=1370';
+import * as DT from './tractor-drive.js?v=1370';
 
 const css = `
 .trs-sub{margin:2px 0 8px}.trs-sub button{font-size:12.5px;padding:6px 2px;line-height:1.25}
@@ -217,7 +217,7 @@ export function create(host) {
         r: [['trs-a', '外 ÷ 內 輪速比'], ['trs-b', '小齒輪自轉']] },
     ],
     9: [
-      { o: 0, t: '最終減速', c: '最終減速', shot: [[-9.6, 0.6, 8.4], [-12.4, -2.1, 3.7]], hl: 'g:bullR', set: L => { L.pedF = 0; L.brk = 'both'; },
+      { o: 0, t: '最終減速', c: '最終減速', shot: [[-10.2, 0.2, 7.9], [-11.7, -2.0, 2.9]], hl: 'g:bullR', set: L => { L.pedF = 0; L.brk = 'both'; },
         p: '半軸末端的小齒輪只有 9 齒，帶動輪軸上 54 齒的<b>大齒圈</b>（bull gear），車輪轉得慢 6 倍，扭矩大 6 倍（估計值）。車輪就鎖在外面這個圓盤上。教具的殼體開了窗，齒尖塗成黃色，走到旁邊就看得到。',
         r: [['trs-a', '半軸轉速'], ['trs-b', '車輪轉速']] },
       { o: 2, t: '半軸上的煞車鼓', c: '煞車鼓', shot: [[-10.6, -1.75, 3.7], [-11.92, -2.38, 1.55]], hl: 'p:brake:右煞車凸輪', set: L => { L.pedF = 100; L.brk = 'both'; },
@@ -226,13 +226,13 @@ export function create(host) {
         r: [['trs-b', '每側煞車鼓力矩（估計值）'], ['r-bka', '減速度（估計值）']] },
     ],
     15: [
-      { o: 0, t: 'PTO 的動力路徑', c: '路徑', shot: [[-6.6, 1.2, 11.5], [-10.2, -2.7, 0.4]], hl: 'p:pto:PTO 軸（前段）', set: L => { L.pto = 'on'; L.tool = 'none'; },
+      { o: 0, t: 'PTO 的動力路徑', c: '路徑', shot: [[-8.8, 1.2, 14.0], [-11.0, -2.6, 0.4]], hl: 'p:pto:PTO 軸（前段）', set: L => { L.pto = 'on'; L.tool = 'none'; },
         p: '車尾伸出來的花鍵軸叫<b>動力輸出軸</b>（power take-off, PTO）。跟著黃色的軸往車尾看，動力在離合器之前就接出來（本頁簡化），到後面由 20 齒帶 73 齒減速（推測），再送到車尾。所以車子停著、掛空檔，農具照樣轉。按不同的引擎轉速，看它跟著變。',
         ctl: h => h.labRpm(), r: [['trs-a', 'PTO 轉速'], ['trs-b', '引擎轉速']] },
-      { o: 1, t: '接合與分離', c: '接合', fade: true, shot: [[-15.0, -1.9, 3.2], [-13.9, -2.95, 0.45]], hl: 'p:pto:PTO 撥爪離合器', set: L => { L.pto = 'off'; L.tool = 'none'; },
+      { o: 1, t: '接合與分離', c: '接合', fade: true, shot: [[-14.5, -1.7, 3.6], [-14.1, -2.75, 0.4]], hl: 'p:pto:PTO 撥爪離合器', set: L => { L.pto = 'off'; L.tool = 'none'; },
         p: '排檔桿左邊的小桿子管 PTO。按「PTO 接合」，黃色的套筒往後滑，6 個爪咬進後段軸，車尾才開始轉。這種<b>撥爪離合</b>（dog clutch，推測）不能慢慢接，要等引擎怠速、農具停住再扳，原因見<a href="#gearbox" data-goto="gearbox:1">三種接合方式</a>。',
         ctl: h => h.labSeg('pto', [['off', 'PTO 分離'], ['on', 'PTO 接合']]), r: [['trs-b', '後段軸轉速']] },
-      { o: 3, t: '540 rpm 與農具', c: '帶農具', shot: [[-27, 4.4, 16.5], [-18.3, -2.8, 0]], hl: 'p:pto:PTO 安全護罩（示意）', set: L => { L.pto = 'on'; L.tool = 'tiller'; }, rpm: 1970,
+      { o: 3, t: '540 rpm 與農具', c: '帶農具', shot: [[-29.5, 5, 18.5], [-17.2, -2.7, 0]], hl: 'p:pto:PTO 安全護罩（示意）', set: L => { L.pto = 'on'; L.tool = 'tiller'; }, rpm: 1970,
         p: '農具的刀和齒輪都照 <b>540 rpm</b> 設計，這台要把手油門定在 1,970 rpm 才剛好（減速比 3.65，估計值）。想走快走慢就換檔，不動油門。轉動中的傳動軸會捲住衣服，農機的重傷事故常常這樣發生，所以軸上面要有護罩（橘色，教具沒有裝，這裡是示意）。',
         ctl: h => h.labSeg('tool', [['none', '無農具'], ['tiller', '旋耕機'], ['mower', '割草機']]) + h.ctl('l-ptoP', '農具吸收功率', 2, 25, 0.5), r: [['trs-a', 'PTO 轉速'], ['trs-b', 'PTO 軸扭矩']] },
     ],
@@ -296,5 +296,5 @@ export function create(host) {
       if (i === 2) { put('trs-a', o.pto ? `${fmt(np)} rpm` : '0（分離）'); put('trs-b', o.pto ? `${np >= 540 ? '+' : '−'}${fmt(Math.abs(np - 540))} rpm`: '—', o.pto && Math.abs(np - 540) > 30); }
       if (i === 3) { put('trs-a', o.pto ? `${fmt(np)} rpm` : '0（分離）'); put('trs-b', `${fmt(o.T)} N·m`); } }
   }
-  return { pose, onCad, onMisc, html, resHTML, enter, labels, upd, has, sub: k => S.sub[k], mode: () => LAB().dMode };
+  return { shot: k => has(k) ? SUBS[k][S.sub[k]].shot : null, fade: k => has(k) && !!SUBS[k][S.sub[k]].fade, pose, onCad, onMisc, html, resHTML, enter, labels, upd, has, sub: k => S.sub[k], mode: () => LAB().dMode };
 }

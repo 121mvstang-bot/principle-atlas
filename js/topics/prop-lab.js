@@ -1,6 +1,7 @@
 // 原理圖鑑｜無人機 2 螺旋槳原理
 // 3D 舞台（prop-stage.js）＋說明欄計算：動量理論、葉素動量理論（BEMT，含 Prandtl 槳尖損失）、Joukowski 翼型位勢流、效率、槳尖速度與噪音、地面效應
-import { createStage } from './prop-stage.js?v=1360';
+import { createStage } from './prop-stage.js?v=1370';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1370';
 const $ = id => document.getElementById(id);
 const cv = $('pcanvas'), stage = cv.parentElement, info = $('pinfo');
 const active = () => document.body.dataset.view === 'prop';
@@ -74,9 +75,10 @@ function bemt(o) {
 function hoverRpm(o, Treq) { let lo = 1000, hi = 30000; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; bemt({ ...o, rpm: m }).T < Treq ? lo = m : hi = m; } return (lo + hi) / 2; }
 
 // ---------- 狀態 ----------
-const ps = { step: 0, T: 2.8, D: 8, rpm: 6990, P: 3.8, B: 2, rr: 0.75, alpha: 6, h: 1.5, ctx: null, t: 0, audio: null };
+const TH = ((window.PARTS && window.PARTS.mass) || 1195) * 9.80665 / 4000;   // 懸停時一顆槳的推力（N）
+const ps = { step: 0, T: Math.round(TH * 10) / 10, D: 8, rpm: 6990, P: 3.8, B: 2, rr: 0.75, alpha: 6, h: 1.5, ctx: null, t: 0, audio: null };
 // 預設轉速 = 本頁 BEMT 算出的懸停轉速（每顆推力 = 全機重量 ÷ 4），與全站共用工作點一致
-ps.rpm = Math.round(hoverRpm({ D: 8, P: 3.8, B: 2 }, ((window.PARTS && window.PARTS.mass) || 1195) * 9.80665 / 4000) / 10) * 10;
+ps.rpm = Math.round(hoverRpm({ D: 8, P: 3.8, B: 2 }, TH) / 10) * 10;
 
 // 粒子（動量理論、地面效應共用）
 const parts = Array.from({ length: 220 }, () => ({ f: Math.random() * 2 - 1, x: Math.random(), j: Math.random() }));
@@ -103,88 +105,66 @@ function jvel(z, al) { // z 平面速度（U∞ = 1），含 Kutta 條件的環�
 const JFOIL = Array.from({ length: 120 }, (_, k) => { const t = k / 120 * TAU; return jz({ x: JK.mu.x + JK.a * Math.cos(t), y: JK.mu.y + JK.a * Math.sin(t) }); });
 
 // ---------- 步驟 ----------
+const PH = k => window.photoThumb ? window.photoThumb(...k) : '';
+const REFS = refs(['J. G. Leishman, <i>Principles of Helicopter Aerodynamics</i>, 2nd ed., Cambridge, 2006.', 'W. Johnson, <i>Rotorcraft Aeromechanics</i>, Cambridge, 2013.']);
 const STEPS = [
-  { t: '動量理論', e: 'Momentum Theory', s: '動量', html: () => `
-    <p>把螺旋槳想成一片會「推空氣」的圓盤（致動盤，actuator disk）。上方空氣幾乎靜止，被慢慢吸進來，通過槳盤時已有誘導速度（induced velocity）v<sub>i</sub>，到下方加速到 2v<sub>i</sub>。推力越大、圓盤越小，空氣就要被推得越快，花的功率也越多。</p>
-    ${fx('v<sub>i</sub> = √(T / 2ρA)，P<sub>ideal</sub> = T · v<sub>i</sub>', 'c-mom')}
-    ${ctl('m-T', '推力 T（每顆）', 0.5, 10, 0.1)}${ctl('m-D', '槳徑 D', 4, 14, 0.5)}
-    ${res([['r-vi', '槳盤處誘導速度 v<sub>i</sub>'], ['r-vw', '遠方尾流 2v<sub>i</sub>'], ['r-pi', '理想功率'], ['r-gw', '理想效率（g/W）']])}
-    ${gloss([['A', '槳盤面積 πR²。'], ['ρ', '空氣密度 1.225 kg/m³。'], ['尾流', '尾流（wake）一路加速，到遠方速度變成 2v<sub>i</sub>，所以流管（stream tube）縮成一半面積（左圖）。']])}
-    <p class="small">同樣 2.8 N，8 吋比 5 吋省約 40% 功率：大槳推「多一點的空氣、慢一點」更划算。這就是直升機旋翼很大的原因。</p>` },
-  { t: '葉素理論', e: 'Blade Element Theory, BET', s: '葉素', html: () => `
-    <p>把一片槳切成很多小段，每段都是一小片機翼。看某一段的<b>速度三角形</b>（velocity triangle）：它隨槳轉動往前掃的速度（離軸心越遠越快，和物理課的圓周運動一樣）、加上往下流的 v<sub>i</sub>，合成相對風（relative wind）U。</p>
-    <p class="adv-only small">往前掃的速度 = Ωr：Ω 是槳的角速度（rad/s），r 是這一段到軸心的距離，和圓周運動的 v = rω 相同。</p>
-    ${ctl('b-rr', '位置 r / R', 0.2, 0.98, 0.01)}${ctl('b-rpm', '轉速', 2000, 14000, 10)}${ctl('b-P', '螺距 P', 2, 7, 0.1)}
-    ${fx('α = β − φ，φ = atan(v<sub>i</sub> / Ωr)', 'c-ang')}
-    ${fx('dT = B · ½ρU²c (C<sub>L</sub>cos φ − C<sub>D</sub>sin φ) dr', 'c-dT')}
-    <canvas id="cv-span" class="anim" style="height:150px" aria-label="推力沿翼展分布"></canvas>
-    <div class="legend-row"><span style="--c:${C.acc}">dT/dr 沿翼展</span><span style="--c:${C.v}">誘導速度 v<sub>i</sub>（右軸）</span></div>
-    ${res([['r-T', '整片推力 T'], ['r-Pw', '軸功率 P'], ['r-FM', '效率 FM'], ['r-a', '這段攻角 α']])}
-    <p class="small">靠近槳根 Ωr 小、φ 大，攻角容易太小；槳尖附近被 Prandtl 槳尖損失（tip loss）吃掉一截。所以槳葉要做扭轉（twist，β 隨 r 變小）：外圈轉得比內圈快好幾倍，相對風幾乎是水平吹來，葉片要放平一點，攻角才不會太大而失速；內圈則要立得陡一點。</p>` },
-  { t: '翼型與失速', e: 'Airfoil & Stall', s: '翼型', html: () => `
-    <p>每一段槳葉都是翼型（airfoil）。左邊是 Joukowski 翼型的位勢流（potential flow），顏色越暖代表壓力越低（流速越快）。相對風方向由速度三角形決定，調攻角等於把葉片轉到不同角度。看上表面的低壓區怎麼長大，以及超過失速角（stall angle）後會發生什麼。</p>
-    ${ctl('a-al', '攻角 α', -6, 22, 0.5)}
-    ${fx('C<sub>L</sub> ≈ a (α − α<sub>0</sub>)，a = 5.7 /rad（薄翼理論 2π，低雷諾數下較小，估計值），C<sub>p</sub> = 1 − (V/U)²', 'c-cl')}
-    <canvas id="cv-cl" class="anim" style="height:150px" aria-label="升力係數曲線"></canvas>
-    <div class="legend-row"><span style="--c:${C.lift}">C<sub>L</sub></span><span style="--c:${C.drag}">C<sub>D</sub> × 10</span></div>
-    ${res([['r-cl', 'C<sub>L</sub>'], ['r-cd', 'C<sub>D</sub>'], ['r-ld', '升阻比 L/D'], ['r-st', '狀態']])}
-    <p class="small">流得快的地方壓力低。常聽到「上表面比較長，所以空氣要跑快一點才能同時到達後緣」，這是錯的說法：上表面的空氣其實比下表面更早到後緣。</p>
-    <p class="small adv-only">C<sub>p</sub> 這條就是白努利方程（Bernoulli，沿流線、無黏）；升力的大小由 Kutta 條件決定的環量（circulation）給出（L′ = ρUΓ）。</p>
-    <p class="small">位勢流不會失速；失速後的流動分離（flow separation）是示意。升阻比（lift-to-drag ratio）最大的攻角約 4–6°，槳葉的扭轉就是要讓大部分翼展落在這附近。</p>` },
-  { t: '效率與螺距', e: 'Figure of Merit & Pitch', s: '效率', html: () => `
-    <p>左邊是槳盤俯視圖，顏色是每一圈產生的推力。改螺距（pitch）和葉片數，看效率 FM（figure of merit）怎麼變。</p>
-    ${ctl('e-P', '螺距 P', 2, 7, 0.1)}${ctl('e-B', '葉片數 B', 2, 5, 1)}
-    ${fx('FM = P<sub>ideal</sub> / P = C<sub>T</sub><sup>3/2</sup> / (√2 · C<sub>P</sub>)', 'c-fm')}
-    <canvas id="cv-fm" class="anim" style="height:160px" aria-label="效率對螺距"></canvas>
-    <div class="legend-row"><span style="--c:${C.acc}">FM（同推力 2.8 N）</span><span style="--c:${C.air}">懸停轉速（右軸）</span></div>
-    ${res([['r-ct', 'C<sub>T</sub>'], ['r-cp', 'C<sub>P</sub>'], ['r-fm', 'FM'], ['r-hr', '懸停轉速']])}
-    <p class="small">每個點都重新解一次 BEMT，找出推力剛好 2.8 N 的轉速再算效率。螺距太大，葉片攻角接近失速，效率掉；葉片越多，實度（solidity）增加、每片槳葉的負載（blade loading）降低。</p>
-    <p class="small"><b>模型限制：</b>本頁模型只把多加的葉片當成實度增加，沒有計入葉片之間的氣流干擾、槳根附近的阻力，以及小槳葉雷諾數較低造成的阻力上升，所以曲線上葉片越多效率反而越高。一般經驗正好相反：同直徑下雙葉槳效率通常最高；多葉槳是在槳徑受限（機架裝不下更大的槳）時，用來換取更多推力。</p>
-    <div class="ph-row">${window.photoThumb ? window.photoThumb('prop-sizes', '實物：12×4.5、10×4.5、8×4.5 吋') : ''}</div>` },
-  { t: '槳尖速度與噪音', e: 'Tip Speed & Noise', s: '噪音', html: () => `
-    <p>槳尖跑得最快。越接近音速，噪音和阻力越大。螺旋槳的聲音主要在<b>槳葉通過頻率</b>（blade passing frequency, BPF）：每秒有幾片葉片經過同一點。</p>
-    ${ctl('n-rpm', '轉速', 1000, 20000, 10)}${ctl('n-D', '槳徑 D', 4, 14, 0.5)}${ctl('n-B', '葉片數 B', 2, 5, 1)}
-    ${fx('M<sub>tip</sub> = πDn / a，f<sub>BPF</sub> = B · n', 'c-tip')}
-    ${res([['r-vt', '槳尖速度'], ['r-mt', '槳尖馬赫數'], ['r-bpf', '槳葉通過頻率'], ['r-note', '聽起來像']])}
-    <div class="ctl-row"><button type="button" class="tool-btn" id="n-play">▶ 聽聽看</button><span class="small">（以槳葉通過頻率合成，音量很小）</span></div>
-    <p class="small">一般會把槳尖馬赫數（tip Mach number）壓在 0.6 以下。同樣推力，用大槳低轉速比小槳高轉速安靜得多。</p>` },
-  { t: '地面效應', e: 'Ground Effect', s: '地效', html: () => `
-    <p>貼近地面時，尾流被地面擋住往外擴散，等於多了一個「氣墊」：同樣功率能產生更多推力。</p>
-    ${ctl('g-h', '高度 z / R', 0.6, 5, 0.05)}
-    ${fx('T<sub>IGE</sub> / T<sub>OGE</sub> = 1 / (1 − (R / 4z)²)（同功率）', 'c-ge')}
-    ${fx('P<sub>IGE</sub> / P<sub>OGE</sub> = 1 − (R / 4z)²（同推力）', 'c-gp')}
-    <canvas id="cv-ge" class="anim" style="height:150px" aria-label="地面效應曲線"></canvas>
-    ${res([['r-gz', '離地高度'], ['r-gr', '推力增加'], ['r-gp', '同推力省下的誘導功率']])}
-    <p class="small adv-only">Cheeseman–Bennett（1955）的簡化式，原本是單旋翼在同功率下推導；換成同推力，省下的功率是 (R/4z)²。IGE / OGE = 地效內／外（in / out of ground effect）。z / R < 0.5 時不準。</p>
-    <p class="small">多旋翼的幾顆槳尾流在機身下方互相作用，實測地面效應比單旋翼更強（Sanchez-Cuevas et al., 2017）。地面效應在離地約一個槳徑內最明顯：起降時飛機會「浮」一下，溫室這種低空作業也要考慮。</p>
-    <h3 class="refs-h">延伸閱讀</h3>
-    <ul class="refs"><li>J. G. Leishman, <i>Principles of Helicopter Aerodynamics</i>, 2nd ed., Cambridge, 2006.</li><li>W. Johnson, <i>Rotorcraft Aeromechanics</i>, Cambridge, 2013.</li><li>I. C. Cheeseman, W. E. Bennett, “The Effect of the Ground on a Helicopter Rotor in Forward Flight,” ARC R&amp;M 3021, 1955.</li><li>P. J. Sanchez-Cuevas, G. Heredia, A. Ollero, “Characterization of the Aerodynamic Ground Effect and Its Influence in Multirotor Control,” <i>Int. J. Aerospace Eng.</i>, 2017.</li></ul>
-    <p class="small">槳葉弦長分布、翼型係數為示意值；轉速與推力已校正到無人機頁那台機的懸停點附近。</p>` },
-
+  { t: '推空氣的圓盤', html: () => step({
+    p: ['先不管槳葉的形狀，把轉動的螺旋槳看成一片圓盤。空氣從上面被吸進來，穿過圓盤往下衝，槳就被反推上去。往下的氣流會繼續加速，到了遠處比穿過圓盤時快一倍，所以氣柱會縮細。',
+      '推力不變，拉大槳徑看看。大槳每秒推到的空氣多，輕輕往下送就夠了。小槳得把空氣吹得很急，多花的力氣都留在那股風裡。直升機的旋翼做得很大，也是為了省這份力氣。'],
+    act: ctl('m-T', '推力 T（一顆槳）', 0.5, 10, 0.1) + ctl('m-D', '槳徑 D', 4, 14, 0.5),
+    out: res([['r-vi', '穿過圓盤的風速'], ['r-pi', '理想功率']]),
+    calc: fx('v<sub>i</sub> = √(T / 2ρA)，P<sub>理想</sub> = T · v<sub>i</sub>', 'c-mom') + res([['r-vw', '遠處的風速 2v<sub>i</sub>'], ['r-gw', '每瓦推力（理想）']]) + gloss([['v<sub>i</sub>', '誘導速度（induced velocity，m/s）：空氣穿過圓盤的速度。'], ['A', '圓盤面積 πR²（m²）。'], ['ρ', '空氣密度，1.225 kg/m³。']]),
+    notes: list(['這套算法叫動量理論（momentum theory），圓盤叫致動盤（actuator disk）。它算出來的是下限，真的槳要多花約一倍的功率。', `同樣 ${TH.toFixed(1)} N，8 吋槳的理想功率比 5 吋少約 40%。`]), src: REFS }) },
+  { t: '切下一小段槳葉', html: () => step({
+    p: ['從一片槳切下一小段，剖面跟機翼很像。槳在轉，這一段迎面吃到一股風，空氣同時又往下流。兩股風加起來，才是葉片真正碰到的風。葉片和這股風夾的角度叫<b>攻角</b>（angle of attack）。',
+      '把位置從槳根拉到槳尖。外側掃得快，推力大半從這裡來，葉片要放平一點。內側掃得慢，葉片就得立起來。從根部看到尖端，整片槳是扭著的。'],
+    act: ctl('b-rr', '位置（0 軸心、1 槳尖）', 0.2, 0.98, 0.01) + ctl('b-rpm', '轉速', 2000, 14000, 10),
+    out: chart('cv-span', 150, '推力沿槳葉的分布') + legend([[C.acc, '每一段的推力'], [C.v, '往下的風速']]),
+    calc: fx('α = β − φ，φ = atan(v<sub>i</sub> / Ωr)', 'c-ang') + fx('dT = B · ½ρU²c (C<sub>L</sub>cos φ − C<sub>D</sub>sin φ) dr', 'c-dT') + res([['r-a', '這一段的攻角 α'], ['r-T', '整顆槳的推力'], ['r-Pw', '軸功率'], ['r-FM', '效率 FM']]) + gloss([['β', '葉片和旋轉平面的夾角。'], ['φ', '相對風和旋轉平面的夾角。'], ['Ω', '角速度（rad/s）；Ωr 是這一段往前掃的速度。'], ['U', '相對風的速度（m/s）。'], ['c', '這一段的弦長（m）。']]),
+    notes: list(['一段一段算再加起來，叫葉素理論（blade element theory, BET）。', '最靠近槳尖的一小截推力會掉下來：下面的高壓空氣從尖端繞到上面，把壓力差抵掉一部分。', '弦長分布與翼型係數是示意值，轉速和推力校正到無人機頁那台機的懸停點附近。']), src: REFS }) },
+  { t: '翼型與失速', html: () => step({
+    p: ['把手伸出車窗斜斜擋風，手會被往上抬。槳葉也一樣，斜一點，升力就大一點。圖上顏色暖的地方流得快、壓力低，葉片大半是被上面的低壓吸上去的。',
+      '慢慢加大攻角，過了 14° 左右，曲線突然往下掉。空氣貼不住上表面，亂成一團，叫<b>失速</b>（stall）。平常讓葉片停在 4–6° 最省力，槳葉的扭轉就是照這個角度安排的。'],
+    act: ctl('a-al', '攻角 α', -6, 22, 0.5),
+    out: chart('cv-cl', 150, '升力係數曲線') + legend([[C.lift, '升力係數 C<sub>L</sub>'], [C.drag, '阻力係數 C<sub>D</sub> × 10']]),
+    calc: fx('C<sub>L</sub> ≈ a (α − α<sub>0</sub>)，C<sub>p</sub> = 1 − (V/U)²', 'c-cl') + res([['r-cl', 'C<sub>L</sub>'], ['r-cd', 'C<sub>D</sub>'], ['r-ld', '升阻比 L/D'], ['r-st', '狀態']]) + gloss([['a', '升力線斜率，5.7 /rad（估計值；薄翼理論是 2π）。'], ['C<sub>p</sub>', '壓力係數：負值代表比周圍壓力低。']]),
+    notes: list(['常聽到「上表面比較長，空氣要跑快一點才能同時到達後緣」，這個說法是錯的。上面的空氣其實比下面的更早到。', '升力的大小由繞著翼型的環量（circulation）決定，L′ = ρUΓ。', '圖上的流線是理想流體的解，本身不會失速；失速後的亂流是示意。']), src: REFS }) },
+  { t: '螺距與葉片數', html: () => step({
+    p: ['槳上印的 8×3.8，前面是直徑 8 吋，後面的 3.8 是<b>螺距</b>（pitch），意思是轉一圈理論上往前鑽 3.8 吋。螺距大，葉片就立得比較陡。',
+      `曲線上每一點都推出同樣的 ${TH.toFixed(1)} N，只比誰省力。FM 是理想功率除以實際功率，滿分是 1，小型槳大約 0.5。螺距調得太大，葉片接近失速，分數就往下掉。`],
+    act: ctl('e-P', '螺距 P', 2, 7, 0.1) + ctl('e-B', '葉片數 B', 2, 5, 1),
+    out: chart('cv-fm', 160, '效率對螺距') + legend([[C.acc, '效率 FM'], [C.air, '懸停轉速（比例）']]),
+    calc: fx('FM = P<sub>理想</sub> / P = C<sub>T</sub><sup>3/2</sup> / (√2 · C<sub>P</sub>)', 'c-fm') + res([['r-fm', 'FM'], ['r-hr', '懸停轉速'], ['r-ct', '推力係數 C<sub>T</sub>'], ['r-cp', '功率係數 C<sub>P</sub>']]),
+    notes: list(['FM 是 figure of merit 的縮寫，只用在懸停。', '這個模型把多加的葉片當成面積變大，沒有算葉片互相干擾和小葉片的額外阻力，所以葉片多的時候分數偏高。實際上同直徑的兩葉槳通常最省電，機架裝不下大槳時才改用三葉、四葉。']) + `<div class="ph-row">${PH(['prop-sizes', '實物：12×4.5、10×4.5、8×4.5 吋'])}</div>`, src: REFS }) },
+  { t: '槳尖速度與噪音', html: () => step({
+    p: [`8 吋槳懸停時每分鐘轉七千圈左右，槳尖的時速約 270 公里。接近音速時，阻力和噪音都會暴增，所以一般把槳尖壓在音速的六成以下。`,
+      '無人機的嗡嗡聲，來自葉片一片一片掃過空氣。兩葉槳轉一圈響兩下，每秒響幾下就是聲音的頻率。按「聽聽看」再拉轉速，音高會跟著變。想安靜一點，就換大槳慢慢轉。'],
+    act: ctl('n-rpm', '轉速', 1000, 20000, 10) + ctl('n-D', '槳徑 D', 4, 14, 0.5) + ctl('n-B', '葉片數 B', 2, 5, 1) + '<div class="ctl-row"><button type="button" class="tool-btn" id="n-play">▶ 聽聽看</button></div>',
+    out: res([['r-vt', '槳尖速度'], ['r-bpf', '聲音頻率']]),
+    calc: fx('M<sub>尖</sub> = πDn / a，f = B · n', 'c-tip') + res([['r-mt', '槳尖馬赫數'], ['r-note', '聽起來像']]) + gloss([['M<sub>尖</sub>', '槳尖速度除以音速（馬赫數，無因次）。'], ['a', '音速，343 m/s。'], ['f', '槳葉通過頻率（blade passing frequency，Hz）。']]),
+    notes: list(['聲音是用算出來的頻率合成的，音量很小。真實的槳聲還混了亂流和馬達的聲音。']), src: REFS }) },
+  { t: '貼近地面', html: () => step({
+    p: ['降落到離地一兩個手掌高的時候，飛機常會浮一下。往下吹的風被地面擋住，只好往四周散開，槳推起來比較省力。這種現象叫<b>地面效應</b>（ground effect）。',
+      '把高度拉低，看曲線往上翹。離地超過一個槳徑，推力只多百分之一二，再高就感覺不到了。四顆槳的尾流會在機身底下互相碰撞，真的飛機浮得比這條曲線明顯。'],
+    act: ctl('g-h', '高度 ÷ 槳半徑', 0.6, 5, 0.05),
+    out: chart('cv-ge', 150, '地面效應曲線'),
+    calc: fx('T<sub>近地</sub> / T<sub>空中</sub> = 1 / (1 − (R / 4z)²)（同功率）', 'c-ge') + fx('P<sub>近地</sub> / P<sub>空中</sub> = 1 − (R / 4z)²（同推力）', 'c-gp') + res([['r-gz', '離地高度'], ['r-gr', '推力增加'], ['r-gp', '省下的誘導功率']]) + gloss([['z', '槳盤離地高度（m）。'], ['R', '槳的半徑（m）。']]),
+    notes: list(['公式是單旋翼的簡化式，z / R 小於 0.5 就不準。', '多旋翼的地面效應比單旋翼強，見來源裡 Sanchez-Cuevas 等人的實驗。']),
+    src: refs(['I. C. Cheeseman, W. E. Bennett, “The Effect of the Ground on a Helicopter Rotor in Forward Flight,” ARC R&amp;M 3021, 1955.', 'P. J. Sanchez-Cuevas, G. Heredia, A. Ollero, “Characterization of the Aerodynamic Ground Effect and Its Influence in Multirotor Control,” <i>Int. J. Aerospace Eng.</i>, 2017.']) }) },
 ];
 
 // ---------- 舞台：同一顆 3D 螺旋槳，換步驟只換鏡頭與圖層 ----------
 const sectionAt = () => { const b = bemt({ D: ps.D, P: ps.P, B: ps.B, rpm: ps.rpm }); return b.st.reduce((a, s) => Math.abs(s.rr - ps.rr) < Math.abs(a.rr - ps.rr) ? s : a); };
-const stage3 = createStage(cv, { ps, phys: { ps, bemt, hoverRpm, airfoil, sectionAt, JK, jz, jvel, JFOIL } });
+const stage3 = createStage(cv, { ps, phys: { TH, ps, bemt, hoverRpm, airfoil, sectionAt, JK, jz, jvel, JFOIL } });
 
 // ---------- 說明欄 ----------
 function render() {
-  const n = STEPS.length, S = STEPS[ps.step];
-  info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">2 · 螺旋槳原理</div><h2>螺旋槳原理</h2><p class="sub">從一片推空氣的圓盤，到每一段槳葉的受力</p>
-    <div class="stepper s4" role="tablist">${STEPS.map((s, k) => `<button type="button" role="tab" data-s="${k}" aria-selected="${k === ps.step}" title="${s.t}"><span>${k + 1}</span>${s.s}</button>`).join('')}</div></div>
-    ${ps.ctx ? `<div class="from-sys"><span>來自無人機 ${ps.ctx.from || ''}</span></div>` : ''}
-    <div class="step-body"><div class="step-k">步驟 ${ps.step + 1}／${n}</div><h3>${S.t}</h3>${S.html()}</div>
-    <div class="step-nav"><button type="button" class="tool-btn" id="p-prev" ${ps.step ? '' : 'disabled'}>← 上一步</button>
-    ${ps.step < n - 1 ? `<button type="button" class="tool-btn primary" id="p-next">下一步：${STEPS[ps.step + 1].t} →</button>` : `<button type="button" class="tool-btn primary" id="p-next">下一節：3 馬達原理 →</button>`}</div>`;
-  window.ADV && window.ADV.layer(info, 'prop', ps.step);
-  info.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => go(+b.dataset.s)));
-  q('p-prev').addEventListener('click', () => go(ps.step - 1));
-  q('p-next').addEventListener('click', () => ps.step < n - 1 ? go(ps.step + 1) : window.LINK && window.LINK.go('motor', { type: 'brushed', step: 0 }));
-  const back = () => window.LINK && window.LINK.go('drone', { open: 'prop:' + ((ps.ctx && ps.ctx.from) || 'M1') });
-  info.querySelector('[data-up]').addEventListener('click', back);
+  const k = ps.step;
+  info.innerHTML = `<div class="step-body"><h3>${STEPS[k].t}</h3>${STEPS[k].html()}</div>`;
+  dress(info, { id: 'prop', here: '螺旋槳', steps: STEPS.map(s => s.t), k, go, next: ['motor', '馬達', { type: 'brushed', step: 0 }] });
   bind([['m-T', 'T'], ['m-D', 'D'], ['b-rr', 'rr'], ['b-rpm', 'rpm'], ['b-P', 'P'], ['a-al', 'alpha'], ['e-P', 'P'], ['e-B', 'B'], ['n-rpm', 'rpm'], ['n-D', 'D'], ['n-B', 'B'], ['g-h', 'h']], ps, update);
   const pb = q('n-play'); if (pb) pb.addEventListener('click', toggleTone);
-  info.scrollTop = 0; $('ptitle').textContent = STEPS[ps.step].t;
+  info.scrollTop = 0;
   update();
 }
 function go(k) { stopTone(); ps.step = Math.max(0, Math.min(STEPS.length - 1, k)); ps.rings = []; render(); }
@@ -213,10 +193,10 @@ function update() {
       plot(c, [{ pts, c: C.lift }, { pts: pd, c: C.drag, w: 1.5 }, { vline: 14, c: C.drag }, { dot: [ps.alpha, cl], c: C.lift }], { x0: -6, x1: 22, y0: -0.5, y1: 2, xl: 'α：−6° → 22°', fy: v => v.toFixed(1) }); }
   }
   if (k === 3) {
-    const o = { D: ps.D, P: ps.P, B: ps.B }, rpm = hoverRpm(o, 2.8), b = bemt({ ...o, rpm });
+    const o = { D: ps.D, P: ps.P, B: ps.B }, rpm = hoverRpm(o, TH), b = bemt({ ...o, rpm });
     put('c-fm', `C<sub>T</sub> = ${b.CT.toFixed(3)}，C<sub>P</sub> = ${b.CP.toFixed(3)} → <b>FM = ${b.FM.toFixed(2)}</b>`);
     put('r-ct', b.CT.toFixed(3)); put('r-cp', b.CP.toFixed(3)); put('r-fm', b.FM.toFixed(2)); put('r-hr', fmt(rpm) + ' rpm');
-    const c = q('cv-fm'); if (c && c.offsetParent) { const f = [], r = []; for (let P = 2; P <= 7.01; P += 0.25) { const hr = hoverRpm({ ...o, P }, 2.8); f.push([P, bemt({ ...o, P, rpm: hr }).FM]); r.push([P, hr / 15000]); }
+    const c = q('cv-fm'); if (c && c.offsetParent) { const f = [], r = []; for (let P = 2; P <= 7.01; P += 0.25) { const hr = hoverRpm({ ...o, P }, TH); f.push([P, bemt({ ...o, P, rpm: hr }).FM]); r.push([P, hr / 15000]); }
       plot(c, [{ pts: f, c: C.acc }, { pts: r, c: C.air, w: 1.5, dash: [4, 3] }, { dot: [ps.P, b.FM], c: C.acc }], { x0: 2, x1: 7, y0: 0, y1: 0.8, xl: '螺距 P：2 → 7 in', fy: v => v.toFixed(1) }); }
   }
   if (k === 4) {

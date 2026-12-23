@@ -4,7 +4,7 @@
 // 或 { 名稱: 幾何 }（同一個零件有幾種材料時，例如 cast 鑄件、steel 鋼件、dark 橡膠或塑膠）。同色的零件先 merge 再建網格，少用 draw call。
 import * as THREE from 'three';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
-import { profile, radii } from './gear-geo.js?v=1360';
+import { profile, radii } from './gear-geo.js?v=1370';
 
 const TAU = Math.PI * 2, V2 = (x, y) => new THREE.Vector2(x, y), M4 = () => new THREE.Matrix4(), lerp = (a, b, k) => a + (b - a) * k;
 const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;

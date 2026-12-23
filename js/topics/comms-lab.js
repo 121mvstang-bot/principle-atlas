@@ -2,10 +2,11 @@
 // 沿用無人機頁的整機模型（js/drone/quad-model.js）。
 // 場景 1 單位 = 0.1 m；衛星與地面站距離不依比例，只表示方向。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1360';
+import { evenLights } from './mach-light.js?v=1370';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { simple as quadModel } from '../drone/quad-model.js?v=1360';
-import { limitZoom } from './zoom-limit.js?v=1360';
+import { simple as quadModel } from '../drone/quad-model.js?v=1370';
+import { limitZoom } from './zoom-limit.js?v=1370';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1370';
 
 const $ = id => document.getElementById(id);
 const canvas = $('cmcanvas'), stage = canvas.parentElement, info = $('cminfo');
@@ -19,7 +20,8 @@ const TAU = Math.PI * 2, D2R = Math.PI / 180, C = 299792458;
 const SIK = { P: 20, G: 2, s2: -121, s64: -105, baud: 57600 };
 const RADIO = { 433: { P: 20, G: 2, sens: r => SIK.s2 + 10 * Math.log10(r / 2), name: 'SiK 433 MHz' },
   915: { P: 20, G: 2, sens: r => SIK.s2 + 10 * Math.log10(r / 2), name: 'SiK 915 MHz' },
-  2400: { P: 20, G: 2, sens: () => -95, name: 'R9DS 2.4 GHz（靈敏度估計值）' } };
+  2400: { P: 20, G: 2, sens: () => -95, name: 'R9DS 2.4 GHz（靈敏度估計值）' },
+  5800: { P: 25, G: 2, sens: () => -90, name: '類比圖傳 5.8 GHz（靈敏度估計值）' } };
 const ms = { step: 0, bias: 0, nsat: 8, mask: 15, uere: 3, f: 915, d: 1.0, pt: 20, rate: 64, hg: 2, ch: 1500, att: 10, pos: 5, dist: 400, soc: 40, ctx: null };
 
 // ---------- 渲染器與材質 ----------
@@ -203,98 +205,61 @@ const sbusVal = us => Math.round((us - 1500) * 8 / 5 + 992);   // 1000–2000 µ
 const MAV = [['HEARTBEAT', 9, 1], ['SYS_STATUS', 31, 1], ['ATTITUDE', 28, 'att'], ['GLOBAL_POSITION_INT', 28, 'pos'], ['GPS_RAW_INT', 30, 'pos'], ['VFR_HUD', 20, 4], ['BATTERY_STATUS', 36, 1]];
 
 // ---------- 步驟 ----------
-const REFS = `<h3 class="refs-h">延伸閱讀</h3>
-  <ul class="refs"><li>P. Misra, P. Enge, <i>Global Positioning System: Signals, Measurements, and Performance</i>, 2nd ed., Ganga-Jamuna, 2011.</li><li>Holybro, “SiK Telemetry Radio V3”；RadioLink, “R9DS Manual”。</li><li>MAVLink Developer Guide, “Packet Serialization”；PX4 User Guide, “Safety Configuration (Failsafes).”</li><li>Futaba S.BUS 協定（社群整理）：100 kbaud、8E2、反相、25 位元組。</li></ul>`;
+const REFS = refs(['P. Misra, P. Enge, <i>Global Positioning System: Signals, Measurements, and Performance</i>, 2nd ed., Ganga-Jamuna, 2011.', 'Holybro, “SiK Telemetry Radio V3”；RadioLink, “R9DS Manual”。', 'MAVLink Developer Guide, “Packet Serialization”；PX4 User Guide, “Safety Configuration (Failsafes).”', 'Futaba S.BUS 協定（社群整理）：100 kbaud、8E2、反相、25 位元組。']);
 const STEPS = [
-  { t: '角色與介面', e: 'Links on the Drone', s: '介面', html: () => `
-    <p>無人機有三條對外的無線鏈路：GPS 只收不發，用來定位；接收機收遙控器的搖桿指令；數傳雙向傳遞飛行狀態與任務指令。三者頻段、速率、延遲需求都不同。</p>
-    <table class="steps"><tr><th>裝置</th><th>頻段</th><th>方向</th><th>接到飛控</th><th>協定</th></tr>
-      <tr><td>GPS M10（藍）</td><td>1575.42 MHz（L1）</td><td>只收</td><td>GPS1</td><td>UART · UBX</td></tr>
-      <tr><td>R9DS 接收機（綠）</td><td>2.4 GHz</td><td>遙控器 → 飛機</td><td>RC IN</td><td>SBUS</td></tr>
-      <tr><td>SiK 數傳（紫）</td><td>433／915 MHz</td><td>雙向</td><td>TELEM1</td><td>UART · MAVLink</td></tr></table>
-    ${gloss([['GNSS', '全球導航衛星系統（global navigation satellite system）：GPS、GLONASS、Galileo、北斗的總稱；M10 可同時收四系統。'], ['鏈路', '一條無線通訊路徑（link），包含發射機、天線、傳播路徑與接收機。'], ['UART', '非同步序列埠（universal asynchronous receiver-transmitter）：TX、RX 兩條線，雙方約定相同鮑率。']])}
-    <ul class="simple small"><li>3D 模型中三個裝置以顏色標出，其餘零件淡化。</li><li class="adv-only">R9DS 採 DSSS 與 FHSS 混合展頻（RadioLink 手冊）。</li></ul>` },
-  { t: 'GNSS 測距與定位', e: 'Pseudorange Positioning', s: '測距', html: () => `
-    <p>每顆衛星廣播自己的位置與精確發射時間。接收機量訊號走了多久，乘上光速就是距離。但接收機的時鐘不準，1 µs 誤差就是 300 m，所以量到的是含時鐘誤差的「偽距」（pseudorange）。時鐘誤差當成第四個未知數，至少要四顆衛星才能同時解出 x、y、z 與時鐘。</p>
-    ${ctl('m-bias', '接收機時鐘誤差的猜測值（µs，微秒）', 0, 20, 0.1)}
-    <canvas id="cv-tri" class="anim" style="height:230px" aria-label="偽距定位示意"></canvas>
-    ${fx(`ρ<sub>i</sub> = ‖x<sub>i</sub> − x‖ + c · δt`, 'c-rho')}
-    ${fx('C/N<sub>0</sub> = P<sub>r</sub> − (−174 dBm/Hz)', 'c-cn0')}
-    ${gloss([['ρ<sub>i</sub>', '第 i 顆衛星的偽距（m）。'], ['δt', '接收機時鐘誤差（s）。'], ['c', '光速 299 792 458 m/s。'], ['C/N<sub>0</sub>', '載波雜訊密度比（dB-Hz）：訊號功率相對每赫茲雜訊。']])}
-    ${res([['r-cb', '時鐘誤差對應距離', 'c · δt'], ['r-spread', '三圓交點散布', '猜測值正確時趨近 0'], ['r-gpr', 'GPS 訊號到地面功率', 'IS-GPS-200 L1 C/A 最小接收功率 −158.5 dBW ≈ −128.5 dBm'], ['r-snr', '2 MHz 頻寬內訊雜比', '訊號比雜訊還小']])}
-    <ul class="simple small"><li>示意圖為 2D：三顆衛星、真實時鐘誤差 10 µs。拉動滑桿，猜對時三個圓交在同一點（2D 只需三顆；3D 需要四顆）。</li><li class="adv-only">GPS 訊號比雜訊低約 20 dB，接收機靠已知的展頻碼做相關運算，把訊號從雜訊中「撿」回來；C/A 碼長 1023 碼片，處理增益約 30 dB。</li></ul>` },
-  { t: '幾何與誤差', e: 'DOP & Error Budget', s: '誤差', html: () => `
-    <p>同樣的測距誤差，衛星分布越散，定位誤差越小。衛星幾何對誤差的放大倍數叫做精度因子（dilution of precision, DOP）。仰角太低的衛星訊號穿過較厚的大氣、易被建築遮擋，通常以遮罩角排除。</p>
-    ${ctl('m-nsat', '可用衛星數', 4, 12, 1)}${ctl('m-mask', '仰角遮罩', 0, 30, 1)}${ctl('m-uere', '每顆測距誤差 UERE', 0.5, 10, 0.1)}
-    <canvas id="cv-sky" class="anim" style="height:210px" aria-label="天空圖"></canvas>
-    <canvas id="cv-fix" class="anim" style="height:190px" aria-label="定位散布"></canvas>
-    <div class="legend-row"><span style="--c:#1c7ed6">每次定位結果（示意）</span><span style="--c:#d9480f">水平誤差圈</span></div>
-    ${fx('Q = (Gᵀ G)⁻¹，HDOP = √(Q<sub>11</sub> + Q<sub>22</sub>)，VDOP = √Q<sub>33</sub>', 'c-dop')}
-    ${fx(`σ<sub>水平</sub> ≈ HDOP · ${T('m-uere', 'UERE')}`, 'c-sig')}
-    ${gloss([['G', '幾何矩陣：每一列是指向一顆衛星的單位向量加上時鐘項 1。'], ['UERE', '使用者等效測距誤差（user equivalent range error，m）：單頻接收機約 3–5 m。'], ['HDOP／VDOP', '水平／垂直精度因子（無因次）。']])}
-    ${res([['r-nuse', '參與計算的衛星', '高於遮罩角'], ['r-hdop', 'HDOP', ''], ['r-vdop', 'VDOP', '通常大於 HDOP'], ['r-sh', '水平誤差（1σ）', 'HDOP × UERE'], ['r-sv', '垂直誤差（1σ）', 'VDOP × UERE']])}
-    <table class="steps"><tr><th>誤差來源</th><th>典型大小（估計值）</th><th>對策</th></tr>
-      <tr><td>電離層延遲</td><td>2–5 m</td><td>雙頻（L1＋L5）消除</td></tr><tr><td>對流層延遲</td><td>0.5 m</td><td>模型修正</td></tr>
-      <tr><td>衛星時鐘與軌道</td><td>1–2 m</td><td>廣播星曆、SBAS</td></tr><tr><td>多路徑</td><td>0.5–3 m</td><td>天線架高、遠離金屬</td></tr></table>
-    <ul class="simple small"><li>3D 中 GPS 周圍的藍色圓盤是水平誤差圈、紫色直線是垂直誤差範圍（都放大顯示）；誤差越大，圓盤越大。</li><li>垂直方向只有天空一側有衛星，VDOP 天生比 HDOP 大，所以 GPS 高度比水平位置差，飛控高度主要靠氣壓計（第 7 節）。</li><li>RTK（real-time kinematic）用基地站修正與載波相位，可達公分級；修正資料（RTCM）也能經數傳送到飛機。</li></ul>` },
-  { t: '無線電鏈路預算', e: 'Link Budget', s: '鏈路', html: () => `
-    <p>發射功率加上天線增益，扣掉自由空間路徑損耗，就是接收端的訊號強度。只要它比接收機靈敏度高出足夠的餘裕，鏈路就能維持。距離加倍，損耗增加 6 dB；頻率越高，同距離損耗越大。</p>
-    <div class="ctl"><label>頻段</label>${seg('m-f', [[433, '433 MHz'], [915, '915 MHz'], [2400, '2.4 GHz']], ms.f)}</div>
-    ${ctl('m-d', '距離', 0.05, 20, 0.05)}${ctl('m-pt', '發射功率', 0, 30, 1)}${ctl('m-hg', '地面天線增益', 0, 12, 1)}
-    ${fx(`P<sub>r</sub> = ${T('m-pt', 'P<sub>t</sub>')} + G<sub>t</sub> + ${T('m-hg', 'G<sub>r</sub>')} − FSPL`, 'c-pr')}
-    ${fx(`FSPL = 20 log ${T('m-d', 'd')} + 20 log f + 32.44`, 'c-fspl')}
-    ${fx('r<sub>F</sub> = 17.32 √(d ÷ 4f)，d：km，f：GHz', 'c-fres')}
-    ${gloss([['P<sub>t</sub>', '發射功率（dBm）：SiK 100 mW 版為 20 dBm。'], ['G<sub>t</sub>, G<sub>r</sub>', '天線增益（dBi）：機上 2 dBi 全向天線；地面可換定向天線。'], ['FSPL', '自由空間路徑損耗（free-space path loss，dB），d 以 km、f 以 MHz 計。'], ['r<sub>F</sub>', '中點第一菲涅耳區半徑（m）：這個橢球內約 60% 要淨空，否則地面與障礙會造成額外損耗。']])}
-    ${res([['r-fspl', '路徑損耗', 'FSPL'], ['r-pr', '接收功率', ''], ['r-sens', '接收靈敏度', '64 kbps'], ['r-margin', '鏈路餘裕', '建議 ≥ 10 dB'], ['r-dmax', '理論最大距離（自由空間）', '餘裕 10 dB 時；官方實測視距約 300–500 m（100 mW、2 dBi）'], ['r-fz', '中點菲涅耳半徑', '60% 淨空']])}
-    <ul class="simple small"><li>3D 連線和橢球的顏色代表鏈路餘裕：綠色 ≥ 10 dB、橘色 0–10 dB、紅色收不到。</li><li class="adv-only">3D 的橢球是菲涅耳區（半徑放大顯示）。飛機飛低、地面站放地上時，橢球下半部被地面切到，實際距離會遠低於理論值。</li><li>官方實測 100 mW、2 dBi 天線約 300–500 m 視距；自由空間計算偏樂觀，因為沒有計入地面反射、天線方向性與干擾。</li><li>各頻段可用功率由法規決定，使用前需確認當地規定。</li></ul>` },
-  { t: '資料率與展頻', e: 'Data Rate & Spread Spectrum', s: '展頻', html: () => `
-    <p>每個位元分到的能量越多，越能從雜訊裡辨認出來。降低空中資料率（air data rate）就能提高靈敏度、拉長距離，代價是能傳的資料變少。SiK 靈敏度從 64 kbps 的 −105 dBm，降到 2 kbps 時可達 −121 dBm。</p>
-    ${ctl('m-rate', '空中資料率', 2, 250, 1)}
-    <canvas id="cv-rate" class="anim" style="height:170px" aria-label="資料率與距離"></canvas>
-    ${fx(`S ≈ −121 + 10 log(${T('m-rate', 'R')} ÷ 2 kbps) dBm`, 'c-sens')}
-    ${fx('d<sub>max</sub> ∝ 10<sup>(P<sub>t</sub> + G − S − 10) / 20</sup>', 'c-dm')}
-    <canvas id="cv-hop" class="anim" style="height:150px" aria-label="跳頻示意"></canvas>
-    <div class="legend-row"><span style="--c:#2f9e44">R9DS 跳頻（16 頻道）</span><span style="--c:#e03131">被 Wi-Fi 第 6 頻道干擾</span></div>
-    ${gloss([['R', '空中資料率（kbps）：SiK 可選 2、4、8、16、32、64（預設）、96、128、192、250。'], ['FHSS', '跳頻展頻（frequency-hopping spread spectrum）：依偽隨機順序在多個頻道間快速切換，遇到干擾只損失少數封包。'], ['DSSS', '直接序列展頻（direct-sequence spread spectrum）：用高速碼把訊號攤到較寬頻帶，接收端解展頻後雜訊與窄頻干擾被稀釋。']])}
-    ${res([['r-sens2', '靈敏度', ''], ['r-dm2', '最大距離（915 MHz、2 dBi）', '自由空間，實際遠小於此'], ['r-bud', '可用頻寬', '扣除封包開銷約 40%（估計值）'], ['r-hit', '跳頻遇干擾比例', '16 頻道中']])}
-    <ul class="simple small"><li>空中資料率要大於序列埠實際傳送的資料量，否則封包會在數傳裡排隊、延遲越來越大（步驟 7）。</li><li>2.4 GHz 與 Wi-Fi 共用頻段；跳頻讓干擾只影響部分時間片，遙控器靠重送與冗餘維持控制。</li></ul>` },
-  { t: 'SBUS 與 UART', e: 'Serial Protocols', s: 'SBUS', html: () => `
-    <p>接收機要把遙控器每根搖桿的位置送給飛控。它把所有通道的數值排成一長串 0 與 1，用一條線一個接一個地送出去，就像把好幾個數字串成一行字傳過去。拉動下面的滑桿，看搖桿位置怎麼變成數字。</p>
-    <p class="adv-only">接收機把十幾個搖桿通道打包成 SBUS 序列訊號，一條線送進飛控。每個通道 11 位元，16 個通道擠在 22 個位元組裡；整包 25 位元組，以 100 kbaud、偶同位、兩個停止位元傳送，而且電位反相。</p>
-    ${ctl('m-ch', '第 1 通道（滾轉）脈寬', 1000, 2000, 1)}
-    <canvas id="cv-uart" class="anim" style="height:150px" aria-label="SBUS 第一個資料位元組的波形"></canvas>
-    <div class="legend-row"><span style="--c:#d9480f">線上電位（已反相）</span><span style="--c:#9aa6b4">位元</span></div>
-    ${fx(`v = (${T('m-ch', 't')} − 1500) × 8/5 + 992`, 'c-sb')}
-    ${fx('T<sub>frame</sub> = 25 × 12 bit ÷ 100 000 bit/s', 'c-ft')}
-    ${gloss([['鮑率', '每秒傳送的符號數（baud）；UART 一個符號就是一個位元，所以 57600 鮑率 = 每秒 57600 位元。'], ['8E2', '8 個資料位元、偶同位（even parity）、2 個停止位元；加上起始位元，每位元組 12 位元。'], ['反相', 'SBUS 以低電位表示 1，許多飛控需要硬體反相器；Pixhawk 的 RC IN 已內建。'], ['LSB 先送', 'UART 每個位元組由最低位元開始送出。']])}
-    ${res([['r-val', '通道值', '11 位元'], ['r-byte1', '第 1 個資料位元組', '通道 1 的低 8 位元；通道順序依發射機慣例 AETR：1 滾轉、2 俯仰、3 油門、4 偏航；PX4 在遙控器校準時寫入 RC_MAP_*（預設 0 = 未指定）'], ['r-ft', '單包傳送時間', ''], ['r-lat', '最壞延遲', '幀間隔 + 傳送時間']])}
-    <ul class="simple small"><li>每包最後一個旗標位元組標示「訊號遺失」與「失控保護」，飛控據此觸發 failsafe（步驟 8）。</li><li class="adv-only">SBUS 幀間隔 14 ms（高速模式 7 ms）；這段延遲加在第 8 節的控制迴路外面，影響手感但不影響穩定。</li></ul>` },
-  { t: 'MAVLink 與頻寬', e: 'MAVLink', s: 'MAVLink', html: () => `
-    <p>數傳上跑的是 MAVLink：每則訊息加上固定的表頭與檢查碼，打包成封包。地面站要看的資料越多、更新越快，佔用的頻寬就越大；超過序列埠或空中資料率的容量時，封包開始延遲或遺失。</p>
-    ${ctl('m-att', 'ATTITUDE 更新率', 1, 50, 1)}${ctl('m-pos', '位置類訊息更新率', 1, 20, 1)}
-    <canvas id="cv-bw" class="anim" style="height:110px" aria-label="序列埠頻寬使用"></canvas>
-    <div class="legend-row"><span style="--c:#f08c00">ATTITUDE</span><span style="--c:#1c7ed6">位置類</span><span style="--c:#adb5bd">其他訊息</span><span style="--c:#e03131">容量</span></div>
-    <canvas id="cv-mav" class="anim" style="height:90px" aria-label="MAVLink 2 封包結構"></canvas>
-    <table class="steps" id="mavt"></table>
-    ${fx('頻寬 = Σ 更新率 × (12 + 酬載) 位元組 × 10 bit', 'c-bw')}
-    ${gloss([['STX', '起始位元組 0xFD（MAVLink 2）。'], ['SEQ／SYS／COMP', '序號、系統 ID、元件 ID：用序號可以算掉包率。'], ['MSGID', '訊息編號，3 位元組。'], ['CRC', '16 位元檢查碼：資料被雜訊改動時整包丟棄。'], ['10 bit', 'UART 8N1 每位元組實際傳 10 位元。']])}
-    ${res([['r-bps', '需要的頻寬', ''], ['r-uart', '57600 鮑率可用', '每秒 57600 位元 ÷ 每位元組 10 位元（含起始、停止位元）'], ['r-util', '序列埠使用率', '建議 < 70%']])}
-    <ul class="simple small"><li class="adv-only">MAVLink 2 會把酬載尾端的 0 截掉，實際長度常比表中小。</li><li class="adv-only">PX4 以 MAV_0_RATE 設定該埠的最大資料率（位元組/s）；設 0 時自動取鮑率對應容量的一半。</li></ul>` },
-  { t: '失控保護', e: 'Failsafe', s: '保護', html: () => `
-    <p>任何一條鏈路都可能中斷。飛控持續監看遙控訊號、數傳心跳與電量，超過設定時間沒有收到，就依參數自動執行動作：最常見的是返航（return to launch, RTL）——先爬升到安全高度，飛回起飛點，再降落。</p>
-    ${ctl('m-dist', '與起飛點距離', 50, 2000, 10)}${ctl('m-soc', '失聯時剩餘電量', 10, 100, 1)}
-    <canvas id="cv-soc" class="anim" style="height:92px" aria-label="返航前後的電量"></canvas>
-    <canvas id="cv-rtl" class="anim" style="height:170px" aria-label="返航時序"></canvas>
-    <div class="legend-row"><span style="--c:#d9480f">高度</span><span style="--c:#1c7ed6">與起飛點距離（右軸）</span></div>
-    ${fx('t<sub>RTL</sub> = Δh ÷ v<sub>z,up</sub> + d ÷ v<sub>xy</sub> + h ÷ v<sub>z,down</sub>', 'c-rtl')}
-    <table class="steps"><tr><th>事件</th><th>PX4 參數</th><th>預設</th></tr>
-      <tr><td>遙控訊號遺失</td><td>COM_RC_LOSS_T／NAV_RCL_ACT</td><td>0.5 s／返航</td></tr>
-      <tr><td>數傳心跳遺失</td><td>COM_DL_LOSS_T／NAV_DLL_ACT</td><td>10 s／停用</td></tr>
-      <tr><td>低電量</td><td>BAT_LOW_THR／BAT_CRIT_THR</td><td>15%／7%</td></tr>
-      <tr><td>返航高度</td><td>RTL_RETURN_ALT</td><td>60 m</td></tr></table>
-    ${res([['r-trtl', '返航時間', '爬升 + 巡航 + 下降'], ['r-erl', '返航耗電', '懸停電流 × 時間（估計值）'], ['r-left', '落地時剩餘電量', '低於 7% 即危險']])}
-    <ul class="simple small"><li>假設：失聯時高度 30 m、巡航 5 m/s、爬升 3 m/s、下降 1 m/s，前進飛行耗電與懸停相同（估計值）。</li><li>PX4 低電量動作 COM_LOW_BAT_ACT 預設 0，只發警告、不會自動降落或返航，需自行設定；起飛前應確認返航所需電量。</li><li>3D 虛線為返航路徑，黃色圓盤為起飛點；路徑顏色代表落地時電量：綠色 ≥ 15%、橘色 7–15%、紅色 < 7%。</li></ul>
-    ${REFS}` },
+  { t: '三條看不見的線', html: () => step({
+    p: ['飛機在天上，靠三種無線電和外面聯絡。藍色的 GPS 只收不發，聽衛星報時間，算出自己在哪裡。綠色的接收機聽遙控器，把搖桿動了多少轉給飛控。',
+      '紫色的是數傳，兩個方向都通。飛機把高度、電量、姿態傳回地面的電腦，電腦也能把航線傳上去。這三條用的頻率不同，同時開著也不容易互相干擾。'],
+    notes: '<table class="steps"><tr><th>裝置</th><th>頻率</th><th>方向</th><th>怎麼接到飛控</th></tr><tr><td>GPS</td><td>1575 MHz</td><td>只收</td><td>序列埠</td></tr><tr><td>接收機</td><td>2.4 GHz</td><td>遙控器 → 飛機</td><td>SBUS</td></tr><tr><td>數傳</td><td>433 或 915 MHz</td><td>雙向</td><td>序列埠、MAVLink</td></tr></table>' + list(['GPS 是美國的系統，模組其實同時收好幾國的衛星，合稱 GNSS。', 'FPV 畫面走的是另一條，見<a class="lk" href="#vtx" data-goto="vtx:0">圖傳</a>。']), src: REFS }) },
+  { t: '用時間量距離', html: () => step({
+    p: ['看到閃電以後數秒，就能猜出打雷的地方有多遠。GPS 用同一招。衛星一直廣播現在幾點，接收機看訊號晚了多久才到，乘上光速，就知道離那顆衛星多遠。',
+      '麻煩在接收機的錶不準，只差百萬分之一秒，距離就差 300 公尺。拉動滑桿猜它差多少，猜對的時候，三個圓會交在同一點。天空是立體的，還要多一顆，所以至少要看到四顆衛星。'],
+    act: ctl('m-bias', '猜錶差了多少', 0, 20, 0.1),
+    out: chart('cv-tri', 230, '三顆衛星的距離圓'),
+    calc: fx('ρ<sub>i</sub> = ‖x<sub>i</sub> − x‖ + c · δt', 'c-rho') + fx('C/N<sub>0</sub> = P<sub>r</sub> − (−174 dBm/Hz)', 'c-cn0') + res([['r-cb', '猜的時間等於多遠'], ['r-spread', '三個圓差多少'], ['r-gpr', '衛星訊號到地面剩下'], ['r-snr', '訊號比雜訊']]) + gloss([['ρ<sub>i</sub>', '量到的距離，混著錶的誤差，叫偽距（pseudorange）。'], ['δt', '接收機的錶差了多少（s）。'], ['c', '光速，299 792 458 m/s。'], ['C/N<sub>0</sub>', '訊號相對每赫茲雜訊的大小。']]),
+    notes: list(['圖裡的錶其實差 10 µs。', '衛星訊號到地面時比雜訊還小約 20 dB。接收機事先知道訊號的花樣，拿來對照，才能從雜訊裡撈出來。']), src: REFS }) },
+  { t: '衛星要散開', html: () => step({
+    p: ['同樣看到八顆衛星，散在天空各處，比全擠在頭頂準得多。兩條幾乎平行的線很難看出交點在哪裡，交叉得開才看得準。定位也一樣，衛星散開，誤差就小。',
+      '把遮罩角調高，低空的衛星不算，剩下的都在頭頂，散布圖就變胖。站在大樓或樹林旁邊，等於被迫這樣做。高度一定比水平位置差，因為腳下沒有衛星，飛控的高度主要靠氣壓計。'],
+    act: ctl('m-nsat', '看得到幾顆', 4, 12, 1) + ctl('m-mask', '低於幾度不算', 0, 30, 1) + ctl('m-uere', '每顆的距離誤差', 0.5, 10, 0.1),
+    out: chart('cv-fix', 190, '每次定位的散布') + legend([['#1c7ed6', '每次定位（示意）'], ['#d9480f', '水平誤差圈']]),
+    calc: fx('Q = (Gᵀ G)⁻¹，HDOP = √(Q<sub>11</sub> + Q<sub>22</sub>)，VDOP = √Q<sub>33</sub>', 'c-dop') + fx(`σ<sub>水平</sub> ≈ HDOP · ${T('m-uere', 'UERE')}`, 'c-sig') + res([['r-sh', '水平誤差'], ['r-sv', '高度誤差'], ['r-nuse', '用到幾顆'], ['r-hdop', 'HDOP'], ['r-vdop', 'VDOP']]) + gloss([['HDOP／VDOP', '幾何造成的放大倍數，水平和垂直各一個（dilution of precision）。'], ['UERE', '每顆衛星的距離誤差（m），單頻接收機約 3–5 m。'], ['G', '每一列是指向一顆衛星的方向，再加一欄給時間。']]) + chart('cv-sky', 210, '天空圖'),
+    notes: '<table class="steps"><tr><th>誤差從哪來</th><th>大約（估計值）</th></tr><tr><td>電離層讓訊號變慢</td><td>2–5 m</td></tr><tr><td>衛星的錶和軌道</td><td>1–2 m</td></tr><tr><td>牆面、地面反射</td><td>0.5–3 m</td></tr><tr><td>低層大氣</td><td>0.5 m</td></tr></table>' + list(['地面放一台位置已知的接收機幫忙修正，可以準到公分，叫 RTK。', '3D 裡 GPS 旁的藍色圓盤是水平誤差，紫色直線是高度誤差，都放大過。']), src: REFS }) },
+  { t: '傳得到多遠', html: () => step({
+    p: ['燈泡離遠了就變暗，無線電也一樣。距離加倍，收到的功率只剩四分之一。收得到的最低限度叫靈敏度，剩下的訊號要比它強十倍以上，天氣變、飛機轉個方向才不會斷線。',
+      '拉遠距離，看中間的連線由綠變紅。換高頻率，同樣距離會少收一點。地面換成指向性天線，等於把燈光集中，餘裕馬上變多，但是要一直對準飛機。'],
+    act: `<div class="ctl"><label>頻率</label>${seg('m-f', [[433, '433 MHz'], [915, '915 MHz'], [2400, '2.4 GHz'], [5800, '5.8 GHz']], ms.f)}</div>` + ctl('m-d', '距離', 0.05, 20, 0.05) + ctl('m-pt', '發射功率', 0, 30, 1) + ctl('m-hg', '地面天線增益', 0, 12, 1),
+    out: res([['r-margin', '餘裕'], ['r-dmax', '理論上最遠']]),
+    calc: fx(`P<sub>收</sub> = ${T('m-pt', 'P<sub>發</sub>')} + G<sub>機上</sub> + ${T('m-hg', 'G<sub>地面</sub>')} − 損耗`, 'c-pr') + fx(`損耗 = 20 log ${T('m-d', 'd')} + 20 log f + 32.44`, 'c-fspl') + fx('r = 17.32 √(d ÷ 4f)', 'c-fres') + res([['r-fspl', '路上的損耗'], ['r-pr', '收到的功率'], ['r-sens', '靈敏度'], ['r-fz', '中間要淨空的半徑']]) + gloss([['dBm', '功率的對數單位：0 dBm 是 1 mW，每多 10 就是 10 倍。'], ['d、f', '距離用 km、頻率用 MHz（最後一條用 GHz）。'], ['r', '發射和接收之間那個橢球的半徑（m），六成以上要沒有遮擋。']]),
+    notes: list(['這是空無一物時的理想值。官方實測 100 mW 約 300–500 公尺，因為有地面反射和干擾，也不可能一直對準天線。', '433 和 915 MHz 給數傳用，2.4 GHz 給遙控器，5.8 GHz 給圖傳。靈敏度分別取各裝置的值，後兩個是估計值。', '橢球叫菲涅耳區。飛太低的時候，它的下半部會碰到地面。', '各國允許的頻率和功率不同，使用前先查當地規定。']), src: REFS }) },
+  { t: '慢一點，傳遠一點', html: () => step({
+    p: ['在吵雜的地方講話，放慢速度、一個字一個字講，對方比較聽得懂。無線電也能這樣做。每秒少送一點資料，每個 0 和 1 分到的能量就多，弱訊號也認得出來。',
+      '把資料率往下拉，曲線告訴你距離變遠多少。不過每秒能送的東西也變少。遙控器還有另一招叫<b>跳頻</b>，每秒換好多次頻道，遇到 Wi-Fi 佔住其中幾個，只丟掉一小部分。'],
+    act: ctl('m-rate', '每秒送多少', 2, 250, 1),
+    out: chart('cv-rate', 170, '資料率與距離'),
+    calc: fx(`S ≈ −121 + 10 log(${T('m-rate', 'R')} ÷ 2 kbps) dBm`, 'c-sens') + fx('d<sub>最遠</sub> ∝ 10<sup>(P + G − S − 10) / 20</sup>', 'c-dm') + res([['r-sens2', '靈敏度 S'], ['r-dm2', '理論上最遠'], ['r-bud', '扣掉包裝後可用'], ['r-hit', '跳頻被干擾的比例']]) + gloss([['R', '在空中傳的資料率（kbps）。SiK 可選 2 到 250，預設 64。']]) + chart('cv-hop', 150, '跳頻示意') + legend([['#2f9e44', '遙控器跳頻'], ['#e03131', '被 Wi-Fi 佔住']]),
+    notes: list(['空中的資料率要比飛控送出來的快，不然資料會在數傳裡排隊，到得更晚。', 'R9DS 除了跳頻，也把訊號攤開到比較寬的頻率上（DSSS）。', '包裝約佔四成（估計值）。']), src: REFS }) },
+  { t: '搖桿變成數字', html: () => step({
+    p: ['接收機聽懂遙控器以後，要把十幾個搖桿和開關的位置告訴飛控。如果每個都拉一條線會很亂，所以它把位置換成數字，再排成一長串 0 和 1，從一條線依序送出去，叫 <b>SBUS</b>。',
+      '拉動滑桿，看波形怎麼變。每個搖桿佔 11 個 0 和 1，可以分出兩千多格。十六個通道合成一包，三毫秒就送完，之後隔十幾毫秒再送下一包，手感不到延遲。'],
+    act: ctl('m-ch', '滾轉搖桿', 1000, 2000, 1),
+    out: chart('cv-uart', 150, 'SBUS 波形') + legend([['#d9480f', '線上的電壓'], ['#9aa6b4', '代表的 0 和 1']]),
+    calc: fx(`v = (${T('m-ch', 't')} − 1500) × 8/5 + 992`, 'c-sb') + fx('一包時間 = 25 × 12 bit ÷ 100 000 bit/s', 'c-ft') + res([['r-val', '換成的數字'], ['r-byte1', '第一個位元組'], ['r-ft', '一包要送'], ['r-lat', '最慢晚多久']]) + gloss([['t', '搖桿位置，習慣上用 1000–2000 µs 表示。'], ['8E2', '每個位元組送 12 個位元：1 個開頭、8 個資料、1 個檢查、2 個結尾。']]),
+    notes: list(['通道的習慣順序是滾轉、俯仰、油門、偏航。飛控在校準遙控器時會記下來。', 'SBUS 的高低電位和一般序列訊號相反，飛控的接收機插孔已經處理好。', '每包最後有一個記號，告訴飛控遙控器是不是斷線了。']), src: REFS }) },
+  { t: '回報要排隊', html: () => step({
+    p: ['地面站的畫面，是飛機一則一則傳回來的訊息拼出來的。每則訊息前面有編號，後面有檢查碼，少了一則或傳錯都看得出來。這套格式叫 <b>MAVLink</b>，很多無人機都用。',
+      '數傳每秒能送的量有限。把兩個更新率都往上拉，長條就逼近七成的建議線。再塞更多，訊息只好排隊，畫面看到的會是幾秒前的飛機。所以姿態送勤一點，電壓這種變得慢的，一秒一次就夠。'],
+    act: ctl('m-att', '姿態每秒幾次', 1, 50, 1) + ctl('m-pos', '位置每秒幾次', 1, 20, 1),
+    out: chart('cv-bw', 110, '序列埠使用量') + legend([['#f08c00', '姿態'], ['#1c7ed6', '位置'], ['#adb5bd', '其他'], ['#e03131', '容量']]),
+    calc: fx('每秒用量 = 次數 × (12 + 內容) 位元組 × 10 bit', 'c-bw') + res([['r-util', '用掉幾成'], ['r-bps', '需要的量'], ['r-uart', '這條線的容量']]) + chart('cv-mav', 90, 'MAVLink 2 封包結構') + '<table class="steps" id="mavt"></table>',
+    notes: list(['最好留三成以上的空檔。', '檢查碼對不上時，整則丟掉不用。', 'PX4 用 MAV_0_RATE 設定這個埠每秒最多送多少。']), src: REFS }) },
+  { t: '斷線之後', html: () => step({
+    p: ['遙控器沒電、飛到山後面，訊號就斷了。飛控一直在等，超過設定的時間沒聽到，就照事先講好的做。最常見的是返航，先爬到安全高度，飛回起飛點，再慢慢降落。',
+      '返航也要用電。拉遠距離、把剩餘電量調低，看落地時還剩多少。飛得遠，就要早點掉頭。PX4 預設遇到低電量只會警告，要不要自動返航得自己設定，起飛前先確認一次。'],
+    act: ctl('m-dist', '離起飛點多遠', 50, 2000, 10) + ctl('m-soc', '斷線時剩多少電', 10, 100, 1),
+    out: chart('cv-soc', 92, '返航前後的電量'),
+    calc: fx('t = Δh ÷ v<sub>上升</sub> + d ÷ v<sub>前進</sub> + h ÷ v<sub>下降</sub>', 'c-rtl') + res([['r-left', '落地時剩下'], ['r-trtl', '返航要花'], ['r-erl', '返航用掉']]) + chart('cv-rtl', 170, '返航過程') + legend([['#d9480f', '高度'], ['#1c7ed6', '離起飛點']]),
+    notes: '<table class="steps"><tr><th>發生什麼</th><th>PX4 預設</th></tr><tr><td>遙控器斷線</td><td>等 0.5 秒，返航</td></tr><tr><td>數傳斷線</td><td>不動作</td></tr><tr><td>低電量</td><td>剩 15%、7% 時警告</td></tr><tr><td>返航高度</td><td>60 m</td></tr></table>' + list(['假設斷線時高度 30 m，前進 5 m/s、上升 3 m/s、下降 1 m/s，耗電和懸停相同（估計值）。', '3D 虛線是返航路線，黃色圓盤是起飛點。綠色代表電夠，橘色偏低，紅色危險。', '參數：COM_RC_LOSS_T、NAV_RCL_ACT、COM_LOW_BAT_ACT、RTL_RETURN_ALT。']), src: REFS }) },
 ];
 
 // ---------- 鏡頭 ----------
@@ -330,23 +295,14 @@ const LABELS = [
 
 // ---------- 說明欄 ----------
 function render() {
-  const n = STEPS.length, S = STEPS[ms.step];
-  info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">9 · 通訊與定位原理</div><h2>通訊與定位</h2><p class="sub">GPS M10 · R9DS 2.4 GHz · SiK 433/915 MHz</p>
-    <div class="stepper s4" role="tablist">${STEPS.map((s, i) => `<button type="button" role="tab" data-s="${i}" aria-selected="${i === ms.step}" title="${s.t}"><span>${i + 1}</span>${s.s}</button>`).join('')}</div></div>
-    <div class="step-body"><div class="step-k">步驟 ${ms.step + 1}／${n}</div><h3>${S.t}</h3>${S.html()}</div>
-    <div class="step-nav"><button type="button" class="tool-btn" id="m-prev" ${ms.step ? '' : 'disabled'}>← 上一步</button>
-    <button type="button" class="tool-btn primary" id="m-fwd">${ms.step < n - 1 ? `下一步：${STEPS[ms.step + 1].t} →` : '下一節：10 機架原理 →'}</button></div>`;
-  window.ADV && window.ADV.layer(info, 'comms', ms.step);
-  info.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => go(+b.dataset.s)));
-  q('m-prev').addEventListener('click', () => go(ms.step - 1));
-  q('m-fwd').addEventListener('click', () => ms.step < n - 1 ? go(ms.step + 1) : window.LINK && window.LINK.go('frame', { step: 0 }));
+  const k = ms.step;
+  info.innerHTML = `<div class="step-body"><h3>${STEPS[k].t}</h3>${STEPS[k].html()}</div>`;
+  dress(info, { update, id: 'comms', here: '通訊與定位', steps: STEPS.map(s => s.t), k, go, prev: ['control', '飛行控制', { step: 7 }], next: ['vtx', '圖傳'] });
   bind([['m-bias', 'bias'], ['m-nsat', 'nsat'], ['m-mask', 'mask'], ['m-uere', 'uere'], ['m-d', 'd'], ['m-pt', 'pt'], ['m-hg', 'hg'], ['m-rate', 'rate'], ['m-ch', 'ch'], ['m-att', 'att'], ['m-pos', 'pos'], ['m-dist', 'dist'], ['m-soc', 'soc']], ms, update);
   segBind('m-f', ms, 'f', update);
   bindTerms(); info.scrollTop = 0; update();
 }
 function go(k) { ms.step = Math.max(0, Math.min(STEPS.length - 1, k)); render(); goShot(); }
-const back = () => window.LINK && window.LINK.go('drone', { open: ((ms.ctx && ms.ctx.part) || 'gps') + ':main' });
-info.addEventListener('click', e => { if (e.target.closest('[data-up]')) back(); });
 
 function update() {
   // 2 偽距

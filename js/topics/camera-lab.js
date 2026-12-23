@@ -3,9 +3,10 @@
 // 相機前方畫出視野錐（view frustum），遠處放幾棵樹與房子當參考。說明欄的「預覽」是 2D 畫布模擬的相機畫面。
 // 1 單位 = 10 mm。換步驟只移動鏡頭、開關圖層。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1360';
+import { evenLights } from './mach-light.js?v=1370';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1360';
+import { limitZoom } from './zoom-limit.js?v=1370';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1370';
 
 const $ = id => document.getElementById(id);
 const canvas = $('camcanvas'), stage = canvas.parentElement, info = $('caminfo');
@@ -17,7 +18,7 @@ const TAU = Math.PI * 2, D2R = Math.PI / 180;
 // 感光元件尺寸（mm）：Image sensor format 常用規格
 const SENS = { s23: ['1/2.3 吋', 6.17, 4.55], s1: ['1 吋', 13.2, 8.8], s43: ['4/3 吋', 17.3, 13.0], ff: ['全片幅', 36, 24] };
 const EV_SCENE = 13;   // 陰天戶外的曝光值（EV100，估計值）
-const ss = { step: 0, sens: 's1', f: 9, shut: 'roll', tr: 20, vf: 120, damp: 0, t: 500, iso: 100, N: 4, gon: 1, bp: 15, br: 0, kp: 6, gust: 1, cam: 'air' };
+const ss = { step: 0, sens: 's1', f: 9, shut: 'roll', tr: 20, vf: 120, damp: 0, t: 500, iso: 100, N: 4, gon: 1, bp: 15, br: 0, kp: 6, gust: 1, cam: 'fpv' };
 
 // 每一步的等級、白話與先備（js/core/prereq.js 的 ADV.layer 讀這張表）
 if (window.LAYERS) window.LAYERS.camera = [
@@ -266,68 +267,44 @@ function preview() {
 let jt = 0;   // 預覽畫面「拍照」的時間
 
 // ---------- 步驟 ----------
-const REFS = `<h3 class="refs-h">延伸閱讀</h3>
-  <ul class="refs"><li>Wikipedia, “Image sensor format”（感光元件尺寸表）。</li><li>C.-K. Liang, L.-W. Chang, H. H. Chen, “Analysis and Compensation of Rolling Shutter Effect,” <i>IEEE Trans. Image Processing</i>, 17(8), 2008.</li><li>S. F. Ray, <i>Applied Photographic Optics</i>, 3rd ed., Focal Press, 2002（曝光、景深）。</li><li>M. K. Masten, “Inertially Stabilized Platforms for Optical Imaging Systems,” <i>IEEE Control Systems Magazine</i>, 28(1), 2008.</li><li>ISO 2720:1974（曝光值 EV 的定義）。</li></ul>`;
-const prevBox = (lbl) => `<canvas id="cv-prev" class="anim" style="height:190px" aria-label="${lbl}"></canvas>`;
+const REFS = refs(['Wikipedia, “Image sensor format”（感光元件尺寸表）。', 'C.-K. Liang, L.-W. Chang, H. H. Chen, “Analysis and Compensation of Rolling Shutter Effect,” <i>IEEE Trans. Image Processing</i>, 17(8), 2008.', 'S. F. Ray, <i>Applied Photographic Optics</i>, 3rd ed., Focal Press, 2002（曝光、景深）。', 'M. K. Masten, “Inertially Stabilized Platforms for Optical Imaging Systems,” <i>IEEE Control Systems Magazine</i>, 28(1), 2008.', 'ISO 2720:1974（曝光值 EV 的定義）。']);
+const prevBox = lbl => chart('cv-prev', 190, lbl);
 const STEPS = [
-  { t: '感光元件與鏡頭', s: '視角', html: () => `
-    <p>鏡頭把景物的光聚焦在感光元件（image sensor）上。感光元件的寬度和鏡頭的焦距（focal length）一起決定視角（field of view）。焦距越長，視角越窄，畫面像被放大。</p>
-    ${prevBox('相機預覽畫面')}
-    <div class="ctl"><label>感光元件尺寸</label>${seg('c-sens', Object.entries(SENS).map(([k, v]) => [k, v[0]]), ss.sens)}</div>
-    ${ctl('c-f', '焦距', 2, 50, 0.5)}
-    ${res([['r-hfov', '水平視角', '2 atan(w ÷ 2f)'], ['r-eq', '35 mm 等效焦距', 'f × 43.3 ÷ 對角線'], ['r-cov', '離地 100 m 拍到的寬度', '2 × 100 × tan(視角 ÷ 2)'], ['r-vfov', '垂直視角', '2 atan(h ÷ 2f)'], ['r-gsd', '地面解析度（5472 px 寬）', '覆蓋寬度 ÷ 像素數']])}
-    ${fx('θ<sub>H</sub> = 2 atan(w ÷ 2f)，f<sub>eq</sub> = f × 43.3 ÷ d', 'c-fov')}
-    ${gloss([['感光元件（image sensor，mm）', '把光轉成電訊號的晶片；尺寸寫成寬 w × 高 h。'], ['焦距（focal length，mm）', '鏡頭光學中心到感光元件的距離（對焦在無限遠時）。'], ['視角（field of view，°）', '相機看得到的角度範圍。'], ['等效焦距（35 mm equivalent，mm）', '換算成全片幅（對角線 43.3 mm）時，視角相同的焦距。'], ['地面解析度（ground sample distance，cm/px）', '一個像素對應地面多寬。']])}
-    <ul class="simple small"><li>3D 中藍色的錐是視野錐（view frustum）。焦距拉長，錐變窄，鏡筒也變長。</li><li>相機後方綠色方塊是感光元件，放大 3 倍拉出來畫。</li><li>同樣的視角，大的感光元件需要較長的焦距；大元件收光多，暗處雜訊較少。</li><li>空拍相機常見 1 吋元件配約 9 mm 鏡頭，等效約 24 mm 廣角（估計值）。</li></ul>` },
-  { t: '快門與果凍效應', s: '果凍', html: () => `
-    <p>多數 CMOS 感光元件用滾動快門（rolling shutter）：一列一列由上往下讀出，讀完整張要十幾毫秒。這段時間裡，馬達和槳讓相機高頻振動，每一列拍到的位置不同，直線變成波浪，這叫果凍效應（jello effect）。</p>
-    ${prevBox('果凍效應預覽')}
-    <div class="ctl"><label>快門型式</label>${seg('c-shut', [['roll', '滾動快門'], ['glob', '全域快門']], ss.shut)}</div>
-    ${ctl('c-tr', '整張讀出時間', 2, 33, 1)}
-    ${ctl('c-vf', '振動頻率', 20, 250, 5)}
-    <div class="ctl"><label>減震球</label>${seg('c-damp', [[0, '無'], [1, '有']], ss.damp)}</div>
-    ${res([['r-cyc', '讀出期間振動幾次', 'f × T<sub>r</sub>'], ['r-amp', '最大錯位', '示意，以畫面寬度百分比'], ['r-row', '每列的時間差（3000 列）', 'T<sub>r</sub> ÷ 3000']])}
-    ${fx('Δt<sub>列</sub> = T<sub>r</sub> ÷ 列數，波數 = f × T<sub>r</sub>', 'c-rs')}
-    ${gloss([['讀出時間（readout time，ms）', '從第一列到最後一列讀完所花的時間。'], ['振動頻率（vibration frequency，Hz）', '主要來自馬達轉速與槳葉通過頻率。'], ['全域快門（global shutter）', '所有像素同時開始與結束曝光，沒有果凍效應。']])}
-    <ul class="simple small"><li>3D 中綠色掃描線代表正在讀出的那一列（放慢顯示）；相機的抖動也放大了。</li><li>振動頻率乘上讀出時間大約 1 以上時，一張畫面裡就有完整的波，最明顯。</li><li>對策：減震球隔離高頻振動、平衡槳葉、選讀出較快的感光元件，或用全域快門。</li><li>全域快門仍會讓整張畫面跟著晃，但直線不會彎。</li></ul>` },
-  { t: '曝光三要素', s: '曝光', html: () => `
-    <p>畫面亮度由三件事決定：快門速度（shutter speed）、光圈（aperture，f 值）、感光度（ISO）。每一項加倍或減半就是一「格」（stop）。三者互相換算，但代價不同：慢快門會讓移動物模糊，大光圈讓背景模糊，高 ISO 會有雜訊。</p>
-    ${prevBox('曝光預覽')}
-    ${ctl('c-t', '快門速度', 0, T_OPTS.length - 1, 1)}
-    ${ctl('c-N', '光圈 f 值', 0, N_OPTS.length - 1, 1)}
-    ${ctl('c-iso', '感光度 ISO', 0, ISO_OPTS.length - 1, 1)}
-    ${res([['r-ev', '曝光偏差', '相對陰天戶外 EV 13（估計值）'], ['r-blur', '行駛車輛的模糊', '角速度 × 快門時間'], ['r-evset', '目前設定的曝光值 EV', 'log₂(N² ÷ t) − log₂(ISO ÷ 100)']])}
-    ${fx('EV = log<sub>2</sub>(N² ÷ t) − log<sub>2</sub>(ISO ÷ 100)', 'c-ev')}
-    ${gloss([['快門速度（shutter speed，s）', '感光元件收光的時間。'], ['f 值（f-number，無因次）', '焦距 ÷ 光圈直徑。數字越小光圈越大，每 ×1.4 進光減半。'], ['感光度（ISO，無因次）', '訊號放大倍數；加倍等於亮一格，雜訊也被放大。'], ['曝光值（exposure value，EV）', '設定組合的總量；場景 EV 與設定 EV 相等時曝光正確。']])}
-    <ul class="simple small"><li>3D 中鏡頭前的黑色環是光圈；f 值越小，開口越大。視野錐末端的亮度跟著曝光改變。</li><li>空拍常用快門約為影格率的兩倍（例如 30 fps 用 1/60 s），讓動作自然；亮度太高時加 ND 減光鏡（推測：常見做法）。</li><li>小感光元件的景深本來就深，預覽中背景模糊是誇大示意。</li></ul>` },
-  { t: '雲台', s: '雲台', html: () => `
-    <p>雲台（gimbal）有三軸：偏航（yaw）、滾轉（roll）、俯仰（pitch），各由一顆無刷馬達直接驅動。相機旁的 IMU 量相機姿態，控制器用 PID 算出每顆馬達要出多少力，把相機轉回水平。</p>
-    <canvas id="cv-gim" class="anim" style="height:150px" aria-label="機身與相機俯仰角"></canvas>
-    <div class="legend-row"><span style="--c:#868e96">機身俯仰</span><span style="--c:#d9480f">相機俯仰</span></div>
-    ${ctl('c-bp', '機身俯仰', -30, 30, 1)}
-    ${ctl('c-br', '機身滾轉', -30, 30, 1)}
-    <div class="ctl"><label>雲台穩定</label>${seg('c-gon', [[1, '開'], [0, '關']], ss.gon)}</div>
-    <div class="ctl"><label>陣風擾動</label>${seg('c-gust', [[1, '有'], [0, '無']], ss.gust)}</div>
-    ${ctl('c-kp', '控制剛性（比例增益）', 1, 12, 0.5)}
-    ${res([['r-cerr', '相機俯仰誤差（最近 4 秒 RMS）', '模擬'], ['r-motor', '俯仰馬達轉角', '機身 + 馬達 ≈ 0'], ['r-bw', '控制頻寬', '≈ kp 的平方根（示意）']])}
-    ${fx('τ = K<sub>p</sub> e + K<sub>d</sub> ė，e = 目標角 − 相機角', 'c-pid')}
-    ${gloss([['雲台（gimbal）', '讓相機姿態不跟著機身轉的多軸機構。'], ['無刷馬達（brushless motor）', '雲台用低速、大扭力、帶位置感測的直驅馬達，沒有齒輪背隙。'], ['比例增益（proportional gain，K<sub>p</sub>）', '誤差越大，馬達出力越大的比例。'], ['微分增益（derivative gain，K<sub>d</sub>）', '依誤差變化速度給的阻尼，減少來回晃。']])}
-    <ul class="simple small"><li>拖動滑桿讓機身傾斜：雲台開啟時，三顆馬達反向轉，相機仍朝前、保持水平。關掉時相機跟著機身歪。</li><li>剛性太低，陣風來時相機跟不上；太高則容易高頻抖動（本頁模擬未計入）。</li><li>偏航軸常設為「跟隨」模式：慢慢跟著機頭轉，只濾掉快的晃動。</li></ul>` },
-  { t: 'FPV 相機與空拍相機', s: '比較', html: () => `
-    <p>無人機常有兩種相機。FPV 相機（first-person view）裝在機頭，把畫面即時傳給飛手；空拍相機掛在雲台上，負責錄下高畫質影片。兩者在延遲、解析度與快門上的取捨不同。</p>
-    ${prevBox('FPV 與空拍預覽')}
-    <div class="ctl"><label>預覽</label>${seg('c-cam', [['fpv', 'FPV 相機'], ['air', '空拍相機']], ss.cam)}</div>
-    <table class="steps"><tr><th>項目</th><th>FPV 相機</th><th>空拍相機</th></tr>
-      <tr><td>用途</td><td>飛手即時操控</td><td>錄影、測繪</td></tr>
-      <tr><td>延遲（鏡頭到螢幕）</td><td>類比約 20–40 ms，數位約 25–40 ms（估計值）</td><td>即時畫面約 100–200 ms（估計值），錄影不需即時</td></tr>
-      <tr><td>解析度</td><td>類比約 720 × 480；數位 720p–1080p</td><td>4K 以上，元件 1 吋常見</td></tr>
-      <tr><td>視角</td><td>約 150° 廣角（魚眼）</td><td>約 80°，可變焦</td></tr>
-      <tr><td>快門</td><td>多為滾動快門，靠高影格率與寬動態</td><td>滾動快門為主；測繪機種有全域或機械快門</td></tr>
-      <tr><td>安裝</td><td>固定在機頭，上仰約 20–40°</td><td>三軸雲台</td></tr></table>
-    <canvas id="cv-lat" class="anim" style="height:120px" aria-label="延遲比較"></canvas>
-    ${res([['r-lat', '目前選擇的延遲', '估計值'], ['r-move', '延遲期間飛過的距離（20 m/s）', '速度 × 延遲']])}
-    <ul class="simple small"><li>FPV 相機上仰，是因為高速前飛時機身前傾；相機上仰後畫面才看得到前方。3D 中紅色錐是 FPV 視野。</li><li>以 20 m/s 飛行，延遲 30 ms 代表畫面落後實際位置 0.6 m。</li><li>畫面怎麼即時傳回地面，見「圖傳」一頁。</li></ul>
-    ${REFS}` },
+  { t: '看得多寬', html: () => step({
+    p: ['相機後面有一片感光元件，鏡頭把前面的景物縮小照在上面。鏡頭到感光元件的距離叫<b>焦距</b>。焦距短，照進來的範圍寬；焦距長，只看到一小塊，遠的東西看起來就變大。',
+      '拉長焦距，藍色的視野錐變窄，預覽裡的景物跟著變近。感光元件大小也有關係，同一顆鏡頭裝在大的元件上，看得比較寬。大元件收的光多，傍晚拍起來雜點也少。'],
+    top: true, out: prevBox('相機預覽畫面'),
+    act: ctl('c-f', '焦距', 2, 50, 0.5) + `<div class="ctl"><label>元件大小</label>${seg('c-sens', Object.entries(SENS).map(([k, v]) => [k, v[0]]), ss.sens)}</div>`,
+    calc: fx('θ = 2 atan(w ÷ 2f)，f<sub>等效</sub> = f × 43.3 ÷ d', 'c-fov') + res([['r-hfov', '左右看多寬'], ['r-vfov', '上下看多高'], ['r-eq', '等效焦距'], ['r-cov', '100 公尺高拍到的寬度'], ['r-gsd', '一個像素代表地面']]) + gloss([['w、d', '感光元件的寬度和對角線（mm）。'], ['等效焦距', '換算成底片相機時，看起來一樣寬的焦距，方便互相比較。']]),
+    notes: list(['空拍機常見一吋元件配 9 mm 鏡頭，等效約 24 mm（估計值）。', '3D 裡相機後面的綠色方塊是感光元件，放大三倍畫。']), src: REFS }) },
+  { t: '果凍效應', html: () => step({
+    p: ['有些空拍影片裡，直直的電線桿會像果凍一樣扭來扭去。大部分的感光元件不是一次拍完整張，而是從上往下一列一列讀，讀完要十幾毫秒，這種叫<b>滾動快門</b>。',
+      '這段時間馬達讓相機一直抖，每一列拍到的位置都差一點，直線就變成波浪。拉高振動頻率，波浪變密。裝上減震球，或換成每一列同時拍的全域快門，直線就直回來了。'],
+    top: true, out: prevBox('果凍效應預覽'),
+    act: ctl('c-vf', '振動頻率', 20, 250, 5) + ctl('c-tr', '讀完一張要', 2, 33, 1) + `<div class="ctl"><label>快門</label>${seg('c-shut', [['roll', '滾動'], ['glob', '全域']], ss.shut)}</div>` + `<div class="ctl"><label>減震球</label>${seg('c-damp', [[0, '無'], [1, '有']], ss.damp)}</div>`,
+    calc: fx('每列差 = T ÷ 列數，波浪數 = f × T', 'c-rs') + res([['r-cyc', '一張裡抖幾次'], ['r-amp', '最多歪了'], ['r-row', '每一列差']]) + gloss([['T', '讀完一張的時間。'], ['f', '振動頻率，多半來自馬達和槳。']]),
+    notes: list(['換掉缺角的槳、把槳校平衡，從源頭減少振動最有效。', '全域快門的畫面還是會晃，只是直線不會彎。', '3D 的掃描線和抖動都放慢、放大過。']), src: REFS }) },
+  { t: '亮度三兄弟', html: () => step({
+    p: ['照片太暗，有三個辦法。快門開久一點，光圈開大一點，或是把訊號放大，也就是調高 ISO。每調一格，亮度變兩倍或一半，三個可以互相補。',
+      '每個辦法都有副作用。快門慢，車子拖出殘影；光圈大，背景變模糊；ISO 高，畫面冒出雜點。把快門調快兩格，再把 ISO 調高兩格，亮度不變，看看畫面哪裡不一樣。'],
+    top: true, out: prevBox('曝光預覽'),
+    act: ctl('c-t', '快門', 0, T_OPTS.length - 1, 1) + ctl('c-N', '光圈', 0, N_OPTS.length - 1, 1) + ctl('c-iso', 'ISO', 0, ISO_OPTS.length - 1, 1),
+    calc: fx('EV = log<sub>2</sub>(N² ÷ t) − log<sub>2</sub>(ISO ÷ 100)', 'c-ev') + res([['r-ev', '比正確亮度'], ['r-evset', '目前的 EV'], ['r-blur', '車子的殘影']]) + gloss([['N', '光圈的 f 值，數字小代表開口大。'], ['t', '快門時間（s）。'], ['EV', '曝光值，場景需要的和設定的一樣時，亮度剛好。']]),
+    notes: list(['拍影片時，快門常設成每秒張數的兩倍，30 張就用 1/60 秒，動作看起來比較自然。太亮就在鏡頭前加一片減光鏡。', '場景取陰天戶外，EV 13（估計值）。', '空拍機的元件小，背景其實不太會模糊，預覽是誇大示意。']), src: REFS }) },
+  { t: '雲台', html: () => step({
+    p: ['端著一杯水走路，手腕會自己調整，讓水面保持平。<b>雲台</b>（gimbal）就是相機的手腕。相機旁邊有感測器量它歪了多少，三顆小馬達馬上往反方向轉，把它拉回水平。',
+      '把機身弄斜，再把穩定關掉比較看看。灰線是機身，橘線是相機，打開時橘線幾乎不動。剛性調太低，陣風一來相機就跟著晃。雲台重又怕撞，所以 FPV 機通常不裝。'],
+    top: true, out: chart('cv-gim', 150, '機身與相機的角度') + legend([['#868e96', '機身'], ['#d9480f', '相機']]),
+    act: ctl('c-bp', '機身前後斜', -30, 30, 1) + ctl('c-br', '機身左右斜', -30, 30, 1) + ctl('c-kp', '剛性', 1, 12, 0.5) + `<div class="ctl"><label>穩定</label>${seg('c-gon', [[1, '開'], [0, '關']], ss.gon)}</div>` + `<div class="ctl"><label>陣風</label>${seg('c-gust', [[1, '有'], [0, '無']], ss.gust)}</div>`,
+    calc: list(['τ = K<sub>p</sub> e + K<sub>d</sub> ė（馬達的力 = 剛性 × 歪多少 + 阻尼 × 變化多快）']) + res([['r-cerr', '相機平均歪了'], ['r-motor', '馬達轉了'], ['r-bw', '反應速度']]) + gloss([['e', '想要的角度減掉相機現在的角度。'], ['K<sub>p</sub>', '剛性：歪一點就出多少力。'], ['K<sub>d</sub>', '阻尼：動得快時先拉住，免得來回晃。']]),
+    notes: list(['修正的方法和<a class="lk" href="#control" data-goto="control:3">飛行控制</a>一樣。', '左右轉頭那一軸，通常設成慢慢跟著機頭轉，只濾掉快的晃動。', '剛性太高，真的雲台會發出高頻抖動，這裡沒有模擬。']), src: REFS }) },
+  { t: 'FPV 與空拍', html: () => step({
+    p: ['FPV 相機是飛手的眼睛，鎖死在機頭，重點是快，畫質差一點沒關係。空拍相機掛在雲台上，重點是畫面漂亮，晚一點看到也不要緊。兩種相機的取捨剛好相反。',
+      '以每秒 20 公尺飛行，畫面晚 0.03 秒，飛機已經往前跑了 60 公分。FPV 相機還會往上仰，因為衝得快的時候機身會低頭，先仰起來，畫面才看得到前方。'],
+    act: seg('c-cam', [['fpv', 'FPV 相機'], ['air', '空拍相機']], ss.cam),
+    top: true, out: prevBox('FPV 與空拍預覽'),
+    calc: res([['r-lat', '畫面晚了'], ['r-move', '這段時間飛了（20 m/s）']]) + chart('cv-lat', 120, '延遲比較'),
+    notes: '<table class="steps"><tr><th></th><th>FPV 相機</th><th>空拍相機</th></tr><tr><td>延遲</td><td>約 20–40 ms</td><td>約 100–200 ms</td></tr><tr><td>畫質</td><td>480 線到 1080p</td><td>4K 以上</td></tr><tr><td>視野</td><td>約 100–150°</td><td>約 80°</td></tr><tr><td>裝法</td><td>鎖在機頭，往上仰</td><td>掛在三軸雲台</td></tr></table>' + list(['表中的數字都是估計值。', '在<a class="lk" href="#drone" data-goto="drone:cam-main">無人機頁</a>可以自己調相機的仰角，起飛後看畫面怎麼變。', '畫面怎麼送回地面，見<a class="lk" href="#vtx" data-goto="vtx:0">圖傳</a>。']), src: REFS }) },
 ];
 
 // ---------- 鏡頭 ----------
@@ -356,16 +333,9 @@ const LABELS = [
 
 // ---------- 說明欄 ----------
 function render() {
-  const n = STEPS.length, S = STEPS[ss.step];
-  info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">11 · 相機與雲台</div><h2>相機與雲台</h2><p class="sub">感光元件 · 快門 · 曝光 · 三軸雲台 · FPV</p>
-    <div class="stepper" role="tablist" style="grid-template-columns:repeat(5,1fr)">${STEPS.map((s, i) => `<button type="button" role="tab" data-s="${i}" aria-selected="${i === ss.step}" title="${s.t}"><span>${i + 1}</span>${s.s}</button>`).join('')}</div></div>
-    <div class="step-body"><div class="step-k">步驟 ${ss.step + 1}／${n}</div><h3>${S.t}</h3>${S.html()}</div>
-    <div class="step-nav"><button type="button" class="tool-btn" id="c-prev" ${ss.step ? '' : 'disabled'}>← 上一步</button>
-    <button type="button" class="tool-btn primary" id="c-fwd">${ss.step < n - 1 ? `下一步：${STEPS[ss.step + 1].t} →` : '回到無人機 →'}</button></div>`;
-  window.ADV && window.ADV.layer(info, 'camera', ss.step);
-  info.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => go(+b.dataset.s)));
-  q('c-prev').addEventListener('click', () => go(ss.step - 1));
-  q('c-fwd').addEventListener('click', () => ss.step < n - 1 ? go(ss.step + 1) : back());
+  const k = ss.step;
+  info.innerHTML = `<div class="step-body"><h3>${STEPS[k].t}</h3>${STEPS[k].html()}</div>`;
+  dress(info, { update, id: 'camera', here: '相機與雲台', steps: STEPS.map(s => s.t), k, go, prev: ['frame', '機架', { step: 7 }] });
   bind([['c-f', 'f'], ['c-tr', 'tr'], ['c-vf', 'vf'], ['c-bp', 'bp'], ['c-br', 'br'], ['c-kp', 'kp']], ss, update);
   bindIdx('c-t', T_OPTS, 't', update); bindIdx('c-N', N_OPTS, 'N', update); bindIdx('c-iso', ISO_OPTS, 'iso', update);
   segBind('c-sens', ss, 'sens', update, false); segBind('c-shut', ss, 'shut', update, false); segBind('c-damp', ss, 'damp', update);
@@ -373,8 +343,6 @@ function render() {
   info.scrollTop = 0; update();
 }
 function go(k) { ss.step = Math.max(0, Math.min(STEPS.length - 1, k)); render(); goShot(); }
-const back = () => window.LINK && window.LINK.go('drone', {});
-info.addEventListener('click', e => { if (e.target.closest('[data-up]')) back(); });
 
 function update() {
   // 1 視角

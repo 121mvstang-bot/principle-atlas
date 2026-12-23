@@ -1,7 +1,7 @@
 // 曳引機 3.1 離合器、3.2 變速箱與整串減速：小步說明、操作與小圖（12/23 依 ARCH3 改寫）
 // 第 1 層只留本機的位置、連接、數字與一個操作；拆解、踏板曲線、起步打滑在離合器頁（#clutch），同步器在變速箱頁（#gearbox）。
 // 模型在 tr-trb.js（由 tractor-drive.js 建立）；host 由 tractor-lab.js 提供。數值除註明來源外皆為教學模型估計值；3D 位移為了看得見而放大。
-import { EX, GEAR_I, GEAR_KEYS, GEAR_NAME, SEL, RANGE, MAIN, CLP, clampK } from './tr-trb.js?v=1360';
+import { EX, GEAR_I, GEAR_KEYS, GEAR_NAME, SEL, RANGE, MAIN, CLP, clampK } from './tr-trb.js?v=1370';
 
 const TAU = Math.PI * 2;
 // 離合器（估計值）：踏板總行程 140 mm、踏板 → 壓板總槓桿比 25

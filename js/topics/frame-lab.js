@@ -2,10 +2,11 @@
 // 整機模型（js/drone/quad-model.js）放在原點；x = 40 處是可切換構型的示意機架，x = −40 處是單支機臂的懸臂樑。
 // 場景 1 單位 = 0.1 m。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1360';
+import { evenLights } from './mach-light.js?v=1370';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { simple as quadModel } from '../drone/quad-model.js?v=1360';
-import { limitZoom } from './zoom-limit.js?v=1360';
+import { simple as quadModel } from '../drone/quad-model.js?v=1370';
+import { limitZoom } from './zoom-limit.js?v=1370';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1370';
 
 const $ = id => document.getElementById(id);
 const canvas = $('frcanvas'), stage = canvas.parentElement, info = $('frinfo');
@@ -213,81 +214,61 @@ function armCalc() {
 }
 
 // ---------- 步驟 ----------
-const REFS = `<h3 class="refs-h">延伸閱讀</h3>
-  <ul class="refs"><li>J. M. Gere, B. J. Goodno, <i>Mechanics of Materials</i>, 9th ed., Cengage, 2018, Ch. 9（懸臂樑撓度）。</li><li>S. S. Rao, <i>Mechanical Vibrations</i>, 6th ed., Pearson, 2017（含端點質量的等效質量）。</li><li>PX4 User Guide, “Multicopter Airframe Reference”、“Vibration Isolation.”</li><li>M. Ashby, <i>Materials Selection in Mechanical Design</i>, 5th ed., Elsevier, 2017（比剛度）。</li></ul>`;
+const REFS = refs(['J. M. Gere, B. J. Goodno, <i>Mechanics of Materials</i>, 9th ed., Cengage, 2018, Ch. 9（懸臂樑撓度）。', 'S. S. Rao, <i>Mechanical Vibrations</i>, 6th ed., Pearson, 2017（含端點質量的等效質量）。', 'PX4 User Guide, “Multicopter Airframe Reference”、“Vibration Isolation.”', 'M. Ashby, <i>Materials Selection in Mechanical Design</i>, 5th ed., Elsevier, 2017（比剛度）。']);
 const STEPS = [
-  { t: '角色與規格', e: 'Role & Spec', s: '規格', html: () => `
-    <p>機架把所有零件固定在正確的位置：馬達間距決定能用多大的槳，機臂剛性決定振動傳到飛控的多寡，電池位置決定重心。本機使用 ${FRAME.name} 碳纖維機架。</p>
-    <table class="steps"><tr><th>項目</th><th>數值</th></tr>
-      <tr><td>軸距（對角馬達中心距）</td><td id="t-wb"></td></tr><tr><td>機架重量</td><td>${FRAME.mass} g</td></tr>
-      <tr><td>材料</td><td>${FRAME.mat}</td></tr><tr><td>槳</td><td id="t-prop"></td></tr><tr><td>全機起飛重量</td><td id="t-m"></td></tr></table>
-    ${gloss([['軸距', '對角兩顆馬達軸心的距離（wheelbase，mm），機架尺寸的通用標示法。'], ['T700', '東麗（Toray）T700 等級碳纖維，拉伸強度高，常用於無人機板材。']])}
-    <ul class="simple small"><li>3D 為無人機頁的整機模型，橘色虛線是軸距。</li><li>機架只佔全機約兩成重量，卻決定了其他零件的上限。</li></ul>` },
-  { t: '機架構型', e: 'Airframe Types', s: '構型', html: () => `
-    <p>同樣是多旋翼，馬達的數量與排列有很多種。藍色槳盤順時針、橘色逆時針，相鄰槳反向轉才能抵消反扭矩。紅色箭頭是機頭。</p>
-    <div class="ctl"><label>構型</label>${seg('f-type', [['x', 'X'], ['plus', '+'], ['h', 'H'], ['dc', '死貓'], ['hex', '六軸'], ['y6', 'Y6'], ['x8', 'X8']], fs.type)}</div>
-    <table class="steps"><tr><th>構型</th><th>馬達</th><th>特點</th></tr>
-      <tr><td>四軸 X</td><td>4</td><td>最常見；滾轉、俯仰對稱，混控最簡單</td></tr>
-      <tr><td>四軸 +</td><td>4</td><td>單顆馬達負責一軸，早期飛控常用；前方有槳擋鏡頭</td></tr>
-      <tr><td>四軸 H</td><td>4</td><td>機身長、空間大，好裝電池與酬載；滾轉與俯仰慣量不同</td></tr>
-      <tr><td>死貓 Deadcat</td><td>4</td><td>前臂外張，槳不入鏡；前後推力需不對稱分配</td></tr>
-      <tr><td>六軸 X</td><td>6</td><td>失去一顆馬達仍可能降落；載重大、較耗電</td></tr>
-      <tr><td>Y6 共軸</td><td>6</td><td>三臂上下對轉，體積小；下槳在上槳的尾流中，效率較低</td></tr>
-      <tr><td>X8 共軸</td><td>8</td><td>四軸尺寸、八顆動力；高備援，但共軸效率損失約 15–25%（估計值）</td></tr></table>
-    ${res([['r-n', '馬達數', ''], ['r-red', '單顆失效後', '能否控制偏航以外的姿態'], ['r-ovl', '槳盤干涉', '相鄰槳盤是否重疊']])}
-    <ul class="simple small"><li>四軸任一顆馬達失效就無法同時控制三軸力矩，只能盡量迫降；六軸以上有冗餘，但需飛控支援容錯混控。</li><li>改構型時，第 8 節的混控矩陣也要跟著改（PX4 參數 CA_AIRFRAME）。</li></ul>` },
-  { t: '軸距與槳尺寸', e: 'Wheelbase & Prop Size', s: '軸距', html: () => `
-    <p>槳不能互打：相鄰兩顆馬達的距離決定槳的最大直徑。馬達平均分布在圓上時，相鄰距離由軸距和馬達數決定：軸距越大越寬；同樣軸距下馬達越多，相鄰越近，能裝的槳就越小。實際還要再留 5–10 mm 間隙，避免槳葉變形或振動時碰撞。</p>
-    ${ctl('f-wb', '軸距', 150, 900, 1)}${ctl('f-pin', '槳直徑', 3, 20, 0.5)}
-    ${fx(`D<sub>max</sub> = ${T('f-wb', 'W')} · sin(180° ÷ n)`, 'c-dmax')}
-    ${fx('槳盤面積比 = n · π (D/2)² ÷ π (W/2 + D/2)²', 'c-area')}
-    ${gloss([['W', '軸距（mm）。'], ['n', '同一圈上的馬達位置數（共軸算一個位置）。'], ['D<sub>max</sub>', '槳尖剛好相碰的直徑（mm）。']])}
-    ${res([['r-dmax', '最大槳徑', ''], ['r-gap', '槳尖間隙', '建議 ≥ 5 mm'], ['r-disk', '總槳盤面積', '面積越大，懸停越省電'], ['r-load', '槳盤負載', '全機重 ÷ 槳盤面積']])}
-    <ul class="simple small"><li>動量理論（第 2 節）：同樣推力下，槳盤面積越大，誘導速度越低，懸停功率越小；所以在不互打的前提下，槳越大越省電。</li><li>槳變大，轉動慣量也變大，馬達加減速變慢，控制頻寬（第 8 節）下降。</li></ul>` },
-  { t: '材料選擇', e: 'Materials', s: '材料', html: () => `
-    <p>機臂要又輕又硬。剛性由楊氏模數決定，重量由密度決定；同樣的截面積，比剛度（E/ρ）越高的材料越好。碳纖維比剛度高、阻尼也好，是主流；列印塑膠便宜好改，但軟很多。</p>
-    <div class="ctl"><label>材料</label>${seg('f-mat', [['cf', '碳纖維'], ['al', '鋁'], ['g10', 'G10'], ['pla', 'PLA'], ['pa', '尼龍']], fs.mat)}</div>
-    <table class="steps" id="matt"></table>
-    ${fx(`δ = F L³ ÷ (3 E I)，I = w t³ ÷ 12`, 'c-def')}
-    ${fx('同剛度時質量 ∝ ρ ÷ E<sup>1/3</sup>（只加厚 t）', 'c-eq')}
-    ${gloss([['E', '楊氏模數（Young’s modulus，GPa）：材料抵抗變形的能力。'], ['ρ', '密度（kg/m³）。'], ['I', '截面慣性矩（m⁴）：與厚度的三次方成正比，所以加厚比加寬有效。'], ['δ', '機臂端點撓度（m）。']])}
-    ${res([['r-dH', '懸停時端點下垂', 'F = 懸停推力'], ['r-dM', '滿油門時端點下垂', 'F = 最大推力'], ['r-ma', '單支機臂質量', 'ρ w t L'], ['r-sig', '根部最大彎曲應力', 'M c ÷ I']])}
-    <ul class="simple small"><li>3D 機臂的下垂量放大顯示。碳纖維板的面內模數依編織方式約 40–70 GPa（估計值），本頁取 60 GPa。</li><li>同樣尺寸改成 PLA，下垂約增加 17 倍；要達到相同剛度，厚度需增加約 2.6 倍。</li></ul>` },
-  { t: '機臂剛性與共振', e: 'Arm Stiffness & Resonance', s: '共振', html: () => `
-    <p>機臂加上末端的馬達，就是一個彈簧＋質量系統，有自己的共振頻率。如果馬達轉速頻率或槳葉通過頻率剛好落在共振附近，振動會被放大，傳進飛控干擾陀螺儀（第 7 節步驟 8）。</p>
-    ${ctl('f-L', '機臂長度', 80, 300, 1)}${ctl('f-w', '機臂寬度', 6, 30, 0.5)}${ctl('f-t', '機臂厚度', 2, 10, 0.5)}
-    <canvas id="cv-res" class="anim" style="height:170px" aria-label="共振頻率與馬達頻率"></canvas>
-    <div class="legend-row"><span style="--c:#7048e8">機臂共振 f₁</span><span style="--c:#f08c00">馬達轉頻（懸停→滿油門）</span><span style="--c:#e03131">槳葉通過頻率</span></div>
-    ${fx(`f<sub>1</sub> = (1 ÷ 2π) √(k ÷ (M + 0.24 m<sub>arm</sub>))，k = 3EI ÷ ${T('f-L', 'L')}³`, 'c-f1')}
-    ${gloss([['k', '端點彎曲剛度（N/m）。'], ['M', `端點質量（kg）：馬達＋槳約 ${TIP * 1000} g（估計值）。`], ['0.24 m<sub>arm</sub>', '均勻懸臂樑本身質量的等效端點質量（Rayleigh 法）。'], ['f<sub>1</sub>', '第一彎曲模態頻率（Hz）。']])}
-    ${res([['r-f1', '機臂共振頻率', ''], ['r-fm', '懸停馬達轉頻', 'n ÷ 60'], ['r-ratio', '共振 ÷ 懸停轉頻', '遠離 1 較安全；但也要高於陀螺儀濾波截止頻率與控制頻寬'], ['r-k', '端點剛度', '3EI ÷ L³']])}
-    <ul class="simple small"><li>3D 機臂以放大的振幅示範第一模態。</li><li>實際機架還有扭轉模態、機身板的模態，且馬達座鎖固方式會改變邊界條件；本頁只算最主要的彎曲模態（估計值）。</li><li>機臂越長、越細、越軟，共振頻率越低，越容易落進馬達的工作頻帶。</li></ul>` },
-  { t: '重心', e: 'Center of Gravity', s: '重心', html: () => `
-    <p>重心不在四顆馬達的中心時，前後（或左右）的馬達必須出不同的推力才能平衡，出力多的那側會先用完餘裕，控制權變少、也更耗電。電池最重，它的位置幾乎決定了重心。</p>
-    ${ctl('f-shift', '電池往前移', -60, 60, 1)}
-    ${fx(`x<sub>cg</sub> = m<sub>bat</sub> · ${T('f-shift', 's')} ÷ m`, 'c-cg')}
-    ${fx('T<sub>前</sub> = W (a + x<sub>cg</sub>) ÷ 4a，T<sub>後</sub> = W (a − x<sub>cg</sub>) ÷ 4a', 'c-tf')}
-    ${gloss([['s', '電池相對原位置的前後位移（mm）。'], ['a', '馬達到機身中心的前後距離（mm）：X 型為軸距 ÷ 2√2。'], ['W', '全機重量（N）。']])}
-    ${res([['r-xcg', '重心前移', ''], ['r-tf', '前方每顆推力', ''], ['r-tr', '後方每顆推力', ''], ['r-head', '前方馬達懸停油門', '懸停佔空比 × √(T<sub>前</sub> ÷ T<sub>懸停</sub>)，轉速約 ∝ √推力（估計值）']])}
-    <ul class="simple small"><li>黑黃圓球為重心，綠色箭頭長度為各馬達推力。</li><li>上下方向的重心位置不影響靜態平衡；「重心越低越穩」的直覺不適用於多旋翼，姿態穩定完全靠控制器。</li></ul>` },
-  { t: '下洗遮擋', e: 'Downwash Blockage', s: '遮擋', html: () => `
-    <p>螺旋槳往下吹的氣流（下洗，downwash）打到下方的機臂，會產生向下的力抵銷一部分推力。機臂越寬、槳越小，被擋住的比例越高。</p>
-    ${ctl('f-aw', '槳下方機臂寬度', 6, 40, 1)}
-    ${fx('遮擋比例 = w · (R − r<sub>h</sub>) ÷ (π R²)', 'c-blk')}
-    ${fx('推力損失 ≈ 遮擋比例 × 1.0（估計值）', 'c-loss')}
-    <p class="small adv-only">係數 1.0 是只看投影面積的簡化估計。槳下方的氣流比槳盤處更快，機臂還有形狀阻力，實際損失可能比這個估計大（推測，需實測確認）。</p>
-    ${gloss([['w', '槳正下方機臂寬度（mm）。'], ['R', '槳半徑（mm）。'], ['r<sub>h</sub>', '槳轂半徑（mm）：中心附近幾乎不產生推力，取 15 mm。']])}
-    ${res([['r-blk', '遮擋比例', ''], ['r-loss', '推力損失（估計值）', ''], ['r-pw', '懸停多耗功率', '功率 ∝ 推力^1.5']])}
-    <ul class="simple small"><li>左側 3D：藍色是槳下方的氣流柱，紅色是被機臂擋住的部分；拉寬機臂，紅色變寬，綠色推力箭頭變短。</li><li>把馬達反裝成推式（pusher，槳在機臂下方）可以避開下洗遮擋，但機臂改成擋進氣，損失較小。</li><li>機臂做成窄而高的截面，同時減少遮擋又維持剛性（I 與厚度三次方成正比）。</li></ul>` },
-  { t: '重量與推重比', e: 'Weight Budget', s: '重量', html: () => `
-    <p>機架每多 1 克，就要多 1 克的推力把它舉起來。推重比（thrust-to-weight ratio）決定機動餘裕：太低時，風一大就沒有力氣修正姿態。一般建議 2 以上，競速機可達 8 以上。</p>
-    ${ctl('f-dm', '機架加重', -100, 300, 5)}
-    ${fx('推重比 = n · T<sub>上限</sub> ÷ (m g)', 'c-twr')}
-    ${fx('P<sub>hover</sub> ∝ m<sup>1.5</sup>（動量理論）', 'c-ph')}
-    ${gloss([['T<sub>上限</sub>', '單顆推力（N）：電池電流限制在連續上限 99 A 時，由無人機頁的槳與馬達算出，已計入電池內阻壓降（估計值）。'], ['m', '全機質量（kg）。']])}
-    ${res([['r-mt', '全機質量', ''], ['r-twr', '推重比（設計值）', '電池 99 A 上限；建議 ≥ 2'], ['r-uh', '懸停油門（佔空比）', '轉速約 ∝ √推力（估計值）'], ['r-ft', '飛行時間變化', '與原設計相比'], ['r-twrp', '推重比（瞬間滿油門）', '超過電池上限，每芯約 2.9 V'], ['r-twri', '推重比（理想）', '不計電池壓降']])}
-    <ul class="simple small"><li>推重比有三種算法：理想值不計電池壓降；瞬間滿油門已計入壓降，但電池電流超過連續上限、每芯掉到約 2.9 V，只能瞬間出現；設計時用電池 99 A 上限的值。</li><li>懸停油門以佔空比表示（馬達端電壓 ÷ 電池端電壓）；括號內是電池 99 A 上限時的佔空比，懸停超過上限的 80% 時標紅，代表控制餘裕不足。</li><li>飛行時間的變化只計入懸停功率，未計入多載電池的情況。</li></ul>
-    ${REFS}` },
+  { t: '一副骨架', html: () => step({
+    p: ['機架把馬達、電池、電路板固定在一起，重量只佔全機兩成左右，卻決定了很多事。馬達離多遠，槳就能裝多大。機臂夠不夠硬，決定振動會不會傳到飛控。',
+      '圖上的橘色虛線是<b>軸距</b>，從一顆馬達量到對角那顆，買機架時看的就是這個數字。上下兩片板子夾著機臂，中間用鋁柱撐開，電路板裝在夾層裡，摔機時不容易撞到。'],
+    notes: `<table class="steps"><tr><td>軸距</td><td id="t-wb"></td></tr><tr><td>機架重量</td><td>${FRAME.mass} g</td></tr><tr><td>材料</td><td>${FRAME.mat}</td></tr><tr><td>槳</td><td id="t-prop"></td></tr><tr><td>起飛重量</td><td id="t-m"></td></tr></table>` + list(['數字是無人機頁那台的。', 'T700 是一種常見的碳纖維等級，拉不容易斷。']), src: REFS }) },
+  { t: '馬達怎麼排', html: () => step({
+    p: ['切換看看各種排法。藍色的槳順時針轉，橘色的逆時針，隔壁兩顆一定反著轉，機身才不會跟著打轉。FPV 最常見的是 X，左右和前後一樣靈活。死貓把前臂張開，槳就不會拍進畫面。',
+      '四顆馬達壞一顆，飛機就沒辦法穩住，只能摔得輕一點。六顆以上還有機會飛回來，所以載貴重相機的機器常用六軸或八軸。上下疊兩顆可以縮小體積，但是下面那顆吹到的是亂流，比較耗電。'],
+    act: seg('f-type', [['x', 'X'], ['plus', '+'], ['h', 'H'], ['dc', '死貓'], ['hex', '六軸'], ['y6', 'Y6'], ['x8', 'X8']], fs.type),
+    out: res([['r-n', '馬達'], ['r-red', '壞一顆還能控制嗎']]),
+    calc: res([['r-ovl', '槳會不會打到']]),
+    notes: '<table class="steps"><tr><th>排法</th><th>特點</th></tr><tr><td>X</td><td>左右、前後對稱，最常見</td></tr><tr><td>+</td><td>早期常用，前方那顆槳會擋鏡頭</td></tr><tr><td>H</td><td>機身長，好裝東西</td></tr><tr><td>死貓</td><td>前臂外張，槳不入鏡</td></tr><tr><td>六軸</td><td>載得重，比較耗電</td></tr><tr><td>Y6、X8</td><td>上下兩顆對轉；下面那顆少約 15–25% 效率（估計值）</td></tr></table>' + list(['換排法時，<a class="lk" href="#control" data-goto="control:6">飛控分配油門</a>的方式也要跟著改。', '六軸要能飛回來，飛控也得支援。']), src: REFS }) },
+  { t: '槳能裝多大', html: () => step({
+    p: ['大槳比較省電，誰都想裝大一點，可是隔壁兩支槳不能打到。軸距固定時，能裝多大就定了。馬達多的機器，隔壁靠得更近，同樣大小的機架只能用小一點的槳。',
+      '拉大槳徑，圓盤碰在一起會變紅。實際上要再留 5 到 10 公釐，因為槳用力時會彎、機臂也會抖。槳太大還有一個麻煩，馬達要加速它比較慢，機身反應跟著變鈍。'],
+    act: ctl('f-wb', '軸距', 150, 900, 1) + ctl('f-pin', '槳徑', 3, 20, 0.5),
+    out: res([['r-dmax', '最大裝到'], ['r-gap', '槳尖還離多遠']]),
+    calc: fx(`D<sub>最大</sub> = ${T('f-wb', 'W')} · sin(180° ÷ n)`, 'c-dmax') + fx('槳盤佔的比例 = n · π (D/2)² ÷ π (W/2 + D/2)²', 'c-area') + res([['r-disk', '槳盤總面積'], ['r-load', '每平方公尺扛多重']]) + gloss([['W', '軸距（mm）。'], ['n', '一圈有幾個馬達位置，上下疊的算一個。']]),
+    notes: list(['大槳為什麼省電，見<a class="lk" href="#prop" data-goto="prop:0">螺旋槳</a>。']), src: REFS }) },
+  { t: '用什麼材料', html: () => step({
+    p: ['拿一把塑膠尺和一把鋼尺，一端壓在桌邊，另一端掛東西，塑膠尺彎得多。機臂也是這樣，馬達往上拉，它就會彎。碳纖維又輕又硬，所以現在的機架幾乎都用它。',
+      '換成 PLA 看看，同樣的尺寸，彎得比碳纖維多十幾倍。3D 列印的塑膠適合做腳架、天線座這些小零件，拿來做機臂就太軟。鋁也很硬，重量卻多了快一倍，而且撞彎了回不來。'],
+    act: seg('f-mat', [['cf', '碳纖維'], ['al', '鋁'], ['g10', 'G10'], ['pla', 'PLA'], ['pa', '尼龍']], fs.mat),
+    out: res([['r-dM', '滿油門時彎了'], ['r-ma', '一支機臂重']]),
+    calc: fx('δ = F L³ ÷ (3 E I)，I = w t³ ÷ 12', 'c-def') + fx('一樣硬時，重量 ∝ ρ ÷ E<sup>1/3</sup>', 'c-eq') + res([['r-dH', '懸停時彎了'], ['r-sig', '根部的應力']]) + gloss([['E', '楊氏模數（GPa），材料本身有多硬。'], ['ρ', '密度（kg/m³）。'], ['I', '截面的形狀效果。厚度變兩倍，硬度變八倍。'], ['δ', '機臂末端彎了多少。']]) + '<table class="steps" id="matt"></table>',
+    notes: list(['3D 圖的彎曲放大過。', '碳纖維板的硬度跟編織方向有關，大約 40–70 GPa，這裡取 60（估計值）。', 'G10 是玻璃纖維板，不導電，早期機架常用。碳纖維會導電，裸露的焊點碰到它會短路。']), src: REFS }) },
+  { t: '機臂會抖', html: () => step({
+    p: ['把尺壓在桌邊彈一下，它會用固定的頻率抖動，伸出去長一點，抖得就慢。機臂末端掛著馬達，也有自己的頻率。如果馬達轉動的頻率剛好對上，會像推鞦韆一樣，抖得特別大。',
+      '圖上的尖峰是機臂的頻率，兩條橘線是懸停和滿油門時的馬達。把機臂縮短、加厚，尖峰往右跑，靠近橘線就會抖得厲害。太長太軟也不好，尖峰掉得太低，飛控修正姿勢時機臂會跟著甩。'],
+    act: ctl('f-L', '長度', 80, 300, 1) + ctl('f-w', '寬度', 6, 30, 0.5) + ctl('f-t', '厚度', 2, 10, 0.5),
+    top: true, out: chart('cv-res', 170, '機臂與馬達的頻率') + legend([['#7048e8', '機臂'], ['#f08c00', '馬達（懸停到滿油門）'], ['#e03131', '槳葉通過']]),
+    calc: fx(`f = (1 ÷ 2π) √(k ÷ (M + 0.24 m))，k = 3EI ÷ ${T('f-L', 'L')}³`, 'c-f1') + res([['r-f1', '機臂的頻率'], ['r-fm', '懸停馬達頻率'], ['r-ratio', '機臂 ÷ 懸停馬達'], ['r-k', '末端硬度']]) + gloss([['k', '末端推 1 公尺要多少力（N/m）。'], ['M', `末端的馬達和槳，約 ${TIP * 1000} g（估計值）。`], ['m', '機臂自己的重量，折合 0.24 倍掛在末端。']]),
+    notes: list(['推鞦韆推得準時會盪得很高，物理上叫共振。', '這裡只算上下彎的抖動。真的機架還會扭，螺絲鬆了頻率也會變（估計值）。', '剩下的振動由飛控濾掉，見<a class="lk" href="#sensor" data-goto="sensor:7">感測器</a>。']), src: REFS }) },
+  { t: '重心', html: () => step({
+    p: ['電池是整台最重的東西，放偏了，重心就跟著偏。往前移，前面兩顆馬達得多出力才抬得平，後面兩顆輕鬆。懸停時看不出來，猛推油門時，前面那兩顆會先到頂。',
+      '拉動電池，看四支綠色箭頭變長變短，黑黃小球是重心。裝電池前用手指托住機身兩側，前後會平衡就對了。上下偏一點倒沒關係，機身不會因為重心低就自己擺正，平衡全靠飛控。'],
+    act: ctl('f-shift', '電池往前移', -60, 60, 1),
+    out: res([['r-tf', '前面每顆'], ['r-tr', '後面每顆']]),
+    calc: fx(`x = m<sub>電池</sub> · ${T('f-shift', 's')} ÷ m`, 'c-cg') + fx('T<sub>前</sub> = W (a + x) ÷ 4a，T<sub>後</sub> = W (a − x) ÷ 4a', 'c-tf') + res([['r-xcg', '重心移了'], ['r-head', '前面馬達的油門']]) + gloss([['a', '馬達到中心的前後距離。'], ['W', '全機重量（N）。']]),
+    src: REFS }) },
+  { t: '風被機臂擋住', html: () => step({
+    p: ['槳往下吹的風，有一部分打在正下方的機臂上，把機臂往下推，剛好抵掉一點推力。藍色是往下吹的風，紅色是被擋住的部分。機臂寬，紅色就寬，推力箭頭跟著變短。',
+      '所以槳下面的機臂能窄就窄，寧可做厚一點，一樣夠硬，擋到的風比較少。也有人把馬達倒過來裝在機臂下面，風就不會打到機臂，換成進氣那側被擋一點，損失比較小。'],
+    act: ctl('f-aw', '槳下面的機臂多寬', 6, 40, 1),
+    out: res([['r-loss', '推力少了（估計值）'], ['r-pw', '懸停多耗電']]),
+    calc: fx('擋住的比例 = w · (R − r) ÷ (π R²)', 'c-blk') + fx('推力損失 ≈ 擋住的比例 × 1.0（估計值）', 'c-loss') + res([['r-blk', '擋住的比例']]) + gloss([['w', '機臂寬度（mm）。'], ['R', '槳的半徑（mm）。'], ['r', '槳中心不太出力的部分，取 15 mm。']]),
+    notes: list(['這是只看面積的簡化算法。下面的風更快，機臂還有形狀的阻力，實際損失可能更大（推測，需實測）。']), src: REFS }) },
+  { t: '推力夠不夠', html: () => step({
+    p: ['四顆馬達一起出全力，能舉起幾台自己，這個倍數叫<b>推重比</b>。剛好一倍只能勉強離地，風一吹就沒有餘力修正。平穩拍攝至少要兩倍，玩花式和競速的常在八倍以上。',
+      '把機架加重，倍數往下掉，飛行時間也變短，因為一路上都得多花力氣撐著。反過來往左拉，照這台的數字，省下 100 克大約可以多飛一成多，所以飛手對重量斤斤計較。'],
+    act: ctl('f-dm', '機架加重', -100, 300, 5),
+    out: res([['r-twr', '推重比'], ['r-ft', '飛行時間']]),
+    calc: fx('推重比 = n · T ÷ (m g)', 'c-twr') + fx('懸停功率 ∝ m<sup>1.5</sup>', 'c-ph') + res([['r-mt', '全機重量'], ['r-uh', '懸停油門'], ['r-twrp', '瞬間全開的推重比'], ['r-twri', '電池不掉壓時']]) + gloss([['T', '一顆馬達的推力。電池電流限制在 99 A 以內，也算進內阻造成的壓降（估計值）。'], ['n', '馬達數量。']]),
+    notes: list(['瞬間全開時電池電流會超過標示，只能撐一下，所以設計時看限制在 99 A 的那個值。', '飛行時間只算懸停耗電的變化。']), src: REFS }) },
 ];
 
 // ---------- 鏡頭 ----------
@@ -324,23 +305,14 @@ const LABELS = [
 
 // ---------- 說明欄 ----------
 function render() {
-  const n = STEPS.length, S = STEPS[fs.step];
-  info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">10 · 機架原理</div><h2>機架</h2><p class="sub">${FRAME.name} · ${FRAME.wb} mm · ${FRAME.mat}</p>
-    <div class="stepper s4" role="tablist">${STEPS.map((s, i) => `<button type="button" role="tab" data-s="${i}" aria-selected="${i === fs.step}" title="${s.t}"><span>${i + 1}</span>${s.s}</button>`).join('')}</div></div>
-    <div class="step-body"><div class="step-k">步驟 ${fs.step + 1}／${n}</div><h3>${S.t}</h3>${S.html()}</div>
-    <div class="step-nav"><button type="button" class="tool-btn" id="f-prev" ${fs.step ? '' : 'disabled'}>← 上一步</button>
-    <button type="button" class="tool-btn primary" id="f-fwd">${fs.step < n - 1 ? `下一步：${STEPS[fs.step + 1].t} →` : '無人機全部完成：回到無人機 →'}</button></div>`;
-  window.ADV && window.ADV.layer(info, 'frame', fs.step);
-  info.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => go(+b.dataset.s)));
-  q('f-prev').addEventListener('click', () => go(fs.step - 1));
-  q('f-fwd').addEventListener('click', () => fs.step < n - 1 ? go(fs.step + 1) : back());
+  const k = fs.step;
+  info.innerHTML = `<div class="step-body"><h3>${STEPS[k].t}</h3>${STEPS[k].html()}</div>`;
+  dress(info, { update, id: 'frame', here: '機架', steps: STEPS.map(s => s.t), k, go, prev: ['vtx', '圖傳', { step: 3 }], next: ['camera', '相機與雲台'] });
   bind([['f-wb', 'wb'], ['f-pin', 'pin'], ['f-L', 'L'], ['f-w', 'w'], ['f-t', 't'], ['f-shift', 'shift'], ['f-aw', 'aw'], ['f-dm', 'dm']], fs, update);
   segBind('f-type', fs, 'type', () => { update(); }, false); segBind('f-mat', fs, 'mat', () => { update(); }, false);
   bindTerms(); info.scrollTop = 0; update();
 }
 function go(k) { fs.step = Math.max(0, Math.min(STEPS.length - 1, k)); render(); goShot(); }
-const back = () => window.LINK && window.LINK.go('drone', { open: 'frame:main' });
-info.addEventListener('click', e => { if (e.target.closest('[data-up]')) back(); });
 
 let demoKey = '', armKey = '', twrNow = 0, arm = null, thrust = null;
 function update() {

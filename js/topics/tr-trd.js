@@ -95,7 +95,7 @@ export function createHydDetail(h) {
   // o：3D 佈置與標籤的編號（at），和顯示順序分開
   const SUBS = {
     16: [
-      { o: 0, s: '泵', t: '齒輪泵的位置', shot: [[-0.6, -0.35, 6.2], [-2.07, -1.12, 1.9]],
+      { o: 0, s: '泵', t: '齒輪泵的位置', shot: [[-0.8, -0.6, 5.0], [-1.95, -1.3, 1.9]],
         body: u => `<p><b>齒輪泵</b>（gear pump）裝在引擎右前方，由正時齒輪帶動（推測）。引擎一轉，它就一直送油，額定 2,200 rpm 時每分鐘 16.5 公升（312R）。</p><p>按不同的引擎轉速，看油珠跑得多快。引擎熄火它就停了，農具也抬不起來。齒輪怎麼把油擠出去，見${hy(2, '齒輪泵')}。</p>
           ${u.labRpm()}${u.res([['r-hq', '泵流量']])}` },
       { o: 1, s: '油管', t: '從車頭到車尾的油管', shot: [[-7.6, 1.4, 18.5], [-7.6, -2.2, 0.8]],
@@ -108,18 +108,18 @@ export function createHydDetail(h) {
       { o: 0, s: '油缸', t: '座椅下的油缸', shot: [[-11.6, -1.5, 4.3], [-12.35, -0.9, 0]],
         body: u => `<p>殼子裡是一支<b>單動油缸</b>（single-acting cylinder），直徑 60 mm，活塞走 135 mm（估計值）。按住「舉升」，油從右邊的端蓋進來，把活塞往左推。放下的時候，靠農具的重量把油壓回去。</p><p>油壓最高 150 bar（312R），再高釋壓閥就打開。這麼小的油缸為什麼有 4 噸多的推力，見<a href="#pressure" data-goto="pressure:1">兩個活塞</a>，其他油缸見${hy(5, '油缸與液壓馬達')}。</p>
           ${HOLD}${u.res([['r-hF', '最大推力（估計值）'], ['r-hpos', '下拉桿離地']])}` },
-      { o: 2, s: '抬起犁', t: '從活塞到犁', shot: [[-28, 4.6, 17.5], [-18.2, -2.6, 0]],
+      { o: 2, s: '抬起犁', t: '從活塞到犁', shot: [[-30, 5.4, 21], [-18.6, -2.6, 0]],
         body: u => `<p>車尾掛上一具 450 kg 的雙鏵犁（估計值）。活塞推著曲柄轉動<b>搖臂軸</b>（rockshaft），兩支銀色<b>舉升臂</b>（lift arm）往上擺，再用橘色的提升桿拉起下拉桿。活塞走 13.5 cm，犁大約抬高 65 cm（估計值）。</p><p>按住「舉升」看它們一起動。再把農具質量往右拉，超過 800 kg 左右就抬不動了，這是 312R 的規格。</p>
           ${HOLD}${u.ctl('l-toolM', '農具質量', 100, 1500, 10)}${u.res([['r-hok', '能不能抬'], ['r-hp', '需要的油壓（估計值）']])}` } ],
     17: [
-      { o: 0, s: '掛點', t: '三個掛點', shot: [[-29.5, 5, -14.5], [-15.6, -1.5, -1.2]],
+      { o: 0, s: '掛點', t: '三個掛點', shot: [[-31, 5.6, -16.5], [-17.6, -2.2, -1.0]],
         body: u => `<p>車尾左右各有一支<b>下拉桿</b>（lower link），末端的球頭插農具下面的銷。上面還有一支<b>上拉桿</b>（top link），把它轉長或轉短，農具就往前傾或往後仰。沒掛農具時，上拉桿立在舉升器後面。</p><p>掛點的位置和銷子的粗細都有標準（ISO 730），所以不同廠牌的農具可以互換。這台約 22 kW，屬於 Category 1（312R，311R 推測相同），上拉桿銷 19 mm，下拉桿銷 22 mm。選一種農具，看車子倒過去把它掛上。</p>
           ${TOOL(u)}` },
       { o: 2, s: '前軸荷重', t: '農具與前軸荷重', shot: [[-18, 4.8, 40], [-12.6, -2.4, 0]],
         body: u => `<p>農具舉起來以後，重量都在後軸後面，車頭會變輕。把農具質量往右拉，看藍點往下掉。前軸剩不到總重的 20%（紅線，經驗值），方向盤和煞車就不太可靠了。農具為什麼會把車頭翹起來，見<a href="#torque" data-goto="torque:0">力臂與力矩</a>。</p>
           ${u.ctl('l-toolM', '農具質量', 100, 1500, 10)}${u.ctl('l-dTool', '農具重心到後軸的距離', 0.5, 2.5, 0.05)}
           <canvas class="trd-fig" id="trd-front" aria-label="前軸荷重比與農具質量"></canvas>` },
-      { o: 3, s: '控制方式', t: '位置控制與牽引力控制', shot: [[-33, 6, -14], [-18.5, -2.5, 0.5]],
+      { o: 3, s: '控制方式', t: '位置控制與牽引力控制', shot: [[-35, 7, -17], [-19.8, -2.8, 0.2]],
         body: () => `<p>這台推測只有<b>位置控制</b>（position control），控制桿放在哪裡，犁就維持在那個高度，碰到硬土時阻力會一下子衝上去。</p><p>同系列的 513R 多了<b>牽引力控制</b>（draft control）。上拉桿感覺到阻力變大，會自動把犁抬高一點，阻力平穩了，耕深就跟著起伏。按兩個按鈕，比較下面的圖。</p>
           <div class="seg" id="trd-mode" role="group" style="grid-template-columns:1fr 1fr"><button type="button" data-v="pos" aria-pressed="${st.mode === 'pos'}">位置控制</button><button type="button" data-v="draft" aria-pressed="${st.mode === 'draft'}">牽引力控制</button></div>
           <div class="ctl"><label for="trd-amp">土壤硬度變化</label><output id="o-trd-amp"></output><input type="range" id="trd-amp" min="0" max="1" step="0.05" value="${st.amp}"></div>
@@ -127,7 +127,7 @@ export function createHydDetail(h) {
   };
   const cur = step => SUBS[step] ? SUBS[step][st.sub[step]] : null;
   const at = step => { const c = cur(step); return c ? c.o : 0; };
-  const enter = step => { if (step === 17 && at(17) >= 2) h.tool('plow'); if (step === 10 && at(10) === 2) h.tool('plow', true); st.key = ''; };   // 要有農具才看得出來的小步：先掛上犁
+  const enter = step => { if (step === 17 && at(17) >= 2) h.tool('plow', at(17) === 3); if (step === 10 && at(10) === 2) h.tool('plow', true); st.key = ''; };   // 要有農具才看得出來的小步：先掛上犁
   function html(step) {
     const L = SUBS[step], k = st.sub[step];
     return `<div class="es" data-trd="${step}"><div class="seg es-sub" role="tablist" aria-label="小步" style="grid-template-columns:repeat(${L.length},1fr)">${L.map((s, i) => `<button type="button" role="tab" data-trd-sub="${i}" aria-pressed="${i === k}" aria-selected="${i === k}">${i + 1} ${s.s}</button>`).join('')}</div>

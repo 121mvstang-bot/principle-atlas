@@ -1,9 +1,9 @@
 // 原理圖鑑｜引擎 第 4 章「平順與耐用」：平衡重 → 多缸 → 點火順序與曲柄排列 → 冷卻 → 潤滑
 import * as THREE from 'three';
-import { G, RAD, P0, slider, solveCycle, sample } from './engine-core.js?v=1360';
-import { u, DIM, COL, BUILD, cyl, at, merge, extrude, lathe } from './engine-parts.js?v=1360';
-import { lookMat } from './lab-look.js?v=1360';
-import { tempColor } from './engine-gas.js?v=1360';
+import { G, RAD, P0, slider, solveCycle, sample } from './engine-core.js?v=1370';
+import { u, DIM, COL, BUILD, cyl, at, merge, extrude, lathe } from './engine-parts.js?v=1370';
+import { lookMat } from './lab-look.js?v=1370';
+import { tempColor } from './engine-gas.js?v=1370';
 const mod = (a, b) => ((a % b) + b) % b;
 const SRC = { hey: 'Heywood, J. B.（2018）<i>Internal Combustion Engine Fundamentals</i>, 2nd ed., McGraw-Hill', bosch: 'Robert Bosch GmbH（2022）<i>Automotive Handbook</i>, 11th ed.', ham: 'Hamrock, B. J., Schmid, S. R. & Jacobson, B. O.（2004）<i>Fundamentals of Fluid Film Lubrication</i>, 2nd ed., CRC Press' };
 const LOW = ['piston', 'rings', 'pin', 'rod', 'crank', 'ccase', 'fly', 'stand'], SEC = ['liner', 'glass', ...LOW, 'head', 'plug', 'vin', 'vex', 'sprI', 'sprE', 'camP', 'camI', 'camE', 'cspr', 'chain'];
@@ -73,7 +73,7 @@ export function chapter4(X) {
       html: () => `<p>先看曲軸這邊。曲柄銷和連桿的下半截繞著軸心甩，像提著一桶水轉圈，會把軸往外扯。在對面裝一塊<b>平衡重</b>（counterweight），兩邊的拉力就抵掉了。</p>
         <p>把滑桿慢慢往右拉，上下的力從 4.7 kN 開始變小，可是過了 0.6 kg，左右開始抖。活塞只會直上直下，拿一塊繞圈的鐵去抵，抵掉上下就會多出左右。單缸只能取中間，按「折衷值」看看，兩個方向都剩 1 kN 出頭。</p>
         ${ui.ctl('e-mc', '平衡重（換算到曲柄半徑）', 0, 1.3, 0.05, X.mc === undefined ? 0 : X.mc, v => v.toFixed(2) + ' kg')}${ui.ctl('e-r41', '引擎轉速', 1000, 5000, 100, X.r41 || 3000, v => v.toLocaleString() + ' rpm')}
-        ${ui.chart('作用在機體上的力（灰線：沒有平衡重）', 210)}${ui.res([['e-r1', '上下最大'], ['e-r2', '左右最大']])}
+        ${ui.chart('作用在機體上的力（灰線：沒有平衡重）', 180)}${ui.res([['e-r1', '上下最大'], ['e-r2', '左右最大']])}
         ${adv(`<ul class="simple small"><li>往復質量（活塞、環、銷、連桿上半）0.45 kg；旋轉質量（曲柄銷、連桿下半）0.60 kg（設定值）。</li><li>往復慣性力 F = m r ω² (cos φ + (r ÷ L) cos 2φ)。前一項每圈一次，叫<b>一次慣性力</b>（primary）；後一項每圈兩次，叫<b>二次慣性力</b>（secondary），平衡重完全碰不到它。</li><li>常見做法是平衡全部旋轉質量，再加一半往復質量：0.60 + 0.45 ÷ 2 ≈ 0.83 kg。</li><li>力和轉速的平方成正比。3D 的晃動方向正確、幅度放大（示意）。單缸機車常再加一支反向旋轉的<b>平衡軸</b>（balance shaft）。</li></ul>`, '進階：一次與二次慣性力、折衷值')}${src(SRC.bosch + '（曲柄機構的慣性力與平衡）', '質量為設定值')}`,
       next: '單缸調到最好還是會抖，而且每兩圈才推一下。下一步多找幾個汽缸來分擔。',
       labels: () => [['平衡重', X.mc > 0.01 ? [-Math.sin(pose.th) * 62, -Math.cos(pose.th) * 62, -20] : null]],
@@ -114,10 +114,10 @@ export function chapter4(X) {
     // ---------------------------------------------------------------- 4.4
     { s: '冷卻', concept: 'cooling', t: '冷卻', prob: '燒掉的汽油，全油門時大約只有三分之一變成力氣，剩下的熱都要想辦法送走。', parts: ['block', ...LOW, 'head', 'plug', 'vin', 'vex', 'sprI', 'sprE', 'camP', 'camI', 'camE', 'cspr', 'chain'], fresh: ['block'], ground: () => -134, view: { at: [0, 164, 0], az: 12, el: 8, h: 272, w: 280, hm: 262, wm: 200, atm: [0, 156, 0] },
       html: () => `<p>燃氣雖然有兩千多度，每次只燒一下子，馬上又換成新鮮空氣，所以缸壁不會真的那麼燙。汽缸外面還圍了一圈水道，叫<b>水套</b>（water jacket），水把熱帶到水箱去散掉。</p>
-        <p>選「水流停止」，看缸壁溫度一路往上爬。超過 200 °C 左右，機油膜就撐不住，活塞又受熱膨脹，最後會卡死在汽缸裡，修車的人叫它縮缸。</p>
+        <p>選「水流停止」，看缸壁溫度一路往上爬（溫度會停在哪裡，見<a href="#energy" data-goto="energy:4">溫度與散熱</a>）。超過 200 °C 左右，機油膜就撐不住，活塞又受熱膨脹，最後會卡死在汽缸裡，修車的人叫它縮缸。</p>
         ${ui.seg('e-wat', [['1', '冷卻水流動'], ['0', '水流停止']], cool.on)}${ui.ctl('e-load', '油門', 30, 100, 5, cool.load, v => v + ' %')}
-        ${ui.chart('缸壁溫度', 140)}<div class="en-heat" id="e-heat"></div>
-        ${adv(`<ul class="simple small"><li>熱量分配由本站模型計算：「做功」是曲軸輸出，已扣掉摩擦；摩擦最後也變成熱，和經缸壁散失的熱一起由冷卻水與機油帶走；其餘隨排氣離開。</li><li>缸壁溫度用一塊 1.2 kg 的金屬來估算，時間加快顯示（示意）。水溫維持 85 °C。</li><li>水溫也不能太低：太冷會讓燃油凝在缸壁、摩擦變大，所以有<b>節溫器</b>（thermostat）在冷車時先擋住水流。</li><li>水箱、水泵與風扇見<a href="#machinery" data-goto="machinery:4">曳引機 2.4</a>。小引擎常用散熱片直接吹風，叫氣冷。</li></ul>`, '進階：熱量分配、缸壁溫度與節溫器')}${src(SRC.hey, '比例與溫度為本站模型計算（估計值）')}`,
+        ${ui.chart('缸壁溫度', 140)}
+        ${adv(`<div class="en-heat" id="e-heat"></div><ul class="simple small"><li>熱量分配由本站模型計算：「做功」是曲軸輸出，已扣掉摩擦；摩擦最後也變成熱，和經缸壁散失的熱一起由冷卻水與機油帶走；其餘隨排氣離開。</li><li>缸壁溫度用一塊 1.2 kg 的金屬來估算，時間加快顯示（示意）。水溫維持 85 °C。</li><li>水溫也不能太低：太冷會讓燃油凝在缸壁、摩擦變大，所以有<b>節溫器</b>（thermostat）在冷車時先擋住水流。</li><li>水箱、水泵與風扇見<a href="#machinery" data-goto="machinery:4">曳引機 2.4</a>。小引擎常用散熱片直接吹風，叫氣冷。</li></ul>`, '進階：熱量分配、缸壁溫度與節溫器')}${src(SRC.hey, '比例與溫度為本站模型計算（估計值）')}`,
       next: '熱有水帶走了，還剩摩擦。金屬貼著金屬轉，一樣撐不久。', labels: () => [['冷卻水', [66, 150, 0]], ['缸壁', [-42, 110, 0], 'l']],
       enter() { X.cycEnter({ cr: 9.5, rpm: 3000, spark: 24, knockOff: true, pin: P0 * (0.2 + 0.78 * cool.load / 100) }); cyc.slowAt = false; cyc.rpm = 40; cool.Tw = 385; cool.t = 0; cool.hist = []; wg.visible = wBody.visible = hot.visible = true; X.chart.set({ x: [0, 60], y: [50, 300], xl: '時間（秒，示意）', yl: '溫度（°C）', xt: [0, 20, 40, 60], yt: [50, 100, 150, 200, 250, 300], zones: [[0, 60, 'transparent', '']] }); steps[3].cards(); },
       leave() { cyc.slowAt = true; cyc.rpm = 24; wg.visible = wBody.visible = hot.visible = false; }, input: { 'e-wat': v => { cool.on = +v; }, 'e-load': v => { cool.load = v; clearTimeout(X.tm); X.tm = setTimeout(() => { cyc.set({ pin: P0 * (0.2 + 0.78 * v / 100) }); steps[3].cards(); }, 60); } }, bar: () => [cyc.playBtn()], act: { play: cyc.toggle }, hands: () => [cyc.hand],

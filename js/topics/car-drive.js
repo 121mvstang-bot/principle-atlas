@@ -3,11 +3,11 @@
 // 佈局（Wikipedia：Lamborghini Countach）：引擎縱置中置，曲軸前端經離合器直接接變速箱；變速箱在兩個座椅之間；
 //   傳動軸從變速箱往後穿過引擎油底殼，到後方的差速器 —— 動力先往前、再折返往後。
 // 齒比（lambocars）：2.256／1.769／1.310／0.990／0.775，倒檔 2.134，最終傳動比 4.091；離合器 Fichtel & Sachs 乾式單片、液壓操作、片徑 241.3 mm。
-// 示意（推測）：變速箱畫成兩軸式（輸入軸與曲軸同軸、輸出軸在下方並直接往後延伸成傳動軸）；盤形齒輪無偏置；差速器為一般開放式（型式查無）。
+// 示意（推測）：變速箱畫成兩軸式（輸入軸與曲軸同軸、輸出軸在下方並直接往後延伸成傳動軸）；盤形齒輪無偏置；差速器為限滑式（lambocars、supercarnostalgia），離合器片的片數與排法為示意。
 import * as THREE from 'three';
-import { gearGeo } from './tractor-drive.js?v=1360';
-import * as PG from './part-geo.js?v=1360';
-import { merge, box, cyX, cyY, cyZ, seg, pipe, hex } from './car-geo.js?v=1360';
+import { gearGeo } from './tractor-drive.js?v=1370';
+import * as PG from './part-geo.js?v=1370';
+import { merge, box, cyX, cyY, cyZ, seg, pipe, hex } from './car-geo.js?v=1370';
 
 export const GEAR_I = { '1': 2.256, '2': 1.769, '3': 1.310, '4': 0.990, '5': 0.775, R: -2.134, N: 0 };
 export const FINAL = 4.091;
@@ -115,12 +115,14 @@ export function buildCarDrive(parent, mk) {
   // ==================== 盤形齒輪＋小齒輪（轉 90°）與差速器 ====================
   outS.add(H.gears.pin = mk(gearGeo(R_PIN, 0.26, { taper: 0.55, teeth: 11 }).rotateZ(Math.PI / 2).translate(R_CROWN - 0.02, 0, 0), 'gear'));
   const carrier = grp(AX.x, OUT.y, 0); H.carrier = carrier;     // 差速器與盤形齒輪和傳動軸同高（無偏置，示意）
-  carrier.add(H.gears.crown = mk(gearGeo(R_CROWN, 0.18, { taper: 0.82, teeth: 45 }).rotateX(Math.PI / 2).translate(0, 0, Z_CROWN), 'gear'));
-  const cg = [latZ([[0.1, 0.38], [0.66, 0.38], [0.66, 0.44], [0.24, 0.46], [0.24, 0.68], [0.1, 0.68]], 32), latZ([[0.1, -0.62], [0.24, -0.62], [0.24, -0.38], [0.44, -0.34], [0.44, -0.26], [0.1, -0.26]], 28), ...[0, 1].map(i => box(0.12, 0.44, 0.56, i ? 0.38 : -0.38, 0, -0.02)), ...Array.from({ length: 8 }, (_, i) => hex([Math.cos(i / 8 * TAU) * 0.55, Math.sin(i / 8 * TAU) * 0.55, 0.44], [0, 0, 1], 0.1))];
+  carrier.add(H.gears.crown = mk(merge(latZ([[0.62, 0.24], [0.98, 0.29], [0.98, 0.38], [0.62, 0.42]], 48), ...Array.from({ length: 45 }, (_, i) => box(0.3, 0.065, 0.07, 0.84, 0, Z_CROWN - 0.07).rotateZ(i / 45 * TAU))), 'gear'));   // 環形，中間套在差速器殼上
+  const cg = [latZ([[0.1, 0.44], [0.7, 0.44], [0.7, 0.5], [0.24, 0.52], [0.24, 0.72], [0.1, 0.72]], 32), latZ([[0.1, -0.66], [0.24, -0.66], [0.24, -0.52], [0.52, -0.5], [0.52, -0.44], [0.1, -0.44]], 28), ...[0, 1].map(i => box(0.09, 0.36, 0.92, i ? 0.48 : -0.48, 0, 0)), ...Array.from({ length: 8 }, (_, i) => hex([Math.cos(i / 8 * TAU) * 0.62, Math.sin(i / 8 * TAU) * 0.62, 0.5], [0, 0, 1], 0.1))];
   carrier.add(mk(merge(cg), '#8d96a3', '差速器殼（開窗）', 'diff'));
+  // 限滑：兩側各一疊離合器片，外片跟差速器殼、內片跟半軸齒輪（片數示意）
+  for (const [col, w, r0, r1] of [['#8c5a34', 0, 0.12, 0.4], ['#c9ced5', 1, 0.12, 0.44]]) carrier.add(mk(merge([-1, 1].flatMap(e => [0, 1, 2].map(i => { const z = e * (0.272 + (2 * i + w) * 0.027); return latZ([[r0, z - 0.011], [r1, z - 0.011], [r1, z + 0.011], [r0, z + 0.011]], 26); }))), col, '限滑離合器片', 'diff', NL));
   const spP = grp(0, 0, Z_DIFF, carrier); H.spiders = [];
-  spP.add(mk(cyY(0.045, -0.36, 0.36, 0, 0, 10), 'shaft', '行星齒輪軸', 'diff'));
-  for (const s of [-1, 1]) { const sp = grp(0, s * 0.19, 0, spP); sp.add(mk(gearGeo(0.11, 0.1, { taper: 0.6, teeth: 10 }).rotateX(s > 0 ? 0 : Math.PI), 'gear', '行星小齒輪', 'diff')); H.spiders.push({ g: sp, s }); }
+  spP.add(mk(cyX(0.045, -0.5, 0.5, 0, 0, 10), 'shaft', '行星齒輪軸', 'diff'));
+  for (const s of [-1, 1]) { const sp = grp(s * 0.19, 0, 0, spP); sp.add(mk(gearGeo(0.11, 0.1, { taper: 0.6, teeth: 10 }).rotateX(s > 0 ? 0 : Math.PI).rotateZ(-Math.PI / 2), 'gear', '行星小齒輪', 'diff')); H.spiders.push({ g: sp, s }); }
   // ==================== 半軸：半軸齒輪 → 內側等速萬向節 → 軸 → 外側等速萬向節 → 輪轂 ====================
   H.side = {}; const CVR = 0.36, zi = 1.42, zo = TRACK_R / 2 - 1.55;
   const cup = s => merge(latZ([[0.06, -0.24], [CVR, -0.24], [CVR, 0.1], [CVR - 0.07, 0.14], [CVR - 0.07, -0.05], [0.06, -0.05]], 24), ...Array.from({ length: 6 }, (_, i) => hex([Math.cos(i / 6 * TAU) * 0.27, Math.sin(i / 6 * TAU) * 0.27, -0.24], [0, 0, -1], 0.08))).applyMatrix4(new THREE.Matrix4().makeRotationY(s > 0 ? 0 : Math.PI));
@@ -154,9 +156,11 @@ export function buildCarDrive(parent, mk) {
     for (const [k, s] of Object.entries(SLEEVE)) { const to = s.to[gear] ?? s.x; H.sleeves[k].position.x += (s.x + (to - s.x) * shift - H.sleeves[k].position.x) * 0.25; H.forks[k].position.x = H.sleeves[k].position.x; }
     const [gz, gx] = GATE[gear] || GATE.N, L = H.lever.rotation; L.z += (-gx * 0.5 * shift - L.z) * 0.25; L.x += (gz * 0.33 * shift - L.x) * 0.25;
     carrier.rotation.z = -(aHL + aHR) / 2;
-    H.spiders.forEach(sp => { sp.g.rotation.y = sp.s * (aHL - aHR) / 2 * 0.16 / 0.11; });
+    H.spiders.forEach(sp => { sp.g.rotation.x = -sp.s * (aHL - aHR) / 2 * 0.16 / 0.11; });
     for (const [k, a] of [['L', aHL], ['R', aHR]]) { const S = H.side[k]; S.hs.rotation.z = S.spin.rotation.z = S.hub.rotation.z = -a; }
   };
+  // 懸吊動時半軸跟著擺：h = 輪心上移（場景單位）；軸長的變化由萬向節吸收（這裡用 scale.z 表示）
+  H.setWheel = (k, h) => { const S = H.side[k]; if (S.h === h) return; S.h = h; const dy = AX.y + h - OUT.y, dz = S.s * (zo - zi), L = Math.hypot(dy, dz); S.hub.position.y = AX.y + h; S.outer.rotation.x = Math.atan2(-dy, dz); S.outer.scale.z = L / Math.hypot(AX.y - OUT.y, dz); };
   H.CDG = CDG;
   return H;
 }

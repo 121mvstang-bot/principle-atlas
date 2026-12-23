@@ -5,7 +5,7 @@
 //   K.put(父群組, 名稱, o)：新增零件網格；K.drop(...網格)：移除程序零件；K.trim(mesh, 判斷)：刪掉原模型網格的一部分三角形
 //   o：{ col 顏色（預設用資料檔的顏色，null = 不變）, pid、sub 零件卡, left 用左側鏡像, sys, outline: false 不描邊, pick: false 不能點, geo 直接給幾何 }
 import * as THREE from 'three';
-import { weld } from './tr-cad.js?v=1360';
+import { weld } from './tr-cad.js?v=1370';
 
 export const MISC_STEPS = new Set([9, 15, 16, 10, 17, 11, 12]);   // 3.4、3.6、4.1–4.3、5.1、5.2：打開時立刻下載
 

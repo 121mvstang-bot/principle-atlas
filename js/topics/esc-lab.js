@@ -2,10 +2,11 @@
 // 同一組 3D 模型（單顆電變＋馬達，第 7 步切換為四合一電變＋飛控堆疊）。換步驟只移動鏡頭、開關圖層：
 // 電流路徑粒子、三相橋電路卡、訊號線上的 DShot 位元、MOSFET 溫度。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1360';
+import { evenLights } from './mach-light.js?v=1370';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import * as EM from './motor-em.js?v=1360';
-import { limitZoom } from './zoom-limit.js?v=1360';
+import * as EM from './motor-em.js?v=1370';
+import { limitZoom } from './zoom-limit.js?v=1370';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1370';
 
 const $ = id => document.getElementById(id);
 const canvas = $('ecanvas2'), stage = canvas.parentElement, info = $('einfo');
@@ -232,102 +233,64 @@ function motorV(I) { const o = ops(), r = Math.max(0, (I - PM.I0) / Math.max(o.I
 function losses(I, fsw, V) { const cond = I * I * 2 * EST.rds, sw = 0.5 * V * I * EST.tsw * fsw * 1000, other = EST.vf * I * 2 * EST.tdead * fsw * 1000 + I * I * EST.rpcb + EST.pfix, tot = cond + sw + other, Po = I * Math.min(V, motorV(I)); return { cond, sw, other, tot, Po, dT: (cond + sw) * EST.Rth, eta: Po > 0 ? Po / (Po + tot) : 1 }; }
 
 // ---------- 步驟 ----------
-const ESC_REFS = `<h3 class="refs-h">延伸閱讀</h3>
-  <ul class="refs"><li>N. Mohan, T. M. Undeland, W. P. Robbins, <i>Power Electronics: Converters, Applications, and Design</i>, 3rd ed., Wiley, 2003.</li><li>R. Krishnan, <i>Permanent Magnet Synchronous and Brushless DC Motor Drives</i>, CRC Press, 2010.</li><li>Betaflight Documentation, “DSHOT ESC Protocol.”</li><li>Bluejay（mathiasvr/bluejay）與 AM32（am32-firmware/AM32）原始碼與說明文件，GitHub。</li><li>ArduPilot Documentation, “BLHeli32, AM32, and BLHeli_S ESCs.”</li></ul>`;
+const ESC_REFS = refs(['N. Mohan, T. M. Undeland, W. P. Robbins, <i>Power Electronics: Converters, Applications, and Design</i>, 3rd ed., Wiley, 2003.', 'R. Krishnan, <i>Permanent Magnet Synchronous and Brushless DC Motor Drives</i>, CRC Press, 2010.', 'Betaflight Documentation, “DSHOT ESC Protocol.”', 'Bluejay（mathiasvr/bluejay）與 AM32（am32-firmware/AM32）原始碼與說明文件，GitHub。', 'ArduPilot Documentation, “BLHeli32, AM32, and BLHeli_S ESCs.”']);
+const PIC = a => window.photoThumb ? `<div class="ph-row">${a.map(x => window.photoThumb(...x)).join('')}</div>` : '';
 const STEPS = [
-  { t: '角色與架構', e: 'Role & Architecture', s: '架構', html: () => `
-    <p>電子調速器（electronic speed controller, ESC）位於電池、飛控與馬達之間：把電池的直流電轉換成三相交流電驅動無刷馬達，並依飛控的指令調整輸出大小。換相時機由電變自行判斷，飛控只下達「要多大油門」。</p>
-    <table class="steps"><tr><th>介面</th><th>內容</th></tr>
-      <tr><td>電源輸入</td><td>電池直流電（本機 ${ops().cells}S，標稱 ${(ops().cells * 3.7).toFixed(1)} V，懸停時端電壓約 ${ops().V.toFixed(1)} V）</td></tr>
-      <tr><td>指令輸入</td><td>飛控送來的油門訊號（PWM 或 DShot）</td></tr>
-      <tr><td>功率輸出</td><td>A、B、C 三相，接馬達三條線</td></tr>
-      <tr><td>回傳（選用）</td><td>轉速、電壓、電流、溫度遙測（telemetry），依電變而定；本機 BLHeli_S 只能經雙向 DShot 回傳轉速，沒有電流感測</td></tr></table>
-    ${res([['r-v', '電池電壓', '標稱 S × 3.7 V；懸停時端電壓'], ['r-ih', '懸停相電流', 'τ<sub>懸停</sub> / K<sub>t</sub> + I<sub>0</sub>'], ['r-if', '滿油門相電流', 'τ<sub>滿油門</sub> / K<sub>t</sub> + I<sub>0</sub>，已計入電池壓降'], ['r-a', '本機電變額定', `持續 ${PE.A} A；峰值 ${PE.peak} A（${PE.peakS} s）`]])}
-    <div class="ph-row">${window.photoThumb ? window.photoThumb('esc-single', '實物：單顆電變') : ''}${window.photoThumb ? window.photoThumb('esc-4in1', '實物：四合一電變') : ''}${window.photoThumb ? window.photoThumb('esc-4', '整條動力鏈') : ''}</div>
-    <ul class="simple small"><li>板上元件：6 顆功率 MOSFET、閘極驅動器（gate driver）、微控制器（MCU）、輸入電容。</li><li>電流數值讀取無人機頁的槳、電池與馬達設定，兩頁同步。</li></ul>` },
-  { t: '三相橋式逆變器', e: 'Three-Phase Bridge Inverter', s: '三相橋', card: true, flow: true, html: () => `
-    <p>6 顆 MOSFET 組成三個半橋（half bridge），每相一個上臂（high side）接 +V、一個下臂（low side）接 0 V。六步換相時，任一時刻導通一相的上臂與另一相的下臂，電流由電池正極流經兩相繞組後回到負極。</p>
-    <div class="ctl-row"><button type="button" class="tool-btn" id="e-pause" aria-pressed="${es.paused}">${es.paused ? '播放' : '暫停'}</button><button type="button" class="tool-btn" id="e-next">下一段 +60°</button></div>
-    <table class="steps six" id="t-six"><tr><th>段</th><th>上臂導通</th><th>下臂導通</th><th>浮接</th><th>電流方向</th></tr>
-      ${ROWS.map((r, k) => `<tr data-k="${k}"><td>${k + 1}</td><td>Q${r.p + 1}H（${EM.PH[r.p]}）</td><td>Q${r.n + 1}L（${EM.PH[r.n]}）</td><td>${EM.PH[r.f]}</td><td>${EM.PH[r.p]} → ${EM.PH[r.n]}</td></tr>`).join('')}</table>
-    ${fx('V<sub>線</sub> = V<sub>dc</sub>（導通兩相之間）', 'c-vl')}
-    ${gloss([['V<sub>dc</sub>', '直流母線電壓（DC bus voltage，V）：電池電壓扣除線路壓降。'], ['Q<sub>xH</sub>／Q<sub>xL</sub>', '第 x 相上臂／下臂 MOSFET（metal–oxide–semiconductor field-effect transistor）。']])}
-    <ul class="simple small"><li>同一相的上、下臂絕不可同時導通，否則電池直接短路，稱為直通（shoot-through）。</li><li>因此每次切換之間保留數十至數百奈秒的死區時間（dead time），兩臂皆關閉。</li><li>黃色粒子為電流路徑，與右側電路圖同步。</li></ul>` },
-  { t: 'PWM 與佔空比', e: 'PWM & Duty Cycle', s: 'PWM', card: true, flow: true, html: () => `
-    <p>電變不會改變電池的電壓，而是每秒把開關打開、關上好幾萬次。開著的時間佔多少比例，就叫佔空比 D：開一半、關一半，馬達感受到的平均電壓就是電池電壓的一半。拉動下面的滑桿看看。</p>
-    <p class="adv-only">電變不改變電池電壓，而是以數十 kHz 的頻率快速開關上臂：導通時間占週期的比例稱為佔空比（duty cycle）D，馬達看到的平均電壓即為 D·V<sub>dc</sub>。上臂關閉的瞬間，繞組電感使電流不能突變，改經同相下臂續流（freewheeling）。</p>
-    ${ctl('e-duty', '佔空比 D', 0, 100, 1)}
-    ${seg('e-fsw', [[24, '24 kHz'], [48, '48 kHz'], [96, '96 kHz']], es.fsw)}
-    <p class="small adv-only">本機為 BLHeli_S：原版韌體固定 24 kHz；48、96 kHz 需改刷 Bluejay（第 6 步）。</p>
-    <canvas id="cv-pwm" class="anim" style="height:170px" aria-label="相電壓與相電流"></canvas>
-    <div class="legend-row"><span style="--c:#d9480f">端電壓</span><span style="--c:#3b8fd6">相電流</span></div>
-    ${fx(`V<sub>avg</sub> = ${T('e-duty', 'D', '調整佔空比')} · V<sub>dc</sub>`, 'c-vavg')}
-    ${fx(`ΔI<sub>pp</sub> = V<sub>dc</sub> · D(1 − D) / (L · ${T('e-fsw', 'f<sub>sw</sub>', '切換頻率')})`, 'c-ripple')}
-    ${gloss([['D', `${T('e-duty', '佔空比')}（duty cycle，無因次）：一個 PWM 週期內上臂導通的比例。`], ['f<sub>sw</sub>', `${T('e-fsw', '切換頻率')}（switching frequency，Hz）。`], ['L', `線間電感（line-to-line inductance，H）：${EST.L * 1e6} µH（估計值）。`], ['ΔI<sub>pp</sub>', '電流漣波峰對峰值（peak-to-peak ripple，A）：穩態時反電動勢約等於 D·V<sub>dc</sub>。']])}
-    ${res([['r-vavg', '平均電壓', 'D · V<sub>dc</sub>'], ['r-tsw', 'PWM 週期', '1 / f<sub>sw</sub>'], ['r-rip', '電流漣波', 'V<sub>dc</sub> D(1−D) / (L f<sub>sw</sub>)'], ['r-ton', '每週期導通時間', 'D / f<sub>sw</sub>']])}
-    <ul class="simple small"><li class="adv-only">切換頻率越高，電流漣波越小、馬達越安靜，但 MOSFET 的切換損失隨之增加（第 8 步）。</li><li>3D 模型中的動畫已大幅放慢，實際每秒開關數萬次。</li></ul>` },
-  { t: '換相時機', e: 'Commutation Timing', s: '換相', flow: true, html: () => `
-    <p>無感測器電變以比較器（comparator）監看浮接相的反電動勢，偵測到過零點後再延遲 30° 電氣角換相（原理見 3.2 無刷馬達第 4 步）。由於繞組電感使電流建立需要時間，韌體通常提早換相，此提前量稱為換相超前角（timing advance）。</p>
-    ${ctl('e-beta', '換相超前角', 0, 30, 1)}
-    <canvas id="cv-wv" class="em-wave" aria-label="反電動勢、相電流與扭力"></canvas>
-    <div class="legend-row"><span class="dash" style="--c:#9aa6b4">反電動勢 e</span><span style="--c:${PH[0]}">相電流 i</span><span style="--c:#d9480f">扭力</span></div>
-    ${fx(`θ<sub>換相</sub> = θ<sub>過零</sub> + 30° − ${T('e-beta', 'δ', '調整超前角')}`, 'c-tm')}
-    ${gloss([['θ<sub>過零</sub>', '過零點（zero crossing，°）：浮接相反電動勢通過中性點電壓的電氣角。'], ['δ', `${T('e-beta', '超前角')}（timing advance，°）：提早換相的電氣角。`]])}
-    ${res([['r-hzc', '懸停換相頻率', '6 · p · n / 60'], ['r-dt', '懸停每段時間', '60 / (6 p n)'], ['r-adv', '超前時間', 'δ / 360° × 電氣週期']])}
-    <ul class="simple small"><li>左側 3D 已放慢：拉大超前角，亮起的 MOSFET 會在轉子轉到原本位置之前就換到下一組。</li><li>超前角過小：高轉速時電流落後，扭力與效率下降。</li><li>超前角過大：低速扭力降低，換相失準時可能發生去同步（desync），馬達停轉或抖動。</li><li>去磁補償（demag compensation）：換相後繞組殘餘電流會遮住過零點，韌體以此設定避免誤判。</li><li>上圖曲線未計入電感延遲，只呈現超前角本身的效果（估計值）。</li><li>部分 32 位元電變與機器人用驅動器改採磁場導向控制（FOC，見 3.2 無刷馬達第 5 步），需要相電流感測，扭力更平順。</li></ul>` },
-  { t: '指令協定', e: 'Command Protocols', s: '協定', sig: true, html: () => `
-    <p>飛控要透過一條訊號線告訴電變「油門多大」。舊方法用一個脈波的長短代表油門；新方法 DShot 直接送出一串 0 與 1 的數字，比較不怕雜訊，也不用先校準。</p>
-    <p class="adv-only">飛控經一條訊號線告訴電變油門大小。類比協定以脈衝寬度表示油門，需要校準端點；DShot 為數位協定，每一訊框（frame）16 位元：11 位元油門值、1 位元遙測要求、4 位元 CRC 檢查碼，以高電位時間長短區分 1 與 0。</p>
-    ${seg('e-proto', [['pwm', 'PWM'], ['os125', 'OneShot125'], ['dshot300', 'DShot300'], ['dshot600', 'DShot600']], es.proto)}
-    ${ctl('e-thr', '油門', 0, 100, 1)}
-    <canvas id="cv-sig" class="anim" style="height:150px" aria-label="訊號波形"></canvas>
-    ${fx(`值 = 48 + 1999 · ${T('e-thr', 'u', '調整油門')}`, 'c-dv')}
-    ${gloss([['u', `${T('e-thr', '油門')}（throttle，0–1）。`], ['值', 'DShot 油門值（無因次）：0 為解除武裝，1–47 保留給指令（如轉向設定、提示音），48–2047 為油門。'], ['CRC', '循環冗餘檢查（cyclic redundancy check）：前 12 位元每 4 位元互斥或（XOR），收到錯誤訊框即丟棄。']])}
-    ${res([['r-frame', '訊框時間', '位元數 × 位元時間；類比為脈寬'], ['r-rate', '最高更新率', '1 / 訊框時間（忽略間隔）'], ['r-res', '解析度', '可分辨的油門階數'], ['r-crc', '錯誤檢查', '數位協定才有']])}
-    <ul class="simple small"><li class="adv-only">雙向 DShot（bidirectional DShot）：電變在每個訊框後於同一條線回傳電氣轉速（eRPM），飛控據此做轉速陷波濾波（RPM filter）。</li><li>3D 模型中，訊號線上的橘點代表正在傳送的位元。</li></ul>` },
-  { t: '韌體', e: 'ESC Firmware', s: '韌體', html: () => `
-    <p>電變上有一顆小電腦，它執行的程式叫韌體。韌體決定什麼時候換相、開關有多快。同一塊電變可以換裝不同的韌體，就像手機可以更新系統。</p>
-    <p class="adv-only">電變上的微控制器執行韌體（firmware），負責解讀指令、偵測過零點、決定換相與 PWM。同一塊硬體可刷入不同韌體，常見透過飛控直通（passthrough）以 ESC Configurator 設定或更新。</p>
-    <table class="steps adv-only"><tr><th>韌體</th><th>MCU</th><th>原始碼</th><th>特點</th></tr>
-      <tr><td>BLHeli_S</td><td>8 位元 EFM8</td><td>開源</td><td>低成本電變常見，原版不支援雙向 DShot</td></tr>
-      <tr><td>Bluejay</td><td>8 位元 EFM8</td><td>開源</td><td>以 BLHeli_S 16.7 為基礎，加入雙向 DShot、PWM 24／48／96 kHz</td></tr>
-      <tr><td>BLHeli_32</td><td>32 位元 ARM</td><td>封閉、需授權</td><td>開發商 BLHeli AS 於 2024 年 6 月停止營運，不再更新</td></tr>
-      <tr><td>AM32</td><td>32 位元 ARM</td><td>開源</td><td>BLHeli_32 的主要替代，持續開發中</td></tr></table>
-    ${seg('e-dir', [[1, '正轉'], [-1, '反轉']], es.dir)}
-    ${fx('反轉：相序 A→B→C 改為 A→C→B', 'c-dir')}
-    ${gloss([['轉向', `${T('e-dir', '馬達轉向', '切換轉向')}（motor direction）：在韌體中反轉相序，效果等同對調任兩條馬達線。`], ['起動功率', '起動功率（startup power）：低轉速時限制的最大佔空比，過高易燒，過低難起動。'], ['PWM 頻率', 'PWM 頻率（PWM frequency，kHz）：見第 3 步。'], ['超前角', '換相超前角（timing advance，°）：見第 4 步。']])}
-    ${res([['r-fw', '本機韌體', '電變出廠韌體'], ['r-seq', '目前相序', '六步換相的導通順序']])}
-    <ul class="simple small"><li>本機為 ${PE.fw} 電變；若需雙向 DShot（RPM 濾波），可改刷 Bluejay。</li><li class="adv-only">BLHeli_32 停止後，既有電變仍可正常使用，但無法再取得更新。</li></ul>` },
-  { t: '單顆與多合一', e: 'Individual vs 4-in-1 ESC', s: '四合一', stack: true, html: () => `
-    <p>電變可以每支機臂各裝一顆，也可以把四顆做在同一塊板子上（四合一），直接疊在飛控下方。下表比較兩種做法。</p>
-    <p class="adv-only">單顆電變裝在每支機臂上，各自從分電板取電；四合一電變（4-in-1 ESC）把四組三相橋做在同一塊板上，與飛控以 30.5 mm 或 20 mm 間距的螺柱疊成「堆疊」（stack），電源只接一次，訊號以排線直連飛控。</p>
-    ${seg('e-layout', [['single', '單顆（本機）'], ['stack', '四合一＋飛控']], es.layout, false)}
-    <table class="steps"><tr><th></th><th>單顆</th><th>四合一</th></tr>
-      <tr><td>配線</td><td>需分電板、四組電源線</td><td>一組電源線，排線接飛控</td></tr>
-      <tr><td>散熱</td><td>分散在機臂，受槳流冷卻</td><td>集中在機身中央，較熱</td></tr>
-      <tr><td>重量與體積</td><td>較大</td><td>較小</td></tr>
-      <tr><td>維修</td><td>壞一顆換一顆</td><td>常需整塊更換</td></tr>
-      <tr><td>常見用途</td><td>較大機架、長機臂</td><td>FPV 穿越機、小型機</td></tr></table>
-    ${res([['r-tot', '滿油門電池電流', '4 × 單軸相電流（佔空比 = 1），已計入電池壓降'], ['r-per', '每通道負載', '單軸滿油門 / 額定'], ['r-heat', '四合一同板發熱', '4 × 單軸損耗（第 8 步模型）'], ['r-sgl', '單顆發熱', '單軸損耗']])}
-    <ul class="simple small"><li>本機機臂較長，採用四顆 ${PE.model} 單顆電變。</li></ul>
-    <div class="ph-row">${window.photoThumb ? window.photoThumb('esc-single', '單顆電變') : ''}${window.photoThumb ? window.photoThumb('esc-4in1', '四合一電變') : ''}</div>
-    <ul class="simple small"><li>四合一的電流規格通常標示「每通道」持續電流，總電流仍受電源線與焊盤限制。</li></ul>` },
-  { t: '損耗、發熱與選型', e: 'Losses, Heating & Sizing', s: '選型', heat: true, html: () => `
-    <p>電流流過開關時會發熱：電流越大、開關越頻繁，發熱就越多。發熱決定了電變能長時間承受多大的電流，所以選電變時要看「常用電流」佔額定的幾成。</p>
-    <p class="adv-only">電變的損耗主要來自 MOSFET：導通時電阻 R<sub>DS(on)</sub> 造成導通損失（conduction loss），每次開關的過渡期間電壓與電流同時存在造成切換損失（switching loss）。損耗化為熱，決定電變能持續承受的電流。</p>
-    ${ctl('e-I', '相電流 I', 0, 60, 0.5)}
-    ${seg('e-fsw2', [[24, '24 kHz'], [48, '48 kHz'], [96, '96 kHz']], es.fsw2)}
-    <canvas id="cv-loss" class="anim" style="height:170px" aria-label="損耗對電流"></canvas>
-    <div class="legend-row"><span style="--c:#3b8fd6">導通損失</span><span style="--c:#d9480f">總損失</span><span class="dash" style="--c:#9aa6b4">懸停／滿油門</span></div>
-    ${fx(`P<sub>cond</sub> = ${T('e-I', 'I', '調整電流')}² · 2R<sub>DS(on)</sub>`, 'c-pc')}
-    ${fx(`P<sub>sw</sub> = ½ · V<sub>dc</sub> · I · t<sub>sw</sub> · ${T('e-fsw2', 'f<sub>sw</sub>', '切換頻率')}`, 'c-ps')}
-    ${fx('ΔT = (P<sub>cond</sub> + P<sub>sw</sub>) · R<sub>θ</sub>', 'c-dt')}
-    ${gloss([['R<sub>DS(on)</sub>', `導通電阻（on-state resistance，Ω）：${EST.rds * 1000} mΩ（估計值）；六步換相時電流同時流過兩顆。`], ['t<sub>sw</sub>', `切換時間（switching time，s）：上升加下降 ${EST.tsw * 1e9} ns（估計值）。`], ['R<sub>θ</sub>', `熱阻（thermal resistance，K/W）：每 1 W 發熱讓溫度升高幾度，${EST.Rth} K/W（估計值，含槳流冷卻；溫差 1 K = 1 °C）。`]])}
-    ${res([['r-mh', '懸停負載率', 'I<sub>懸停</sub> / 額定'], ['r-mf', '滿油門負載率', 'I<sub>滿油門</sub> / 額定'], ['r-dT', '溫升（°C）', '(P<sub>cond</sub> + P<sub>sw</sub>) · R<sub>θ</sub>'], ['r-pc', '導通損失', 'I² · 2R<sub>DS(on)</sub>'], ['r-ps', '切換損失', '½ V I t<sub>sw</sub> f<sub>sw</sub>'], ['r-eta', '電變效率', 'P<sub>out</sub> ÷ (P<sub>out</sub> + 全部損耗)，P<sub>out</sub> = I · 馬達端平均電壓'], ['r-po', '其他損耗', '死區二極體 + 銅箔焊點 I²·4 mΩ + MCU 與驅動 0.3 W（估計值）']])}
-    <ul class="simple small"><li class="adv-only">本頁效率只算電變本身。無人機頁螺旋槳面板的「電變、導線、接頭 85 mΩ」是用整機實測推力校正的等效電阻，同時吸收了導線、接頭，以及模型沒算到的損耗（例如馬達鐵損、槳的效率誤差），不能拿來直接算電變效率；市售電變實測效率多在 90–97%（經驗值）。</li><li>導通損失與電流平方成正比，大電流時主導；切換損失與頻率成正比。</li><li>選型時持續額定電流應高於常用油門下的電流並保留餘裕；滿油門通常只短暫出現，可對照峰值額定（本機 ${PE.peak} A／${PE.peakS} s）。</li><li class="adv-only">長電源線的電感會在 MOSFET 切換時造成電壓尖峰，需在電變輸入端並聯低 ESR 電容。</li><li>3D 模型中 MOSFET 的顏色代表溫度。</li></ul>
-    <p class="small">損壞實例：下圖四合一電變因焊接不良，一顆 MOSFET 燒毀、輸入電容鼓脹。</p>
-    <div class="ph-row">${window.photoThumb ? window.photoThumb('esc-4in1', '燒毀的 MOSFET 與鼓脹的電容') : ''}</div>
-    ${ESC_REFS}` },
+  { t: '電池與馬達之間', html: () => { const o = ops(); return step({
+    p: ['電池給的是直流電，馬達吃的是三條線輪流來的電。夾在中間這塊小板子負責轉換，叫<b>電子調速器</b>（electronic speed controller, ESC），飛手習慣叫它電變。',
+      `左邊兩條粗線接電池，細線接飛控，聽它說油門要多大。右邊三條線接馬達，什麼時候該換哪一條通電，電變自己判斷。無人機頁那台懸停時，每顆只用約 ${fmt(o.Ih, 1)} A，離額定的 ${PE.A} A 還很遠。`],
+    out: res([['r-ih', '懸停電流'], ['r-if', '滿油門電流']]),
+    calc: res([['r-v', '電池電壓', '標稱；懸停時的端電壓'], ['r-a', '額定電流', `可以一直用；峰值 ${PE.peak} A 只能撐 ${PE.peakS} 秒`]]) + list(['電流 = 馬達扭力 ÷ K<sub>t</sub> + 空載電流，扭力由無人機頁目前的槳與轉速算出。']),
+    notes: list(['板子上有六顆功率開關、推動開關的驅動晶片、一顆小處理器，還有輸入端的電容。', '有些電變會把轉速、電壓、電流和溫度傳回飛控。無人機頁用的 BLHeli_S 原版韌體不會回傳。']) + PIC([['esc-single', '實物：單顆電變'], ['esc-4in1', '實物：四合一電變'], ['esc-4', '整條動力鏈']]), src: ESC_REFS }); } },
+  { t: '六個電子開關', card: true, flow: true, html: () => step({
+    p: ['板子上六顆黑色方塊是電子開關，叫 <b>MOSFET</b>。它們兩顆一組，分給三條馬達線，上面那顆接電池正極，下面那顆接負極。',
+      '按「下一段」一格一格看。每次只開一顆上面的、一顆下面的，電流從一條線進馬達，再從另一條出來，第三條空著。同一組的上下兩顆要是同時打開，電池就直接短路了。'],
+    act: `<div class="ctl-row"><button type="button" class="tool-btn" id="e-pause" aria-pressed="${es.paused}">${es.paused ? '播放' : '暫停'}</button><button type="button" class="tool-btn" id="e-next">下一段</button></div>`,
+    out: `<table class="steps six" id="t-six"><tr><th>段</th><th>上面開</th><th>下面開</th><th>電流</th></tr>${ROWS.map((r, k) => `<tr data-k="${k}"><td>${k + 1}</td><td>Q${r.p + 1}H</td><td>Q${r.n + 1}L</td><td>${EM.PH[r.p]} → ${EM.PH[r.n]}</td></tr>`).join('')}</table>`,
+    calc: fx('V<sub>線</sub> = V<sub>dc</sub>（通電的兩條線之間）', 'c-vl') + gloss([['V<sub>dc</sub>', '電池送到電變的電壓（V）。'], ['QxH／QxL', '第 x 條線上面／下面的 MOSFET。']]),
+    notes: list(['六種組合輪完一次，磁場剛好轉一圈。這種做法叫六步換相。', '每次切換中間會故意空一小段兩顆都關的時間，叫死區（dead time），約幾十到幾百奈秒，用來避免短路。', '黃色粒子是電流的路，和右邊的電路圖同步。']), src: ESC_REFS }) },
+  { t: '佔空比', card: true, flow: true, html: () => step({
+    p: ['電變沒有辦法把電池電壓調低，它的做法是一直開開關關，每秒兩萬多次。開著的時間佔一半，馬達平均拿到的電壓就剩一半。開著的比例叫<b>佔空比</b>（duty cycle）。',
+      '拉動佔空比，看兩條線。橘線在 0 和電池電壓之間跳，藍色的電流卻只有小小的起伏，因為馬達線圈會拖住電流，不讓它突然改變。開關切得快一點，起伏就小一點。'],
+    act: ctl('e-duty', '佔空比', 0, 100, 1) + seg('e-fsw', [[24, '24 kHz'], [48, '48 kHz'], [96, '96 kHz']], es.fsw),
+    out: chart('cv-pwm', 170, '電壓與電流波形') + legend([['#d9480f', '電壓'], ['#3b8fd6', '電流']]),
+    calc: fx(`V<sub>平均</sub> = ${T('e-duty', 'D', '調整佔空比')} · V<sub>dc</sub>`, 'c-vavg') + fx(`ΔI = V<sub>dc</sub> · D(1 − D) / (L · ${T('e-fsw', 'f<sub>sw</sub>', '切換頻率')})`, 'c-ripple') + res([['r-vavg', '平均電壓'], ['r-rip', '電流起伏'], ['r-tsw', '開關一次的時間'], ['r-ton', '其中開著']]) + gloss([['D', '佔空比。'], ['f<sub>sw</sub>', '切換頻率（Hz）。'], ['L', `馬達線圈的電感，${EST.L * 1e6} µH（估計值）。`]]),
+    notes: list(['關掉的瞬間，電流會改走同一條線下面那顆開關繞回來，叫續流。', 'BLHeli_S 原版韌體固定 24 kHz，要 48 或 96 kHz 得換韌體。', '動畫放慢了很多。']), src: ESC_REFS }) },
+  { t: '換相的時機', flow: true, html: () => step({
+    p: ['馬達裡沒有裝感測器，電變靠那條空著的線知道轉子轉到哪裡。磁鐵掃過線圈時會感應出電壓，電壓從正翻到負的那一刻，位置就確定了。電變再等一小段時間，就換下一組開關。',
+      '電流在線圈裡爬升需要時間，轉得快的時候等不及，所以會提早一點換，提早的角度叫<b>超前角</b>（timing advance）。提早太多，低速的扭力反而變小，馬達也可能跟丟轉子，抖一下就停住。'],
+    act: ctl('e-beta', '超前角', 0, 30, 1),
+    out: '<canvas id="cv-wv" class="em-wave" aria-label="感應電壓、電流與扭力"></canvas>' + legend([['#9aa6b4', '感應電壓', 1], [PH[0], '電流'], ['#d9480f', '扭力']]),
+    calc: fx(`θ<sub>換相</sub> = θ<sub>翻轉</sub> + 30° − ${T('e-beta', 'δ', '調整超前角')}`, 'c-tm') + res([['r-hzc', '懸停時每秒換相'], ['r-dt', '每段時間'], ['r-adv', '提早的時間']]) + gloss([['θ', '電氣角。7 對磁極的馬達轉一圈，電氣角走 7 圈。'], ['δ', '超前角（°）。']]),
+    notes: list(['感應電壓叫反電動勢，翻轉的那一刻叫過零點（zero crossing）。', '跟丟轉子叫去同步（desync），在猛推油門時最容易發生。', '有些高階電變改用磁場導向控制（FOC），電流是平滑的弦波，扭力比較順。', '圖上的曲線沒有算電感造成的延遲（估計值）。']), src: ESC_REFS }) },
+  { t: '油門訊號', sig: true, html: () => step({
+    p: ['飛控只用一條細線告訴電變油門多大。早期看脈波有多長，1 毫秒是停，2 毫秒是全開。兩邊的時鐘有一點誤差，油門就不準，所以要先校正。',
+      '現在多半用 <b>DShot</b>，直接送 16 個 0 和 1。高電位停久一點是 1，停短一點是 0，最後四個用來檢查有沒有傳錯。切換格式，看同一個油門送出去的波形差多少。'],
+    act: seg('e-proto', [['pwm', 'PWM'], ['os125', 'OneShot'], ['dshot300', 'DShot300'], ['dshot600', 'DShot600']], es.proto) + ctl('e-thr', '油門', 0, 100, 1),
+    out: chart('cv-sig', 150, '訊號波形'),
+    calc: fx(`值 = 48 + 1999 · ${T('e-thr', 'u', '調整油門')}`, 'c-dv') + res([['r-frame', '送一次要'], ['r-rate', '每秒最多送'], ['r-res', '分得出幾階'], ['r-crc', '檢查碼']]) + gloss([['u', '油門（0–1）。'], ['值', 'DShot 的油門值。0 是停，1–47 留給設定指令，48–2047 才是油門。']]),
+    notes: list(['16 個位元裡，11 個是油門，1 個問要不要回報，4 個是檢查碼（CRC）。', '雙向 DShot 會在同一條線上把轉速送回飛控，飛控拿來濾掉槳的振動。', '3D 模型裡，線上的橘點就是正在送的位元。']), src: ESC_REFS }) },
+  { t: '韌體', html: () => step({
+    p: ['電變上有一顆小處理器，什麼時候換相、開關切多快，都寫在它的程式裡，這種程式叫<b>韌體</b>（firmware）。程式可以換，同一塊板子刷上新的韌體，就可能多出原本沒有的功能。',
+      '裝好馬達才發現轉反了，不必重焊。在設定裡改轉向，電變會把通電的順序倒過來，效果跟對調任兩條馬達線一樣。按按看，馬達會換個方向轉。'],
+    act: seg('e-dir', [[1, '正轉'], [-1, '反轉']], es.dir),
+    out: res([['r-seq', '通電順序']]),
+    calc: fx('反轉：A→B→C 改成 A→C→B', 'c-dir'),
+    notes: '<table class="steps"><tr><th>韌體</th><th>處理器</th><th>特點</th></tr><tr><td>BLHeli_S</td><td>8 位元</td><td>便宜的電變常見，不能回報轉速</td></tr><tr><td>Bluejay</td><td>8 位元</td><td>裝在 BLHeli_S 的板子上，多了雙向 DShot 和 48、96 kHz</td></tr><tr><td>BLHeli_32</td><td>32 位元</td><td>2024 年 6 月停止更新，舊的還能用</td></tr><tr><td>AM32</td><td>32 位元</td><td>開源，現在的主要替代</td></tr></table>' + list(['通常不用拆電變，電腦接飛控就能改設定、換韌體。', `無人機頁那台用的是 ${PE.fw}。`]), src: ESC_REFS }) },
+  { t: '單顆與四合一', stack: true, html: () => step({
+    p: ['單顆電變綁在機臂上，槳往下吹的風可以直接散熱，壞了也只換一顆。缺點是每顆都要拉電源線，焊點多，整理起來比較亂。8 吋這種長機臂的機器常這樣裝。',
+      '四合一把四顆做在同一塊板子上，疊在飛控下面，電源只接一次，也比較輕，5 吋以下的 FPV 幾乎都用它。四顆的熱全擠在中間，壞一顆常常要整塊換。'],
+    act: seg('e-layout', [['single', '單顆'], ['stack', '四合一＋飛控']], es.layout, false),
+    out: res([['r-sgl', '單顆的發熱'], ['r-heat', '四合一的發熱']]),
+    calc: res([['r-per', '每顆用掉額定的幾成'], ['r-tot', '四顆加起來，電池要給']]) + list(['都以滿油門計算，已算進電池壓降。發熱用第 8 步的模型（估計值）。']),
+    notes: list(['四合一標的電流是「每一路」的電流。四路加起來，還要看電源線和焊盤受不受得了。']) + PIC([['esc-single', '單顆電變'], ['esc-4in1', '四合一電變']]), src: ESC_REFS }) },
+  { t: '發熱與選型', heat: true, html: () => { const o = ops(); return step({
+    p: ['開關打開時還是有一點點電阻，電流一過就發熱，電流變兩倍，熱變四倍。每開關一次也會漏掉一些能量，所以把頻率調高，板子也比較燙。拉動電流，看方塊的顏色變紅。',
+      `挑電變看「持續電流」。這台滿油門時每顆約 ${fmt(o.If)} A，用 ${PE.A} A 的電變還有餘裕。標籤上另一個比較大的數字是峰值，只能撐幾秒，不能拿來當平常的用量。`],
+    act: ctl('e-I', '電流', 0, 60, 0.5) + seg('e-fsw2', [[24, '24 kHz'], [48, '48 kHz'], [96, '96 kHz']], es.fsw2),
+    out: chart('cv-loss', 160, '發熱對電流') + legend([['#3b8fd6', '電阻發熱'], ['#d9480f', '全部發熱'], ['#9aa6b4', '懸停、滿油門', 1]]),
+    calc: fx(`P<sub>電阻</sub> = ${T('e-I', 'I', '調整電流')}² · 2R<sub>DS(on)</sub>`, 'c-pc') + fx(`P<sub>切換</sub> = ½ · V<sub>dc</sub> · I · t<sub>sw</sub> · ${T('e-fsw2', 'f<sub>sw</sub>', '切換頻率')}`, 'c-ps') + fx('ΔT = (P<sub>電阻</sub> + P<sub>切換</sub>) · R<sub>θ</sub>', 'c-dt') + res([['r-dT', '溫度上升'], ['r-eta', '電變效率'], ['r-mh', '懸停用掉額定的'], ['r-mf', '滿油門用掉額定的'], ['r-pc', '電阻發熱'], ['r-ps', '切換發熱'], ['r-po', '其他發熱']]) + gloss([['R<sub>DS(on)</sub>', `開關打開時的電阻，${EST.rds * 1000} mΩ（估計值）；電流一次經過兩顆。`], ['t<sub>sw</sub>', `每次切換的過渡時間，${EST.tsw * 1e9} ns（估計值）。`], ['R<sub>θ</sub>', `每瓦發熱會升高幾度，${EST.Rth} K/W（估計值，含槳吹的風）。`]]),
+    notes: list(['長電源線在開關切換時會產生電壓尖峰，所以輸入端要並聯一顆低阻抗電容。', '無人機頁算馬達用的 85 mΩ 是整條線路加上模型誤差的等效值，不能直接拿來算電變效率。市售電變實測多在 90–97%（經驗值）。', '下圖的四合一電變因為焊接不良，燒掉一顆 MOSFET，電容也鼓起來了。']) + PIC([['esc-4in1', '燒毀的 MOSFET 與鼓脹的電容']]), src: ESC_REFS }); } },
 ];
 
 // ---------- 鏡頭 ----------
@@ -362,16 +325,9 @@ const LABELS = [
 
 // ---------- 說明欄 ----------
 function render() {
-  const n = STEPS.length, S = STEPS[es.step];
-  info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">4 · 電子調速器原理</div><h2>電子調速器</h2><p class="sub">${PE.model} · ${PE.fw} · 每軸一顆</p>
-    <div class="stepper s4" role="tablist">${STEPS.map((s, i) => `<button type="button" role="tab" data-s="${i}" aria-selected="${i === es.step}" title="${s.t}"><span>${i + 1}</span>${s.s}</button>`).join('')}</div></div>
-    <div class="step-body"><div class="step-k">步驟 ${es.step + 1}／${n}</div><h3>${S.t}</h3>${S.html()}</div>
-    <div class="step-nav"><button type="button" class="tool-btn" id="e-prev" ${es.step ? '' : 'disabled'}>← 上一步</button>
-    <button type="button" class="tool-btn primary" id="e-fwd">${es.step < n - 1 ? `下一步：${STEPS[es.step + 1].t} →` : '下一節：5 電池原理 →'}</button></div>`;
-  window.ADV && window.ADV.layer(info, 'esc', es.step);
-  info.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => go(+b.dataset.s)));
-  q('e-prev').addEventListener('click', () => go(es.step - 1));
-  q('e-fwd').addEventListener('click', () => es.step < n - 1 ? go(es.step + 1) : window.LINK && window.LINK.go('battery', { step: 0 }));
+  const k = es.step;
+  info.innerHTML = `<div class="step-body"><h3>${STEPS[k].t}</h3>${STEPS[k].html()}</div>`;
+  dress(info, { id: 'esc', here: '電子調速器', steps: STEPS.map(s => s.t), k, go, prev: ['motor', '馬達', { type: 'brushed', step: 0 }], next: ['battery', '電池'] });
   bind([['e-duty', 'duty'], ['e-thr', 'thr'], ['e-beta', 'beta'], ['e-I', 'I']], es, update);
   segBind('e-fsw', es, 'fsw', update); segBind('e-fsw2', es, 'fsw2', update); segBind('e-proto', es, 'proto', update, false); segBind('e-dir', es, 'dir', update); segBind('e-layout', es, 'layout', update, false);
   const pb = q('e-pause'); if (pb) pb.addEventListener('click', e => { es.paused = !es.paused; e.currentTarget.setAttribute('aria-pressed', es.paused); e.currentTarget.textContent = es.paused ? '播放' : '暫停'; });
@@ -380,8 +336,6 @@ function render() {
   bindTerms(); info.scrollTop = 0; update();
 }
 function go(k) { es.step = Math.max(0, Math.min(STEPS.length - 1, k)); if (es.step === 6) es.layout = es.layout || 'single'; if (es.step === 7) { const o = ops(); es.I = Math.round(o.Ih * 2) / 2; } render(); goShot(); }
-const back = () => window.LINK && window.LINK.go('drone', { open: 'esc:' + ((es.ctx && es.ctx.from) || 'M1') });
-info.addEventListener('click', e => { if (e.target.closest('[data-up]')) back(); });
 
 function update() {
   const o = ops(), k6 = Math.floor((((es.ang * es.dir) % TAU) + TAU) % TAU / (Math.PI / 3)) % 6, r = ROWS[k6];

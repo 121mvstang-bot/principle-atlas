@@ -1,15 +1,15 @@
 // 原理圖鑑｜無人機 3 馬達原理（有刷、無刷、伺服、步進）
 // 四種馬達的程序化 3D 模型 + 互動說明欄。零件幾何在 motor-geo.js，材質、燈光、描邊在 drone-kit.js。
 import * as THREE from 'three';
-import { droneKit, plastic, lamMat } from './drone-kit.js?v=1360';
-import * as MG from './motor-geo.js?v=1360';
-import * as PG from './part-geo.js?v=1360';
+import { droneKit, plastic, lamMat } from './drone-kit.js?v=1370';
+import * as MG from './motor-geo.js?v=1370';
+import * as PG from './part-geo.js?v=1370';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import * as EM from './motor-em.js?v=1360';
-import { sectionMat } from './lab-look.js?v=1360';
-import { pcb, addPcb } from './pcb-geo.js?v=1360';
-import { limitZoom } from './zoom-limit.js?v=1360';
-import { initExplode } from './motor-explode.js?v=1360';   // 12/14：3.2 無刷馬達爆炸圖
+import * as EM from './motor-em.js?v=1370';
+import { sectionMat } from './lab-look.js?v=1370';
+import { pcb, addPcb } from './pcb-geo.js?v=1370';
+import { limitZoom } from './zoom-limit.js?v=1370';
+import { initExplode } from './motor-explode.js?v=1370';   // 12/14：3.2 無刷馬達爆炸圖
 
 const $ = id => document.getElementById(id);
 const canvas = $('mcanvas'), stage = canvas.parentElement, info = $('minfo');

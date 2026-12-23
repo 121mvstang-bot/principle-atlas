@@ -54,7 +54,7 @@
   }
   function foot(info, o) {
     const f = info.querySelector(':scope > .p2-foot') || info.appendChild(document.createElement('div')); f.className = 'p2-foot';
-    const S = segments(info, o), k = S.findIndex(s => s.on), pv = S[k - 1] || o.prev, nx = S[k + 1] || o.next;
+    const S = segments(info, o); f.classList.toggle('many', S.length > 5); const k = S.findIndex(s => s.on), pv = S[k - 1] || o.prev, nx = S[k + 1] || o.next;
     f.innerHTML = `<button type="button" class="p2-prev" data-p2="p" ${pv ? '' : 'disabled'} aria-label="上一步${pv ? '：' + esc(pv.t) : ''}">←</button>
       <div class="stepper p2-seg" role="tablist" aria-label="步驟">${S.map((s, i) => `<button type="button" role="tab" data-p2="${i}" data-s="${s.id}" class="${s.gap && i ? 'gap' : ''}" aria-selected="${i === k}" title="${esc(s.t)}" aria-label="${esc(s.n + ' ' + s.t)}"><b>${esc(s.n)}</b></button>`).join('')}</div>
       <button type="button" class="p2-next" data-p2="n" ${nx ? '' : 'disabled'}>${nx ? esc(nx.s || nx.t) + ' →' : '看完了'}</button>`;
@@ -84,5 +84,5 @@ const bar = subBar(info), h4 = info.querySelector('.es-h'), on = bar && [...bar.
   function machine(info, model, view, step, subs, prev, next, go, STEPS) { const N = i => window.MACH_CH.numOf(model, i), id = subs.map(s => s[model]);
     dress(info, { layer: 1, goto: `${view}:${step}`, here: `${REG().VIEWS[view].name} ${N(step)}`, steps: id.map(i => STEPS[i].t), nums: id.map(N), sid: id, k: id.indexOf(step), go,
       prev: prev != null && { t: STEPS[prev].t, go: () => go(prev) }, next: next != null && { t: STEPS[next].t, s: STEPS[next].s, go: () => go(next) } }); }
-  window.PANEL = { dress, machine, related };
+  window.PANEL = { dress, machine, related, more };
 })();

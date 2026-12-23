@@ -2,10 +2,11 @@
 // 沿用無人機頁的整機模型（js/drone/quad-model.js）。滾轉軸的串級 PID 以 1 kHz 數值模擬，
 // 3D 機體依模擬結果滾轉，四顆馬達上方的箭頭長度即推力。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1360';
+import { evenLights } from './mach-light.js?v=1370';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { simple as quadModel } from '../drone/quad-model.js?v=1360';
-import { limitZoom } from './zoom-limit.js?v=1360';
+import { simple as quadModel } from '../drone/quad-model.js?v=1370';
+import { limitZoom } from './zoom-limit.js?v=1370';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1370';
 
 const $ = id => document.getElementById(id);
 const canvas = $('ctcanvas'), stage = canvas.parentElement, info = $('ctinfo');
@@ -251,93 +252,60 @@ function kalman() {
 }
 
 // ---------- 步驟 ----------
-const REFS = `<h3 class="refs-h">延伸閱讀</h3>
-  <ul class="refs"><li>PX4 User Guide, “Controller Diagrams,” “Multicopter PID Tuning Guide,” “Control Allocation.”</li><li>R. Mahony, V. Kumar, P. Corke, “Multirotor Aerial Vehicles,” <i>IEEE Robotics &amp; Automation Magazine</i>, 19(3), 2012.</li><li>K. J. Åström, R. M. Murray, <i>Feedback Systems</i>, 2nd ed., Princeton Univ. Press, 2021, Ch. 10–11.</li><li>G. Welch, G. Bishop, “An Introduction to the Kalman Filter,” UNC TR 95-041.</li></ul>`;
-const A = (x, l) => window.ADV ? window.ADV.box(x, l) : x;
-const rows = r => r.map(x => `<tr>${x.map((c, i) => `<td${i === 3 ? ' class="adv-col"' : ''}>${c}</td>`).join('')}</tr>`).join('');
+const REFS = refs(['PX4 User Guide, “Controller Diagrams,” “Multicopter PID Tuning Guide,” “Control Allocation.”', 'R. Mahony, V. Kumar, P. Corke, “Multirotor Aerial Vehicles,” <i>IEEE Robotics &amp; Automation Magazine</i>, 19(3), 2012.', 'K. J. Åström, R. M. Murray, <i>Feedback Systems</i>, 2nd ed., Princeton Univ. Press, 2021, Ch. 10–11.', 'G. Welch, G. Bishop, “An Introduction to the Kalman Filter,” UNC TR 95-041.']);
 const STEPS = [
-  { t: '控制架構', e: 'Control Architecture', s: '架構', lv: 'b', pre: [], easy: '無人機像騎腳踏車，要一直小幅修正才不會倒。控制器一層管一層：外層決定「要往哪裡傾」，內層負責「轉得多快」。', html: () => `
-    <p>多旋翼本身不穩定：沒有控制器，任何擾動都會讓它翻倒。PX4 把控制拆成一層包一層的串級迴路（cascade control），外層算出內層的目標，越內層越快。</p>
-    <table class="steps"><tr><th>迴路</th><th>輸入 → 輸出</th><th>頻率</th><th class="adv-col">PX4 模組</th></tr>
-      ${rows([['位置', '位置誤差 → 速度目標', '50 Hz', 'mc_pos_control'], ['速度', '速度誤差 → 推力向量（傾角＋油門）', '50 Hz', 'mc_pos_control'], ['角度', '角度誤差 → 角速度目標', '250 Hz', 'mc_att_control'], ['角速度', '角速度誤差 → 力矩', '400 Hz（預設，IMU_GYRO_RATEMAX 可設到 2 kHz）', 'mc_rate_control'], ['混控', '力矩＋推力 → 四顆馬達', '同角速度環', 'control_allocator'], ['電變', '油門 → 馬達轉速', '同角速度環（DShot 每次更新送一個訊框）', 'dshot']])}</table>
-    ${gloss([['串級控制', '外環輸出當作內環的設定值。內環要比外環快 3–10 倍，外環才能把內環視為「立即達成」。'], ['設定值', '控制目標（setpoint），例如期望的滾轉角。']])}
-    <ul class="simple small"><li>本頁以滾轉軸為例；俯仰軸相同，偏航軸靠槳的反扭矩，力矩小很多。</li><li>左側 3D 為無人機頁的整機模型，綠色箭頭是各馬達的推力。</li></ul>
-    ${A(`${gloss([['uORB', 'PX4 模組之間傳遞資料的發布／訂閱（publish/subscribe）機制。']])}<ul class="simple small"><li>手動「自穩模式」（Stabilized）只用到角度環以內；「定點模式」（Position）才用到全部迴路。</li></ul>`, '進階：PX4 模組與飛行模式')}` },
-  { t: '動力學模型', e: 'Rigid-Body Dynamics', s: '動力學', lv: 'b', pre: ['torque'], easy: '推力一邊多、一邊少，機體就開始轉，而且越轉越快，不會自己停下來。這就是為什麼一定要有控制器。', html: () => `
-    <p>控制器要先知道被控體怎麼反應。滾轉時，一側馬達加推力、另一側減推力，產生力矩；機體以轉動慣量抵抗角加速度。這就是控制器面對的「受控體」（plant）。</p>
-    ${ctl('c-dT', '每顆推力差 δ', 0, 4, 0.05)}
-    ${res([['r-alpha', '角加速度', 'τ ÷ J'], ['r-t20', '傾斜 20° 所需時間', '√(2θ ÷ φ̈)']])}
-    ${A(`${fx(`J φ̈ = τ，τ = 4 · l · ${T('c-dT', 'δ')}`, 'c-dyn')}
-    ${fx('T(s) = T<sub>cmd</sub>(s) ÷ (τ<sub>m</sub> s + 1)', 'c-lag')}
-    ${gloss([['J', '滾轉轉動慣量（moment of inertia，kg·m²）：馬達與槳視為點質量，其餘集中在中心（估計值）。'], ['l', '馬達到滾轉軸的距離（m）：由 3D 模型的馬達位置量出。'], ['δ', '每顆馬達的推力增減量（N）：左側兩顆 +δ、右側兩顆 −δ。'], ['τ<sub>m</sub>', `馬達＋槳的推力時間常數（s）：${TM}（估計值）。`]])}
-    ${res([['r-m', '全機質量', '無人機頁設定'], ['r-l', '力臂 l', '模型量測'], ['r-J', '轉動慣量 J', '估計值'], ['r-tmax', '最大滾轉力矩', '4 l × 推力餘裕']])}
-    <ul class="simple small"><li>推力餘裕 = 單顆最大推力 − 懸停推力；滿載或低電壓時餘裕變小，控制力也變弱。</li></ul>`)}
-    <ul class="simple small"><li>角加速度 φ̈ 是「角速度每秒增加多少」：力矩一給，角速度就持續增加，不會自己停，所以多旋翼需要回饋控制。</li></ul>` },
-  { t: '比例控制', e: 'Proportional Control', s: 'P', mode: 'p', lv: 'b', pre: ['step'], easy: '偏多少就修多少：差得越多，出力越大。增益 K<sub>p</sub> 決定「每差一點要出多少力」。', html: () => `
-    <p>最簡單的回饋：誤差越大，力矩越大。角速度環的比例增益決定反應快慢；太小反應遲鈍，太大時馬達延遲會讓它來回超調甚至震盪。</p>
-    ${ctl('c-kp', '比例增益 K<sub>p</sub>', 0.02, 0.6, 0.005)}
-    <canvas id="cv-p" class="anim" style="height:180px" aria-label="角速度步階響應"></canvas>
-    <div class="legend-row"><span class="dash" style="--c:#9aa6b4">設定值 60 °/s</span><span style="--c:#d9480f">實際角速度</span><span style="--c:#2f9e44">輸出 u（右軸）</span></div>
-    ${res([['r-tr', '上升時間', '10%→90%'], ['r-os', '超調量', '峰值超過設定值的比例']])}
-    <ul class="simple small"><li><b>機體一直轉是正常的。</b>這一步只有內層的角速度環，目標是「每秒轉 60°」而不是「轉到某個角度」，所以 1.5 秒內會一路轉到約 85°。這就是 PX4 特技模式（Acro）的手感；步驟 5 加上角度環，才會停在指定角度。動畫在模擬結束後會慢慢轉回水平再重播。</li><li>把 K<sub>p</sub> 往右拉：反應變快，但開始衝過頭、來回晃。</li></ul>
-    ${A(`${fx(`u = ${T('c-kp', 'K<sub>p</sub>')} · (ω<sub>sp</sub> − ω)，τ = u · τ<sub>max</sub>`, 'c-pf')}
-    ${gloss([['u', '正規化力矩指令（−1…1）。'], ['ω<sub>sp</sub>', '角速度設定值（°/s）。'], ['K<sub>p</sub>', 'PX4 參數 MC_ROLLRATE_P，預設 0.15。']])}
-    ${res([['r-ts', '穩定時間', '進入 ±5%'], ['r-pm', '相位裕度', '開迴路交越頻率處']])}
-    <ul class="simple small"><li>相位裕度（phase margin）是離震盪還有多少相位延遲的空間；一般希望大於 45°（見本節步驟 6）。</li><li>3D 機體依模擬結果滾轉，每 2.5 秒重播一次。</li></ul>`)}` },
-  { t: 'PID 與擾動', e: 'PID & Disturbance', s: 'PID', mode: 'pid', lv: 'b', pre: ['integral'], easy: 'P 看「現在差多少」，I 看「已經差了多久」並慢慢補足，D 看「變化有多快」並提前煞車。', html: () => `
-    <p>只有比例項時，持續的外力（例如重心偏、側風）會留下穩態誤差。積分項把誤差累加起來慢慢補足；微分項看角速度變化率，提前踩煞車，減少超調。</p>
-    ${ctl('c-kp', 'K<sub>p</sub>', 0.02, 0.6, 0.005)}${ctl('c-ki', 'K<sub>i</sub>', 0, 1, 0.01)}${ctl('c-kd', 'K<sub>d</sub>', 0, 0.01, 0.0002)}
-    ${ctl('c-dist', '0.8 s 時加入擾動力矩', -0.4, 0.4, 0.01)}
-    <canvas id="cv-pid" class="anim" style="height:180px" aria-label="PID 響應與擾動"></canvas>
-    <div class="legend-row"><span class="dash" style="--c:#9aa6b4">設定值</span><span style="--c:#d9480f">實際角速度</span><span style="--c:#2f9e44">u（右軸）</span></div>
-    ${res([['r-dip', '擾動造成的最大偏差', '0.8 s 之後'], ['r-ess2', '擾動後恢復時間', '回到目標 ±5% 並保持']])}
-    <ul class="simple small"><li>機體一直轉是正常的：這裡控制的仍是角速度（每秒 60°），不是角度，原因見上一步。</li><li>把 K<sub>i</sub> 拉到 0：擾動後角速度永遠回不到設定值。</li><li>擾動一來，P 先頂住；接著積分慢慢接手，把剩下的誤差補回來，所以恢復要一點時間。K<sub>i</sub> 越大越快補回，但太大會來回晃。</li></ul>
-    ${A(`${fx(`u = ${T('c-kp', 'K<sub>p</sub>')} e + ${T('c-ki', 'K<sub>i</sub>')} ∫e dt − ${T('c-kd', 'K<sub>d</sub>')} dω/dt`, 'c-pidf')}
-    ${gloss([['K<sub>i</sub>', 'MC_ROLLRATE_I，預設 0.2；積分量限制 ±0.3。'], ['K<sub>d</sub>', 'MC_ROLLRATE_D，預設 0.003；微分作用在量測值上，避免設定值跳動時產生尖峰，並經 20 Hz 二階低通（IMU_DGYRO_CUTOFF，PX4 目前預設；舊版為 30 Hz）。'], ['擾動', `外加力矩（N·m）。`]])}
-    ${res([['r-os2', '超調量', '步階響應'], ['r-pm2', '相位裕度', '開迴路'], ['r-ti', '積分時間 T<sub>i</sub>', 'K<sub>p</sub> ÷ K<sub>i</sub>；約 3 T<sub>i</sub> 才補回']])}
-    <ul class="simple small"><li>K<sub>d</sub> 太大會放大感測器雜訊（見第 7 節振動與濾波），馬達發燙。</li></ul>`)}` },
-  { t: '串級：角度環', e: 'Cascaded Attitude Loop', s: '串級', mode: 'ang', lv: 'b', pre: ['timeconst'], easy: '飛手要的是「傾 20°」；角度環把它翻譯成「每秒要轉多快」，交給內層的角速度環去做。', html: () => `
-    <p>飛手推桿要的是角度，不是角速度。角度環用比例控制，把角度誤差換成角速度目標，交給內層的角速度環。因為內環很快，外環只需要一個 P。</p>
-    ${ctl('c-kang', '角度增益 K<sub>ang</sub>', 1, 15, 0.1)}
-    <canvas id="cv-ang" class="anim" style="height:190px" aria-label="角度步階響應"></canvas>
-    <div class="legend-row"><span class="dash" style="--c:#9aa6b4">目標 20°</span><span style="--c:#d9480f">滾轉角</span><span style="--c:#8e6bd8">角速度（右軸）</span></div>
-    ${res([['r-tr3', '上升時間', '10%→90%'], ['r-os3', '超調量', '']])}
-    ${A(`${fx(`ω<sub>sp</sub> = ${T('c-kang', 'K<sub>ang</sub>')} (φ<sub>sp</sub> − φ)，|ω<sub>sp</sub>| ≤ 220 °/s`, 'c-angf')}
-    ${gloss([['K<sub>ang</sub>', 'MC_ROLL_P（1/s），預設 6.5：每 1° 誤差要求 6.5 °/s。'], ['220 °/s', 'MC_ROLLRATE_MAX，自穩模式的角速度上限。']])}
-    ${res([['r-ts3', '穩定時間', '±5%'], ['r-wpk', '角速度峰值', '']])}
-    <ul class="simple small"><li>外環近似一階系統，時間常數約 1/K<sub>ang</sub>；K<sub>ang</sub> 太大時外環追上內環的速度，兩層互相干擾而震盪。</li></ul>`)}` },
-  { t: '延遲與穩定', e: 'Delay & Stability', s: '延遲', mode: 'ang', lv: 'b', pre: ['phase'], easy: '修正來得太晚，就會修過頭、來回晃。延遲越多（例如第 7 節的濾波截止頻率設得越低），同一組增益越容易震盪。', html: () => `
-    <p>回饋路上每一點延遲都會吃掉相位裕度：陀螺儀低通濾波、通訊、電變與馬達加速。延遲到一定程度，同一組增益就會開始震盪。這也是第 7 節裡濾波截止頻率不能太低的原因。</p>
-    ${ctl('c-delay', '量測延遲', 0, 20, 0.5)}
-    <canvas id="cv-del" class="anim" style="height:180px" aria-label="延遲對響應的影響"></canvas>
-    <div class="legend-row"><span class="dash" style="--c:#9aa6b4">目標 20°</span><span style="--c:#d9480f">滾轉角</span><span style="--c:#ced4da">無延遲時</span></div>
-    ${res([['r-pm3', '相位裕度', '含延遲'], ['r-os4', '角度超調量', '']])}
-    ${A(`${fx(`∠L(jω<sub>c</sub>) 多減 ω<sub>c</sub> · ${T('c-delay', 'T<sub>d</sub>')}，PM = 180° + ∠L(jω<sub>c</sub>)`, 'c-pmf')}
-    ${gloss([['T<sub>d</sub>', '純延遲（ms）。'], ['ω<sub>c</sub>', '交越頻率（crossover frequency）：開迴路增益等於 1 的頻率。'], ['PM', '相位裕度（°）。']])}
-    ${res([['r-fc', '交越頻率', '角速度環'], ['r-lost', '延遲吃掉的相位', 'ω<sub>c</sub> T<sub>d</sub>']])}
-    <ul class="simple small"><li>40 Hz 二階低通在 10 Hz 的相位延遲約 20.7°，等效約 5.7 ms；加上動態陷波約 6 ms（第 7 節步驟 8）。本頁預設 2 ms 只代表其餘延遲，可自行加大比較。</li><li>調參順序：先把濾波與硬體延遲降到最低，再提高增益。</li></ul>`)}` },
-  { t: '混控', e: 'Control Allocation', s: '混控', lv: 'b', pre: [], easy: '控制器只會說「往右滾一點、往前俯一點、轉頭一點」；混控把這些翻成四顆馬達各自要轉多快。', html: () => `
-    <p>控制器輸出的是三軸力矩和總推力，混控（mixer，PX4 稱 control allocation）把它們分配到四顆馬達。輸出超過 0–100% 時，必須決定先犧牲誰：PX4 先保滾轉、俯仰，再平移油門，最後才縮小偏航。</p>
-    ${ctl('c-mT', '油門 T', 0, 1, 0.01)}${ctl('c-mR', '滾轉 R', -0.6, 0.6, 0.01)}${ctl('c-mP', '俯仰 P', -0.6, 0.6, 0.01)}${ctl('c-mY', '偏航 Y', -0.6, 0.6, 0.01)}
-    <table class="steps" id="mixt"></table>
-    ${gloss([['M1–M4', 'PX4 四旋翼 X 型編號：M1 右前（逆時針）、M2 左後（逆時針）、M3 左前（順時針）、M4 右後（順時針）。']])}
-    <ul class="simple small"><li>3D 箭頭為各馬達輸出；偏航時對角兩顆一起變化，所以偏航力矩最弱、最先被犧牲。</li></ul>
-    ${A(`${fx(`u<sub>i</sub> = ${T('c-mT', 'T')} + ${T('c-mR', 'R')} r<sub>i</sub> + ${T('c-mP', 'P')} p<sub>i</sub> + ${T('c-mY', 'Y')} y<sub>i</sub>`, 'c-mixf')}
-    ${gloss([['r<sub>i</sub>, p<sub>i</sub>, y<sub>i</sub>', '各馬達的滾轉、俯仰、偏航係數（±1）：滾轉右傾時左側加速；偏航靠反扭矩，同轉向的兩顆一起加速。'], ['airmode', '油門很低時仍保留姿態控制力：允許平移油門。']])}
-    ${res([['r-krp', '滾轉／俯仰縮放', '1 = 未飽和'], ['r-ky', '偏航縮放', '1 = 未犧牲'], ['r-shift', '油門平移', 'airmode']])}`, '進階：混控公式與飽和處理')}` },
-  { t: '狀態估計：卡爾曼濾波', e: 'Kalman Filter', s: '估計', lv: 'a', pre: ['noise', 'matrix'], easy: '加速度計反應快但會越積越偏，氣壓計不會偏但讀值很吵。卡爾曼濾波依兩者的可信度，自動決定各聽多少。', html: () => `
-    <p>控制器用的高度、速度都是估計值。卡爾曼濾波（Kalman filter）每一步先用加速度計預測，再用氣壓計修正；修正的比例（卡爾曼增益）由兩者的雜訊大小自動決定。PX4 的 EKF2 是同一個想法的多維、非線性版本。</p>
-    ${ctl('c-sb', '氣壓計雜訊 σ<sub>z</sub>', 0.05, 2, 0.05)}${ctl('c-sa', '加速度計雜訊 σ<sub>a</sub>', 0.02, 2, 0.02)}
-    <canvas id="cv-kf" class="anim" style="height:190px" aria-label="卡爾曼濾波高度估計"></canvas>
-    <div class="legend-row"><span style="--c:#ced4da">氣壓計量測</span><span style="--c:#17202b">真實高度</span><span style="--c:#d9480f">卡爾曼估計</span><span class="dash" style="--c:#2f9e44">增益 K（右軸）</span></div>
-    ${res([['r-rz', '氣壓計 RMS 誤差', '15 s 模擬'], ['r-rx', '估計 RMS 誤差', '15 s 模擬']])}
-    <ul class="simple small"><li>把氣壓計雜訊拉大：增益 K 變小，濾波器更相信加速度計的預測。</li></ul>
-    ${A(`${fx('預測：x̂⁻ = F x̂ + B a，P⁻ = F P Fᵀ + Q', 'c-kf1')}
-    ${fx(`更新：K = P⁻Hᵀ (H P⁻ Hᵀ + R)⁻¹，x̂ = x̂⁻ + K (z − H x̂⁻)`, 'c-kf2')}
-    ${gloss([['x̂', '估計狀態 [高度, 垂直速度]。'], ['P', '估計誤差的共變異數矩陣。'], ['Q', `製程雜訊：由加速度計雜訊 ${'σ<sub>a</sub>'} 推得。`], ['R', '量測雜訊：σ<sub>z</sub>²。'], ['K', '卡爾曼增益：0 表示完全相信預測，1 表示完全相信量測。']])}
-    ${res([['r-kss', '穩態增益 K', '高度分量']])}
-    <ul class="simple small"><li>模擬：3 s 起爬升再減速，10 s 起下降再減速。</li><li>EKF2 估計 24 個狀態（姿態、速度、位置、陀螺與加速度計偏差、地磁、風速），融合 IMU、GPS、氣壓計、磁力計、光流等。</li></ul>`)}
-    ${REFS}` },
+  { t: '一層管一層', html: () => step({
+    p: ['把一根掃把立在手心，手得一直動才不會倒。四旋翼也站不穩，放著不管，一陣風就翻了。飛控每秒看好幾百次機身的狀態，馬上調四顆馬達的轉速。',
+      '它把工作分成幾層。最外層管飛到哪裡，往內決定要傾斜多少，再往內決定轉多快，最裡面才分配給馬達。裡面的更新得比外面快，這種排法叫<b>串級控制</b>（cascade control）。'],
+    notes: `<table class="steps"><tr><th>哪一層</th><th>收到什麼、送出什麼</th><th>每秒</th></tr>${[['位置', '差多遠 → 要飛多快', '50 次'], ['速度', '快慢差多少 → 要傾多少', '50 次'], ['角度', '歪多少 → 要轉多快', '250 次'], ['轉速', '轉得夠不夠快 → 出多少力', '400 次'], ['混控', '出多少力 → 四顆馬達各多少', '400 次']].map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>` + list(['綠色箭頭是每顆馬達的推力。本頁都拿左右滾轉當例子，前後俯仰的道理一樣。', '表中是 PX4 的預設值，轉速那一層最快可以設到每秒 2000 次。', '飛特技時只留最裡面兩層，飛手的搖桿直接指揮轉多快。']), src: REFS }) },
+  { t: '推力差讓機身轉', html: () => step({
+    p: ['左邊兩顆推得多一點，右邊兩顆少一點，機身就往右倒。推力差得多，倒得就快。只要差還在，機身會一直加速轉下去，不會自己停。',
+      '拉拉看每顆差多少。只差 1 牛頓，傾斜 20 度用不到十分之二秒，人的手根本來不及救。重的東西集中在中間，機身轉起來比較靈活；電池掛在兩端就會變笨重。'],
+    act: ctl('c-dT', '每顆差多少推力', 0, 4, 0.05),
+    out: res([['r-t20', '傾斜 20° 要花'], ['r-alpha', '角加速度']]),
+    calc: fx(`J φ̈ = τ，τ = 4 · l · ${T('c-dT', 'δ')}`, 'c-dyn') + fx('T = T<sub>指令</sub> ÷ (τ<sub>m</sub> s + 1)', 'c-lag') + res([['r-J', '轉動慣量 J'], ['r-l', '力臂 l'], ['r-m', '全機質量'], ['r-tmax', '最大力矩']]) + gloss([['J', '轉動慣量（kg·m²）：東西離中心多遠、多重，決定多難轉（估計值）。'], ['l', '馬達到中線的距離，由 3D 模型量出。'], ['δ', '每顆馬達多推或少推的力（N）。'], ['τ<sub>m</sub>', `馬達改變轉速要花的時間，${TM} s（估計值）。`]]),
+    notes: list(['力乘上距離叫力矩，見<a class="lk" href="#torque" data-goto="torque:0">力矩與傳動比</a>。', '馬達離滿油門還有多少空間，決定能出多大的力矩。電池快沒電時空間變小，機身會變得沒力。']), src: REFS }) },
+  { t: '差多少，修多少', mode: 'p', html: () => step({
+    p: ['最直覺的修法是差得多就用力修，差得少就輕輕修，這叫<b>比例控制</b>。比例的大小由 K<sub>p</sub> 決定。這一步要求機身每秒轉 60 度，看橘線多快追上虛線。',
+      '把 K<sub>p</sub> 往右拉，追得快，可是會衝過頭再彈回來，太大就晃個不停。往左拉很安穩，卻慢吞吞。畫面裡的機身一直轉是正常的，因為這一層只管轉多快，不管轉到哪裡。'],
+    act: ctl('c-kp', 'K<sub>p</sub>', 0.02, 0.6, 0.005),
+    out: chart('cv-p', 180, '轉速追上目標的過程') + legend([['#9aa6b4', '要求每秒 60°', 1], ['#d9480f', '實際轉速'], ['#2f9e44', '出多少力']]),
+    calc: fx(`u = ${T('c-kp', 'K<sub>p</sub>')} · (ω<sub>目標</sub> − ω)，τ = u · τ<sub>最大</sub>`, 'c-pf') + res([['r-tr', '追上要花'], ['r-os', '衝過頭'], ['r-ts', '穩下來要花'], ['r-pm', '相位裕度']]) + gloss([['u', '出力的比例，−1 到 1。'], ['ω', '機身轉速（°/s）。'], ['K<sub>p</sub>', 'PX4 參數 MC_ROLLRATE_P，預設 0.15。']]),
+    notes: list(['相位裕度是離晃動還有多少距離，通常希望大於 45°。', '畫面每 2.5 秒重播一次，中間會慢慢轉回水平。']), src: REFS }) },
+  { t: '加上 I 和 D', mode: 'pid', html: () => step({
+    p: ['在 0.8 秒的時候，有人往機臂推了一把。只有 P 的話，它頂住了大部分，卻一直留著一點差距。<b>I</b> 會記得已經差了多久，差得久就慢慢多出一點力，把剩下的補齊。',
+      '<b>D</b> 看的是變化有多快，快到目標時先踩煞車，免得衝過頭。把 K<sub>i</sub> 拉到 0，就一直差那麼一點。再把 K<sub>d</sub> 調大，晃動會變小，但是太大會把感測器的雜訊也放大，馬達變燙。'],
+    act: ctl('c-ki', 'K<sub>i</sub>', 0, 1, 0.01) + ctl('c-kd', 'K<sub>d</sub>', 0, 0.01, 0.0002) + ctl('c-dist', '推多大力', -0.4, 0.4, 0.01),
+    top: true, out: chart('cv-pid', 180, '被推一把之後的反應') + legend([['#9aa6b4', '目標', 1], ['#d9480f', '實際轉速'], ['#2f9e44', '出多少力']]),
+    calc: fx(`u = ${T('c-kp', 'K<sub>p</sub>')} e + ${T('c-ki', 'K<sub>i</sub>')} ∫e dt − ${T('c-kd', 'K<sub>d</sub>')} dω/dt`, 'c-pidf') + res([['r-dip', '最多被推離'], ['r-ess2', '恢復要花'], ['r-os2', '衝過頭'], ['r-pm2', '相位裕度'], ['r-ti', 'K<sub>p</sub> ÷ K<sub>i</sub>']]) + gloss([['e', '目標減實際。'], ['K<sub>i</sub>', 'MC_ROLLRATE_I，預設 0.2。'], ['K<sub>d</sub>', 'MC_ROLLRATE_D，預設 0.003；只看量到的轉速，並先濾掉 20 Hz 以上。']]),
+    notes: list(['三個字母是比例（proportional）、積分（integral）、微分（derivative）。', 'I 累積的量有上限（±0.3），免得飛機卡在地上時一直累積，一離地就翻。', '重心偏一點、側風一直吹，都要靠 I 來補。']), src: REFS }) },
+  { t: '要角度，不要轉速', mode: 'ang', html: () => step({
+    p: ['一般飛的時候，飛手推搖桿想要的是傾 20 度。外面這一層先看還差幾度，差得多就叫裡面轉快一點，快到了就放慢，剛好停在 20 度。真正出力的事交給裡面那層。',
+      `把增益調高，機身反應變快。調過頭時，外層下指令的速度追上了內層，兩邊互相搶，機身就開始晃。內層要比外層快三倍以上，兩層才配合得好。`],
+    act: ctl('c-kang', '角度增益', 1, 25, 0.5),
+    out: chart('cv-ang', 190, '角度追上目標的過程') + legend([['#9aa6b4', '目標 20°', 1], ['#d9480f', '傾斜角度'], ['#8e6bd8', '轉速']]),
+    calc: fx(`ω<sub>目標</sub> = ${T('c-kang', 'K')} (φ<sub>目標</sub> − φ)，最多 220 °/s`, 'c-angf') + res([['r-tr3', '追上要花'], ['r-os3', '衝過頭'], ['r-ts3', '穩下來要花'], ['r-wpk', '最高轉速']]) + gloss([['K', 'MC_ROLL_P，預設 6.5：差 1 度就要求每秒轉 6.5 度。'], ['220 °/s', 'MC_ROLLRATE_MAX，轉速的上限。']]),
+    src: REFS }) },
+  { t: '慢半拍的後果', mode: 'ang', html: () => step({
+    p: ['洗澡時調水溫，轉了龍頭，水過幾秒才變熱，很容易轉過頭，一下太燙一下太冷。飛控也怕慢。感測器要濾波，馬達加速要時間，它看到的都是一小段時間以前的機身。',
+      '增益都不動，只把延遲往上加。接近 30 毫秒，曲線開始抖；再多幾毫秒，晃動一路放大，停不下來。這時調低增益只是治標，先減少濾波、換反應快的電變，才有空間調高。'],
+    act: ctl('c-delay', '晚了多久', 0, 40, 1),
+    out: chart('cv-del', 180, '延遲對反應的影響') + legend([['#9aa6b4', '目標 20°', 1], ['#d9480f', '傾斜角度'], ['#ced4da', '沒有延遲時']]),
+    calc: fx(`相位裕度少了 ω<sub>c</sub> · ${T('c-delay', 'T<sub>d</sub>')}`, 'c-pmf') + res([['r-pm3', '相位裕度'], ['r-os4', '衝過頭'], ['r-fc', '交越頻率'], ['r-lost', '延遲吃掉的相位']]) + gloss([['T<sub>d</sub>', '延遲（ms）。'], ['ω<sub>c</sub>', '交越頻率：內層還跟得上的最快變化。']]),
+    notes: list(['<a class="lk" href="#sensor" data-goto="sensor:7">感測器的濾波</a>就會造成約 6 毫秒的延遲。預設的 2 毫秒只代表其他部分。']), src: REFS }) },
+  { t: '分配給四顆馬達', html: () => step({
+    p: ['控制器算出來的是往右滾一點、機頭低一點這類要求，馬達聽不懂。最後一步把它們換成四顆各自的油門，叫<b>混控</b>（mixing）。往右滾，左邊兩顆加、右邊兩顆減。',
+      '把油門拉到底，再要求滾轉。馬達已經沒辦法更快，總得犧牲一樣。飛控先顧滾轉和俯仰，寧可把總推力降一點，最後才顧機頭的方向，因為方向偏了不會摔，翻過去就會。'],
+    act: '<table class="steps" id="mixt"></table>' + ctl('c-mT', '油門', 0, 1, 0.01) + ctl('c-mR', '滾轉', -0.6, 0.6, 0.01) + ctl('c-mP', '俯仰', -0.6, 0.6, 0.01) + ctl('c-mY', '偏航', -0.6, 0.6, 0.01),
+    calc: fx(`u<sub>i</sub> = ${T('c-mT', 'T')} + ${T('c-mR', 'R')} r<sub>i</sub> + ${T('c-mP', 'P')} p<sub>i</sub> + ${T('c-mY', 'Y')} y<sub>i</sub>`, 'c-mixf') + res([['r-krp', '滾轉、俯仰留下'], ['r-ky', '偏航留下'], ['r-shift', '油門平移']]) + gloss([['r<sub>i</sub>、p<sub>i</sub>、y<sub>i</sub>', '每顆馬達的正負號（±1）。']]),
+    notes: list(['M1 右前、M2 左後（都逆時針），M3 左前、M4 右後（都順時針）。', '偏航靠槳轉動的反作用力，把同方向轉的兩顆一起加快。力道最弱，所以轉頭總是比較慢。']), src: REFS }) },
+  { t: '估計高度', html: () => step({
+    p: ['飛控要知道自己多高、上升多快。加速度計反應快，累積久了會偏；氣壓計不會偏，讀數卻一直跳。<b>卡爾曼濾波</b>（Kalman filter）先用加速度計猜下一刻的高度，再拿氣壓計對答案。',
+      '猜的和量的對不上時，它看誰比較可靠，就往誰那邊靠。把氣壓計的雜訊拉大，綠色虛線會掉下來，代表它不太理會氣壓計了。橘色的結果比灰色的量測平穩很多，也貼著真正的高度。'],
+    act: ctl('c-sb', '氣壓計有多吵', 0.05, 2, 0.05) + ctl('c-sa', '加速度計有多吵', 0.02, 2, 0.02),
+    out: chart('cv-kf', 190, '高度的估計') + legend([['#ced4da', '氣壓計'], ['#17202b', '真正的高度'], ['#d9480f', '估計'], ['#2f9e44', '多聽氣壓計', 1]]),
+    calc: list(['猜：x⁻ = F x + B a，P⁻ = F P Fᵀ + Q']) + fx('修：K = P⁻Hᵀ (H P⁻ Hᵀ + R)⁻¹，x = x⁻ + K (z − H x⁻)', 'c-kf2') + res([['r-rx', '估計平均差'], ['r-rz', '氣壓計平均差'], ['r-kss', '穩定後的 K']]) + gloss([['x', '估計的狀態：高度和上升速度。'], ['P', '對自己的估計有多沒把握。'], ['Q、R', '加速度計和氣壓計的雜訊大小。'], ['K', '0 是完全相信自己猜的，1 是完全相信量到的。']]),
+    notes: list(['PX4 的 EKF2 做同樣的事，只是一次估二十幾個量，把 GPS、磁力計也合進來。', '模擬裡 3 秒開始爬升，10 秒開始下降。']), src: REFS }) },
 ];
 
 // ---------- 鏡頭 ----------
@@ -372,23 +340,13 @@ const LABELS = [
 
 // ---------- 說明欄 ----------
 function render() {
-  const n = STEPS.length, S = STEPS[cs.step];
-  info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-up>← 回到無人機</button><div class="eyebrow">8 · 飛行控制</div><h2>飛行控制</h2><p class="sub">PX4 · 串級 PID · 混控 · EKF2</p>
-    <div class="stepper s4" role="tablist">${STEPS.map((s, i) => `<button type="button" role="tab" data-s="${i}" aria-selected="${i === cs.step}" title="${s.t}"><span>${i + 1}</span>${s.s}</button>`).join('')}</div></div>
-    <div class="step-body"><div class="step-kr"><div class="step-k">步驟 ${cs.step + 1}／${n}</div>${window.ADV ? window.ADV.level(S.lv) + window.ADV.toggle() : ''}</div><h3>${S.t}</h3>
-    ${S.easy ? `<p class="easy">${S.easy}${S.lv === 'a' ? `<br><small>這一步屬於進階，第一次讀可以先跳到${cs.step === n - 1 ? '下一節' : '下一步'}。</small>` : ''}</p>` : ''}${window.ADV ? window.ADV.pre(S.pre) : ''}${S.html()}</div>
-    <div class="step-nav"><button type="button" class="tool-btn" id="c-prev" ${cs.step ? '' : 'disabled'}>← 上一步</button>
-    <button type="button" class="tool-btn primary" id="c-fwd">${cs.step < n - 1 ? `下一步：${STEPS[cs.step + 1].t} →` : '下一節：9 通訊與定位原理 →'}</button></div>`;
-  window.ADV && window.ADV.layer(info, 'control', cs.step);
-  info.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => go(+b.dataset.s)));
-  q('c-prev').addEventListener('click', () => go(cs.step - 1));
-  q('c-fwd').addEventListener('click', () => cs.step < n - 1 ? go(cs.step + 1) : window.LINK && window.LINK.go('comms', { step: 0 }));
+  const k = cs.step;
+  info.innerHTML = `<div class="step-body"><h3>${STEPS[k].t}</h3>${STEPS[k].html()}</div>`;
+  dress(info, { id: 'control', here: '飛行控制', steps: STEPS.map(s => s.t), k, go, prev: ['sensor', '感測器', { step: 7 }], next: ['comms', '通訊與定位'] });
   bind([['c-dT', 'dT'], ['c-kp', 'kp'], ['c-ki', 'ki'], ['c-kd', 'kd'], ['c-dist', 'dist'], ['c-kang', 'kang'], ['c-delay', 'delay'], ['c-mT', 'mT'], ['c-mR', 'mR'], ['c-mP', 'mP'], ['c-mY', 'mY'], ['c-sb', 'sb'], ['c-sa', 'sa']], cs, update);
   bindTerms(); info.scrollTop = 0; update();
 }
 function go(k) { cs.step = Math.max(0, Math.min(STEPS.length - 1, k)); replay = 0; render(); goShot(); }
-const back = () => window.LINK && window.LINK.go('drone', { open: 'fc:main' });
-info.addEventListener('click', e => { if (e.target.closest('[data-up]')) back(); });
 
 let SIM = null, KF = null, mixOut = {}, replay = 0;
 const ms_ = v => v == null ? '—' : fmt(v) + ' ms';

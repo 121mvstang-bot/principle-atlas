@@ -4,12 +4,12 @@
 // 1、2、4、5 步與汽車變速箱用 gear-geo.js 的漸開線齒輪；第 3 步與曳引機變速箱用 CAD 零件（tr-cad.js），齒數讀 tr-trb.js。
 // 轉動件都放在 axle()：群組已轉 90°，裡面的零件一律以本地 z 為軸（本地 z = 場景 x）。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1360';
-import * as G from './part-geo.js?v=1360';
-import { contactShadow } from './mach-light.js?v=1360';
-import { TEETH, RANGE, MAIN, SEL, GEAR_I, SLV } from './tr-trb.js?v=1360';
-import { GEAR_I as CAR_I, FINAL as CAR_F } from './car-drive.js?v=1360';
-import { loadDrivetrain } from './tr-cad.js?v=1360';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1370';
+import * as G from './part-geo.js?v=1370';
+import { contactShadow } from './mach-light.js?v=1370';
+import { TEETH, RANGE, MAIN, SEL, GEAR_I, SLV } from './tr-trb.js?v=1370';
+import { GEAR_I as CAR_I, FINAL as CAR_F } from './car-drive.js?v=1370';
+import { loadDrivetrain } from './tr-cad.js?v=1370';
 
 const TAU = Math.PI * 2, D = Math.PI / 180, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 const C = { in: '#f2a33a', out: '#5b8def', cnt: '#4dab8c', free: '#c9d1da', slv: '#e9c46a', rail: '#9a8fd0', dark: '#8b96a3', brass: '#d6a13b', force: '#e8590c', bad: '#e03131', tyre: '#3a3f47', cast: '#59616c', bed: '#aab4bf', st: '#c9d1da' };

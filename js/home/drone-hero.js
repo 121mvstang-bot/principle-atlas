@@ -1,7 +1,7 @@
 // 首頁「無人機」背景：線稿風格的四旋翼，螺旋槳轉動、機身懸停微晃
 import * as THREE from 'three';
-import { evenLights } from '../topics/mach-light.js?v=1360';
-import { simple as quadModel } from '../drone/quad-model.js?v=1360';
+import { evenLights } from '../topics/mach-light.js?v=1370';
+import { simple as quadModel, prepare } from '../drone/quad-model.js?v=1370';
 
 const canvas = document.getElementById('dcanvas');
 const img = document.getElementById('heroDrone');
@@ -9,7 +9,7 @@ const img = document.getElementById('heroDrone');
 let heroStarted = false;
 function heroStart() {
   if (heroStarted || !canvas || document.body.dataset.view !== 'home') return; heroStarted = true;
-  setTimeout(() => { try { heroBuild(); } catch (e) { console.warn('首頁無人機封面：', e); } }, 60);
+  prepare().then(heroBuild).catch(e => console.warn('首頁無人機封面：', e));   // 分段建，首頁不會卡住
 }
 addEventListener('hashchange', () => setTimeout(heroStart, 0)); heroStart();
 function heroBuild() {

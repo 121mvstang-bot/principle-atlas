@@ -1,6 +1,7 @@
 // 原理圖鑑｜頁面之間的連結（全站共用）
 //   LINK.go(網址, payload)／LINK.take(網址)：跳到另一頁並帶參數；目的頁在 hashchange 時用 take() 取走（只取一次）
 //   data-goto="網址:步驟"：任何元素加上就能跳轉（曳引機 machinery:7、理論 torque:2…）
+//   data-goto="drone:battery-main"：打開無人機頁的某個零件
 //   LINK.pills([id…])：連到元件頁、理論頁的小膠囊；LINK.usedIn(id)：「出現在」一列（元件頁、理論頁放在正文後）。id 見 js/core/concepts.js
 //   返回：跨頁跳轉會記住來處，目的頁標題上方出現「← 回到曳引機 3.2」（router.js 的麵包屑列）
 (() => {
@@ -30,7 +31,7 @@
     },
     // 固定序號 → 現在的 [網址, 步驟]（對照表在 js/data/topics.js 的 STEPS）
     at(str) { const [v, st] = str.split(':'), M = REG().STEPS[v], t = M && st !== undefined ? M[st] : undefined; return typeof t === 'string' ? t.split(':') : [v, t === undefined ? st : String(t)]; },
-    goto(str) { const [v, st] = LINK.at(str); if (v === 'intro') LINK.go('drone', { open: 'intro:main', tab: st || undefined }, true); else LINK.go(v, { step: +st || 0 }, true); },
+    goto(str) { const [v, st] = LINK.at(str); if (v === 'intro') LINK.go('drone', { open: 'intro:main', tab: st || undefined }, true); else if (v === 'drone' && st) LINK.go('drone', { open: st.replace('-', ':') }, true); else LINK.go(v, { step: +st || 0 }, true); },
     origin(v) { try { const o = JSON.parse(sessionStorage.getItem(KEY)); return o && o.to === v && V(o.view) ? o : null; } catch (e) { return null; } },
     back() { const o = LINK.origin(here()); if (!o) return; try { sessionStorage.removeItem(KEY); } catch (e) {}
       if (!live.has(o.view) && o.step != null) put('link:' + o.view, { step: o.step }); location.hash = o.view; },

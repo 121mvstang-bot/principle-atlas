@@ -51,6 +51,7 @@
     hydraulic: ['pressure:1', 0, 1, 2, 3, 4, 'machinery:10'],   // 0 兩個活塞 → 流體壓力；6 整機舉升 → 曳引機 4.2
     torque: [0, 1, 2, 3, 'machinery:7'],     // 4 曳引機 1 檔 → 曳引機 3.2
     brake: ['energy:1', 'friction:0', 0, 1, 2, 3],   // 0 動能 → 能量與熱；1 木塊 → 摩擦；連到整頁用 brake:2
+    vtx: [0, 1, 2, 'comms:3', 3],           // 3 發射功率與距離 → 通訊與定位「傳得到多遠」
   };
   const DOMAINS = [
     { id: 'vehicle', name: '載具與機械' }, { id: 'computing', name: '電子與計算' }, { id: 'optics', name: '光學與影像' }, { id: 'physics', name: '物理' }, { id: 'energy', name: '能源' },

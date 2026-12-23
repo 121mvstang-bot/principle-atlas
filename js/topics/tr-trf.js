@@ -3,7 +3,7 @@
 // 3D 加件（第一次進來才建立）：土槽、配重塊與灌水剖示、輪距示意（半透明輪胎＋作物行）、尺寸標註；6.2 的斜坡模型在 tr-slope.js。常駐細節：後輪與前輪的氣嘴。
 // host：tractor-lab.js 提供（見 TY = createTyreLab(...)）
 import * as THREE from 'three';
-import { createSlope, tipAngle, upN } from './tr-slope.js?v=1360';
+import { createSlope, tipAngle, upN } from './tr-slope.js?v=1370';
 
 const TAU = Math.PI * 2, D2R = Math.PI / 180;
 // 實車輪胎（典型值）：12.4-28（舊稱 11-28）外徑約 1,245 mm、胎寬 315 mm；6.00-16 外徑約 735 mm、胎寬 170 mm（Firestone／Titan 農用胎規格表的典型值，各廠略不同）
@@ -50,7 +50,7 @@ export function createTyreLab(host) {
       ${ctl('ty-track', '後輪距', 1.2, 1.9, 0.1)}${seg('ty-row', Object.entries(ROWS).map(([k, l]) => [k, '行距 ' + l]), st.row)}
       ${res([['ty-r1', '離最近的作物'], ['ty-r2', '跨過幾行']])}`,
       labels: () => [['調整後的位置', [host.AX_R.x, -2.0, -st.track / 2 / host.UNIT]], ['作物行', [host.AX_R.x - 9, -6.6, rowZ()]]] },
-    { o: 5, s: '斜坡', t: '斜坡上會不會翻', iso: null, shot: () => [[-76, 8, -6], [-12.4, -2.6, 1.8]], body: () => `
+    { o: 5, s: '斜坡', t: '斜坡上會不會翻', iso: null, shot: () => [[-60, 6.5, -5], [-12.4, -2.6, 1.4]], body: () => `
       <p>車子橫著走在斜坡上，重量會往下坡那一側移。把坡度往右拉，看上坡側的箭頭愈來愈短，縮到零的那一刻，車子就翻了。3D 換成簡單的小車，從車後面看。</p>
       <p>重心離地 0.85 m（估計值）。輪距 1.2 m 時，坡度到 35 度就會翻，放寬到 1.9 m，可以撐到 48 度。這只算站著不動的情況，實際上碰到一個坑或急轉彎，更小的坡也會翻。為什麼重心線跑出輪子外面就會倒，見<a href="#torque" data-goto="torque:0">力臂與力矩</a>。</p>
       ${ctl('ty-slope', '坡度', 0, 50, 1)}${ctl('ty-track', '後輪距', 1.2, 1.9, 0.1)}

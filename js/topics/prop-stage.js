@@ -1,9 +1,9 @@
 // 原理圖鑑｜無人機 2 螺旋槳原理：共用的 3D 舞台
 // 七個步驟都用同一顆螺旋槳。換步驟時只移動攝影機、開關圖層（流管、粒子、剖面卡、槳盤負載、聲波、地面）。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1360';
+import { evenLights } from './mach-light.js?v=1370';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1360';
+import { limitZoom } from './zoom-limit.js?v=1370';
 
 const TAU = Math.PI * 2, U = 10;              // 1 m = 10 場景單位
 const COL = { acc: '#e2551b', ink: '#17202b', air: '#3f63c9', v: '#9a4fbf', lift: '#2f9e44', drag: '#e03131', muted: '#5b6573' };
@@ -273,7 +273,7 @@ export function createStage(canvas, api) {
   }
   function updateDisk() {
     if (diskKey === geoKey) return; diskKey = geoKey;
-    const b = phys.bemt({ D: ps.D, P: ps.P, B: ps.B, rpm: phys.hoverRpm({ D: ps.D, P: ps.P, B: ps.B }, 2.8) }), mx = Math.max(...b.st.map(s => s.dT)) || 1;
+    const b = phys.bemt({ D: ps.D, P: ps.P, B: ps.B, rpm: phys.hoverRpm({ D: ps.D, P: ps.P, B: ps.B }, phys.TH) }), mx = Math.max(...b.st.map(s => s.dT)) || 1;
     const pos = disk.geometry.attributes.position, cols = new Float32Array(pos.count * 3), c0 = new THREE.Color('#fbfaf7'), c1 = new THREE.Color(COL.acc), t = new THREE.Color();
     for (let i = 0; i < pos.count; i++) { const rr = Math.hypot(pos.getX(i), pos.getY(i)); let best = b.st[0]; for (const s of b.st) if (Math.abs(s.rr - rr) < Math.abs(best.rr - rr)) best = s;
       const k = Math.max(0, best.dT / mx); t.copy(c0).lerp(c1, k * k); cols.set([t.r, t.g, t.b], i * 3); }

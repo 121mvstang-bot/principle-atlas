@@ -3,11 +3,11 @@
 // 顏色：藍 = 拉力、橘 = 摩擦力、黃褐 = 木塊、灰 = 桌面與地面、琥珀 = 油。摩擦係數都是估計值；滾動阻力係數與曳引機 6.1 相同（tractor-lab.js SOIL）。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1360';
-import { contactShadow } from './mach-light.js?v=1360';
-import * as PG from './part-geo.js?v=1360';
-import { wheelG, ropeG } from './lab-parts.js?v=1360';
-import { hydKit, C as HC, TAU, clamp, lerp, ringG, rodG, springG, ramp } from './hyd-kit.js?v=1360';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1370';
+import { contactShadow } from './mach-light.js?v=1370';
+import * as PG from './part-geo.js?v=1370';
+import { wheelG, ropeG } from './lab-parts.js?v=1370';
+import { hydKit, C as HC, TAU, clamp, lerp, ringG, rodG, springG, ramp } from './hyd-kit.js?v=1370';
 
 const G = 9.81, D2R = Math.PI / 180, C = { pull: '#3b6fd6', fr: '#e8590c', wood: '#d9a86a', wood2: '#c48f4e', tab: '#aeb9c6', dark: '#8b96a3', ink: '#5a5f68', steel: '#c9d1da', spr: '#4dab8c', rope: '#c79a62', bump: '#9fb0c4', oil: '#e9b949', load: '#7c8794' };
 // ---------- 規格（估計值） ----------

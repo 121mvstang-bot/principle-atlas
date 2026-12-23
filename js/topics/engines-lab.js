@@ -4,23 +4,23 @@
 // 模型：js/topics/engines-models.js；文字：js/topics/engines-data.js；網址 #engines、data-goto="engines:N"（N = TYPES 索引）。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1360';
-import { contactShadow } from './mach-light.js?v=1360';
-import { studioEnv, studioLights } from './lab-look.js?v=1360';
-import { makeKit, SPECS, PARTS, PH, PH_NAME, TAU, DEG } from './engines-models.js?v=1360';
-import { recip } from './engines-recip.js?v=1360';
-import { steam } from './engines-steam.js?v=1360';
-import { rotary } from './engines-rotary.js?v=1360';
-import { twoStroke } from './engines-two.js?v=1360';
-import { loadSet } from './engine-cad.js?v=1360';
-import { TYPES, SRC } from './engines-data.js?v=1360';
+import { limitZoom } from './zoom-limit.js?v=1370';
+import { contactShadow } from './mach-light.js?v=1370';
+import { studioEnv, studioLights } from './lab-look.js?v=1370';
+import { makeKit, SPECS, PARTS, PH, PH_NAME, TAU, DEG } from './engines-models.js?v=1370';
+import { recip } from './engines-recip.js?v=1370';
+import { steam } from './engines-steam.js?v=1370';
+import { rotary } from './engines-rotary.js?v=1370';
+import { twoStroke } from './engines-two.js?v=1370';
+import { loadSet } from './engine-cad.js?v=1370';
+import { TYPES, SRC } from './engines-data.js?v=1370';
 
 
 // 由 engine-lab.js 在第一次進第 5 章時呼叫。host：{ canvas, info（說明欄）, active() }
 // 剖開的鑄件：第一次打開二行程或轉子時才載入。CAD 失敗就用自製鑄件，再失敗才退回舊的程序幾何；完整外觀（不剖切）只有自製鑄件有
-const get = f => loadSet(f).catch(e => { console.warn('鑄件載入失敗', f, e); return null; }), OWN = { two: '../data/engine-cast-two.js?v=1360', rot: '../data/engine-cast-rotary.js?v=1360' }, casts = {};
+const get = f => loadSet(f).catch(e => { console.warn('鑄件載入失敗', f, e); return null; }), OWN = { two: '../data/engine-cast-two.js?v=1370', rot: '../data/engine-cast-rotary.js?v=1370' }, casts = {};
 const needCast = T => T.spec === 'two' ? 'two' : T.kind === 'rotary' ? 'rot' : null;
-const loadCast = async k => { if (casts[k]) return casts[k]; const cad = await get('../data/engine-cast-cad.js?v=1360'), own = cad ? null : await get(OWN[k]); return casts[k] = { cad, own, full: () => get(OWN[k]) }; };
+const loadCast = async k => { if (casts[k]) return casts[k]; const cad = await get('../data/engine-cast-cad.js?v=1370'), own = cad ? null : await get(OWN[k]); return casts[k] = { cad, own, full: () => get(OWN[k]) }; };
 export function mountTypes({ canvas, info, active }) {
   const stage = canvas.parentElement;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -89,7 +89,7 @@ export function mountTypes({ canvas, info, active }) {
   bCut.addEventListener('click', () => { st.cut = !st.cut; if (cur) cur.setCut(st.cut); pickSel(null); syncBar(); });
   bar.querySelector('.eg-reset').addEventListener('click', () => { if (pair && api.recompare) api.recompare(); else frame(false); });
   syncBar();
-  const note = document.createElement('div'); note.className = 'eg-note'; note.textContent = '慢動作：實際引擎怠速約 600–900 rpm（估計值）'; stage.appendChild(note);
+  const note = document.createElement('div'); note.className = 'eg-note'; note.textContent = '慢動作，實際怠速約 600–900 rpm（估計值）'; stage.appendChild(note);
 
   // ---------- 缸號標籤 ----------
   const lab = document.createElement('div'); lab.className = 'stage-labels eg-labels'; stage.appendChild(lab);
@@ -146,15 +146,14 @@ export function mountTypes({ canvas, info, active }) {
     const pick = set.length > 1 ? `<div class="seg en-seg eg-pick" role="group" aria-label="選擇引擎型式" style="grid-template-columns:repeat(${set.length},1fr)">${set.map(i => `<button type="button" data-e="${i}" aria-pressed="${i === st.idx}">${TYPES[i].s}</button>`).join('')}</div>` : '';
     const lg = m.legend.map(k => `<span style="--c:${PH[k]}">${PH_NAME[k]}</span>`).join('');
     const box = info.querySelector('#eg-body'); if (!box) return;
-    box.innerHTML = `${pick}<h4 class="eg-t">${T.t}</h4>
-        <p>${T.say}</p>
-        <div class="res">${T.facts.slice(0, 2).map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>
+    // 只有一種的步驟（二行程、轉子、蒸汽機），兩段文字寫在 engine-ch5.js；有得選的，第二段跟著型號換
+    box.innerHTML = `${set.length > 1 ? `<p>${T.say}</p>${pick}` : ''}
         <h4 class="eg-h">${T.kind === 'steam' ? '進汽時序' : T.kind === 'rotary' ? '三個工作室的行程' : multi ? '曲柄排列與點火時序' : '行程時序'}</h4>
         <div class="eg-tm${m.cyls ? '' : ' nocrank'}">${m.cyls ? '<canvas id="eg-crank" aria-label="曲柄前視圖：曲柄銷位置與缸排方向"></canvas>' : ''}<canvas id="eg-tl" aria-label="各缸行程時序；可拖曳轉動曲軸"></canvas></div>
         <div class="legend-row eg-lg">${lg}<span class="eg-cur">▏ 目前曲軸角</span></div>
-        ${multi ? `<div class="eg-fo" aria-label="點火順序">${m.rows.map(r => `<i data-n="${r.c.n}">${r.c.n}</i>`).join('<b>→</b>')}</div>` : ''}
-        ${window.ADV.box(`<p>${T.lead}</p><ul class="simple small">${T.facts.slice(2).map(([l, v]) => `<li>${l}：${v}</li>`).join('')}${T.pts.map(p => `<li>${p}</li>`).join('')}<li>${T.kind === 'rotary' ? '時序圖橫軸為偏心軸轉角（轉子轉 1 圈 = 1080°）' : '時序圖橫軸為曲軸轉角'}，可以直接拖動。</li></ul>`, '進階：構造、運作與實例')}
+        ${window.ADV.box(`<p>${T.lead}</p><ul class="simple small">${T.facts.map(([l, v]) => `<li>${l}：${v}</li>`).join('')}${T.pts.map(p => `<li>${p}</li>`).join('')}<li>${T.kind === 'rotary' ? '時序圖橫軸為偏心軸轉角（轉子轉 1 圈 = 1080°）' : '時序圖橫軸為曲軸轉角'}，可以直接拖動。</li></ul>`, '進階：構造、運作與實例')}
         <p class="small muted en-src">來源：${T.src.map(k => SRC[k]).join('；')}；3D 為示意比例，非特定機型尺寸</p>`;
+    if (window.PANEL && window.PANEL.more) window.PANEL.more(box);   // 補充與來源收進「更多」
     box.querySelectorAll('[data-e]').forEach(b => b.addEventListener('click', () => show(+b.dataset.e)));
     // 時序圖拖曳：設定曲軸角並暫停
     const tl = q('eg-tl');

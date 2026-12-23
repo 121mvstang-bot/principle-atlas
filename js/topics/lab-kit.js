@@ -9,9 +9,9 @@
 // plot(canvas, {…})：說明欄的折線圖
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1280';
-import { evenLights } from './mach-light.js?v=1280';
-import { guardLoop } from './loop-guard.js?v=1280';
+import { limitZoom } from './zoom-limit.js?v=1290';
+import { evenLights } from './mach-light.js?v=1290';
+import { guardLoop } from './loop-guard.js?v=1290';
 
 export const fmt = (x, d = 0) => (+x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 // 說明欄常用片段
@@ -23,7 +23,7 @@ export const gloss = rows => `<table class="gloss lab-gloss">${rows.map(([s, d])
 export const term = (id, t) => `<span class="term" data-hl="${id}" title="對應的控制">${t}</span>`;   // 內文提到可調的量：點了讓控制項亮一下
 
 export const prob = t => `<p class="lab-prob"><span>問題</span><b>${t}</b></p>`;   // 每一小步的第一行：這一步要解決什麼
-export { onFirstVisit as firstVisit } from '../core/first-visit.js?v=1280';
+export { onFirstVisit as firstVisit } from '../core/first-visit.js?v=1290';
 const C2D = { ink: '#17202b', muted: '#5b6573', line: '#e1e4e9' };
 // plot(canvas, { x: [最小, 最大], y: […], xt, yt: 刻度, xl, yl: 軸名, area: [[x0, x1, 顏色, 文字]], s: [{ p: [[x, y]…], c: 顏色, w, dash }], dots: [[x, y, 顏色]], v: 目前 x })
 export function plot(cv, { x, y, xt = [], yt = [], xl = '', yl = '', area = [], s = [], dots = [], v = null }) {
@@ -61,7 +61,7 @@ export function createLab(o) {
   // 剖切：同一組平面共用；正面照常畫，背面用淺紅色平塗，看起來就是實心切面
   const cutP = [], clip = { clippingPlanes: cutP, clipIntersection: true }, cutFace = new THREE.MeshBasicMaterial({ color: '#e59a8b', side: THREE.BackSide, ...clip });
   const outlineCut = new THREE.ShaderMaterial({ uniforms: outline.uniforms, side: THREE.BackSide, clipping: true, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 6, ...clip,
-    vertexShader: '#include <clipping_planes_pars_vertex>\n' + outline.vertexShader.replace('vec4 c = projectionMatrix * modelViewMatrix * vec4(position, 1.0);', 'vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); vec4 c = projectionMatrix * mvPosition; vClipPosition = -mvPosition.xyz;'),
+    vertexShader: '#include <clipping_planes_pars_vertex>\n' + outline.vertexShader.replace('vec4 c = projectionMatrix * modelViewMatrix * vec4(position, 1.0);', 'vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); vec4 c = projectionMatrix * mvPosition;\n#if NUM_CLIPPING_PLANES > 0\nvClipPosition = -mvPosition.xyz;\n#endif\n'),
     fragmentShader: `uniform vec3 color;\n#include <clipping_planes_pars_fragment>\nvoid main() {\n#include <clipping_planes_fragment>\ngl_FragColor = vec4(color, 1.0); }` });
   const cutMats = {}, matCut = c => cutMats[c] || (cutMats[c] = new THREE.MeshToonMaterial({ color: c, gradientMap, ...clip }));
   const cutX = [], cutExtra = m => { m.clippingPlanes = cutP; m.clipIntersection = true; cutX.push(m); };   // clone 出來的剖切材質要登記

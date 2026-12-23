@@ -31,6 +31,7 @@
     frame: { name: '機架', layer: 2, parent: 'drone' }, camera: { name: '相機與雲台', layer: 2, parent: 'drone' },
     engine: { name: '引擎', layer: 2 },
     clutch: { name: '離合器', layer: 2 },
+    gearbox: { name: '變速箱', layer: 2 },
     torque: { name: '力矩與傳動比', layer: 3 },
   };
   // 別名與舊網址：自動導向（#pdb → 分電板 #pm、#fc → 飛行控制 #control …）
@@ -57,6 +58,9 @@
     { id: 'clutch', layer: 2, name: '離合器', en: 'Clutch', domain: 'vehicle', status: 'ok', hash: '#clutch', thumb: 'img/topics/clutch.webp',
       blurb: '從兩片壓緊的圓盤開始，一件一件組成乾式單片離合器，再看起步打滑與四種型式。', meta: '6 小步',
       keys: 'clutch friction disc pressure plate diaphragm spring dual two-stage wet multi-plate slip 摩擦片 壓板 來令片 膜片彈簧 半離合 打滑 濕式 踏板 分離軸承' },
+    { id: 'gearbox', layer: 2, name: '變速箱', en: 'Gearbox', domain: 'vehicle', status: 'ok', hash: '#gearbox', thumb: 'img/topics/gearbox.webp',
+      blurb: '從兩根軸上的三對齒輪開始，看套筒、同步器、撥叉與互鎖怎麼換檔，再比較曳引機與跑車的檔位。', meta: '6 小步',
+      keys: 'gearbox transmission manual synchronizer dog clutch fork interlock idler reverse range overdrive 手排 同步器 套筒 撥爪 撥叉 互鎖 惰輪 倒檔 副變速 換檔 打齒 齒輪比' },
     { id: 'torque', layer: 3, name: '力矩與傳動比', en: 'Torque & Gear Ratio', domain: 'physics', status: 'ok', hash: '#torque', thumb: 'img/topics/torque.webp',
       blurb: '從一支扳手的力臂，到兩個齒輪的扭矩與轉速交換，再到曳引機 1 檔的四級減速。', meta: '5 小步',
       keys: 'torque moment lever arm gear ratio reduction power involute 力臂 槓桿 扭矩 扭力 齒輪比 減速比 功率 效率 漸開線' },

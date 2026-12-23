@@ -1,7 +1,7 @@
 // 曳引機 3.1 離合器、3.2 變速箱與同步器：小步說明、操作與小圖（12/22 幫手 trb）
 // 模型在 tr-trb.js（由 tractor-drive.js 建立）；host 由 tractor-lab.js 提供。
 // 數值除註明來源外皆為教學模型估計值；3D 位移為了看得見而放大，真實尺寸顯示在結果卡。
-import { EX, GEAR_I, GEAR_KEYS, GEAR_NAME, SEL, RANGE, MAIN, CLP, clampK } from './tr-trb.js?v=1280';
+import { EX, GEAR_I, GEAR_KEYS, GEAR_NAME, SEL, RANGE, MAIN, CLP, clampK } from './tr-trb.js?v=1290';
 
 const TAU = Math.PI * 2;
 // 離合器真實尺寸（估計值）：踏板總行程 140 mm、踏板 → 壓板總槓桿比 25、9 支彈簧合計剛度 360 N/mm
@@ -27,8 +27,8 @@ export function createTrbSteps(host) {
   const gearSeg = keys => `<div class="seg trb-gear" data-lab="gear" role="group" aria-label="檔位"${keys.length < 4 ? ` style="grid-template-columns:repeat(${keys.length},1fr)!important"` : ''}>${keys.map(k => `<button type="button" data-v="${k}" aria-pressed="${k === LAB.gear}">${k === 'R' ? '倒 R' : k === 'R2' ? '倒 R2' : k + ' 檔'}</button>`).join('')}</div>`;
   const subNav = step => `<div class="seg trb-sub" role="group" aria-label="小步" style="grid-template-columns:repeat(${SUBS[step].length},1fr)">${SUBS[step].map((t, i) => `<button type="button" data-trbsub="${i}" aria-pressed="${i === S.sub[step]}">${i + 1}. ${t}</button>`).join('')}</div>`;
 
-  // 通用原理寫在離合器頁（#clutch），這裡只留本機的配置與數值
-  const cl = (k, t) => `<a href="#clutch" data-goto="clutch:${k}">${t}</a>`;
+  // 通用原理寫在離合器頁（#clutch）、變速箱頁（#gearbox），這裡只留本機的配置與數值
+  const cl = (k, t) => `<a href="#clutch" data-goto="clutch:${k}">${t}</a>`, gb = (k, t) => `<a href="#gearbox" data-goto="gearbox:${k}">${t}</a>`;
 
   // ---------- 各小步內容 ----------
   const BODY = {
@@ -53,22 +53,19 @@ export function createTrbSteps(host) {
         ${res([['r-sfc', '扭矩餘裕', ''], ['trb-heat', '摩擦片吸收的熱', ''], ['r-tc', '最大可傳扭矩', ''], ['trb-slipT', '打滑時間', ''], ['trb-nmin', '引擎最低轉速', '']])}`,
     ],
     7: [
-      () => `<p>本機有 6 個前進檔、2 個倒檔（同系列 312R 為 6F + 2R、2–26 km/h）。常見作法是 3 速主變速乘上高低兩段<b>副變速</b>（range），3 × 2 = 6（推測）。</p>
+      () => `<p>本機有 6 個前進檔、2 個倒檔（同系列 312R 為 6F + 2R、2–26 km/h）。推測是 3 速主變速乘上高低兩段<b>副變速</b>（range），3 × 2 = 6；為什麼這樣排見${gb(5, '副變速與五速變速箱')}。</p>
         ${gearSeg(['1', '2', '3', 'R', '4', '5', '6', 'R2'])}
-        <p class="small">上排是低速段，下排是高速段。橘線與流動的點是動力路徑；被選中的套筒滑過去咬住齒輪，該對齒輪亮橘色。</p>
-        <p>路徑：輸入軸 → 副變速齒輪（高或低）→ <b>副軸</b>（countershaft）→ 主變速齒輪 → <b>主軸</b>（main shaft）→ 小齒輪。沒選到的齒輪也在轉，只是空轉在軸上，不傳力。倒檔多經過一個<b>惰輪</b>（idler），主軸反轉。</p>
+        <p class="small">上排是低速段，下排是高速段。橘線是動力路徑：輸入軸 → 副變速齒輪 → <b>副軸</b>（countershaft）→ 主變速齒輪 → <b>主軸</b>（main shaft）→ 小齒輪。沒選到的齒輪為什麼也在轉見${gb(0, '常嚙合的齒輪組')}，倒檔多出來的齒輪見${gb(4, '倒檔與惰輪')}。</p>
         ${res([['trb-g', '目前檔位', ''], ['trb-it', '總減速比', ''], ['trb-ig', '變速箱減速比', ''], ['r-vb', '車速（台架）', ''], ['trb-nc', '副軸轉速', ''], ['r-nm', '主軸轉速', '']])}
         <table class="steps" id="t-gears"></table>`,
-      () => `<p>換檔時，套筒要咬住一個空轉中的齒輪；兩邊轉速不同，齒會互撞。<b>同步器</b>（synchronizer）先用錐面摩擦把齒輪轉速帶到和主軸一樣，再讓套筒咬進去。</p>
+      () => `<p>教具是 1950 年代機型，推測<b>沒有同步器</b>，換檔要停車或兩段式踩離合。本頁只把 2／3 檔畫成同步器，示範後來普及的作法；每個零件的作用見${gb(2, '同步器的換檔過程')}。</p>
         ${ctl('trb-sex', '拆開同步器', 0, 1, 0.01, S.sex)}
-        <p class="small">零件由前往後：3 檔齒輪（含撥爪齒與錐面）、<b>鎖環</b>（blocker ring，黃銅）、<b>滑塊</b>（key）、<b>轂</b>（hub，花鍵固定在主軸）、<b>套筒</b>（sleeve，金色）、鎖環、2 檔齒輪。</p>
         ${gearSeg(['2', '3'])}
         ${ctl('trb-sF', '換檔推力（手推排檔桿）', 100, 600, 10, S.sF)}
-        <p class="small">假設在引擎 2,000 rpm 時換檔。按 2 檔或 3 檔看 3D 換檔慢動作：① 套筒帶滑塊把鎖環推到錐面 → ② 錐面摩擦、轉速趨近（套筒被鎖環擋住）→ ③ 轉速一致，套筒穿過鎖環咬住撥爪齒。推得越用力，同步越快。</p>
+        <p class="small">假設在引擎 2,000 rpm 時換檔。按 2 檔或 3 檔看 3D 慢動作。</p>
         <canvas class="trb-cv" id="trb-cv7b" aria-label="同步時齒輪與主軸轉速"></canvas>
         <div class="trb-key"><span><i style="background:#1c7ed6"></i>目標齒輪</span><span><i style="background:#e8590c"></i>主軸（套筒）</span></div>
-        ${res([['trb-ts', '同步時間', ''], ['trb-ph', '目前階段', ''], ['trb-Ts', '同步扭矩', ''], ['trb-dn', '換檔前轉速差', '']])}
-        <p class="small">教具是 1950 年代機型，推測沒有同步器（同年代小型曳引機多為撥爪或滑動齒輪，要停車或兩段式踩離合換檔）；本頁只把 2/3 檔畫成同步器說明原理。</p>`,
+        ${res([['trb-ts', '同步時間', ''], ['trb-ph', '目前階段', ''], ['trb-Ts', '同步扭矩', ''], ['trb-dn', '換檔前轉速差', '']])}`,
       () => `<p>每個檔位的車速和引擎轉速成正比，畫出來是一組從原點出發的直線。工作轉速在 1,500–2,200 rpm 之間；升一檔，轉速掉到原來的約 2/3。</p>
         ${gearSeg(['1', '2', '3', 'R', '4', '5', '6', 'R2'])}${host.labRpm()}
         <canvas class="trb-cv" id="trb-cv7c" aria-label="各檔車速與引擎轉速" style="height:210px"></canvas>

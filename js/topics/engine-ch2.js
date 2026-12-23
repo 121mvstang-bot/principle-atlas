@@ -1,7 +1,7 @@
 // 原理圖鑑｜引擎 第 2 章「四個行程」：親手換氣 → 四行程 → 凸輪軸 → 氣門正時 → 二行程
-import { Shot, G, P0, R, RAD, VT, slider, solveCycle, valveLift, cv, sample } from './engine-core.js?v=1280';
-import { STROKES } from './engine-cycle.js?v=1280';
-import { PATHS } from './engine-head.js?v=1280';
+import { Shot, G, P0, R, RAD, VT, slider, solveCycle, valveLift, cv, sample } from './engine-core.js?v=1290';
+import { STROKES } from './engine-cycle.js?v=1290';
+import { PATHS } from './engine-head.js?v=1290';
 const bar = p => p / 1e5, mod = (a, b) => ((a % b) + b) % b;
 const SRC = { hey: 'Heywood, J. B.（2018）<i>Internal Combustion Engine Fundamentals</i>, 2nd ed., McGraw-Hill' };
 const BASE = ['liner', 'glass', 'piston', 'rings', 'pin', 'rod', 'crank', 'ccase', 'fly', 'head', 'plug', 'vin', 'vex', 'sprI', 'sprE'], CAM = ['camP', 'camI', 'camE', 'cspr', 'chain'];

@@ -7,22 +7,22 @@
 //   轉速、相位可用慢動作（sf）播放；讀值一律用實際轉速。
 // 車殼：js/data/car-glb.js（開發期暫用的 Countach 模型，loadCarBody 自動對齊）；載不到時用程序建立的示意外形。
 import * as THREE from 'three';
-import { guardLoop } from './loop-guard.js?v=1280';
+import { guardLoop } from './loop-guard.js?v=1290';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as EN from './car-engine.js?v=1280';
-import * as CD from './car-drive.js?v=1280';
-import * as BD from './car-body.js?v=1280';
-import * as LOOK from './mach-look.js?v=1280';   // 分色／實際外觀切換（和曳引機共用）
-import * as MP from './mach-pick.js?v=1280';     // 零件點選與零件介紹面板（和曳引機共用）
-import * as MI from './mach-intro.js?v=1280';    // 讀取進度、就緒淡入、開場運鏡（和曳引機共用）
-import * as ML from './mach-light.js?v=1280';   // 12/11：均勻打光、地面陰影
-import * as MS from './mach-settings.js?v=1280';   // 12/10：「顯示設定」浮動面板（和曳引機共用）
-import * as MO from './mach-orbit.js?v=1280';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和曳引機共用）
-import { carFlow } from './car-flow.js?v=1280';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、齒輪油
-import * as MT from './mach-tour.js?v=1280';     // 12/11：「自動講解」播放器（和曳引機共用）
-import * as TT from './car-tour.js?v=1280';      // 汽車的講解腳本（先做第 1 章：1.1、1.2）
-import { createCarEngineSteps } from './car-engine-steps.js?v=1280';   // 12/11：2.1、2.2 一步一步組 V12（小步、曲軸角拖桿、即時小圖；同曳引機 engine-steps.js）
+import * as EN from './car-engine.js?v=1290';
+import * as CD from './car-drive.js?v=1290';
+import * as BD from './car-body.js?v=1290';
+import * as LOOK from './mach-look.js?v=1290';   // 分色／實際外觀切換（和曳引機共用）
+import * as MP from './mach-pick.js?v=1290';     // 零件點選與零件介紹面板（和曳引機共用）
+import * as MI from './mach-intro.js?v=1290';    // 讀取進度、就緒淡入、開場運鏡（和曳引機共用）
+import * as ML from './mach-light.js?v=1290';   // 12/11：均勻打光、地面陰影
+import * as MS from './mach-settings.js?v=1290';   // 12/10：「顯示設定」浮動面板（和曳引機共用）
+import * as MO from './mach-orbit.js?v=1290';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和曳引機共用）
+import { carFlow } from './car-flow.js?v=1290';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、齒輪油
+import * as MT from './mach-tour.js?v=1290';     // 12/11：「自動講解」播放器（和曳引機共用）
+import * as TT from './car-tour.js?v=1290';      // 汽車的講解腳本（先做第 1 章：1.1、1.2）
+import { createCarEngineSteps } from './car-engine-steps.js?v=1290';   // 12/11：2.1、2.2 一步一步組 V12（小步、曲軸角拖桿、即時小圖；同曳引機 engine-steps.js）
 
 const $ = id => document.getElementById(id);
 const canvas = $('carcanvas'), stage = canvas.parentElement, info = $('carinfo');
@@ -565,9 +565,9 @@ const STEPS = [
     ${gloss([['μ', '摩擦係數（friction coefficient，無單位）0.3（估計值）。'], ['F', '壓緊力（clamp force，N）7,500 N（估計值；曳引機 3,500 N）。'], ['n', '摩擦面數（friction faces）：單片 2 面。'], ['r<sub>m</sub>', '摩擦片平均半徑 0.10 m（由片徑 241.3 mm 估計）。']])}
     ${src(SRC.lambo + '（Fichtel & Sachs、片徑 241.3 mm、液壓操作）', '壓緊力與摩擦係數為估計值')}` },
   { t: '五速變速箱與同步器', e: '5-Speed All-Synchromesh Gearbox', s: '變速箱', shot: [[16, 9, 10], [11.2, 3.8, 0]], drive: true, html: () => `
-    <p>Countach 是 5 速全同步手排（${SRC.lambo}）：相鄰兩檔的齒比只差 1.25–1.35 倍，換檔後引擎轉速下降不多，能維持在高轉速的出力區間。</p>
+    <p>Countach 是 5 速全同步手排（${SRC.lambo}）：相鄰兩檔的齒比只差 1.25–1.35 倍，換檔後引擎轉速下降不多，能維持在高轉速的出力區間。同步器怎麼換檔見<a href="#gearbox" data-goto="gearbox:2">同步器的換檔過程</a>，和曳引機的檔位比較見<a href="#gearbox" data-goto="gearbox:5">副變速與五速變速箱</a>。</p>
     <p class="small">換檔時看金色套筒滑動、橘色齒輪咬合。本頁畫成兩軸式，輸出軸往後延伸成傳動軸（示意）。</p>
-    <ul class="simple"><li><b>齒比密</b>：曳引機 4 檔、相鄰約差 2 倍，目標是低速大牽引力；跑車要的是連續加速。</li><li><b>4、5 檔小於 1</b>（0.990、0.775）：輸出軸比輸入軸快，稱為超速檔（overdrive）。</li></ul>
+    <ul class="simple"><li><b>齒比密</b>：曳引機 6 檔、相鄰約差 1.5 倍（估計值），目標是低速大牽引力；跑車要的是連續加速。</li><li><b>4、5 檔小於 1</b>（0.990、0.775）：輸出軸比輸入軸快，稱為超速檔（overdrive）。</li></ul>
     ${labBox(ctl('l-nShift', '升檔時的引擎轉速 n₁', 4000, 8000, 100), '選檔位；表格最後一欄是升檔後的引擎轉速')}
     ${fx('i = r<sub>輸出</sub> ÷ r<sub>輸入</sub>', 'c-ig')}
     ${fx('n₂ = n₁ × i<sub>k+1</sub> ÷ i<sub>k</sub>', 'c-shift')}

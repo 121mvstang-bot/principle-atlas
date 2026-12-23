@@ -31,3 +31,6 @@
 .eg-bar .tool-btn.cl-next { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); } .eg-bar .cl-next[hidden] { display: none; }
 .lk.plan { color: var(--muted); border-style: dashed; cursor: default; } .lk.plan i { color: inherit; }
 @media (max-width: 420px) { .cl-parts { grid-template-columns: repeat(3, 1fr); } }
+/* 變速箱（gearbox-lab.js） */
+.gb-ph { list-style: none; counter-reset: p; margin: 10px 0; padding: 0; font-size: .86rem; } .gb-ph li { counter-increment: p; display: flex; gap: 8px; padding: 4px 8px; color: var(--muted); border-left: 2px solid var(--line); line-height: 1.55; } .gb-ph li::before { content: counter(p); font: .74rem/1.9 var(--font-mono); } .gb-ph li.on { color: var(--ink); border-color: var(--accent); background: var(--bg); }
+.lab-l.gb-bad { background: #e03131; color: #fff; font-weight: 600; } .gb-g { color: #2f8f6c; }

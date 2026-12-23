@@ -2,7 +2,7 @@
 // 每一小步只點亮一段油路（FUEL_ROUTE，tr-tra.js 的示意走線）：粗一圈的亮管＋沿流向前進的亮點；高壓油管只在該缸噴油時亮。
 // 小步的切換、按鈕、鏡頭沿用 engine-steps.js（SUBS[3]）；這裡只放內容、3D 疊層與小圖。壓力與油量為估計值，柱塞升程曲線為示意。
 import * as THREE from 'three';
-import { FUEL_ROUTE, FUEL_COL, INJ_X, PLG_X, filletCurve } from './tr-tra.js?v=1280';
+import { FUEL_ROUTE, FUEL_COL, INJ_X, PLG_X, filletCurve } from './tr-tra.js?v=1290';
 
 const D2R = Math.PI / 180, OFF = [0, 540, 180, 360], RHO = 0.84;   // 各缸點火角；柴油密度 kg/L（估計值）
 const COL = { lp: '#ffb000', hp: '#ff2fa0', ret: '#35c46f' };

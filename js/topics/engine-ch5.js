@@ -1,13 +1,13 @@
 // 原理圖鑑｜引擎 第 5 章「引擎種類」：沿用九種引擎的 3D（engines-lab.js），每種說明解決什麼、付出什麼；最後同排氣量並排比較
-import { solveCycle, sample } from './engine-core.js?v=1280';
-import { TYPES } from './engines-data.js?v=1280';
+import { solveCycle, sample } from './engine-core.js?v=1290';
+import { TYPES } from './engines-data.js?v=1290';
 const SRC = { bosch: 'Robert Bosch GmbH（2022）<i>Automotive Handbook</i>, 11th ed.' };
 const CMP = [1, 3, 4, 5, 6, 7], BAL = { 1: '一次、二次都留著', 3: '二次留著', 4: '全部抵消', 5: '全部抵消（靠平衡重）', 6: '全部抵消', 7: '剩小力矩' };
 
 export function chapter5(X) {
   const { ui } = X; let lab = null; const box = document.getElementById('entypes'), sel = X.typeSel = {};
   X.pick = [3, 5];
-  async function mount() { if (!lab) { const m = await import('./engines-lab.js?v=1280'); lab = X.typesLab = m.mountTypes({ canvas: document.getElementById('egcanvas'), info: document.getElementById('eninfo'), active: () => document.body.dataset.view === 'engine' && !box.hidden }); lab.recompare = () => lab.compare(...X.pick); if (X.freeze) lab.frozen = true; } return lab; }
+  async function mount() { if (!lab) { const m = await import('./engines-lab.js?v=1290'); lab = X.typesLab = m.mountTypes({ canvas: document.getElementById('egcanvas'), info: document.getElementById('eninfo'), active: () => document.body.dataset.view === 'engine' && !box.hidden }); lab.recompare = () => lab.compare(...X.pick); if (X.freeze) lab.frozen = true; } return lab; }
   // 舞台換成引擎圖鑑；離開第 5 章時換回單缸引擎
   const open = async f => { box.hidden = false; X.ext = true; const k = X.k5 = {}; const L = await mount(); if (k === X.k5 && !box.hidden) { L.resize(); f(L); } };
   const close = () => { box.hidden = true; X.ext = false; X.k5 = null; };

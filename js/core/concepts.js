@@ -33,7 +33,7 @@
       { topic: 'tractor', num: '3.1', label: '離合器：摩擦傳遞扭矩', goto: 'machinery:6' },
       { topic: 'car', num: '3.1', label: '離合器：乾式單片、液壓操作', goto: 'car:7' },
     ] },
-    { id: 'gearbox', layer: 2, name: '手排變速箱與同步器', en: 'Manual Gearbox & Synchronizer', theory: ['torque'], 出現處: [
+    { id: 'gearbox', layer: 2, name: '手排變速箱與同步器', en: 'Manual Gearbox & Synchronizer', page: 'gearbox:0', theory: ['torque', 'friction'], 出現處: [
       { topic: 'tractor', num: '3.2', label: '變速箱與同步器', goto: 'machinery:7' },
       { topic: 'car', num: '3.2', label: '五速變速箱與同步器（5 速全同步）', goto: 'car:8' },
     ] },

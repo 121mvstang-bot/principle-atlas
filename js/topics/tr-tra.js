@@ -214,11 +214,11 @@ export function coolGlbCut(root) {
 }
 
 // 2.4／2.5 的近看鏡頭（車身座標 [鏡頭位置, 目標]；tractor-lab 的 data-tra-shot 按鈕呼叫 flyShot）
-export const TRA_SHOTS = { th: [[-1.35, 0.55, 1.6], [-2.15, 0.08, 0]], wp: [[-1.2, -0.45, 1.9], [-2.05, -0.65, 0]], st: [[-4.6, -1.1, 3.4], [-5.4, -1.5, 1.2]] };
+export const TRA_SHOTS = { th: [[-1.35, 0.55, 1.6], [-2.15, 0.08, 0]], wp: [[-1.2, -0.45, 1.9], [-2.05, -0.65, 0]], st: [[-4.6, -1.1, 3.4], [-5.4, -1.5, 1.2]], bat: [[-3.2, 4.4, 6.0], [-6.5, 1.1, 0]] };
 export const shotBtn = (k, label) => `<button type="button" class="tool-btn" data-tra-shot='${JSON.stringify(TRA_SHOTS[k])}'>${label}</button>`;
 // 2.5 起動順序（目前這一步加粗、變色；tick 依小齒輪位置與引擎狀態判斷）
-const ST_STEPS = ['鑰匙轉到起動：電磁開關線圈通電，柱塞被吸進去，撥叉把小齒輪推向齒圈', '柱塞到底，主接點銅片接通電瓶大電流，電樞轉、經小齒輪帶動飛輪齒圈',
-  '柴油著火、放開鑰匙：線圈斷電，彈簧把柱塞拉回，撥叉讓小齒輪退出', '引擎自己運轉；起動馬達停止'];
+const ST_STEPS = ['鑰匙轉到起動，電磁開關通電，把柱塞吸進去，撥叉跟著把小齒輪推向齒圈', '柱塞到底，銅片接通電瓶的大電流，電樞開始轉，小齒輪帶動飛輪齒圈',
+  '柴油著火，放開鑰匙，線圈斷電，彈簧把柱塞和小齒輪拉回來', '引擎自己運轉，起動馬達停下'];
 export const stSeqHtml = () => `<ol class="simple small" id="tra-stseq">${ST_STEPS.map((t, i) => `<li data-k="${i + 1}">${t}</li>`).join('')}</ol>`;
 let stLast = -1, stOl = null;
 function stSeq(k) {

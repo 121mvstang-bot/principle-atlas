@@ -2,7 +2,7 @@
 // 每個模型：build(kit) → { group, update(θ, dt), setCut(on), rows（時序圖列）, phaseAt(row, θ), span（時序圖橫軸，度）, labels, cyl（多缸資料） }
 // θ = 曲軸（偏心軸）轉角，rad，持續增加。尺寸為示意比例（同一套：曲柄半徑 0.42、連桿 1.45、缸徑 1.0），不是特定引擎的實際尺寸。
 import * as THREE from 'three';
-import { lookMat } from './lab-look.js?v=1310';
+import { lookMat } from './lab-look.js?v=1320';
 
 export const TAU = Math.PI * 2, DEG = Math.PI / 180;
 // 行程顏色：和曳引機 2.1 相同（進氣、壓縮、動力、排氣）；蒸汽：進汽、膨脹、排汽

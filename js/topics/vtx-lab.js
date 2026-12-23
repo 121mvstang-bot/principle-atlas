@@ -2,9 +2,9 @@
 // 3D 全部程序化建模（toon＋描邊），與其他原理頁同風格；場景不依比例，距離以平方根壓縮顯示。
 // 規格數字來源見頁尾；無官方數字者標「估計值」或「推測」。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1310';
+import { evenLights } from './mach-light.js?v=1320';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1310';
+import { limitZoom } from './zoom-limit.js?v=1320';
 
 const $ = id => document.getElementById(id);
 // 本頁小畫面版面（只用在 #vtx）

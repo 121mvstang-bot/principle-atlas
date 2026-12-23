@@ -1,19 +1,19 @@
 // 原理圖鑑｜引擎（#engine）：同一顆單缸引擎從空桶長成完整引擎。章節、小步、說明欄、舞台按鈕、迴圈都在這裡；
 // 物理 engine-core.js、3D engine-stage.js／engine-parts.js／engine-gas.js、各章內容 engine-ch1.js…；第 5 章沿用 engines-lab.js（engine-ch5.js 接上）。
 // 連結：data-goto="engine:3.4" = 第 3 章第 4 步；舊連結 engines:N → 第 5 章第 N 型（router.js 轉過來）。
-import { makeStage, MOBILE } from './engine-stage.js?v=1310';
-import { makeChart } from './engine-chart.js?v=1310';
-import { onFirstVisit } from '../core/first-visit.js?v=1310';
-import { regGauge } from './engine-extra.js?v=1310';
-import { chapter1 } from './engine-ch1.js?v=1310';
-import { chapter2 } from './engine-ch2.js?v=1310';
-import { chapter3 } from './engine-ch3.js?v=1310';
-import { chapter4 } from './engine-ch4.js?v=1310';
-import { chapter5 } from './engine-ch5.js?v=1310';
-import { mountHead } from './engine-head.js?v=1310';
-import { loadSingle, applySingle } from './engine-cad.js?v=1310';
-import { BUILD } from './engine-parts.js?v=1310';
-import { makeCycle } from './engine-cycle.js?v=1310';
+import { makeStage, MOBILE } from './engine-stage.js?v=1320';
+import { makeChart } from './engine-chart.js?v=1320';
+import { onFirstVisit } from '../core/first-visit.js?v=1320';
+import { regGauge } from './engine-extra.js?v=1320';
+import { chapter1 } from './engine-ch1.js?v=1320';
+import { chapter2 } from './engine-ch2.js?v=1320';
+import { chapter3 } from './engine-ch3.js?v=1320';
+import { chapter4 } from './engine-ch4.js?v=1320';
+import { chapter5 } from './engine-ch5.js?v=1320';
+import { mountHead } from './engine-head.js?v=1320';
+import { loadSingle, applySingle } from './engine-cad.js?v=1320';
+import { BUILD } from './engine-parts.js?v=1320';
+import { makeCycle } from './engine-cycle.js?v=1320';
 
 const $ = id => document.getElementById(id), canvas = $('encanvas'), host = canvas && canvas.parentElement, info = $('eninfo'), sec = document.querySelector('[data-view="engine"].view');
 const ICON = { spark: '<path d="M13 3 5 13.5h5.5L10 21l8.5-11H13z"/>', reload: '<path d="M19 12a7 7 0 1 1-2.2-5.1M17 3v4.2h-4.2"/>', lid: '<path d="M4 9h16M7 9V6h10v3M6 13v6h12v-6"/>', play: '<path d="M8 5v14l11-7z"/>', pause: '<path d="M8 5v14M16 5v14"/>', stop: '<path d="M7 7h10v10H7z"/>', view: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>' };
@@ -117,5 +117,5 @@ async function init() {
   const step = X.dbg.step = dt => { if (X.ext) { if ((cT += dt) > 0.03) { cT = 0; const c = X.chart.obj; if (c) { cur.plot(c); c.draw(); } } if (X.typesLab && X.typesLab.frozen) X.typesLab.tick(dt); return; }
     cur.tick(dt); stage.setGround(cur.ground ? cur.ground() : -102, cur.foot ? cur.foot() : {}); stage.gas.tick(dt, stage.camera, X.flow || 1); relabel(); stage.render(dt); if ((cT += dt) > 0.03) { cT = 0; const c = X.chart.obj; if (c && c.draw && info.contains(info.querySelector('#en-cv'))) { cur.plot(c); if (!cur.rawPlot) c.draw(); } drawBar(); } };
   X.dbg.freeze = v => { X.freeze = v; if (X.typesLab) X.typesLab.frozen = v; last = performance.now(); };
-  import('./loop-guard.js?v=1310').then(m => m.guardLoop(stage.renderer, canvas, frame));
+  import('./loop-guard.js?v=1320').then(m => m.guardLoop(stage.renderer, canvas, frame));
 }

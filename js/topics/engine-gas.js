@@ -3,7 +3,7 @@
 //       末端自燃是突然亮起的白紫色區塊；柴油噴霧是幾道錐形，外圍先著火。
 // 粒子：藍 = 空氣、黃 = 燃料、橘紅／灰 = 燒過的氣體。封閉時顆數不變，所以體積變小就變擠；速度隨溫度的平方根。顆數與比例為示意。
 import * as THREE from 'three';
-import { K, u } from './engine-parts.js?v=1310';
+import { K, u } from './engine-parts.js?v=1320';
 
 const NMAX = 460, R = 39.4;
 // 溫度 → 顏色（與著色器同一組節點）

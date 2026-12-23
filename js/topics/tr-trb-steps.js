@@ -1,7 +1,7 @@
 // 曳引機 3.1 離合器、3.2 變速箱與同步器：小步說明、操作與小圖（12/22 幫手 trb）
 // 模型在 tr-trb.js（由 tractor-drive.js 建立）；host 由 tractor-lab.js 提供。
 // 數值除註明來源外皆為教學模型估計值；3D 位移為了看得見而放大，真實尺寸顯示在結果卡。
-import { EX, GEAR_I, GEAR_KEYS, GEAR_NAME, SEL, RANGE, MAIN, CLP, clampK } from './tr-trb.js?v=1310';
+import { EX, GEAR_I, GEAR_KEYS, GEAR_NAME, SEL, RANGE, MAIN, CLP, clampK } from './tr-trb.js?v=1320';
 
 const TAU = Math.PI * 2;
 // 離合器真實尺寸（估計值）：踏板總行程 140 mm、踏板 → 壓板總槓桿比 25、9 支彈簧合計剛度 360 N/mm
@@ -13,7 +13,7 @@ const SY = { rc: 0.031, alpha: 7 * Math.PI / 180, mu: 0.10, J: 0.02, n0: 2000 };
 
 export function createTrbSteps(host) {
   const { q, put, fmt, ts, LAB, ENG, VEH, Tfull, CL } = host;
-  const S = { sub: { 6: 0, 7: 0 }, cex: 0, sex: 0, sF: 300, rel: 1.2, lg: '1', play: null, from: '2' };
+  const S = { sub: { 6: 0, 7: 0 }, cex: 0.6, sex: 0.5, sF: 300, rel: 1.2, lg: '1', play: null, from: '2' };
   const SUBS = {
     6: ['構造', '踏板與連桿', '扭矩與起步'],
     7: ['檔位與動力路徑', '同步器', '車速與轉速'],
@@ -93,7 +93,7 @@ export function createTrbSteps(host) {
   // ---------- 進出本節 ----------
   function enter(step) { EX.path = step === 7 && S.sub[7] === 0; }
   function leave() { EX.path = false; S.play = null; }
-  const shot = step => step === 6 && S.sub[6] === 0 && S.cex > 0.05 ? [[-4.6, 1.4, 10.8], [-7.0, -2.0, 1.3]] : step === 7 && S.sub[7] === 1 ? [[-6.0, 0.9, 7.8], [-8.0, -1.9, 0.9]] : null;
+  const shot = step => step === 6 ? (S.sub[6] === 0 && S.cex > 0.05 ? [[-11.0, 0.6, 7.6], [-6.9, -2.1, 1.2]] : [[-8.6, -0.4, 4.6], [-6.3, -2.4, 0.3]]) : step === 7 && S.sub[7] === 1 ? [[-6.0, 0.9, 7.8], [-8.0, -1.9, 0.9]] : null;
 
   // ---------- 每幀 ----------
   function tick(dt) {   // tractor-lab 每幀呼叫（在 driveTrain 之前）

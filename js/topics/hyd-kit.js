@@ -4,7 +4,8 @@
 //   oil(幾何, zone)：油的實體；net()：油粒，位置用「體積座標」記錄，流進多少就流出多少，粒子疏密固定
 //   lathe、pipe、cyl、check、pump、gauge、weight、arrow：車削件、油管、缸筒、單向閥、齒輪泵、壓力表、重物、力箭頭
 import * as THREE from 'three';
-import { profile, pair, radii, meshPhase } from './gear-geo.js?v=1310';
+import { profile, pair, radii, meshPhase } from './gear-geo.js?v=1320';
+import { lathe, turned, tubeT, rodT, merge, rbox, roundShape, slab, hexTube, nutG, placed, machine } from './lab-parts.js?v=1320';
 
 export const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 export const C = { steel: '#c9d1da', body: '#aeb9c6', dark: '#8b96a3', ink: '#5a5f68', pist: '#8fb1f5', valve: '#e0b04a', spool: '#dfe5ec', spr: '#4dab8c', force: '#e8590c', load: '#7c8794', grab: '#e8590c', tank: '#b9c4cf' };
@@ -13,16 +14,7 @@ export const rampCss = 'linear-gradient(90deg, #4f9fe6 0%, #6fb9d6 10%, #a9d284 
 export function ramp(k, out = new THREE.Color()) { k = clamp(k, 0, 1); let i = 1; while (i < RAMP.length - 1 && k > RAMP[i][0]) i++; const [a, A] = RAMP[i - 1], [b, B] = RAMP[i]; return out.lerpColors(A, B, clamp((k - a) / (b - a), 0, 1)); }
 
 // ---------- 幾何 ----------
-// 車削件：pts = 封閉輪廓 [半徑, y]；沿圓周平滑、沿輪廓保留折角。axis 'x'：軸改成 +x
-export function lathe(pts, { n = 56, axis = 'y' } = {}) {
-  let A = 0; const m = pts.length; for (let i = 0; i < m; i++) { const [a, b] = pts[i], [c, d] = pts[(i + 1) % m]; A += a * d - c * b; }
-  const P = A < 0 ? [...pts].reverse() : pts, pos = [], nor = [];
-  for (let i = 0; i < m; i++) { const [r0, y0] = P[i], [r1, y1] = P[(i + 1) % m], l = Math.hypot(r1 - r0, y1 - y0); if (l < 1e-6 || (r0 < 1e-6 && r1 < 1e-6)) continue; const nr = (y1 - y0) / l, ny = -(r1 - r0) / l;
-    for (let j = 0; j < n; j++) { const a = j / n * TAU, b = (j + 1) / n * TAU, q = [[r0, y0, a], [r1, y1, a], [r1, y1, b], [r0, y0, b]]; for (const k of [0, 1, 2, 0, 2, 3]) { const [r, y, t] = q[k]; pos.push(r * Math.cos(t), y, -r * Math.sin(t)); nor.push(nr * Math.cos(t), ny, -nr * Math.sin(t)); } } }
-  const O = []; for (let i = 0; i < pos.length; i += 9) { const [ax, ay, az, bx, by, bz, cx, cy, cz] = pos.slice(i, i + 9); const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az, X = uy * vz - uz * vy, Y = uz * vx - ux * vz, Z = ux * vy - uy * vx; if (X * X + Y * Y + Z * Z < 1e-14) continue; O.push([i, X * (nor[i] + nor[i + 3] + nor[i + 6]) + Y * (nor[i + 1] + nor[i + 4] + nor[i + 7]) + Z * (nor[i + 2] + nor[i + 5] + nor[i + 8]) < 0]); }
-  const p2 = [], n2 = []; for (const [i, flip] of O) for (const k of flip ? [0, 6, 3] : [0, 3, 6]) { p2.push(...pos.slice(i + k, i + k + 3)); n2.push(...nor.slice(i + k, i + k + 3)); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p2, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n2, 3)); if (axis === 'x') g.rotateZ(-Math.PI / 2); return g;
-}
+export { lathe };
 export const ringG = (r0, r1, y0, y1, o) => lathe([[r0, y0], [r1, y0], [r1, y1], [r0, y1]], o);
 export const rodG = (r, y0, y1, o) => lathe([[0, y0], [r, y0], [r, y1], [0, y1]], o);
 // 平面折線加圓角
@@ -33,7 +25,7 @@ export function round(all, R = 0.45) {
   out.push(pts[pts.length - 1]); return out;
 }
 // 沿平面路徑的管（rIn = 0 是實心），兩端封閉
-export function pipeG(pts, rOut, rIn = 0, n = 20) {
+export function pipeG(pts, rOut, rIn = 0, n = 18) {
   const N = pts.length, F = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(N - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [p[0], p[1], -(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
   const pos = [], nor = [], v = (i, r, t) => { const [x, y, nx, ny] = F[i]; return [x + nx * Math.cos(t) * r, y + ny * Math.cos(t) * r, Math.sin(t) * r]; }, m = (i, t, s) => { const [, , nx, ny] = F[i]; return [s * nx * Math.cos(t), s * ny * Math.cos(t), s * Math.sin(t)]; };
   const tri = (a, b, c, A, B, D) => { pos.push(...a, ...b, ...c); nor.push(...A, ...B, ...D); };
@@ -44,10 +36,10 @@ export function pipeG(pts, rOut, rIn = 0, n = 20) {
 export function springG(r, turns, w, len = 1) { const P = [], n = turns * 16; for (let i = 0; i <= n; i++) { const a = i / 16 * TAU; P.push(new THREE.Vector3(Math.cos(a) * r, len * i / n, Math.sin(a) * r)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), n, w, 7); }
 
 let dotTex = null;
-function dot() { if (dotTex) return dotTex; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = 'rgba(30,44,60,.55)'; g.beginPath(); g.arc(32, 32, 30, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(32, 32, 24, 0, 7); g.fill(); dotTex = new THREE.CanvasTexture(c); return dotTex; }
+function dot() { if (dotTex) return dotTex; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const q = g.createRadialGradient(26, 24, 2, 32, 32, 29); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.45, 'rgba(255,255,255,.92)'); q.addColorStop(0.8, 'rgba(255,255,255,.55)'); q.addColorStop(0.93, 'rgba(24,36,50,.42)'); q.addColorStop(1, 'rgba(24,36,50,0)'); g.fillStyle = q; g.beginPath(); g.arc(32, 32, 31, 0, 7); g.fill(); dotTex = new THREE.CanvasTexture(c); return dotTex; }
 
 export function hydKit(lab) {
-  const { mesh, scene } = lab;
+  const { mesh, scene } = lab, MC = machine(lab), { cast, bolts, weight, small } = MC;
   const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
   const grp = (p = scene, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); p.add(g); return g; };
   const pt = (p, x, y, z = 0) => { const o = new THREE.Object3D(); o.position.set(x, y, z); p.add(o); return o; };
@@ -66,7 +58,7 @@ export function hydKit(lab) {
   // src：[['id' 或 'id-', 流量]…]：油箱往這一段補油
   function net(parent, { dens = 30, size = 0.13, max = 1400, lat = 0.74 } = {}) {
     const seg = {}, P = [], pos = new Float32Array(max * 3), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: dot(), size: size * 6.3, transparent: true, opacity: 0.92, alphaTest: 0.2, depthWrite: false })); pts.frustumCulled = false; pts.raycast = () => {}; pts.renderOrder = 3; parent.add(pts);
+    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: dot(), size: size * 5.4, transparent: true, opacity: 0.86, alphaTest: 0.06, depthWrite: false })); pts.frustumCulled = false; pts.raycast = () => {}; pts.renderOrder = 3; parent.add(pts);
     const acc = {}, rnd = Math.random;
     const N = { seg, pts, P,
       path(id, p, r, { S, z = 0, off = lat } = {}) { const L = [0]; for (let i = 1; i < p.length; i++) L.push(L[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); seg[id] = { p, L, len: L[L.length - 1], r, S: S || Math.PI * r * r, z, off, on: true }; return seg[id]; },
@@ -91,61 +83,73 @@ export function hydKit(lab) {
   }
 
   // ---------- 零件 ----------
-  const PW = 0.09;   // 油管壁厚
-  function pipe(parent, pts, r, z, { R = 0.5, col = C.body } = {}) { const p = round(pts, R); mesh(pipeG(p, r + PW, r), col, { parent, cut: true }); const o = oil(pipeG(p, r - 0.004), z, parent); return { pts: p, oil: o, r }; }
-  // 缸筒（底在 y0、頂在 y1、內半徑 r、底孔 hole、壁 w）；cap：上端蓋的孔半徑
-  const cylG = (r, y0, y1, { hole = 0.2, w = 0.16, bot = 0.2, cap = 0 } = {}) => lathe([[hole, y0 - bot], [r + w, y0 - bot], ...(cap ? [[r + w, y1 + 0.2], [cap, y1 + 0.2], [cap, y1]] : [[r + w, y1]]), [r, y1], [r, y0], [hole, y0]]);
+  const PW = 0.07;   // 油管壁厚
+  function pipe(parent, pts, r, z, { R = 0.5, col = '#c3cad3' } = {}) { const p = round(pts, R); mesh(pipeG(p, r + PW, r), col, { parent, cut: true }); const o = oil(pipeG(p, r - 0.004), z, parent); return { pts: p, oil: o, r }; }
+  // 管接頭：六角螺帽＋套環；rot = 0 沿 y、Math.PI / 2 沿 x
+  function unions(parent, list, r = 0.2) { small(mesh(merge(list.flatMap(([x, y, q = 0]) => [hexTube(r + PW + 0.003, r + 0.2, 0.3), tubeT(r + PW + 0.003, r + 0.15, 0.15, 0.24, 0.02, { n: 24 })].map(g => (q ? g.rotateZ(Math.PI / 2) : g).translate(x, y, 0)))), '#b9a06a', { parent, cut: true })); }   // list：[x, y, 1 = 沿 x]
+  // 油缸：缸筒＋下蓋＋上蓋（cap = 桿徑：有銅襯套、油封、刮塵環；0 = 敞口套環）＋兩側拉桿。r 內半徑、y0–y1 油室
+  const CB = '#8d99a6', BRONZE = '#c8953a', SEAL = '#2f343a';
+  function cylinder(parent, x, { r, y0, y1, hole = 0.2, w = 0.14, bot = 0.34, cap = 0, top = 0.36, boss = 0.16, ties = true }) {
+    const g = grp(parent, x, 0, 0), R = r + w + 0.2; mesh(tubeT(r, r + w, y0, y1, 0.02), '#c3cad3', { parent: g, cut: true });
+    cast(turned([[hole, y0 - bot - boss], [hole + 0.24, y0 - bot - boss], [hole + 0.24, y0 - bot], [R, y0 - bot], [R, y0 + 0.1], [r + w, y0 + 0.1, 0], [r + w, y0, 0], [hole, y0]], 0.04), CB, { parent: g, cut: true });
+    if (cap) { cast(turned([[cap + 0.08, y1], [r + w, y1, 0], [r + w, y1 - 0.1, 0], [R, y1 - 0.1], [R, y1 + top * 0.6], [cap + 0.34, y1 + top * 0.6], [cap + 0.26, y1 + top], [cap + 0.08, y1 + top]], 0.035), CB, { parent: g, cut: true }); small(mesh(tubeT(cap + 0.006, cap + 0.078, y1 + 0.005, y1 + top * 0.5, 0.01), BRONZE, { parent: g, cut: true, line: false })); small(mesh(merge([tubeT(cap + 0.002, cap + 0.078, y1 + top * 0.53, y1 + top * 0.76, 0.02), tubeT(cap + 0.002, cap + 0.078, y1 + top * 0.82, y1 + top + 0.05, 0.02)]), SEAL, { parent: g, cut: true, line: false })); }
+    else mesh(tubeT(r + w - 0.002, R, y1 - 0.26, y1 + 0.02, 0.04), CB, { parent: g, cut: true });
+    if (ties) { const q = R - 0.1, yt = cap ? y1 + top * 0.6 : y1 + 0.02, yb = y0 - bot; mesh(merge([-q, q].flatMap(X => [rodT(0.05, yb, yt, 0.01, { n: 16 }).translate(X, 0, -0.13), placed(nutG(0.075), [[X, yt, -0.13], [X, yb, -0.13, 0, -1, 0]])])), '#9aa4b0', { parent: g }); }
+    return g; }
+  // 活塞：兩道槽（油封、銅耐磨環）、上面內凹；rod：桿徑，加上固定螺帽
+  function piston(parent, r, h, col, rod = 0) { const e = r - 0.012, g = grp(parent); mesh(turned([[0, 0], [e, 0], [e, h * 0.2], [e - 0.06, h * 0.2], [e - 0.06, h * 0.42], [e, h * 0.42], [e, h * 0.58], [e - 0.05, h * 0.58], [e - 0.05, h * 0.82], [e, h * 0.82], [e, h], [r * 0.8, h], [r * 0.74, h - 0.08], [0, h - 0.08]], 0.018), col, { parent: g }); small(mesh(tubeT(e - 0.07, r - 0.003, h * 0.215, h * 0.405, 0.03), SEAL, { parent: g, line: false })); small(mesh(tubeT(e - 0.06, r - 0.005, h * 0.595, h * 0.805, 0.012), BRONZE, { parent: g, line: false })); if (rod) mesh(hexTube(rod - 0.02, rod + 0.13, 0.17), '#9aa4b0', { parent: g }).position.y = h + 0.01; return g; }
+  const chrome = (parent, r, y0, y1, o) => mesh(rodT(r, y0, y1, 0.05, o), '#dde3ea', { parent });
+  // 載物盤：下面是錐形輪轂，盤緣有一圈凸邊；重物放在 y
+  const plateau = (parent, y, R, hub = 0.4) => mesh(turned([[0, y - 0.5], [hub, y - 0.5], [hub + 0.08, y - 0.24], [R - 0.12, y - 0.13], [R, y - 0.1], [R, y + 0.07], [R - 0.1, y + 0.07], [R - 0.14, y], [0, y]], 0.03), '#aab4c0', { parent });
   const colG = r => rodG(r - 0.006, 0, 1);   // 單位高的油柱，用 scale.y
   function arrow(color, parent, r = 0.09) { const g = grp(parent), a = mesh(new THREE.CylinderGeometry(r, r, 1, 14).translate(0, 0.5, 0), color, { parent: g }), h = mesh(new THREE.ConeGeometry(r * 2.6, r * 5.5, 18).translate(0, r * 2.75, 0), color, { parent: g });
     g.set = (p, d, len) => { g.position.copy(p); g.quaternion.setFromUnitVectors(V(0, 1), d); const L = Math.max(0.01, len - r * 5.5); a.scale.y = L; h.position.y = L; g.visible = len > r * 6; }; return g; }
-  // 重物：底在原點；set(kg) 改大小（體積和質量成正比）
-  function weight(parent, k = 0.105) { const g = grp(parent), s = new THREE.Shape(); s.moveTo(-0.62, 0); s.lineTo(0.62, 0); s.lineTo(0.46, 0.8); s.lineTo(-0.46, 0.8); s.closePath();
-    const e = new THREE.ExtrudeGeometry(s, { depth: 0.9, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 1 }).translate(0, 0.05, -0.45); mesh(e, C.load, { parent: g }); mesh(new THREE.TorusGeometry(0.17, 0.055, 10, 24), C.ink, { parent: g }).position.y = 0.98; g.top = pt(g, 0, 1.25, 0); g.set = m => g.scale.setScalar(k * Math.cbrt(m)); return g; }
   // 壓力表：max 滿刻度（bar）
   function gauge(parent, x, y, { max = 200, step = 50, r = 0.72, stem = 0.45, unit = 'bar' } = {}) {
     const g = grp(parent, x, y, 0), c = document.createElement('canvas'); c.width = c.height = 256; const q = c.getContext('2d'), a = v => (0.75 + 1.5 * v / max) * Math.PI; q.fillStyle = '#fff'; q.beginPath(); q.arc(128, 128, 126, 0, 7); q.fill(); q.strokeStyle = '#1c2a3a'; q.fillStyle = '#1c2a3a'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = '600 30px "IBM Plex Mono", monospace';
     for (let v = 0; v <= max + 1e-6; v += step / 5) { const big = Math.abs(v / step - Math.round(v / step)) < 1e-6, t = a(v), R = big ? 98 : 108; q.lineWidth = big ? 5 : 2.5; q.beginPath(); q.moveTo(128 + Math.cos(t) * R, 128 + Math.sin(t) * R); q.lineTo(128 + Math.cos(t) * 118, 128 + Math.sin(t) * 118); q.stroke(); if (big) q.fillText(String(Math.round(v)), 128 + Math.cos(t) * 74, 128 + Math.sin(t) * 74); }
     q.font = '24px "IBM Plex Mono", monospace'; q.fillStyle = '#5b6573'; q.fillText(unit, 128, 190); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
-    const h = grp(g, 0, stem + r, -0.1); mesh(rodG(0.1, 0, stem + 0.1), C.valve, { parent: g }).position.z = -0.1; mesh(lathe([[0, -0.16], [r + 0.1, -0.16], [r + 0.1, 0.12], [r, 0.12], [r, 0.02], [0, 0.02]]).rotateX(Math.PI / 2), C.dark, { parent: h });
-    const f = new THREE.Mesh(new THREE.CircleGeometry(r, 48), new THREE.MeshBasicMaterial({ map: tx })); f.position.z = 0.03; f.raycast = () => {}; h.add(f);
-    const n = grp(h, 0, 0, 0.06), s = new THREE.Shape(); s.moveTo(-0.16, -0.035); s.lineTo(r * 0.78, 0); s.lineTo(-0.16, 0.035); s.closePath(); const nm = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: '#d92b14' })); nm.raycast = () => {}; n.add(nm); mesh(rodG(0.07, 0, 0.05).rotateX(Math.PI / 2), C.ink, { parent: n, line: false });
+    const h = grp(g, 0, stem + r, -0.1); mesh(merge([hexTube(0.02, 0.2, 0.2).translate(0, stem * 0.3, 0), rodT(0.09, 0, stem + 0.1, 0.02), hexTube(0.02, 0.17, 0.12).translate(0, stem * 0.72, 0)]), C.valve, { parent: g }).position.z = -0.1;
+    mesh(turned([[0, -0.3], [r * 0.82, -0.3], [r + 0.04, -0.2], [r + 0.04, -0.02], [r + 0.1, -0.02], [r + 0.1, 0.13], [r, 0.13], [r - 0.03, 0.03, 0], [0, 0.03]], 0.03, { axis: 'z' }), '#3f4853', { parent: h }); mesh(tubeT(r - 0.005, r + 0.055, 0.1, 0.15, 0.015, { axis: 'z' }), '#d5dbe2', { parent: h, line: false });
+    const f = new THREE.Mesh(new THREE.CircleGeometry(r, 48), new THREE.MeshBasicMaterial({ map: tx })); f.position.z = 0.04; f.raycast = () => {}; h.add(f);
+    { const sh = new THREE.Shape(); sh.absarc(0, 0, r * 0.95, 0.5, 2.5, false); sh.quadraticCurveTo(-r * 0.1, r * 0.35, r * 0.83, r * 0.45); const gl = new THREE.Mesh(new THREE.ShapeGeometry(sh, 24), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.2, depthWrite: false })); gl.position.z = 0.11; gl.raycast = () => {}; h.add(gl); }
+    const n = grp(h, 0, 0, 0.07), s = new THREE.Shape(); s.moveTo(-0.16, -0.035); s.lineTo(r * 0.78, 0); s.lineTo(-0.16, 0.035); s.closePath(); const nm = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: '#d92b14' })); nm.raycast = () => {}; n.add(nm); mesh(rodT(0.07, 0, 0.05, 0.015, { axis: 'z' }), C.ink, { parent: n, line: false });
     let cur = 0; g.set = (p, k = 1) => { cur = lerp(cur, clamp(p, 0, max * 1.03), k); n.rotation.z = -(0.75 + 1.5 * cur / max) * Math.PI; }; g.set(0); g.top = pt(h, 0, r + 0.2, 0); return g;
   }
   // 單向閥：原點在進口、往 +y 流，長 1.3；open(k) 0–1；z0 進口側、z1 出口側的壓力區
   function check(parent, x, y, rot, z0, z1, { r = 0.17, R = 0.4, col = C.valve } = {}) {
     const g = grp(parent, x, y, 0); g.rotation.z = rot; const E = 1.3, w = 0.16, rb = 0.27, ys = 0.34 + Math.sqrt(rb * rb - r * r);
-    mesh(lathe([[r, 0], [r + PW + 0.03, 0], [r + PW + 0.03, 0.12], [R + w, 0.12], [R + w, E - 0.12], [r + PW + 0.03, E - 0.12], [r + PW + 0.03, E], [r, E], [r, E - 0.2], [R, E - 0.2], [R, 0.52], [r, 0.34]]), col, { parent: g, cut: true });
+    mesh(merge([turned([[r, 0], [r + PW + 0.03, 0], [r + PW + 0.03, 0.12], [R + w, 0.12], [R + w, E - 0.12], [r + PW + 0.03, E - 0.12], [r + PW + 0.03, E], [r, E], [r, E - 0.2, 0], [R, E - 0.2, 0], [R, 0.52, 0], [r, 0.34, 0]], 0.03), hexTube(R + w + 0.003, R + w + 0.13, 0.46).translate(0, 0.72, 0), ...[0.03, E - 0.03].map(q => hexTube(r + PW + 0.033, r + PW + 0.15, 0.2).translate(0, q, 0))]), col, { parent: g, cut: true });
     oil(rodG(r - 0.004, 0, 0.36), z0, g); oil(lathe([[0, 0.35], [r + 0.01, 0.35], [R - 0.004, 0.525], [R - 0.004, E - 0.2], [r, E - 0.2], [r - 0.004, E], [0, E]]), z1, g);
     const ball = mesh(new THREE.SphereGeometry(rb, 26, 18), C.spool, { parent: g }), sp = mesh(springG(0.17, 4, 0.028), C.spr, { parent: g }); let k = 0;
     g.open = (v, e = 1) => { k = lerp(k, v, e); const yb = ys + k * 0.16; ball.position.y = yb; sp.position.y = yb + rb - 0.02; sp.scale.y = Math.max(0.05, E - 0.2 - yb - rb + 0.02); }; g.open(0); g.pts = [[0, 0], [0, E]].map(([a, b]) => [x - Math.sin(rot) * b, y + Math.cos(rot) * b]); g.ball = ball; g.mid = pt(g, 0, 0.7, 0); return g;
   }
   // 球閥：原點在中心、油路沿 x（rot 轉向）；set(1) 開
-  function tap(parent, x, y, rot, z, r = 0.17) { const g = grp(parent, x, y, 0); g.rotation.z = rot; mesh(ringG(0.34, 0.52, -0.42, 0.42, { axis: 'x' }), C.valve, { parent: g, cut: true }); const b = grp(g); mesh(new THREE.SphereGeometry(0.36, 28, 20), C.steel, { parent: b, cut: true }); const o = oil(rodG(r, -0.35, 0.35, { axis: 'x' }), z, b); o.position.z = 0.004;
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.7, r * 2), new THREE.MeshBasicMaterial({ color: '#4f9fe6' })); face.position.z = 0.012; face.raycast = () => {}; b.add(face); const h = grp(g, 0, 0, 0.0), ha = mesh(boxG(1.15, 0.17, 0.12).translate(0.42, 0, 0), C.force, { parent: h }); ha.position.z = 0.45; mesh(rodG(0.09, 0, 0.5).rotateX(Math.PI / 2), C.dark, { parent: h }); let k = 0; g.set = (v, e = 1) => { k = lerp(k, v, e); b.rotation.z = h.rotation.z = (1 - k) * Math.PI / 2; face.material.color.copy(z.F.color); }; g.set(0); return g; }
+  function tap(parent, x, y, rot, z, r = 0.17) { const g = grp(parent, x, y, 0); g.rotation.z = rot; mesh(merge([tubeT(0.34, 0.54, -0.42, 0.42, 0.04, { axis: 'x' }), ...[-0.42, 0.42].map(q => hexTube(0.24, 0.43, 0.2, { axis: 'x' }).translate(q, 0, 0))]), C.valve, { parent: g, cut: true }); const b = grp(g); mesh(new THREE.SphereGeometry(0.36, 28, 20), C.steel, { parent: b, cut: true }); const o = oil(rodG(r, -0.35, 0.35, { axis: 'x' }), z, b); o.position.z = 0.004;
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.7, r * 2), new THREE.MeshBasicMaterial({ color: '#4f9fe6' })); face.position.z = 0.012; face.raycast = () => {}; b.add(face); const h = grp(g); mesh(slab([[-0.2, -0.13, 0.12], [0.1, -0.13, 0.05], [0.3, -0.08, 0.05], [1.05, -0.08, 0.08], [1.05, 0.08, 0.08], [0.3, 0.08, 0.05], [0.1, 0.13, 0.05], [-0.2, 0.13, 0.12]], 0.09, { bevel: 0.02 }), '#aab3bd', { parent: h }).position.z = 0.52; mesh(rbox(0.68, 0.24, 0.17, 0.08), C.force, { parent: h }).position.set(0.78, 0, 0.475); mesh(rodT(0.09, 0, 0.44, 0.02, { axis: 'z' }), '#8b96a3', { parent: h }); mesh(nutG(0.085).rotateX(Math.PI / 2), '#9aa4b0', { parent: h }).position.z = 0.52; let k = 0; g.set = (v, e = 1) => { k = lerp(k, v, e); b.rotation.z = h.rotation.z = (1 - k) * Math.PI / 2; face.material.color.copy(z.F.color); }; g.set(0); return g; }
 
   // 外嚙合齒輪泵：左進右出；turn(φ) 下齒輪逆時針轉 φ；tint(進口壓力, 出口壓力)。放大示意，排量 D（場景體積／轉）由畫出來的齒間空間算
   function pump(parent, x, y, { m = 0.16, z = 10, b = 0.8, ref = 150, hp = 0.22 } = {}) {
     const g = grp(parent, x, y, 0), a = pair(m, z, z).a, { ra, rf } = radii(m, z), Rc = ra + 0.03, Xp = Rc + 0.32, ph = meshPhase(z), off = 20 * Math.PI / 180, arc = (cy, t0, t1, n = 40) => Array.from({ length: n + 1 }, (_, i) => { const t = lerp(t0, t1, i / n); return new THREE.Vector2(Math.cos(t) * Rc, cy + Math.sin(t) * Rc); }), v2 = (p, q) => new THREE.Vector2(p, q);
-    const cav = [...arc(a / 2, -off, Math.PI + off), v2(-Xp, hp), v2(-Xp, -hp), ...arc(-a / 2, Math.PI - off, TAU + off), v2(Xp, -hp), v2(Xp, hp)];
-    const W = Rc + 0.32, H = a / 2 + Rc + 0.32, c = 0.4, out = new THREE.Shape(); out.moveTo(-W + c, -H); out.lineTo(W - c, -H); out.quadraticCurveTo(W, -H, W, -H + c); out.lineTo(W, H - c); out.quadraticCurveTo(W, H, W - c, H); out.lineTo(-W + c, H); out.quadraticCurveTo(-W, H, -W, H - c); out.lineTo(-W, -H + c); out.quadraticCurveTo(-W, -H, -W + c, -H);
-    const back = new THREE.ExtrudeGeometry(out, { depth: 0.2, bevelEnabled: false }).translate(0, 0, -b - 0.28), wall = out.clone(); wall.holes.push(new THREE.Path(cav));
-    mesh(back, C.body, { parent: g }); mesh(new THREE.ExtrudeGeometry(wall, { depth: b + 0.12, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, -b - 0.06), C.body, { parent: g, cut: true });
+    const W = Rc + 0.2, H = a / 2 + Rc + 0.36, A_ = '#b4bdc8', half = s => { const up = arc(0, Math.PI + off, -off).map(p => [p.x, s * (a / 2 + p.y), 0]); return roundShape([[Xp, s * hp, 0], [Xp, s * (hp + 0.32), 0.1], [W + 0.02, s * (hp + 0.42), 0.12], [W, s * H, 0.42], [-W, s * H, 0.42], [-W - 0.02, s * (hp + 0.42), 0.12], [-Xp, s * (hp + 0.32), 0.1], [-Xp, s * hp, 0], ...up]); };   // 前蓋拆掉：上下兩半是同一塊殼，中間是進出油道
+    for (const s of [1, -1]) cast(slab(half(s), b + 0.1, { bevel: 0.035 }).translate(0, 0, 0.012), A_, { parent: g, rough: 0.42 }); cast(slab([[-Xp, -H - 0.06, 0.45], [Xp, -H - 0.06, 0.45], [Xp, H + 0.06, 0.45], [-Xp, H + 0.06, 0.45]], 0.4, { bevel: 0.07 }).translate(0, 0, -b - 0.06), '#7f8b98', { parent: g });
+    { const q = [[W - 0.24, H - 0.26], [-W + 0.24, H - 0.26], [0, H - 0.17], [W - 0.24, -H + 0.26], [-W + 0.24, -H + 0.26], [0, -H + 0.17]]; mesh(merge(q.flatMap(([X, Z]) => [rodT(0.055, -0.1, 0.2, 0.02, { axis: 'z', n: 16 }).translate(X, Z, 0), tubeT(0.056, 0.1, 0.0, 0.028, 0.012, { axis: 'z', n: 20 }).translate(X, Z, 0)])), '#8b96a3', { parent: g }); }   // 前蓋的雙頭螺栓
     const flat = zz => { const mt = new THREE.MeshBasicMaterial(); return (geo, par) => { const o = new THREE.Mesh(geo.translate(0, 0, zz), mt); o.raycast = () => {}; par.add(o); return mt; }; };
     const quad = s => new THREE.Shape([v2(0, a / 2), v2(s * Rc * Math.cos(off), a / 2 - Rc * Math.sin(off)), v2(s * Xp, hp), v2(s * Xp, -hp), v2(s * Rc * Math.cos(off), -a / 2 + Rc * Math.sin(off)), v2(0, -a / 2)]);
     const mi = flat(-0.3)(new THREE.ShapeGeometry(quad(-1)), g), mo = flat(-0.3)(new THREE.ShapeGeometry(quad(1)), g);
-    const gs = new THREE.Shape(profile(m, z)), ho = new THREE.Path(); ho.absarc(0, 0, m * 1.55, 0, TAU, true); gs.holes.push(ho); const gg = new THREE.ExtrudeGeometry(gs, { depth: b, bevelEnabled: false, curveSegments: 24 }).translate(0, 0, -b); gg.userData.flatFront = true;
-    const gear = [-1, 1].map(s => { const o = grp(g, 0, s * a / 2, 0); mesh(gg, s < 0 ? C.pist : '#f2b25a', { parent: o }); mesh(rodG(m * 1.5, -b, 0.14).rotateX(Math.PI / 2), C.steel, { parent: o }); mesh(boxG(m * 0.9, m * 0.7, 0.05).translate(m * 1.5, 0, 0.0), C.ink, { parent: o, line: false });
-      o.sec = Array.from({ length: z }, (_, i) => { const w = TAU / z, mt = flat(-0.07)(new THREE.RingGeometry(rf * 0.86, Rc - 0.012, 5, 1, i * w, w), o); return [mt, (i + 0.5) * w]; }); return o; });
-    let phi = 0; const P = { g, a, Rc, Xp, Rm: (ra + rf) / 2, gear, H, W, D: Math.PI * (ra * ra - rf * rf) * 0.92 * b, get phi() { return phi; },
+    const gs = new THREE.Shape(profile(m, z)), ho = new THREE.Path(); ho.absarc(0, 0, m * 1.55, 0, TAU, true); gs.holes.push(ho); const gg = slab(gs, b, { bevel: 0.014, seg: 16, bs: 1 }); gg.userData.flatFront = true;
+    const gear = [-1, 1].map(s => { const o = grp(g, 0, s * a / 2, 0); mesh(gg, s < 0 ? C.pist : '#f2b25a', { parent: o }); mesh(turned([[0, -b], [m * 1.5, -b], [m * 1.5, 0.05], [m * 1.12, 0.05], [m * 1.12, 0.2], [0, 0.2]], 0.02, { axis: 'z', n: 24 }), '#dde3ea', { parent: o }); mesh(rbox(m * 1.1, m * 0.62, 0.06, 0.02).translate(m * 1.5, 0, 0.0), C.ink, { parent: o, line: false }); mesh(tubeT(m * 1.16, m * 1.4, 0.05, 0.075, 0.01, { axis: 'z', n: 40 }), '#3f4853', { parent: o, line: false });
+      { const g1 = merge(Array.from({ length: z }, (_, i) => new THREE.RingGeometry(rf * 0.86, Rc - 0.012, 5, 1, i * TAU / z, TAU / z))).translate(0, 0, -0.07), n = g1.attributes.position.count, k = new THREE.BufferAttribute(new Float32Array(n * 3), 3); g1.setAttribute('color', k); const s1 = new THREE.Mesh(g1, new THREE.MeshBasicMaterial({ vertexColors: true })); s1.raycast = () => {}; o.add(s1); o.sec = Array.from({ length: z }, (_, i) => [{ set: c => { for (let q = i * n / z; q < (i + 1) * n / z; q++) k.setXYZ(q, c.r, c.g, c.b); k.needsUpdate = true; } }, (i + 0.5) * TAU / z]); } return o; });
+    const tc = new THREE.Color(); let phi = 0; const P = { g, a, Rc, Xp, Rm: (ra + rf) / 2, gear, H, W, D: Math.PI * (ra * ra - rf * rf) * 0.92 * b, get phi() { return phi; },
       turn(f) { phi = f; gear[0].rotation.z = Math.PI / 2 + f; gear[1].rotation.z = Math.PI / 2 + ph - f; },
       tint(p0, p1) { ramp(p0 / ref, mi.color); ramp(p1 / ref, mo.color); gear.forEach((o, i) => o.sec.forEach(([mt, t]) => { let w = (o.rotation.z + t) % TAU; if (i === 0) w = -w; w = ((w * 180 / Math.PI) % 360 + 360) % 360;   // 上齒輪的角度；下齒輪上下鏡像
-        const k = w <= 200 ? clamp(((200 - w) / 220 - 0.72) / 0.2, 0, 1) : w > 270 ? 1 : 0; ramp(lerp(p0, p1, k) / ref, mt.color); })); },
+        const k = w <= 200 ? clamp(((200 - w) / 220 - 0.72) / 0.2, 0, 1) : w > 270 ? 1 : 0; mt.set(ramp(lerp(p0, p1, k) / ref, tc)); })); },
       lanes(n, a0, a1) { const S = P.D / (4 * Math.PI * P.Rm), L = s => Array.from({ length: 25 }, (_, i) => { const t = lerp(200, -20, i / 24) * Math.PI / 180; return [x + Math.cos(t) * P.Rm * 1.05, y + s * (a / 2 + Math.sin(t) * P.Rm * 1.05)]; }); n.path(a0, L(1), 0.16, { S, z: 0.03 }); n.path(a1, L(-1), 0.16, { S, z: 0.03 }); } };
     P.turn(0); P.tint(0, 0); return P;
   }
   // 敞口油箱：x0–x1、y0–y1，深 d；level 油面高度
-  function tank(parent, x0, x1, y0, y1, zn, d = 1.7) { const g = grp(parent), s = new THREE.Shape(), w = 0.14; s.moveTo(x0 - w, y0 - w); s.lineTo(x1 + w, y0 - w); s.lineTo(x1 + w, y1); s.lineTo(x1, y1); s.lineTo(x1, y0); s.lineTo(x0, y0); s.lineTo(x0, y1); s.lineTo(x0 - w, y1); s.closePath();
-    mesh(new THREE.ExtrudeGeometry(s, { depth: d + 0.1, bevelEnabled: false }).translate(0, 0, -d), C.tank, { parent: g, cut: true }); mesh(boxG(x1 - x0 + 2 * w, y1 - y0 + w, 0.12).translate((x0 + x1) / 2, (y0 + y1 - w) / 2, -d - 0.06), C.tank, { parent: g });
+  function tank(parent, x0, x1, y0, y1, zn, d = 1.7) { const g = grp(parent), w = 0.07, L = 0.2, s = roundShape([[x0 - w, y0 - w, 0.14], [x1 + w, y0 - w, 0.14], [x1 + w, y1 - w, 0.03], [x1 + L, y1 - w, 0.03], [x1 + L, y1, 0.03], [x1, y1, 0.05], [x1, y0, 0.08], [x0, y0, 0.08], [x0, y1, 0.05], [x0 - L, y1, 0.03], [x0 - L, y1 - w, 0.03], [x0 - w, y1 - w, 0.03]]), cx = (x0 + x1) / 2;   // 折彎鈑金：兩側與後方都有翻邊
+    mesh(new THREE.ExtrudeGeometry(s, { depth: d + 0.1, bevelEnabled: false }).translate(0, 0, -d), C.tank, { parent: g, cut: true }); mesh(merge([rbox(x1 - x0 + 2 * w, y1 - y0 + w, 0.08, 0.03).translate(cx, (y0 + y1 - w) / 2, -d - 0.04), rbox(x1 - x0 + 2 * L, w, 0.3, 0.02).translate(cx, y1 - w / 2, -d - 0.12)]), C.tank, { parent: g }); mesh(merge([x0 + 0.5, x1 - 0.5].flatMap(q => [0.35, d - 0.35].map(z => turned([[0, -0.2], [0.16, -0.2], [0.24, 0], [0, 0]], 0.02, { n: 16 }).translate(q, y0 - w, -z)))), '#3a3f46', { parent: g });
     const o = oil(boxG(x1 - x0 - 0.03, 1, d + 0.07).translate((x0 + x1) / 2, 0.5, -d / 2 + 0.065), zn, g); o.position.y = y0 + 0.015; g.level = y => { o.scale.y = Math.max(0.02, y - y0); }; g.level(lerp(y0, y1, 0.7)); return g; }
-  return { V, grp, pt, at, boxG, zone, oil, net, pipe, cylG, colG, arrow, weight, gauge, check, tap, pump, tank, PW };
+  return { ...MC, V, grp, pt, at, boxG, zone, oil, net, pipe, unions, cylinder, piston, chrome, plateau, colG, arrow, weight, gauge, check, tap, pump, tank, PW };
 }

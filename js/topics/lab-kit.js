@@ -9,9 +9,9 @@
 // plot(canvas, {…})：說明欄的折線圖
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1310';
-import { studioEnv, studioLights, lookMat, sectionMat } from './lab-look.js?v=1310';
-import { guardLoop } from './loop-guard.js?v=1310';
+import { limitZoom } from './zoom-limit.js?v=1320';
+import { studioEnv, studioLights, lookMat, sectionMat } from './lab-look.js?v=1320';
+import { guardLoop } from './loop-guard.js?v=1320';
 
 export const fmt = (x, d = 0) => (+x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 // 說明欄常用片段
@@ -23,7 +23,7 @@ export const gloss = rows => `<table class="gloss lab-gloss">${rows.map(([s, d])
 export const term = (id, t) => `<span class="term" data-hl="${id}" title="對應的控制">${t}</span>`;   // 內文提到可調的量：點了讓控制項亮一下
 
 export const prob = t => `<p class="lab-open">${t}</p>`;   // 每一小步的開頭：從讀者看得到的情況講起，不加標籤
-export { onFirstVisit as firstVisit } from '../core/first-visit.js?v=1310';
+export { onFirstVisit as firstVisit } from '../core/first-visit.js?v=1320';
 const C2D = { ink: '#17202b', muted: '#5b6573', line: '#e1e4e9' };
 // plot(canvas, { x: [最小, 最大], y: […], xt, yt: 刻度, xl, yl: 軸名, area: [[x0, x1, 顏色, 文字]], s: [{ p: [[x, y]…], c: 顏色, w, dash }], dots: [[x, y, 顏色]], v: 目前 x })
 export function plot(cv, { x, y, xt = [], yt = [], xl = '', yl = '', area = [], s = [], dots = [], v = null }) {
@@ -67,10 +67,10 @@ export function createLab(o) {
   const cutX = [], cutExtra = m => { m.clippingPlanes = cutP; m.clipIntersection = true; cutX.push(m); };   // clone 出來的剖切材質要登記
   const setCut = p => { cutP.length = 0; cutP.push(...p); for (const m of [cutFace, outlineCut, ...Object.values(cutMats), ...cutX]) m.needsUpdate = true; };
   const mats = {}, mat = (color, op = 1) => mats[color + op] || (mats[color + op] = lookMat(color, { transparent: op < 1, opacity: op, depthWrite: op === 1, side: op < 1 ? THREE.DoubleSide : THREE.FrontSide }));
-  // 描邊要用平滑法線：同一位置的頂點合併後重算（userData.flatFront：拉伸件的正面不進描邊，避免端蓋三角化的細縫變成黑線）
-  function hull(g) { const skip = g.userData.flatFront, nz = g.attributes.normal, p = g.attributes.position, ix = g.index ? g.index.array : null, n = ix ? ix.length : p.count, map = new Map(), id = [], out = [];
+  // 描邊要用平滑法線：同一位置的頂點合併後重算（userData.flatFront：拉伸件的正面不進描邊，避免端蓋三角化的細縫變成黑線；part-geo 的零件用 skip 屬性標記）
+  function hull(g) { const skip = g.userData.flatFront, sk = g.attributes.skip, nz = g.attributes.normal, p = g.attributes.position, ix = g.index ? g.index.array : null, n = ix ? ix.length : p.count, map = new Map(), id = [], out = [];
     for (let i = 0; i < p.count; i++) { const k = Math.round(p.getX(i) * 2e3) + ',' + Math.round(p.getY(i) * 2e3) + ',' + Math.round(p.getZ(i) * 2e3); let j = map.get(k); if (j === undefined) { j = out.length / 3; map.set(k, j); out.push(p.getX(i), p.getY(i), p.getZ(i)); } id[i] = j; }
-    const t = []; for (let i = 0; i < n; i += 3) { const a = id[ix ? ix[i] : i], b = id[ix ? ix[i + 1] : i + 1], c = id[ix ? ix[i + 2] : i + 2]; if (a === b || b === c || a === c || (skip && nz.getZ(ix ? ix[i] : i) > 0.99)) continue; const P = j => new THREE.Vector3(out[3 * j], out[3 * j + 1], out[3 * j + 2]), A = P(a), B = P(b).sub(A), Q = P(c).sub(A), e = Math.max(B.length(), Q.length(), B.distanceTo(Q)); if (B.cross(Q).length() / e > 2e-3) t.push(a, b, c); }   // 極細的三角形會翻面成黑線，略過
+    const t = []; for (let i = 0; i < n; i += 3) { if (sk && sk.getX(ix ? ix[i] : i)) continue; const a = id[ix ? ix[i] : i], b = id[ix ? ix[i + 1] : i + 1], c = id[ix ? ix[i + 2] : i + 2]; if (a === b || b === c || a === c || (skip && nz.getZ(ix ? ix[i] : i) > 0.99)) continue; const P = j => new THREE.Vector3(out[3 * j], out[3 * j + 1], out[3 * j + 2]), A = P(a), B = P(b).sub(A), Q = P(c).sub(A), e = Math.max(B.length(), Q.length(), B.distanceTo(Q)); if (B.cross(Q).length() / e > 2e-3) t.push(a, b, c); }   // 極細的三角形會翻面成黑線，略過
     const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(out, 3)); h.setIndex(t); h.computeVertexNormals(); return h; }
   // mesh(幾何, 顏色, { op 不透明度, line 描邊, parent, hull 現成的描邊幾何 })
   function mesh(g, color, { op = 1, line = op === 1, parent = scene, hull: hg, cut = false } = {}) { const m = new THREE.Mesh(g, cut ? matCut(color) : mat(color, op)); m.castShadow = op === 1; m.receiveShadow = op === 1; if (cut) { const b = new THREE.Mesh(g, cutFace); b.raycast = () => {}; m.add(b); } if (line) { const l = new THREE.Mesh(hg || hull(g), cut ? outlineCut : outline); l.raycast = () => {}; l.userData.line = true; m.add(l); } parent.add(m); return m; }
@@ -130,7 +130,7 @@ export function createLab(o) {
   // ---------- 迴圈：有動畫、鏡頭移動或 dirty() 才重畫 ----------
   let need = 3; const dirty = () => { need = 3; };
   controls.addEventListener('change', dirty); canvas.addEventListener('webglcontextrestored', dirty); new MutationObserver(dirty).observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] });
-  function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); stage.classList.toggle('narrow', w < 620); camera.aspect = w / h; camera.updateProjectionMatrix(); outline.uniforms.res.value.set(w, h); if (!userCam) frame(true); dirty(); }
+  function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); stage.classList.toggle('narrow', w < 620); camera.aspect = w / h; camera.updateProjectionMatrix(); outline.uniforms.res.value.set(w, h); outline.uniforms.px.value = w < 620 ? 0.5 : 0.8; if (!userCam) frame(true); dirty(); }
   const lab = { THREE, scene, camera, renderer, stage, info, step: 0, q, put, mesh, swap, mat, setCut, cutExtra, label, bind, bindSeg, go, frame, dirty, reduce, active,
     sync: () => sync.forEach(f => f()), drag: (obj, h) => { drags.set(obj, h); return obj; }, get dragging() { return cur; } };
   function take() { if (!active()) return; const p = window.LINK.take(o.view); resize(); if (p && p.step != null) go(+p.step || 0, true); dirty(); }

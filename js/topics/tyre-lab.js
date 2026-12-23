@@ -4,8 +4,8 @@
 // 長度以公尺計算，畫面放大 U 倍。胎的尺寸、土壤數值與曳引機頁 6.1（tr-trf.js、tractor-lab.js 的 SOIL）相同。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1310';
-import { contactShadow } from './mach-light.js?v=1310';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1320';
+import { contactShadow } from './mach-light.js?v=1320';
 
 const TAU = Math.PI * 2, D = Math.PI / 180, G9 = 9.81, U = 3, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 const C = { tyre: '#525b66', lug: '#a3adb8', rim: '#c9d1da', disc: '#e9a15a', steel: '#aab4c0', dark: '#8b96a3', force: '#e8590c', soil: '#1971c2', road: '#cfd5dc', till: '#a87850', mud: '#7d614b', print: '#5b8def', tube: '#8fb1f5', ply: '#e9c46a', ply2: '#d9a05b', belt: '#9a8fd0', bead: '#c9d1da' };

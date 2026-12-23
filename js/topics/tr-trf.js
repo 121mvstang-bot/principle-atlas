@@ -94,7 +94,8 @@ export function createTyreLab(host) {
   function leave() { if (!st.on) return; st.on = false; if (G) G.root.visible = false; host.markDirty(); }
   function goSub(k) {
     k = Math.max(0, Math.min(SUBS.length - 1, k)); if (k === st.sub) return;
-    st.sub = k; refreshBody(); enter(true); update();
+    st.sub = k; if (k === 3 && !st.seenB) { st.seenB = true; st.water = 1; LAB.ballR = ballR(); }   // 第一次打開配重：先灌水，3D 看得到水位
+    refreshBody(); enter(true); update();
   }
   // ---------- 事件 ----------
   info.addEventListener('click', e => {

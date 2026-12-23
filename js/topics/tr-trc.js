@@ -7,8 +7,8 @@
 // host 由 tractor-lab.js 提供（見 TRC.create 呼叫處）
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { sliceZ } from './tr-cad.js?v=1310';
-import * as DT from './tractor-drive.js?v=1310';
+import { sliceZ } from './tr-cad.js?v=1320';
+import * as DT from './tractor-drive.js?v=1320';
 
 const css = `
 .trs-sub{margin:2px 0 8px}.trs-sub button{font-size:12.5px;padding:6px 2px;line-height:1.25}
@@ -215,7 +215,7 @@ export function create(host) {
       { t: '轉彎：行星小齒輪自轉', c: '轉彎', shot: [[-9.7, -0.9, 3.4], [-11.92, -2.4, 0.1]], hl: 'p:diff:行星小齒輪', set: L => { L.bR = 4; L.dMode = 'drive'; },
         p: '左轉時外側（右）輪轉得較快，行星小齒輪開始自轉。拖動下方「左轉半徑」看本機兩輪的轉速差。為什麼平均不變見<a href="#diff" data-goto="diff:3">兩輪轉速的平均</a>。',
         r: [['trs-a', '外 ÷ 內 輪速比'], ['trs-b', '行星小齒輪自轉']] },
-      { t: '一輪打滑：動力跑去空轉那側', c: '一輪打滑', shot: [[-9.6, 1.2, 7.5], [-12.2, -2.4, 0.6]], hl: 'p:diff:行星小齒輪', set: L => { L.bR = 40; L.dMode = 'slip'; },
+      { t: '一輪打滑：動力跑去空轉那側', c: '一輪打滑', shot: [[-18.8, 2.2, 3.8], [-12.4, -2.6, 0.1]], hl: 'p:diff:行星小齒輪', set: L => { L.bR = 40; L.dMode = 'slip'; },
         p: '左輪陷進泥裡時，左輪以殼速的 2 倍空轉，右輪停住，車子出不來。原因見<a href="#diff" data-goto="diff:4">一輪打滑與差速鎖</a>；本機的<b>差速鎖</b>（differential lock）見 {gl52}。',
         r: [['trs-a', '左輪（打滑）轉速'], ['trs-b', '右輪（有抓地）轉速']] },
     ],
@@ -223,7 +223,7 @@ export function create(host) {
       { t: '最終減速：小齒輪帶大齒圈', c: '最終減速', shot: [[-9.6, 0.6, 8.4], [-12.4, -2.1, 3.7]], hl: 'g:bullR', set: L => { L.pedF = 0; L.brk = 'both'; },
         p: '半軸末端 9 齒的<b>小齒輪</b>（pinion）帶動輪軸上 54 齒的<b>大齒圈</b>（bull gear），再減速 6 倍。教具右後輪拆掉，殼體開窗、齒尖漆黃，就是這一對齒輪。外嚙合，所以車輪和半軸反向轉。',
         r: [['trs-a', '半軸轉速'], ['trs-b', '車輪轉速']] },
-      { t: '煞車鼓裝在減速之前', c: '煞車鼓位置', shot: [[-8.6, -0.9, 2.3], [-11.9, -2.3, 1.5]], hl: 'p:brake:右煞車鼓', set: L => { L.pedF = 0; L.brk = 'both'; },
+      { t: '煞車鼓裝在減速之前', c: '煞車鼓位置', shot: [[-8.7, -1.2, 1.0], [-11.92, -2.35, 1.5]], hl: 'p:brake:右煞車鼓', set: L => { L.pedF = 0; L.brk = 'both'; },
         p: '<b>煞車鼓</b>（brake drum）在半軸上，位於差速器和最終減速之間。半軸轉速是車輪的 6 倍、扭矩只有 1/6，所以小小的鼓就能煞住車輪：鼓上 1 N·m，到車輪變成 6 N·m。鼓的前半剖開（切面紅色，示意）；開口朝外，由不轉的<b>底板</b>（backing plate）蓋住。',
         r: [['trs-a', '煞車鼓轉速'], ['trs-b', '車輪轉速']] },
       { t: '踩煞車：凸輪撐開蹄片', c: '踩煞車', shot: [[-10.6, -1.75, 3.7], [-11.92, -2.38, 1.55]], hl: 'p:brake:右煞車凸輪', set: L => { L.pedF = 150; L.brk = 'both'; },
@@ -234,7 +234,7 @@ export function create(host) {
         r: [['trs-a', '左輪轉速'], ['trs-b', '右輪（煞住）轉速']] },
     ],
     15: [
-      { t: '動力路徑：不經過變速箱', c: '動力路徑', shot: [[-6.6, 1.6, 9.5], [-10.6, -2.9, 0.4]], hl: 'p:pto:PTO 軸（前段）', set: L => { L.pto = 'on'; L.tool = 'none'; },
+      { t: '動力路徑：不經過變速箱', c: '動力路徑', shot: [[-6.6, 1.2, 11.5], [-10.2, -2.7, 0.4]], hl: 'p:pto:PTO 軸（前段）', set: L => { L.pto = 'on'; L.tool = 'none'; },
         p: '飛輪後方的引擎側齒輪（36 齒）→ 同為 36 齒的 PTO 傳動軸齒輪 → 後方 20 齒小齒輪帶 73 齒大齒輪減速 → 輸出軸（齒數為推測）。PTO 軸在離合器之前取力（本頁簡化），所以停車、空檔時農具照樣轉；轉速只跟引擎轉速有關。',
         r: [['trs-a', 'PTO 轉速'], ['trs-b', '引擎轉速']] },
       { t: '撥爪離合：接合與分離', c: '撥爪離合', fade: true, shot: [[-15.0, -1.9, 3.2], [-13.9, -2.95, 0.45]], hl: 'p:pto:PTO 撥爪離合器', set: L => { L.pto = 'off'; L.tool = 'none'; },
@@ -243,7 +243,7 @@ export function create(host) {
       { t: '540 rpm：手油門固定轉速', c: '540 rpm', shot: [[-20.2, -0.7, 3.8], [-15.9, -2.7, 0]], hl: 'p:pto:PTO 輸出軸', set: L => { L.pto = 'on'; L.tool = 'none'; }, rpm: 1970,
         p: '農具的刀軸、齒輪都依 <b>540 rpm</b> 設計。PTO 減速比固定（73 ÷ 20 = 3.65，估計值），所以要用手油門把引擎定在 1,970 rpm（PTO 540 rpm），作業中靠換檔改變車速，不改引擎轉速。按下方的引擎轉速鈕比較。',
         r: [['trs-a', 'PTO 轉速'], ['trs-b', '和 540 rpm 相差']] },
-      { t: '接農具與安全護罩', c: '接農具', shot: [[-23.5, 1.2, 7.5], [-17.2, -2.6, 0]], hl: 'p:pto:PTO 安全護罩（示意）', set: L => { L.pto = 'on'; L.tool = 'tiller'; },
+      { t: '接農具與安全護罩', c: '接農具', shot: [[-26, 3.4, 13], [-17.8, -3.0, 0]], hl: 'p:pto:PTO 安全護罩（示意）', set: L => { L.pto = 'on'; L.tool = 'tiller'; },
         p: '農具的<b>萬向傳動軸</b>（PTO drive shaft）套上 6 齒花鍵、扣住鎖銷。輸出軸上方要有<b>安全護罩</b>（master shield，橘色，教具沒有裝，這裡示意），傳動軸本身也要有會自由轉的塑膠護管：轉動的軸會捲入衣物，是農機重大傷害的常見原因。',
         r: [['trs-a', 'PTO 軸扭矩'], ['trs-b', '花鍵軸剪應力（估計值）']] },
     ],

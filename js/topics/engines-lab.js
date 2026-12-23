@@ -4,11 +4,11 @@
 // 模型：js/topics/engines-models.js；文字：js/topics/engines-data.js；網址 #engines、data-goto="engines:N"（N = TYPES 索引）。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1310';
-import { contactShadow } from './mach-light.js?v=1310';
-import { studioEnv, studioLights } from './lab-look.js?v=1310';
-import { makeKit, recip, steam, rotary, SPECS, PARTS, PH, PH_NAME, TAU, DEG } from './engines-models.js?v=1310';
-import { TYPES, SRC } from './engines-data.js?v=1310';
+import { limitZoom } from './zoom-limit.js?v=1320';
+import { contactShadow } from './mach-light.js?v=1320';
+import { studioEnv, studioLights } from './lab-look.js?v=1320';
+import { makeKit, recip, steam, rotary, SPECS, PARTS, PH, PH_NAME, TAU, DEG } from './engines-models.js?v=1320';
+import { TYPES, SRC } from './engines-data.js?v=1320';
 
 
 // 由 engine-lab.js 在第一次進第 5 章時呼叫。host：{ canvas, info（說明欄）, active() }

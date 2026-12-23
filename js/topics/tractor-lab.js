@@ -4,35 +4,35 @@
 // 3D 引擎的活塞、連桿、曲軸尺寸沿用原本的模型比例（GEO），不跟著 ENG 縮小。
 // 3D 引擎內部依這組尺寸換算；連桿長 180 mm 為估計值（原廠未公開），選這個長度讓活塞上死點不穿出缸體頂面（和缸頭、缸套幾何相容）。
 import * as THREE from 'three';
-import { guardLoop } from './loop-guard.js?v=1310';
+import { guardLoop } from './loop-guard.js?v=1320';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { loadTractor, UNIT, buildLeftSide, THR, INJ_WIN, HYDP, HROD, SBOX } from './tractor-model.js?v=1310';
-import * as DT from './tractor-drive.js?v=1310';
-import * as TRC from './tr-trc.js?v=1310';   // 12/22 trc：3.3 差速器、3.4 最終減速與煞車、3.6 PTO 的零件細節與小步
-import { loadDrivetrain, loadEngine, applyCad } from './tr-cad.js?v=1310';   // 12/22：傳動系 CAD 零件（資料和模型一起延後載入）
-import { loadMisc } from './tr-cad.js?v=1310';
-import { MISC_STEPS, prepare as prepMisc, kit as miscKit } from './tr-misc.js?v=1310';   // 12/22：PTO、鼓煞、液壓、轉向 CAD 零件（畫面出來後才下載）
-import * as TL from './tractor-tools.js?v=1310';
-import * as FD from './tractor-field.js?v=1310';   // 駕駛模式的田區場景與作業效果
-import { createQuality } from './drive-quality.js?v=1310';   // 駕駛模式的自動畫質
-import { createLight } from './drive-light.js?v=1310';   // 駕駛模式的曳引機輕量版（合併、簡化、剔除看不到的零件）
-import * as LOOK from './mach-look.js?v=1310';   // 分色／實際外觀切換（和汽車共用）
-import * as MP from './mach-pick.js?v=1310';     // 零件點選與零件介紹面板（和汽車共用）
-import * as MI from './mach-intro.js?v=1310';    // 讀取進度、就緒淡入、開場運鏡（和汽車共用）
-import * as ML from './mach-light.js?v=1310';   // 12/11：均勻打光、地面陰影
-import * as MS from './mach-settings.js?v=1310';   // 12/10：「顯示設定」浮動面板（和汽車共用）
-import * as MO from './mach-orbit.js?v=1310';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和汽車共用）
-import * as MT from './mach-tour.js?v=1310';     // 12/11：「自動講解」播放器（和汽車共用）
-import * as TT from './tractor-tour.js?v=1310';  // 曳引機的講解腳本（先做 1.1、1.2）
-import { tractorFlow } from './tractor-flow.js?v=1310';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、液壓油、齒輪油
-import { createTrbSteps } from './tr-trb-steps.js?v=1310';   // 12/22 幫手 trb：3.1 離合器、3.2 變速箱小步
-import { createSteerPedal } from './tr-tre.js?v=1310';   // 12/22 幫手 tre：5.1 轉向、5.2 踏板的小步與 3D 補件
-import { createTyreLab } from './tr-trf.js?v=1310';   // 12/22 幫手 trf：6.1 車輪與輪胎的小步與 3D 補件（土槽、配重、輪距、氣嘴）
-import { createHydDetail, VALVE } from './tr-trd.js?v=1310';   // 12/22 幫手 trd：4.1–4.3 的小步、齒輪泵剖面、控制閥與釋壓閥、油缸細節
-import * as TRA from './tr-tra.js?v=1310';   // 12/22 幫手 tra：2.4 水泵／節溫器剖面、2.5 起動馬達剖面
-import { createEngineSteps } from './engine-steps.js?v=1310';   // 12/11：2.1、2.2 一步一步組引擎（小步、拖桿、p–V 圖）；精細引擎模型在 engine-detail.js（進入第 2 章才載入）
-import { createFuelSteps } from './tr-fuel.js?v=1310';   // 2.3 跟著柴油走的小步
+import { loadTractor, UNIT, buildLeftSide, THR, INJ_WIN, HYDP, HROD, SBOX } from './tractor-model.js?v=1320';
+import * as DT from './tractor-drive.js?v=1320';
+import * as TRC from './tr-trc.js?v=1320';   // 12/22 trc：3.3 差速器、3.4 最終減速與煞車、3.6 PTO 的零件細節與小步
+import { loadDrivetrain, loadEngine, applyCad } from './tr-cad.js?v=1320';   // 12/22：傳動系 CAD 零件（資料和模型一起延後載入）
+import { loadMisc } from './tr-cad.js?v=1320';
+import { MISC_STEPS, prepare as prepMisc, kit as miscKit } from './tr-misc.js?v=1320';   // 12/22：PTO、鼓煞、液壓、轉向 CAD 零件（畫面出來後才下載）
+import * as TL from './tractor-tools.js?v=1320';
+import * as FD from './tractor-field.js?v=1320';   // 駕駛模式的田區場景與作業效果
+import { createQuality } from './drive-quality.js?v=1320';   // 駕駛模式的自動畫質
+import { createLight } from './drive-light.js?v=1320';   // 駕駛模式的曳引機輕量版（合併、簡化、剔除看不到的零件）
+import * as LOOK from './mach-look.js?v=1320';   // 分色／實際外觀切換（和汽車共用）
+import * as MP from './mach-pick.js?v=1320';     // 零件點選與零件介紹面板（和汽車共用）
+import * as MI from './mach-intro.js?v=1320';    // 讀取進度、就緒淡入、開場運鏡（和汽車共用）
+import * as ML from './mach-light.js?v=1320';   // 12/11：均勻打光、地面陰影
+import * as MS from './mach-settings.js?v=1320';   // 12/10：「顯示設定」浮動面板（和汽車共用）
+import * as MO from './mach-orbit.js?v=1320';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和汽車共用）
+import * as MT from './mach-tour.js?v=1320';     // 12/11：「自動講解」播放器（和汽車共用）
+import * as TT from './tractor-tour.js?v=1320';  // 曳引機的講解腳本（先做 1.1、1.2）
+import { tractorFlow } from './tractor-flow.js?v=1320';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、液壓油、齒輪油
+import { createTrbSteps } from './tr-trb-steps.js?v=1320';   // 12/22 幫手 trb：3.1 離合器、3.2 變速箱小步
+import { createSteerPedal } from './tr-tre.js?v=1320';   // 12/22 幫手 tre：5.1 轉向、5.2 踏板的小步與 3D 補件
+import { createTyreLab } from './tr-trf.js?v=1320';   // 12/22 幫手 trf：6.1 車輪與輪胎的小步與 3D 補件（土槽、配重、輪距、氣嘴）
+import { createHydDetail, VALVE } from './tr-trd.js?v=1320';   // 12/22 幫手 trd：4.1–4.3 的小步、齒輪泵剖面、控制閥與釋壓閥、油缸細節
+import * as TRA from './tr-tra.js?v=1320';   // 12/22 幫手 tra：2.4 水泵／節溫器剖面、2.5 起動馬達剖面
+import { createEngineSteps } from './engine-steps.js?v=1320';   // 12/11：2.1、2.2 一步一步組引擎（小步、拖桿、p–V 圖）；精細引擎模型在 engine-detail.js（進入第 2 章才載入）
+import { createFuelSteps } from './tr-fuel.js?v=1320';   // 2.3 跟著柴油走的小步
 
 const $ = id => document.getElementById(id);
 const canvas = $('trcanvas'), stage = canvas.parentElement, info = $('trinfo');
@@ -557,7 +557,7 @@ const drive = DT.buildDrivetrain(P, (geo, kind) => {
 }, { modelPedals: true });   // 踏板臂與踏墊用原模型（鍍鉻），這裡只畫橫軸下方的拉臂
 // 12/22 trc：差速器、煞車、PTO 的細節零件與 3.3／3.4／3.6 小步（js/topics/tr-trc.js）；host 一律用函式包起來（LAB 等在後面才定義）
 const trc = TRC.create({ M, P, drive, ts, LAB: () => LAB, hull: g => hullGeoOf(g), outline: planes => { const m = outlineMat(planes); outlines.push(m); return m; }, put: (...a) => put(...a), fmt: (...a) => fmt(...a), gl: (k, l) => gl(k, l),
-  fly: (s, fade) => { flyShot(s); if (fade) setTimeout(() => { if (ORB && ts.open && !ts.drive) ORB.focus(new THREE.Vector3(...s[1]).applyMatrix4(veh.matrixWorld), false); }, 950); }, setThr: v => { setThr(v); const r = q('t-rpm'); if (r) r.value = ts.target; }, updLab: () => updLab(), markDirty: () => markDirty(),
+  fly: (s, fade) => { applyFocus(); flyShot(s); if (fade) setTimeout(() => { if (ORB && ts.open && !ts.drive) ORB.focus(new THREE.Vector3(...s[1]).applyMatrix4(veh.matrixWorld), false); }, 950); }, setThr: v => { setThr(v); const r = q('t-rpm'); if (r) r.value = ts.target; }, updLab: () => updLab(), markDirty: () => markDirty(),
   hl: gk => { if (!PK) return; const g = gk && PK.groups().get(gk); PK.select(g ? gk : null); },
   toolPto: () => { try { return ptoShaft.visible && dv.pto; } catch (e) { return false; } },
   syncLab: () => { for (const [id, [k]] of Object.entries(LC)) { const el = q(id); if (el) el.value = LAB[k]; }
@@ -1289,8 +1289,10 @@ function resetDrive() { Object.assign(dv, { foot: 0, gear: 'N', clutch: false, s
 // ---------- 系統聚焦：其他系統變成淡灰透明 ----------
 const FOCUS = { 10: ['hitch', 'drive'], 11: ['steer', 'wheel'], 12: ['drive', 'pedal'], 6: ['drive', 'engine'], 7: ['drive'], 8: ['drive'], 9: ['drive'], 0: null, 1: ['engine'], 2: ['valve', 'engine'], 3: ['fuel', 'engine'], 4: ['cooling', 'engine', 'engacc'], 5: ['electric', 'engine'],
   13: null, 14: null, 15: ['drive'], 16: ['hitch', 'drive'], 17: ['hitch'], 18: ['wheel', 'drive', 'steer'] };   // 1.1（分段鈕可只看一個系統）、1.2、3.6、4.1、4.3、6.1
+// 小步要多看一點時：3.6 接農具加上農具與懸吊，4.3 前軸荷重看整台車
+const focusOf = k => k === 15 && trc.sub(15) === 3 ? ['drive', 'hitch'] : k === 17 && TRD && TRD.sub[17] === 2 ? null : FOCUS[k];
 function applyFocus() {
-  const f = ts.drive ? null : ts.iso || (ts.open ? FOCUS[ts.step] : null);
+  const f = ts.drive ? null : ts.iso || (ts.open ? focusOf(ts.step) : null);
   if (PK) PK.unpaint();   // 零件點選的高亮：換材質前還原、換完再塗回（見函式最後）
   for (const [sys, list] of Object.entries(bySys)) {
     const on0 = !f || f.includes(sys);
@@ -1405,9 +1407,9 @@ const BENCH = new Set([0, 7, 8, 9, 12, 18]);   // 這些節在說明欄打開時
 // 1.1「看一個系統」：分段鈕 → 只顯示這些系統（同右上目錄點章名）
 // 1.1 三條動力出路（12/10 使用者：用模型與教具照片代替表格）：點按鈕 → 3D 只顯示相關系統、鏡頭轉到車尾該處、說明欄換成教具照片
 const OUTS = {
-  tow: { iso: ['drive', 'wheel'], shot: [[-34, 4, 12], [-17, -3.2, 0]] },
-  pto: { iso: ['drive'], shot: [[-31, 0.5, 5], [-17.5, -2.8, 0.5]] },
-  lift: { iso: ['hitch'], shot: [[-33, 6, -14], [-18.5, -2.5, 0.5]] } };
+  tow: { iso: ['drive', 'wheel', 'hitch'], shot: [[-31, 3.5, 11.5], [-14.6, -2.6, -0.6]] },
+  pto: { iso: ['drive'], shot: [[-27.5, 0.2, 5.2], [-14.6, -2.1, -0.2]] },
+  lift: { iso: ['hitch'], shot: [[-29.5, 5, -14.5], [-15.6, -1.5, -1.2]] } };
 let outShown = '';
 const SYSV = { all: null, engine: ['engine', 'engacc', 'valve', 'fuel', 'cooling', 'electric'], drive: ['drive'], hitch: ['hitch'], steer: ['steer', 'pedal', 'wheel'] };
 const STAB = { h: 0.85, xB: 0.6 };   // 1.2：整車重心高度 m、前配重在前軸前方的距離 m（估計值）
@@ -1667,7 +1669,7 @@ function engSwap(dt) {
   if (want && !DE && !deLoading) { deLoading = true;
     // CAD 零件（約 700 KB）和模組同時下載；失敗或 20 秒內沒到就用 engine-detail.js 的程序幾何。這段時間畫面留在簡化引擎
     const eng = Promise.race([loadEngine(), new Promise((_, no) => setTimeout(() => no(new Error('逾時')), 20000))]).catch(e => { console.warn('引擎 CAD 載入失敗，改用程序幾何', e); return null; });
-    Promise.all([import('./engine-detail.js?v=1310'), eng]).then(([m, eng]) => {
+    Promise.all([import('./engine-detail.js?v=1320'), eng]).then(([m, eng]) => {
       const ctx = { M, P, toon, hullGeo: g => hullGeoOf(g), CR, CYL_X, DECK, HEAD_TOP, CAM, ROCK, FLY_X, FLY_R, PIN, OFF, VT, UNIT, gas, spray, cad: model.cad, cr: () => LAB.cr, cutOn: () => ts.cut && !ts.drive, injAdv: () => INJ.start, showPre: () => ts.open && !ts.drive && (!ts.iso && ts.step === 1 && ES.state.sub[1] === 4 || ts.step === 3 && ES.state.sub[3] === 4),
         coverOn: () => { const it = (bySys.engacc || []).find(x => x.mesh.userData.key === 'engine_acc'); return !!it && it.mesh.visible && it.mesh.material !== ghostMat && it.mesh.material !== ghostCut && !LOOK.isFlowGhost(it.mesh.material); },
         isGhost: mat => mat === ghostMat || mat === ghostCut || LOOK.isFlowGhost(mat) || !!(ORB && ORB.isFade(mat)) };
@@ -1683,11 +1685,11 @@ function engSwap(dt) {
   if (was <= 0.5 && DE.mix > 0.5 && ES.cur != null) ES.enter(ES.cur);   // 精細引擎出現：小步的高亮、平衡重、正時偏差套到新模型
   return f;
 }
-TRD = createHydDetail({ THREE, M, hyd, HYDP, HK, HY, pist, q, fmt, info, goShot: () => goShot(), mergeGeometries, liftGeo, VEH, plowDraft: TL.TOOLS.plow.draft,
+TRD = createHydDetail({ THREE, M, hyd, HYDP, HK, HY, pist, q, fmt, info, goShot: () => { applyFocus(); goShot(); }, mergeGeometries, liftGeo, VEH, plowDraft: TL.TOOLS.plow.draft,
   CYL: { front: cylFront, rear: cylRear, y: HK.RS.y - HY.rCrank, ro: CYL_RO, r: CYL_R, pw: PIST_W } });
 const STEPS = [
   { t: '本機：Fiat 311R 教具與操作方式', e: 'This Tractor & How to Use This Page', s: '本機', shot: [[6, 7, 27], [-8, -1.5, 0]], html: () => `
-    <p class="lead">本頁的曳引機是實驗室的 <b>Fiat 311R</b> 剖切教具：1950 年代後期義大利 Fiat 生產的小型兩輪驅動曳引機，右半邊殼體剖開、右後輪拆下，引擎蓋掀起，看得到引擎、離合器、變速箱到後橋的內部。</p>
+    <p class="lead">它是實驗室的 <b>Fiat 311R</b>，義大利 Fiat 在 1950 年代後期生產的小型曳引機，只有後輪驅動。右後輪拆下、引擎蓋掀起來以後，從水箱往車尾看，引擎、離合器、變速箱、後橋一段接一段，沒有東西擋著。</p>
     <figure class="tr-fig"><img src="img/photos/tractor/full-engine-left.jpg" alt="教具左側：剖開的四缸柴油引擎與引擎蓋" loading="lazy"><figcaption>教具左側：四缸柴油引擎（2026-11-25 拍攝）</figcaption></figure>
     <h4>主要規格</h4>
     <table class="steps spec">
@@ -1697,81 +1699,81 @@ const STEPS = [
       <tr><td>液壓舉升</td><td>泵 16.5 L/min、150 bar，舉升 800 kg（312R 數據，推測）</td></tr>
       <tr><td>重量</td><td>約 1,420 kg（312R 數據，推測）</td></tr>
       <tr><td>輪胎</td><td>前 6.00-16、後 12.4/11-28（312R 數據，推測）</td></tr></table>
-    <p class="small">311R 的原廠規格表沒有公開資料；年份、馬力與外形尺寸來自義大利二手車資料，其餘沿用同系列、同引擎的 312R。各節的計算以這些數值為準，標「估計值」的是本站自行設定。</p>
+    <p class="small">311R 找不到公開的原廠規格表。年份、馬力和外形尺寸來自義大利的二手車資料，其他數字借用同系列、同引擎的 312R。各節都用這些數值計算，標「估計值」的是本站自己設定的。</p>
     <h4>3D 模型</h4>
-    <ul class="simple"><li><b>外觀</b>：以公開的 Fiat / Someca 640 模型（boitaloran，CC BY 4.0）為底，依教具照片與影片改裝、簡化。640 比 311R 大一號，所以 3D 的比例不等於實車。</li>
-      <li><b>內部</b>：引擎、離合器、變速箱、液壓等內部零件是依教具與一般構造建立的<b>教學模型</b>，不是實車內構的精確複製。</li>
-      <li><b>剖切</b>：和教具一樣剖開右半邊，切面為深紅色；駕駛模式時自動蓋回。</li></ul>
+    <ul class="simple"><li>外觀從公開的 Fiat / Someca 640 模型（boitaloran，CC BY 4.0）改過來，照教具的照片和影片修改、簡化。640 比 311R 大一號，所以 3D 的比例和實車有出入。</li>
+      <li>引擎、離合器、變速箱、液壓這些內部零件是教學模型，看著教具、再照一般的構造做，沒有逐一量過實車。</li>
+      <li>右半邊切開的位置和教具一樣，切面塗深紅色。進入駕駛模式時會自動蓋回去。</li></ul>
     <h4>這一頁怎麼用</h4>
     <table class="steps howto">
-      <tr><td><b>右上：系統目錄</b></td><td>點章名（例如「2 引擎」）只顯示該系統並展開小節；點小節開啟這個說明欄。</td></tr>
-      <tr><td><b>說明欄</b></td><td>每節上方是本節操作（按鈕、滑桿）與即時結果，下方是原理說明；可收合的「補充說明」「進階」放公式與細節。說明欄左緣可拖曳調整寬度。</td></tr>
-      <tr><td><b>點選零件</b></td><td>滑鼠移到 3D 零件上會顯示名稱，點一下開啟零件介紹（功能、規格、教具照片）。</td></tr>
-      <tr><td><b>左上：外觀</b></td><td>「分色」依系統上色、「實際外觀」接近教具顏色、「流體」只看燃油、進排氣、冷卻水與液壓油的流動。</td></tr>
-      <tr><td><b>左上：⚙ 顯示設定</b></td><td>引擎轉速、播放速度（可放慢到 1/100）、引擎蓋與剖切，以及雙擊零件改旋轉中心、遮擋淡出。</td></tr>
-      <tr><td><b>右下：駕駛模式</b></td><td><kbd>W</kbd> 前進、<kbd>S</kbd> 煞車或倒車、<kbd>A</kbd>／<kbd>D</kbd> 轉向；可掛農具下田。</td></tr>
-      <tr><td><b>右下：重設視角</b></td><td>回到本節的預設鏡頭。滑鼠拖曳旋轉、右鍵拖曳平移、滾輪縮放。</td></tr></table>
+      <tr><td><b>右上：系統目錄</b></td><td>點章名（例如「2 引擎」），3D 只留那個系統，底下的小節也會展開。點小節就換到那一節。</td></tr>
+      <tr><td><b>說明欄</b></td><td>上面是按鈕、滑桿和目前的數字，下面是說明。公式和細節收在「補充說明」和「進階」裡。左邊緣可以拖，改變寬度。</td></tr>
+      <tr><td><b>點選零件</b></td><td>滑鼠移到零件上會出現名稱，點一下就打開它的介紹、規格和教具照片。</td></tr>
+      <tr><td><b>左上：外觀</b></td><td>「分色」一個系統一種顏色，「實際外觀」接近教具本來的顏色，「流體」只看燃油、進排氣、冷卻水和液壓油怎麼流。</td></tr>
+      <tr><td><b>左上：⚙ 顯示設定</b></td><td>調引擎轉速和播放速度（最慢 1/100），開關引擎蓋和剖切，也可以設定雙擊零件改旋轉中心、擋住的零件自動變淡。</td></tr>
+      <tr><td><b>右下：駕駛模式</b></td><td><kbd>W</kbd> 前進、<kbd>S</kbd> 煞車或倒車、<kbd>A</kbd>／<kbd>D</kbd> 轉向；也可以掛上農具下田。</td></tr>
+      <tr><td><b>右下：重設視角</b></td><td>看亂了就按它，回到這一節原本的鏡頭。左鍵拖曳旋轉，右鍵拖曳平移，滾輪縮放。</td></tr></table>
     ${src(SRC.ad311, SRC.kv3, SRC.tb3, SRC.td3)}` },
   // 12/11：2.1、2.2 改成「一步一步組引擎」（engine-steps.js 的小步；操作框裡有小步切換、曲軸角拖桿與即時小圖）；鏡頭依目前小步（ES.shot）
   { t: '引擎本體：曲柄連桿與四行程', e: 'Crank-Slider & Four-Stroke Cycle', s: '引擎', get shot() { return ES.shot(1) || [[-2.2, 0.2, 9.5], [-3.95, -1.5, 0]]; }, html: () => `
-    <p>本機是 Fiat 605 柴油引擎：直列 4 缸、1,901 cm³、82 × 90 mm（推測，同系列 312R）。下面六小步看它的尺寸、位置與實際數值；通用原理按「原理」膠囊到引擎頁。</p>
-    ${labBox(ES.html(1), '進入引擎章時 3D 換成精細引擎')}
+    <p>這是一顆 Fiat 605 柴油引擎，四個汽缸排成一列，總共 1,901 cm³（推測，和同系列的 312R 一樣）。下面分六步，從第 1 缸的曲柄看起，最後看四缸怎麼輪流出力。</p>
+    ${labBox(ES.html(1))}
     ${fx('s = r cos φ + √(L² − r² sin² φ)', 'c-pis')}
     ${fx('V<sub>c</sub> = V<sub>s</sub> ÷ (r<sub>c</sub> − 1)，p₂ = p₁ r<sub>c</sub><sup>n</sup>', 'c-cr')}
     ${fx('有效力臂 = r sin φ [1 + r cos φ ÷ √(L² − r² sin² φ)]；扭矩 = (p − p₀) A × 有效力臂', 'c-arm')}
     ${fx('離心力 F = m r ω²（m：曲柄銷與連桿大端的旋轉質量，約 1.6 kg，估計值）', 'c-fc')}
-    ${gloss([['s', '活塞銷到曲軸中心的距離（m）。'], ['r', '曲柄半徑（crank radius，m）= 行程 ÷ 2 = 45 mm。'], ['L', '連桿長度（connecting rod length，m）：150 mm（估計值，原廠未公開）。'], ['φ', '曲柄角（crank angle，°）：0° 為上死點（top dead center, TDC）。'], ['B, S', '缸徑（bore）82 mm、行程（stroke）90 mm（Fiat 605 引擎，同 312R；推測）。'], ['r<sub>c</sub>', '壓縮比（compression ratio）：21:1（預燃室柴油的典型值，估計值）。'], ['n', '多變指數（polytropic index）：壓縮 1.35、膨脹 1.30（估計值）；p₁ = 1 bar、排氣背壓 1.1 bar。'], ['V<sub>s</sub>', '單缸行程容積（swept volume）= π/4 · B² · S = 475 cc。'], ['p–V 圖', '簡化的雙燃燒循環（先定容、再定壓）：燃燒量依「負載 × 全負載扭矩 ＋ 摩擦 15 N·m」反推，讓一次循環的功和本頁扭矩一致（估計值）。'], ['扭矩曲線', '只算氣體壓力；實機還有活塞與連桿的往復慣性力，高轉速時會改變曲線形狀。']])}
-    <ul class="simple small"><li>其他汽缸數與排列（直列 6 缸、V8、V12、水平對臥）及二行程、轉子引擎見<a href="#engine" data-goto="engine:5.1">引擎種類</a>。</li><li>柴油引擎不用節氣門：「負載」就是每次噴多少油，空氣量幾乎不變（見 2.3）。</li>
-      <li>潤滑：機油泵從油底殼吸油，送到曲軸與凸輪軸軸承；引擎左前方的<b>機油濾清器</b>（oil filter，教具為 Tecnocar 濾芯、開窗展示）濾掉金屬屑與積碳（全流式或旁通式待查）。</li>
-      <li>3D 精細引擎依 82 × 90 mm、連桿 150 mm 建立，再放大 1.22 倍放進外觀模型的缸體（外觀模型 Fiat / Someca 640 比 311R 大一號）。活塞壓縮高度、環槽位置、軸頸與曲柄銷直徑、平衡重形狀是估計值；預燃室與噴油嘴的位置為示意（推測）。</li>
-      <li>3D 零件的外形（曲柄臂、活塞裙、連桿、搖臂、挺桿、軸承、機油泵等）以 CAD 依常見構造繪製，不是 Fiat 311R 的實測尺寸（推測）；為了讓零件在放大的缸體裡不互相穿插，凸輪軸頸畫成 4 個、缸套壁較薄。</li>
-      <li>整車畫面（第 1、3–6 章）仍用簡化引擎，模型較小、手機也跑得動；進入第 2 章時才載入精細引擎，兩者交叉淡入淡出。</li></ul>
+    ${gloss([['s', '活塞銷到曲軸中心的距離（m）。'], ['r', '曲柄半徑（crank radius，m）= 行程 ÷ 2 = 45 mm。'], ['L', '連桿長度（connecting rod length，m）：150 mm（估計值，原廠未公開）。'], ['φ', '曲柄角（crank angle，°）：0° 為上死點（top dead center, TDC）。'], ['B, S', '缸徑（bore）82 mm、行程（stroke）90 mm（Fiat 605 引擎，同 312R；推測）。'], ['主軸承', '主軸承（main bearing）托住曲軸的主軸頸（main journal），這顆引擎有 5 道。'], ['壓縮環', '活塞上面兩道環（compression ring），擋住高壓氣體。'], ['r<sub>c</sub>', '壓縮比（compression ratio）：21:1（預燃室柴油的典型值，估計值）。'], ['n', '多變指數（polytropic index）：壓縮 1.35、膨脹 1.30（估計值）；p₁ = 1 bar、排氣背壓 1.1 bar。'], ['V<sub>s</sub>', '單缸行程容積（swept volume）= π/4 · B² · S = 475 cc。'], ['p–V 圖', '簡化的雙燃燒循環（先定容、再定壓）：燃燒量依「負載 × 全負載扭矩 ＋ 摩擦 15 N·m」反推，讓一次循環的功和本頁扭矩一致（估計值）。'], ['扭矩曲線', '只算氣體壓力；實機還有活塞與連桿的往復慣性力，高轉速時會改變曲線形狀。']])}
+    <ul class="simple small"><li>其他汽缸數與排列（直列 6 缸、V8、V12、水平對臥）及二行程、轉子引擎見<a href="#engine" data-goto="engine:5.1">引擎種類</a>。</li><li>柴油引擎沒有節氣門，「負載」指的是每次噴多少油，吸進來的空氣量幾乎不變（見 2.3）。</li>
+      <li>機油泵從油底殼吸油，送到曲軸和凸輪軸的軸承。引擎左前方開了窗的那個圓筒是機油濾清器（oil filter），教具裝的是 Tecnocar 濾芯，用來濾掉金屬屑和積碳。它是全流式還是旁通式，待查。</li>
+      <li>3D 引擎照 82 × 90 mm、連桿 150 mm 做好，再放大 1.22 倍放進外觀模型的缸體，因為外觀用的 Fiat / Someca 640 比 311R 大一號。活塞壓縮高度、環槽位置、軸頸和曲柄銷的直徑、平衡重的形狀都是估計值，預燃室和噴油嘴的位置是示意（推測）。</li>
+      <li>曲柄臂、活塞裙、連桿、搖臂、挺桿、軸承、機油泵這些零件，外形是照常見的構造畫的，沒有量過 311R 實物（推測）。為了不讓零件互相穿插，凸輪軸頸畫成 4 個，缸套壁也畫得比較薄。</li>
+      <li>整車畫面用的是簡化引擎，進入第 2 章才換成這顆精細的。</li></ul>
     ${src(SRC.td, SRC.kv, SRC.hey, A('https://ciechanow.ski/internal-combustion-engine/', 'Bartosz Ciechanowski：Internal Combustion Engine（一步一步組引擎的教學順序參考）'), '扭矩曲線、p–V 循環、連桿長與零件尺寸為估計值')}` },
   { t: '配氣機構：凸輪、推桿與氣門', e: 'Overhead-Valve Train', s: '配氣', get shot() { return ES.shot(2) || [[-1.4, 1.6, 6.5], [-3.95, -0.9, -0.2]]; }, html: () => `
-    <p>本機的配氣機構（valvetrain）是頂置氣門（overhead valve, OHV）：凸輪軸在缸體左側，靠推桿和搖臂把動作送到缸頭，和引擎頁把凸輪軸放在缸頭上的作法不同。</p>
-    ${labBox(ES.html(2), '3D 凸輪、氣門與彈簧跟著動')}
+    <p>這顆引擎的凸輪軸裝在缸體左側，離缸頭上的氣門有一段距離，中間靠推桿和搖臂把動作傳上去，這種排法叫<b>頂置氣門</b>（overhead valve, OHV）。引擎頁那顆的凸輪軸就放在缸頭上，可以對照著看。</p>
+    ${labBox(ES.html(2))}
     ${fx('r<sub>eff</sub> = [V<sub>c</sub> + A (L + r − s(φ<sub>IVC</sub>))] ÷ V<sub>c</sub>', 'c-reff')}
     ${fx('氣門升程 = 推桿升程 × 搖臂比（1.5）；凸輪軸轉速 = 曲軸 ÷ 2（20 齒 ÷ 40 齒）', 'c-rk')}
-    ${gloss([['IVO / IVC', '進氣門開啟／關閉（intake valve open / close）：預設上死點前 10°、下死點後 40°（估計值）。'], ['EVO / EVC', '排氣門開啟／關閉：預設下死點前 45°、上死點後 10°（估計值）。'], ['有效壓縮比', '進氣門關上之後才真正開始壓縮；IVC 越晚，壓縮行程越短，有效壓縮比越低，冷車越難發動。'], ['升程', '氣門最大開度（valve lift）約 10 mm（估計值）；精細引擎的 3D 是真實升程（不放大）。'], ['正時偏差', '凸輪軸齒輪 40 齒，錯一齒 = 凸輪軸 9° = 曲軸 18°（齒數為估計值）。氣門與活塞的距離以壓縮比換算的燃燒室高度計算，實機活塞頂多半有氣門凹槽（示意）。'], ['彈簧', '氣門彈簧安裝長度約 38 mm、全開時約 28 mm（估計值）。']])}
-    <ul class="simple small"><li>精細引擎的凸輪軸由正時齒輪直接帶動，轉向和曲軸相反；推桿在氣門外側約 15 mm，讓出缸頭左側的進排氣道（位置為示意）。</li></ul>
+    ${gloss([['挺桿、搖臂', '挺桿（tappet）貼著凸輪上下走，推桿站在它上面。搖臂（rocker arm）繞搖臂軸擺動。'], ['氣門導管、氣門座', '氣門桿在氣門導管（valve guide）裡滑動，關閉時錐面壓在氣門座（valve seat）上。'], ['IVO / IVC', '進氣門開啟／關閉（intake valve open / close）：預設上死點前 10°、下死點後 40°（估計值）。'], ['EVO / EVC', '排氣門開啟／關閉：預設下死點前 45°、上死點後 10°（估計值）。'], ['有效壓縮比', '從進氣門關上那一刻算起的壓縮比（effective compression ratio）。'], ['升程', '氣門最大開度（valve lift）約 10 mm（估計值）；精細引擎的 3D 是真實升程（不放大）。'], ['正時偏差', '凸輪軸齒輪 40 齒，錯一齒 = 凸輪軸 9° = 曲軸 18°（齒數為估計值）。氣門與活塞的距離以壓縮比換算的燃燒室高度計算，實機活塞頂多半有氣門凹槽（示意）。'], ['彈簧', '氣門彈簧安裝長度約 38 mm、全開時約 28 mm（估計值）。']])}
+    <ul class="simple small"><li>正時齒輪直接咬合，所以凸輪軸和曲軸的轉向相反。推桿畫在氣門外側約 15 mm，把缸頭左側讓給進排氣道（位置為示意）。</li></ul>
     ${src('氣門正時、升程、搖臂比與齒數為估計值（原廠未公開）', SRC.hey, A('https://ciechanow.ski/internal-combustion-engine/', 'Bartosz Ciechanowski：Internal Combustion Engine'))}` },
   { t: '燃油與進氣：噴油與壓縮點火', e: 'Diesel Injection & Compression Ignition', s: '燃油', get shot() { return ES.shot(3); }, html: () => `
-    ${window.LINK.pills(['diesel'])}<p>本機的柴油走一圈：油箱 → 輸油泵 → 濾清器 → 噴油泵 → 噴油嘴 → 預燃室。下面五小步跟著它走，每一步亮起一段油管。</p>
-    ${labBox(ES.html(3), `${TRA_CHIP('#e3a812')}低壓 ${TRA_CHIP('#c2337f')}高壓 ${TRA_CHIP('#2f9a5c')}回油；油管走法已整理成示意`)}
+    ${window.LINK.pills(['diesel'])}<p>跟著柴油走一趟。它從油箱出發，經過輸油泵、濾清器和噴油泵，最後由噴油嘴噴進預燃室。分成五步，每一步 3D 只亮起一段油管。</p>
+    ${labBox(ES.html(3), `${TRA_CHIP('#e3a812')}低壓 ${TRA_CHIP('#c2337f')}高壓 ${TRA_CHIP('#2f9a5c')}回油（油管走法為示意）`)}
     <div class="adv-only">${res([['r-qinj', '額定時每次噴油量（估計值）', 'P · BSFC ÷ 每秒噴油次數'], ['r-pumpn', '噴油泵凸輪軸轉速', 'n ÷ 2']])}<p class="small">壓縮終點溫度 = T₁ · r<sub>c</sub><sup>n−1</sup>，n = 1.35；著火點 = 噴油提前角 − 著火延遲；扭矩 = n<sub>cyl</sub> η q LHV ÷ 4π。</p></div>
     ${fx('λ = ρ V<sub>s</sub> η<sub>v</sub> ÷ (14.5 q)', 'c-lam')}
-    ${gloss([['q', '每缸每循環噴入的柴油質量（mg）；額定點約 21 mg（由 22.4 kW × 250 g/kWh 反推，估計值）。'], ['λ', '實際空氣 ÷ 完全燃燒所需空氣（理論空燃比取 14.5）。λ 低於約 1.3 開始冒黑煙（估計值），所以噴油泵有最大油量限制。'], ['η<sub>v</sub>', '容積效率（volumetric efficiency）0.85、空氣密度 1.16 kg/m³（估計值）。'], ['著火延遲', 'ignition delay：本頁固定取 1 ms（估計值）。'], ['r<sub>c</sub>', '壓縮比 21:1（估計值）；2.1 的滑桿也會改這裡的壓縮溫度。'], ['BSFC', '比油耗（brake specific fuel consumption，g/kWh）：250（估計值）。'], ['油浴式空濾', '油浴式空氣濾清器（oil-bath air cleaner）：靠油面與沾油濾網攔灰塵，可清洗重複使用；油位要保持在油杯刻線，太低攔不住灰塵，太高會把機油吸進引擎。']])}
-    <ul class="simple small"><li>噴油泵：3D 剖窗裡的柱塞跟著曲軸角上下、彈簧跟著壓縮，拖動「噴油提前角」時上升的時間會提早或延後；柱塞升程約 7 mm（估計值）、控制套筒的外形為推測。</li>
-      <li>3D 燃油管走法已整理成<b>示意（非實車走線）</b>：三條低壓管在引擎右後方並排、以管夾固定，都從缸頭後端橫越；高壓油管從剖窗裡每個柱塞正上方的出油閥座接出；油箱出油開關與噴油泵後端進油的位置也是示意。教具的油管多為銀色鋼管，這裡依用途上色。</li>
-      <li>進氣路徑：頂蓋進氣斗 → <b>油浴式空氣濾清器</b>（oil-bath air cleaner，右前方橘色圓筒）→ <b>進氣管</b>（intake pipe，橫過引擎前端）→ 左側<b>進氣歧管</b>（intake manifold）→ 4 缸。</li>
-      <li>油浴式的原理：空氣沿中央管往下衝到油杯的油面再急轉向上，較重的灰塵被機油黏住；剩下的細灰塵卡在上方沾油的金屬濾網。教具把油杯與上段筒身各剖掉四分之一，看得到油面、中央管與濾網。</li>
-      <li>3D 畫面的外觀選「流體」，可以看燃油與空氣的流動路線（光點順著流動方向移動）。</li></ul>
+    ${gloss([['q', '每缸每循環噴入的柴油質量（mg）；額定點約 21 mg（由 22.4 kW × 250 g/kWh 反推，估計值）。'], ['λ', '實際空氣 ÷ 完全燃燒所需空氣（理論空燃比取 14.5）。λ 低於約 1.3 開始冒黑煙（估計值），所以噴油泵有最大油量限制。'], ['η<sub>v</sub>', '容積效率（volumetric efficiency）0.85、空氣密度 1.16 kg/m³（估計值）。'], ['著火延遲', 'ignition delay：本頁固定取 1 ms（估計值）。'], ['r<sub>c</sub>', '壓縮比 21:1（估計值）；2.1 的滑桿也會改這裡的壓縮溫度。'], ['BSFC', '比油耗（brake specific fuel consumption，g/kWh）：250（估計值）。'], ['油浴式空濾', '油浴式空氣濾清器（oil-bath air cleaner）可以洗乾淨重複用。油位要保持在油杯的刻線，太低攔不住灰塵，太高會把機油吸進引擎。']])}
+    <ul class="simple small"><li>剖窗裡的柱塞升程約 7 mm（估計值），控制套筒的外形是推測。</li>
+      <li>3D 的油管重新整理過，和實車的走線不同：三條低壓管在引擎右後方並排，用管夾固定，再從缸頭後面橫過去。油箱出油開關、噴油泵後端進油的位置也是示意。教具的油管多半是銀色鋼管，這裡照用途上色。</li>
+      <li>空氣走另一條路：頂蓋的進氣斗 → 右前方橘色圓筒（油浴式空氣濾清器）→ 橫過引擎前端的進氣管 → 左側的進氣歧管（intake manifold）→ 4 缸。</li>
+      <li>空氣在濾清器裡沿中央管往下衝，到油面前急轉彎往上，比較重的灰塵轉不過來，就被機油黏住，剩下的細灰塵卡在上面沾油的金屬濾網。教具把油杯和上段筒身各切掉四分之一，油面、中央管和濾網都看得到。</li>
+      <li>左上的外觀切到「流體」，看得到燃油怎麼流。再從下面的圖例點「進氣」，可以看空氣。</li></ul>
     ${src(SRC.kv3 + '（312R 引擎 605D）', A('https://www.koneviesti.fi/en/konedata/traktorit/fiat-fiatagri/fiat-25-r', 'Koneviesti：Fiat 25 R（1.9 L 預燃室柴油）'), '噴油量、λ、著火延遲、壓縮比為估計值', '空氣濾清器形式與進氣管走向依教具照片；3D 濾清器為示意比例')}` },
-  { t: '冷卻：散熱器、水泵與風扇', e: 'Liquid Cooling', s: '冷卻', shot: [[5.5, 1.5, 8], [-1.4, -1.3, 0]], html: () => `
-    <p>本機是水冷。額定點約有 28% 的燃料熱量要由冷卻水帶走（估計值），送到前方的<b>散熱器</b>（radiator），由風扇吹散到空氣中。</p>
-    <p>循環路徑：<b>水泵</b>（water pump）→ 缸體與缸頭水套 → 缸頭前端出水口（<b>節溫器</b>）→ <b>水箱上水管</b>（upper radiator hose：黑色波紋軟管＋銀色鑄鋁彎管）→ 散熱器上水室，往下流過散熱管 → 下水室 → <b>水箱下水管</b>（lower radiator hose）→ 水泵。3D 畫面的外觀選「流體」可以看冷卻水沿這條路流。</p>
+  { t: '冷卻：散熱器、水泵與風扇', e: 'Liquid Cooling', s: '冷卻', shot: [[4.8, 1.7, 9.8], [-1.9, -0.8, 0]], html: () => `
+    <p>這顆引擎用水冷。全力運轉時，冷卻水帶走大約 28% 的燃料熱量（估計值），送到車頭的水箱，也就是<b>散熱器</b>（radiator），再讓風扇吹散。</p>
     <canvas class="anim" id="cv-heat" style="height:92px" aria-label="能量分配"></canvas>
-    ${labBox(`${ctl('l-amb', '環境溫度', -10, 50, 1)}${ctl('l-fan', '風扇皮帶速比（皮帶鬆＝變小）', 0.5, 1.5, 0.05)}<div class="tr-cw"><button type="button" class="tool-btn" id="cw-cold">冷車起動</button><button type="button" class="tool-btn" id="cw-fast" aria-pressed="${CW.fast}">快轉暖機</button></div><div class="tr-cw">${TRA.shotBtn('wp', '近看水泵葉輪')}${TRA.shotBtn('th', '近看節溫器')}</div>`, '3D 風扇與水泵葉輪轉速跟著變，節溫器閥片隨水溫打開；負載在 2.1 調；水溫的模擬時間比實際快 20 倍')}
-    <p>剖切開著時，水泵與節溫器座朝右剖開。<b>離心式水泵</b>（centrifugal pump）的<b>葉輪</b>（impeller）和風扇同一根軸，把水甩向外圈、壓進<b>缸體水套</b>（water jacket）。<b>蠟式節溫器</b>（wax-pellet thermostat）的蠟丸受熱膨脹，頂著固定的頂桿把閥片往下推離閥座，水才流向水箱。先按「冷車起動」，再按「快轉暖機」，看閥片在約 82 °C 開始打開。</p>
+    ${labBox(`${ctl('l-amb', '環境溫度', -10, 50, 1)}${ctl('l-fan', '風扇皮帶速比（皮帶鬆＝變小）', 0.5, 1.5, 0.05)}<div class="tr-cw"><button type="button" class="tool-btn" id="cw-cold">冷車起動</button><button type="button" class="tool-btn" id="cw-fast" aria-pressed="${CW.fast}">快轉暖機</button></div><div class="tr-cw">${TRA.shotBtn('wp', '近看水泵葉輪')}${TRA.shotBtn('th', '近看節溫器')}</div>`, '水溫變化比實際快 20 倍；負載在 2.1 調')}
+    <p>先按「近看節溫器」，再按「冷車起動」和「快轉暖機」。剛發動時<b>節溫器</b>（thermostat）是關的，水只在引擎裡面繞，所以引擎熱得快。到了約 82 °C，銅色小筒裡的蠟受熱膨脹，把閥片往下推開，水才開始流向水箱。</p>
+    <p>推動水的是水泵，它的葉輪和風扇裝在同一根軸上。把皮帶速比往下拉，等於皮帶鬆了，風扇和水泵一起變慢，水溫往上升，節溫器也跟著開得更大。開到底還不夠，引擎就過熱了。</p>
     ${res([['r-tw', '目前水溫（暖機模擬，估計值）', 'C dT/dt = Q − 散熱'], ['r-th', '節溫器開度（估計值）', '82 °C 開始開、92 °C 全開'], ['r-teq', '節溫器全開時的平衡水溫（估計值）', 'T<sub>氣</sub> + Q ÷ (ε ρ V̇ c<sub>p</sub>)'], ['r-qc', '冷卻水帶走的熱（估計值）', '燃料功率 × 28%'], ['r-vair', '通過散熱器的風量（估計值）', 'V̇ ∝ 風扇轉速'], ['r-fan', '風扇轉速', 'n × 皮帶速比'], ['r-eta', '有效熱效率（估計值）', 'P ÷ (ṁ<sub>f</sub> · LHV)'], ['r-flow', '所需冷卻水流量（估計值）', 'Q ÷ (c<sub>p</sub> · ΔT)，ΔT = 8 K']])}
     ${fx('Q = ε ρ V̇ c<sub>p</sub> (T<sub>水</sub> − T<sub>氣</sub>)', 'c-tw')}
-    ${gloss([['ε', '散熱器效能（effectiveness）0.6（估計值）：冷卻水和空氣的溫差，能被利用多少。'], ['V̇', '風扇風量：額定 2,400 rpm、速比 1.2 時約 1.3 m³/s（估計值），和風扇轉速成正比。'], ['ρ, c<sub>p</sub>', '空氣密度 1.16 kg/m³、比熱 1,006 J/(kg·K)。'], ['LHV', '柴油低熱值（lower heating value）42.8 MJ/kg。'], ['熱平衡', '額定點各項比例為典型柴油引擎的估計值：曲軸功 34%、冷卻水 28%、排氣 31%、其他 7%。'], ['節溫器', '蠟式節溫器（thermostat）約 82 °C 開始打開、92 °C 全開（估計值）；關著時水不經散熱器，只在引擎內循環，引擎較快暖機。開度隨水溫增減，把水溫維持在 85–90 °C 左右。'], ['暖機', '引擎與冷卻水的熱容約 120 kJ/K（估計值）；怠速全負載約 8 分鐘從 30 °C 暖到 82 °C。熄火後只靠自然散熱，要一兩個小時才冷。']])}
-    <ul class="simple small"><li>夏天全負載、皮帶又鬆時最容易過熱：同樣的熱要靠更大的溫差才散得掉。</li><li>水箱蓋加壓（約 0.5 bar，估計值）讓冷卻水的沸點提高到約 110 °C。</li>
-      <li>上水管的波紋段可以彎曲、吸收引擎相對水箱的振動；教具的下水管被風扇與皮帶擋住，照片拍不到，3D 沿用外觀模型的走法（推測）。</li>
-      <li>水泵與節溫器的剖面是示意：教具這兩處沒有剖開，葉輪葉片數、閥片升程（3D 約 8 mm）與節溫器位置依一般小型柴油引擎的構造畫（推測）。缸體水套裡的水流可在「流體」外觀看。</li></ul>
+    ${gloss([['ε', '散熱器效能（effectiveness）0.6（估計值）：冷卻水和空氣的溫差，能被利用多少。'], ['V̇', '風扇風量：額定 2,200 rpm、速比 1.2 時約 1.3 m³/s（估計值），和風扇轉速成正比。'], ['ρ, c<sub>p</sub>', '空氣密度 1.16 kg/m³、比熱 1,006 J/(kg·K)。'], ['LHV', '柴油低熱值（lower heating value）42.8 MJ/kg。'], ['熱平衡', '額定點各項比例為典型柴油引擎的估計值：曲軸功 34%、冷卻水 28%、排氣 31%、其他 7%。'], ['節溫器', '蠟式節溫器（wax-pellet thermostat）約 82 °C 開始打開、92 °C 全開（估計值）。開度跟著水溫增減，把水溫維持在 85–90 °C 左右。'], ['暖機', '引擎與冷卻水的熱容約 120 kJ/K（估計值）；怠速全負載約 8 分鐘從 30 °C 暖到 82 °C。熄火後只靠自然散熱，要一兩個小時才冷。']])}
+    <ul class="simple small"><li>冷卻水走一圈：水泵 → 缸體和缸頭的水套（water jacket）→ 節溫器 → 上水管（黑色波紋軟管接銀色鑄鋁彎管）→ 水箱上水室 → 散熱管 → 下水室 → 下水管 → 水泵。左上的外觀切到「流體」，再從下面的圖例點「冷卻水」，可以看水沿這條路流。</li><li>夏天全負載、皮帶又鬆的時候最容易過熱，因為氣溫高，水和空氣的溫差變小，熱散不掉。</li><li>水箱蓋會把水壓住（約 0.5 bar，估計值），沸點因此提高到約 110 °C。</li>
+      <li>上水管做成波紋狀，引擎晃動時才不會扯到水箱。教具的下水管被風扇和皮帶擋住，照片拍不到，3D 照外觀模型的走法畫（推測）。</li>
+      <li>教具的水泵和節溫器沒有剖開，3D 的剖面是示意。葉片數、閥片升程（約 8 mm）和節溫器位置，照一般小型柴油引擎的構造畫（推測）。</li></ul>
     ${src(SRC.td + '（水冷）', SRC.hey + '（熱平衡）', '散熱器與風扇參數為估計值', '上水管依教具照片')}` },
-  { t: '啟動與電瓶：起動馬達與飛輪齒圈', e: 'Electric Starting & Battery', s: '啟動', shot: [[-3.2, -1.2, 7], [-5.4, -2.5, 0.4]], html: () => `
-    <p>引擎要先轉起來才能吸氣、壓縮、點火。<b>起動馬達</b>（starter motor）的小齒輪推出，咬住<b>飛輪齒圈</b>（ring gear），以大減速比把曲軸帶到約 ${ENG.crank} rpm；柴油被壓縮點燃後，引擎自己運轉，小齒輪退回。</p>
-    ${labBox(`${ctl('l-vbat', '電瓶電壓（沒電＝變低）', 8, 13, 0.1)}${ctl('l-tc', '氣溫（冷＝機油黏）', -20, 40, 1)}<div class="viz-row"><button type="button" class="tool-btn primary" id="b-start">起動</button><button type="button" class="tool-btn" id="b-stop">熄火</button>${TRA.shotBtn('st', '近看起動馬達內部')}</div>`, '先按熄火，再按起動；低電壓或低溫時起動轉速下降')}
-    <p>起動順序（剖切開著時看得到馬達內部；目前這一步會變色）：</p>
+  { t: '啟動與電瓶：起動馬達與飛輪齒圈', e: 'Electric Starting & Battery', s: '啟動', shot: [[-7.4, -0.2, 5.2], [-5.7, -1.9, 0.5]], html: () => `
+    <p>先按「熄火」，再按「起動」。<b>起動馬達</b>（starter motor）的小齒輪會伸出來，咬住飛輪邊緣的<b>齒圈</b>（ring gear），把曲軸帶到每分鐘約 150 轉（估計值）。柴油一著火，引擎自己轉起來，小齒輪就縮回去。</p>
+    ${labBox(`${ctl('l-vbat', '電瓶電壓（沒電＝變低）', 8, 13, 0.1)}${ctl('l-tc', '氣溫（冷＝機油黏）', -20, 40, 1)}<div class="viz-row"><button type="button" class="tool-btn primary" id="b-start">起動</button><button type="button" class="tool-btn" id="b-stop">熄火</button>${TRA.shotBtn('st', '近看起動馬達內部')}${TRA.shotBtn('bat', '看電瓶')}</div>`)}
+    <p>接著把電壓調低，或把氣溫調到零下，再起動一次看看。機油冷了會變黏，馬達拖不動，曲軸轉得慢，壓縮的熱都從汽缸壁跑掉了。低於約 110 rpm（估計值），柴油就點不著。</p>
+    <p>按「近看起動馬達內部」可以看它的動作順序，正在進行的那一步會變色。</p>
     ${TRA.stSeqHtml()}
-    <p class="small">馬達內部：外殼內的<b>磁極</b>（pole shoe）繞著<b>磁場線圈</b>（field coil）；中間的<b>電樞</b>（armature）槽裡嵌著銅繞組；後端的<b>整流子</b>（commutator）由<b>碳刷</b>（brush）供電，讓電樞電流方向一直切換、持續轉動。上方的<b>電磁開關</b>（solenoid）同時做兩件事：推出小齒輪、接通大電流。</p>
     ${res([['r-state', '引擎狀態', ''], ['r-ncr', '起動轉速（估計值）', '(V − I R) ÷ k ÷ 減速比'], ['r-icr', '起動電流（估計值）', 'T<sub>拖</sub> ÷ (i k)'], ['r-ratio', '齒圈減速比', '齒圈齒數 ÷ 小齒輪齒數'], ['r-stn', '起動時馬達轉速', '起動轉速 × 減速比'], ['r-tdrag', '曲軸拖曳扭矩（估計值）', '壓縮＋摩擦，冷車變大']])}
     ${fx('ω<sub>馬達</sub> = (V − I R) ÷ k，I = T<sub>拖</sub> ÷ (i k)', 'c-cr2')}
     ${gloss([['V', '電瓶端電壓（V）：本頁以 12 V 系統計算，充飽約 12.6 V。同系列 25R 起為 24 V 電起動（Koneviesti），教具的兩顆 12 V 電瓶可能串聯成 24 V（推測，教具看不到配線）。'], ['R', '電瓶內阻＋電纜＋馬達的總電阻 0.025 Ω（估計值）；起動時電流上百安培，壓降很可觀。'], ['k', '起動馬達常數 0.05 V·s/rad（＝ N·m/A，估計值）。'], ['T<sub>拖</sub>', '曲軸拖曳扭矩：20 °C 時 70 N·m，每冷 1 °C 增加 2.5%（估計值）。'], ['i', '飛輪齒圈 120 齒 ÷ 小齒輪 10 齒 = 12（估計值）。'], ['著火轉速', '柴油引擎轉速太低時，壓縮的空氣在汽缸壁漏熱、漏氣，溫度到不了自燃點；本頁取最低 110 rpm（估計值）。']])}
-    <ul class="simple small"><li>冬天難發動有兩個原因一起來：機油黏、拖曳扭矩大，電瓶又因低溫內阻變大、電壓掉得更多（本頁只算前者）。</li><li>柴油引擎常加預熱塞（glow plug）或進氣加熱器幫冷車起動。預燃室引擎的燃燒室表面積大、散熱快，冷車多半要靠預熱塞；311R 是否裝有、裝在哪裡待查（教具未見，3D 未畫，推測）。</li>
-      <li>起動馬達剖面（磁極數、電樞與整流子尺寸、撥叉位置）為示意比例；實機起動馬達多為 4 極直流串激馬達（series-wound DC motor），撥叉與單向離合器（overrunning clutch）的配置依一般 Bosch／Marelli 形式畫（推測）。</li>
-      <li>教具在起動馬達的安裝孔上改裝了一顆灰色單相減速馬達（Bonfiglioli），用小齒輪咬飛輪齒圈讓引擎慢慢轉、方便觀察；3D 畫的是原廠形式的起動馬達（外形與塗裝推測）。</li></ul>
+    <ul class="simple small"><li>馬達外殼內側是磁極（pole shoe），上面繞著磁場線圈（field coil）。中間會轉的是電樞（armature），槽裡嵌著銅繞組。電流從碳刷（brush）進到後端的整流子（commutator），方向一直切換，電樞才會持續轉。</li><li>上面那個小圓筒是電磁開關（solenoid），推出小齒輪和接通大電流都由它來做。</li><li>電瓶在低溫時內阻也會變大，電壓掉得更多，冬天就更難發動。本頁只算了機油變黏這一項。</li><li>很多柴油引擎會加預熱塞（glow plug）或進氣加熱器幫冷車發動。預燃室的表面積大、散熱快，更需要它。311R 有沒有裝、裝在哪裡待查，教具上沒看到，3D 也沒畫。</li>
+      <li>起動馬達的剖面是示意比例。實機多半是 4 極的直流串激馬達（series-wound DC motor），撥叉和單向離合器（overrunning clutch）照一般 Bosch／Marelli 的形式畫（推測）。</li>
+      <li>教具上這個位置裝的是一顆灰色的單相減速馬達（Bonfiglioli），用來帶著引擎慢慢轉，方便觀察。3D 畫的是原廠形式的起動馬達，外形和塗裝是推測。</li></ul>
     ${src(A('https://www.koneviesti.fi/en/konedata/traktorit/fiat-fiatagri/fiat-25-r', 'Koneviesti：Fiat 25 R（24 V 電起動）'), '電系電壓、馬達與拖曳扭矩參數為估計值')}` },
   { t: '離合器：摩擦傳遞扭矩', e: 'Dry Friction Clutch', s: '離合器', get shot() { return TRB.shot(6) || [[-3.2, 0.6, 8.2], [-6.4, -2.5, 0]]; }, html: () => `
     <p><b>離合器</b>（clutch）夾在飛輪和變速箱之間，用摩擦傳遞引擎扭矩；踩下踏板就切斷動力，停車、起步和換檔時引擎不必熄火。本機推測是乾式單片、9 支螺旋彈簧的型式，教具的離合器殼沒有打開。</p>
@@ -1836,36 +1838,36 @@ const STEPS = [
     <p>左腳的<b>離合器踏板</b>經拉桿推動分離叉；右腳兩個<b>煞車踏板</b>分別拉動左右後輪的煞車凸輪（左煞車經變速箱下方的橫軸傳到左側）。差速鎖是右半軸上的撥爪套筒，鎖上時滑進差速器殼。</p>
     ${fx('F<sub>放開</sub> = 2 μ<sub>左</sub> N，F<sub>鎖上</sub> = (μ<sub>左</sub> + μ<sub>右</sub>) N', 'c-dl')}
     ${fx('拉桿力 = 腳踩力 × 0.48 ÷ 0.05 × 效率；單邊煞車迴轉半徑 ≈ 後輪距 ÷ 2', 'c-sp12')}
-    ${gloss([['N', '每個後輪的荷重（N）：1,420 kg × 9.81 × 65% ÷ 2（重量用 312R 數據，估計值）。'], ['μ', '附著係數：硬地 0.7、濕草約 0.3、爛泥 0.1–0.2（估計值）。'], ['踏板比', '踏板比（pedal ratio）：長臂 0.48 m、短臂 0.05 m（由模型比例估計），約 9.6 倍，連桿效率 0.8（估計值）。'], ['煞車凸輪', '連桿轉動煞車凸輪，把兩片蹄片撐開壓住鼓（3.4）。'], ['連接片', '連接片（interlock plate）：掛在左踏板上的扁鐵，扣上後兩片踏板一起動。'], ['手油門', '手油門（hand throttle）設定調速器目標轉速 750–2,200 rpm（312R）。'], ['迴轉半徑', '後輪距 1.75 m（估計值）；煞住內側後輪時車子繞該輪轉，後軸中心半徑約 0.88 m。']])}
+    ${gloss([['N', '每個後輪的荷重（N）：1,420 kg × 9.81 × 65% ÷ 2（重量用 312R 數據，估計值）。'], ['μ', '附著係數：硬地 0.7、濕草約 0.3、爛泥 0.1–0.2（估計值）。這是滑轉約一成時用得到的值，所以比 6.1 的最大牽引係數（硬地 0.85、濕泥 0.4）小。'], ['踏板比', '踏板比（pedal ratio）：長臂 0.48 m、短臂 0.05 m（由模型比例估計），約 9.6 倍，連桿效率 0.8（估計值）。'], ['煞車凸輪', '連桿轉動煞車凸輪，把兩片蹄片撐開壓住鼓（3.4）。'], ['連接片', '連接片（interlock plate）：掛在左踏板上的扁鐵，扣上後兩片踏板一起動。'], ['手油門', '手油門（hand throttle）設定調速器目標轉速 750–2,200 rpm（312R）。'], ['迴轉半徑', '後輪距 1.75 m（估計值）；煞住內側後輪時車子繞該輪轉，後軸中心半徑約 0.88 m。']])}
     <ul class="simple small"><li>差速鎖只在直線脫困、犁田時用；轉彎前一定要放開，不然內外輪被迫同速，輪胎會刮地、轉向很重。</li><li>也可以「只煞打滑那一側」（3.4）：被煞住的輪子出不了轉速，差速器就把扭矩送到另一側，效果類似差速鎖。</li><li>上路一定要扣上連接片；單邊煞車只在田間低速用。</li><li>差速鎖踏鈕的位置由教具照片推測，311R 原廠操作方式待確認。</li></ul>
     ${src(SRC.kv, A('https://en.wikipedia.org/wiki/Locking_differential', 'Wikipedia：Locking differential'), '附著係數、踏板比與荷重分配為估計值')}` },
   // ---- 以下是新加的節（序號 13–18；節號見 js/core/chapters.js：1.1、1.2、3.6、4.1、4.3、6.1） ----
-  { t: '認識曳引機：用途與歷史', e: 'What Is a Tractor', s: '認識', shot: [[10, 8, 36], [-8, -2, 0]], html: () => `
-    <p class="lead"><b>曳引機</b>（tractor，拉丁文 trahere「拉」）是農田用的自走式動力機。它自己不耕田，而是「拉」與「帶動」各種<b>農具</b>（implement）。引擎的動力分成三條路出去，點下面的按鈕，3D 會轉到車尾對應的位置。</p>
+  { t: '認識曳引機：用途與歷史', e: 'What Is a Tractor', s: '認識', shot: [[8.6, 7.4, 31.5], [-7.6, -2.2, 0]], html: () => `
+    <p class="lead">3D 裡這台就是<b>曳引機</b>（tractor）。它本身不會耕田，後面掛什麼<b>農具</b>（implement），就做什麼事。引擎的動力分成三條路，最後都從車尾出去。按下面的按鈕，鏡頭會轉過去看。</p>
     <div class="tr-outs">${labSeg('out', [['tow', '牽引'], ['pto', '動力輸出軸'], ['lift', '液壓舉升']])}
-      <div class="tr-out" data-k="none"><ol class="tr-out-list"><li><b>牽引</b>：後輪推地，經牽引桿拉犁與拖車</li><li><b>動力輸出軸</b>（PTO）：車尾的轉軸，帶動旋耕機、割草機</li><li><b>液壓舉升</b>：油缸抬起三點懸吊，把農具升降</li></ol></div>
+      <div class="tr-out" data-k="none"><ol class="tr-out-list"><li>牽引：後輪推著地面往前走，拉動犁或拖車</li><li>動力輸出軸（PTO）：車尾一根會轉的軸，旋耕機、割草機接在上面</li><li>液壓舉升：油缸出力，把車尾的農具抬起或放下</li></ol></div>
       <figure class="tr-out" data-k="tow" hidden><img src="img/photos/tractor/drawbar.jpg" alt="教具車尾：弧形擺動架上的牽引桿，桿上一排孔可左右調整掛點" loading="lazy">
-        <figcaption><b>牽引桿</b>（drawbar）<span>教具車尾的弧形擺動架。犁、拖車掛在桿上的孔，換孔就能讓農具偏左或偏右。</span>
+        <figcaption><b>牽引桿</b>（drawbar）<span>車尾這片弧形架子上有一排孔，犁和拖車就掛在孔上。換一個孔，農具會偏左或偏右一點。</span>
         <span class="tr-path">引擎 → 離合器 → 變速箱 → 差速器 → 最終減速 → 後輪</span><span class="go">${gl(6, '3 傳動')}${gl(18, '6.1 車輪與輪胎')}</span></figcaption></figure>
       <figure class="tr-out" data-k="pto" hidden><img src="img/photos/tractor/pto.jpg" alt="教具車尾的動力輸出軸：銀色六齒花鍵軸頭" loading="lazy">
-        <figcaption><b>動力輸出軸</b>（power take-off, PTO）<span>車尾的花鍵軸。旋耕機、割草機的傳動軸套在這裡，由引擎直接帶動，標準轉速 540 rpm。</span>
+        <figcaption><b>動力輸出軸</b>（power take-off, PTO）<span>車尾伸出來、帶六條齒的那根軸。旋耕機和割草機的傳動軸套上去，由引擎直接帶著轉，標準轉速 540 rpm。</span>
         <span class="tr-path">引擎 → PTO 傳動軸 → 減速齒輪 → 車尾輸出軸</span><span class="go">${gl(15, '3.6 PTO 動力輸出')}</span></figcaption></figure>
       <figure class="tr-out" data-k="lift" hidden><img src="img/photos/tractor/hitch.jpg" alt="教具車尾的舉升臂與下拉桿（三點懸吊）" loading="lazy">
-        <figcaption><b>液壓舉升與三點懸吊</b>（three-point hitch）<span>兩支下拉桿加一支上拉桿把農具掛在車尾；油缸推動舉升臂，把農具抬起或放下。</span>
+        <figcaption><b>液壓舉升與三點懸吊</b>（three-point hitch）<span>農具掛在兩支下拉桿和一支上拉桿上。油缸推動舉升臂，整組就抬起來了。</span>
         <span class="tr-path">引擎 → 液壓泵 → 控制閥 → 油缸 → 舉升臂 → 下拉桿</span><span class="go">${gl(16, '4.1 液壓泵')}${gl(10, '4.2 油缸')}${gl(17, '4.3 三點懸吊')}</span></figcaption></figure>
     </div>
-    <p class="small muted">照片為實驗室教具（2026-11-25 拍攝）。在 3D 模型上點任何零件，說明欄會換成那個零件的介紹與教具照片。</p>
+    <p class="small muted">照片是實驗室的教具，2026-11-25 拍攝。想知道哪個零件是什麼，直接在 3D 上點它。</p>
     <h4>發展簡史</h4>
     <ol class="tl tl-pic">
-      <li><figure>${TLP.froelich.img}</figure><b>1892</b><span>John Froelich（美國愛荷華州）製成早期的實用汽油曳引機，取代笨重的蒸汽牽引車。</span>${TLP.froelich.cr}</li>
-      <li><figure>${TLP.fordson.img}</figure><b>1917</b><span>Ford 以大量生產推出 Fordson：引擎、變速箱、後橋殼體鎖成一體當車架（無車架結構）。價格大幅下降，1923 年約占美國市場 77%。照片為修復後的 Model F。</span>${TLP.fordson.cr}</li>
-      <li><figure>${TLP.fiat.img}</figure><b>1918</b><span>Fiat 推出第一台曳引機 Fiat 702（30 hp）；1932 年生產移到義大利 Modena。</span>${TLP.fiat.cr}</li>
-      <li><figure>${TLP.hitch.img}</figure><b>1926–1939</b><span>Harry Ferguson 發展三點懸吊與牽引力控制（draft control），1939 年用於 Ford-Ferguson 9N；專利到期後成為業界標準（${gl(17, '4.3')}）。照片為 1941 年的 9N。</span>${TLP.hitch.cr}</li>
-      <li><figure>${TLP.lambo.img}</figure><b>1948</b><span>Ferruccio Lamborghini 在義大利 Cento 成立 Lamborghini Trattori；1963 年另創跑車公司（<a href="#car" data-goto="car:15">汽車 1.1</a>）。照片為 1956 年的早期機型 DL25。</span>${TLP.lambo.cr}</li>
-      <li><figure><img src="img/photos/tractor/full-front.jpg" alt="實驗室的 Fiat 311R 教具正面" loading="lazy"></figure><b>1950 年代後期</b><span>Fiat 在 Modena 生產小型的 311R（約 30 hp），介於 25R 與 312R 之間。<b>本頁教具就是這一型</b>（${gl(0, '1.2 本機')}）。</span><small class="tl-cr">照片：本站實驗室教具（2026-11-25 拍攝）</small></li>
-      <li><figure>${TLP.rops.img}</figure><b>現在</b><span>防翻架（roll-over protective structure, ROPS）加安全帶成為標準配備；在美國，翻車是農場最致命的事故類型，兩者並用估計可避免 99% 的翻車死亡或重傷（${WK.psu}）。照片為座椅後方裝有折疊式防翻架的小型曳引機。</span>${TLP.rops.cr}</li></ol>
-    <ul class="simple small"><li>歷史照片取自 Wikimedia Commons（公有領域或 CC 授權），直接載入原站縮圖；拍的是同型的保存車，不是文中提到的那一台。</li>
-      <li>年份差異：Fiat Trattori 的 Wikipedia 頁面另寫公司 1919 年成立。311R 的生產年份沒有找到原廠資料，「1950 年代後期」是依二手車資料（1959、1960 年登記）推測。</li></ul>
+      <li><figure>${TLP.froelich.img}</figure><b>1892</b><span>John Froelich 在美國愛荷華州做出早期的實用汽油曳引機。在那之前，農場用的是笨重的蒸汽牽引車。</span>${TLP.froelich.cr}</li>
+      <li><figure>${TLP.fordson.img}</figure><b>1917</b><span>Ford 開始大量生產 Fordson。它沒有車架，引擎、變速箱和後橋的殼體鎖在一起，直接撐住整台車。價格跟著大降，1923 年約占美國市場 77%。照片是修復過的 Model F。</span>${TLP.fordson.cr}</li>
+      <li><figure>${TLP.fiat.img}</figure><b>1918</b><span>Fiat 的第一台曳引機 702 上市，30 hp。1932 年生產線搬到義大利的 Modena。</span>${TLP.fiat.cr}</li>
+      <li><figure>${TLP.hitch.img}</figure><b>1926–1939</b><span>Harry Ferguson 發展出三點懸吊和牽引力控制（draft control），1939 年用在 Ford-Ferguson 9N 上。專利到期以後，各家都照著做，成了業界標準（${gl(17, '4.3')}）。照片是 1941 年的 9N。</span>${TLP.hitch.cr}</li>
+      <li><figure>${TLP.lambo.img}</figure><b>1948</b><span>Ferruccio Lamborghini 在義大利 Cento 開了曳引機公司 Lamborghini Trattori，跑車公司是 1963 年才另外成立的（<a href="#car" data-goto="car:15">汽車 1.1</a>）。照片是 1956 年的早期機型 DL25。</span>${TLP.lambo.cr}</li>
+      <li><figure><img src="img/photos/tractor/full-front.jpg" alt="實驗室的 Fiat 311R 教具正面" loading="lazy"></figure><b>1950 年代後期</b><span>Fiat 在 Modena 生產小型的 311R，約 30 hp，排在 25R 和 312R 中間。實驗室的教具是這一型（${gl(0, '1.2 本機')}）。</span><small class="tl-cr">照片：本站實驗室教具（2026-11-25 拍攝）</small></li>
+      <li><figure>${TLP.rops.img}</figure><b>現在</b><span>新的曳引機都配防翻架（roll-over protective structure, ROPS）和安全帶。在美國，翻車是農場最致命的一種事故，兩樣一起用，估計可以避免 99% 的翻車死亡或重傷（${WK.psu}）。照片裡座椅後面那支可以折下來的架子，就是防翻架。</span>${TLP.rops.cr}</li></ol>
+    <ul class="simple small"><li>曳引機的英文 tractor 來自拉丁文 trahere，意思是「拉」。</li><li>歷史照片取自 Wikimedia Commons（公有領域或 CC 授權），直接載入原站縮圖。拍的是同型的保存車，和文中提到的不是同一台。</li>
+      <li>Fiat Trattori 的 Wikipedia 頁面另外寫公司在 1919 年成立。311R 的生產年份找不到原廠資料，「1950 年代後期」是從二手車的登記年份（1959、1960 年）推測的。</li></ul>
     ${src(WK.tr, WK.fiat, WK.tph, WK.n9, WK.lt, WK.psu, SRC.ad311, SRC.kv3)}` },
   // 序號 14：舊 1.2「尺寸、座標與規格」已刪除（使用者 12/02），不在目錄裡；go()／takeLink 把舊連結 machinery:14 轉到 1.1（序號 13）。保留這一格只為了不改動後面的序號。
   { t: '尺寸、座標與規格', e: 'Dimensions, Vehicle Axes & Specifications', s: '尺寸', removed: true, shot: [[-2, 7, -40], [-8, -3, 0]], html: () => '' },
@@ -1949,6 +1951,27 @@ function bindSettings(body) {
   g('t-fade').addEventListener('change', e => { if (ORB) ORB.setFade(e.target.checked); });
   upd();
 }
+// 每一節的開場句（和元件頁 lab-kit.js 的 prob 同樣式）；鍵 = 步驟序號
+const PROB = {
+  13: '牛和馬拉得動犁，但是走一陣子就得休息，也帶不動會轉的機器。',
+  0: '曳引機的零件平常都包在鑄鐵殼裡，這台教具把右半邊切開了。',
+  1: '柴油燒起來只會把活塞往下推，可是輪子需要的是轉動。',
+  2: '每一缸都要準時吸氣和排氣，差太多的話，氣門會直接撞上活塞。',
+  3: '留給噴油的時間只有幾毫秒，柴油得在這段時間裡變成細霧，噴進壓得又緊又熱的空氣。',
+  4: '柴油燒出來的熱，大概三分之一變成動力，其餘的都要想辦法送走。',
+  5: '停著的引擎沒辦法自己轉起來，得先有人推它一把。',
+  6: '引擎不能停轉，車子卻要停車、起步和換檔。',
+  7: '引擎只在一小段轉速內有力，車速卻要從慢到快相差約八倍。',
+  8: '轉彎時外側輪走得比內側輪遠。兩輪鎖在同一根軸上，就會有一輪在地上磨。',
+  9: '差速器出來的軸轉得太快、扭矩又不夠；這麼重的車還要停得住。',
+  15: '旋耕機、割草機的刀要自己轉，光靠拖著走帶不動。',
+  16: '車尾的農具重達幾百公斤，駕駛坐在座位上就要能抬起來。',
+  10: '油只能把活塞往一個方向推，農具卻要往上升起。',
+  17: '農具要能很快換裝，掛上後還要能升降、保持角度。',
+  11: '方向盤只有一個，兩個前輪卻要各轉不同的角度，還要推得動沉重的車頭。',
+  12: '起步、停車、掉頭和脫困，都靠駕駛的手腳直接拉動機構。',
+  18: '引擎再有力，輪胎抓不住鬆土，車子還是走不動。',
+};
 function render() {
   const S = STEPS[ts.step], MC = window.MACH_CH, pos = ORDER.indexOf(ts.step), prev = ORDER[pos - 1], next = ORDER[pos + 1];
   // 節號列只列目前這一章的小節（同無人機各原理頁）；上一步／下一步依全書目錄順序跨章
@@ -1969,6 +1992,7 @@ function render() {
   q('b-stop') && q('b-stop').addEventListener('click', () => { ts.run = false; ts.crankT = 0; });
   // 版面整理（js/core/prereq.js）：首段 → 本節操作與結果 → 正文 → 收合的補充說明、進階、來源
   window.ADV && window.ADV.layer && window.ADV.layer(info, 'machinery', ts.step);
+  { const h = info.querySelector('.step-body h3'); if (h && PROB[ts.step]) h.insertAdjacentHTML('afterend', `<p class="lab-open">${PROB[ts.step]}</p>`); }
   if (ts.step >= 1 && ts.step <= 3) ES.enter(ts.step); else ES.leave();   // 12/11：小步的系統隔離、高亮、停格
   if (ts.step === 6 || ts.step === 7) TRB.enter(ts.step); else TRB.leave();   // 12/22 trb：3.1、3.2 小步
   trc.enter(ts.step);   // 12/22 trc：3.3、3.4、3.6 小步的高亮
@@ -1977,7 +2001,8 @@ function render() {
   upd(); applyFocus();
 }
 function stepOf(i) { return i === 14 ? 13 : i; }   // 舊 1.2「尺寸、座標與規格」已刪除：舊連結 machinery:14 轉到 1.1
-function go(i) { i = stepOf(i); ts.step = Math.max(0, Math.min(STEPS.length - 1, i)); ts.iso = null; labSync(); if (ts.drive) setDrive(false); openPanel(); render(); info.scrollTop = 0; goShot(); markLegend(); }
+function go(i) { i = stepOf(i); if ((ts.step === 15 || ts.step === 17) && i !== ts.step && ts.open && !ts.drive) { if (TS.next || TS.kind) chooseTool(null); if (dv.pto) setPto(false); }   // 離開 3.6、4.3：卸下農具、PTO 分離，不帶到別節擋住零件
+  ts.step = Math.max(0, Math.min(STEPS.length - 1, i)); ts.iso = null; labSync(); if (ts.drive) setDrive(false); openPanel(); render(); info.scrollTop = 0; goShot(); markLegend(); }
 // ---------- 版面（和無人機頁相同）：預設只有 3D 與右上目錄；點目錄的小節才打開右側說明欄 ----------
 const sec = canvas.closest('section'), panelEl = document.getElementById('trpanel'), legend = document.getElementById('trlegend');
 function openPanel() { ts.open = true; sec.classList.add('open'); panelEl.hidden = false; applyFocus(); }
@@ -2322,7 +2347,7 @@ function updLab() {
     case 1: case 2: ES.update(ts.step); break;   // 12/11：2.1、2.2 的小步讀值與小圖（engine-steps.js）
     case 3: { const mAir = AIR.rho * Vd / ENG.cyl * 0.85 * 1e6, lam = mAir / (14.5 * LAB.q), T = ENG.cyl * eta * LAB.q * 1e-6 * LHV * 1e6 / (4 * Math.PI), delay = 6 * n * 1e-3;
       put('r-lam', `${fmt(lam, 2)}${lam < 1.3 ? '（太濃：冒黑煙）' : ''}`, lam < 1.3); put('r-Tq', `${fmt(T)} N·m${T > Tfull(n) * 1.02 ? '（超過原廠全負載，噴油泵會限制）' : ''}`);
-      put('r-soc', `上死點前 ${fmt(LAB.inj - delay, 1)}°（延遲 ${fmt(delay, 1)}°）`, LAB.inj - delay < -5);
+      put('r-soc', `上死點${LAB.inj >= delay ? '前' : '後'} ${fmt(Math.abs(LAB.inj - delay), 1)}°（延遲 ${fmt(delay, 1)}°）`, LAB.inj - delay < -5);
       put('c-lam', `= ${fmt(mAir)} mg ÷ (14.5 × ${LAB.q} mg) = <b>${fmt(lam, 2)}</b>`); ES.update(3); break; }
     case 4: { const h = heatCalc(n);
       put('r-tw', `${fmt(CW.T)} °C（${coolTxt()}）`, CW.T > 100); put('r-th', CW.o <= 0 ? '關（0%）' : `${fmt(CW.o * 100)}%`);
@@ -2429,11 +2454,12 @@ function drawCylTable(th) {
 // ---------- 鏡頭 ----------
 let tween = null;
 // 1.1 用：鏡頭平滑移到指定的 [位置, 目標]（車身座標），規則同 goShot
+const roomK = w => Math.max(1, Math.min(1.18, (legend.offsetWidth + 640) / Math.max(1, w - legend.offsetWidth)));   // 右上目錄占掉的寬度：畫面越窄，鏡頭退得越多（最多 18%）
 function flyShot([p, t], d) {   // d：移動毫秒（自動講解用，預設 900）
   if (ORB) ORB.clear();
   const P0 = new THREE.Vector3(...p).applyMatrix4(veh.matrixWorld), T0 = new THREE.Vector3(...t).applyMatrix4(veh.matrixWorld);
   const w = stage.clientWidth || innerWidth, h = stage.clientHeight || innerHeight, asp = w / Math.max(1, h);
-  if (w < 600) P0.sub(T0).multiplyScalar(Math.max(1.35, 1.2 / Math.max(0.3, asp))).add(T0);
+  if (w < 600) P0.sub(T0).multiplyScalar(Math.max(1.35, 1.2 / Math.max(0.3, asp))).add(T0); else if (ts.open && d === undefined) P0.sub(T0).multiplyScalar(roomK(w)).add(T0);
   if (reduceMotion) { camera.position.copy(P0); controls.target.copy(T0); tween = null; controls.update(); markDirty(); return; }
   tween = { s: performance.now(), p0: camera.position.clone(), t0: controls.target.clone(), p: P0, t: T0, d }; markDirty();
 }
@@ -2443,6 +2469,7 @@ function goShot(now) {
   const w = stage.clientWidth || innerWidth, h = stage.clientHeight || innerHeight, asp = w / Math.max(1, h);   // 直接讀畫面尺寸：剛切進本頁時 ResizeObserver 還沒更新 camera.aspect
   if (w < 600 && !ts.open) { const C = new THREE.Vector3(-6.5, -2.5, 0).applyMatrix4(veh.matrixWorld); P0.add(C).sub(T0); T0.copy(C); }   // 整機視角：窄螢幕對準車身中心（車長約 26 單位）
   if (w < 600) P0.sub(T0).multiplyScalar(Math.max(1.35, (ts.open ? 1.2 : 1.6) / Math.max(0.3, asp))).add(T0);   // 手機直式畫面較窄，鏡頭拉遠
+  else if (ts.open) P0.sub(T0).multiplyScalar(roomK(w)).add(T0);
   if (now || reduceMotion) { camera.position.copy(P0); controls.target.copy(T0); tween = null; controls.update(); return; }
   tween = { s: performance.now(), p0: camera.position.clone(), t0: controls.target.clone(), p: P0, t: T0 };
 }
@@ -2460,13 +2487,18 @@ MI.bindSkip(canvas);
 const labLayer = document.createElement('div'); labLayer.className = 'stage-labels'; labLayer.setAttribute('aria-hidden', 'true'); stage.appendChild(labLayer);   // 3D 標籤只是視覺提示，螢幕閱讀器不念
 const labEls = [];
 const wp = (o, x = 0, y = 0, z = 0) => veh.worldToLocal(o.localToWorld(new THREE.Vector3(x, y, z))).toArray();   // 車身座標
+// 1.1 按了三條動力路線之一：鏡頭在車尾，改標那條路線上的零件
+const OUT_LAB = {
+  tow: [['牽引桿', [-17.6, -3.95, 0]], ['後輪', [-12.6, -0.6, -4.6]], ['變速箱', [-10.2, -0.6, 0.6]], ['最終減速殼', [-12.6, -1.2, 3.4]]],
+  pto: [['動力輸出軸', [-16.1, -2.45, 0.2]], ['後橋', [-13.2, -1.2, 0]]],
+  lift: [['舉升臂', [-15.2, 0.75, -1.9]], ['上拉桿', [-16.3, 2.1, 0]], ['下拉桿', [-16.5, -2.9, -1.9]], ['舉升器（油缸在裡面）', [-12.4, -1.5, -0.7]]] };
 const LABELS = [
   () => [['引擎', [-4, 1.4, 1.2], 'engine'], ['離合器殼', [-6.3, -1.0, 1.3], 'drive'], ['變速箱', [-9.5, -1.3, 1.3], 'drive'], ['後橋（差速器、最終減速）', [-12.8, 0.5, 2.2], 'drive'], ['液壓舉升', [-16.5, 1.2, 0], 'hitch'], ['PTO 輸出軸', [-16.1, -2.45, 0.2], 'drive'], ['排檔桿', [-9.2, 0.75, 0.5], 'drive'], ['散熱器', [-0.4, 2.0, 1.2], 'cooling']],   // 第 3 項：所屬系統；只看某系統時隱藏其他系統的標籤（12/22）
   () => DE && DE.mix > 0.5 ? ES.labels(1) : [['活塞', wp(pistons[0], 0, PIN_UP, 0.3)], ['連桿', wp(rods[1], 0, L * 0.5, 0.1)], ['曲軸', [CYL_X[2], CR.y - 0.35, 0.35]], ['飛輪', [FLY_X, CR.y + FLY_R + 0.15, 0.2]], ['缸頭', [CYL_X[3] - 0.2, HEAD_TOP - 0.05, 0.75]]],
   () => DE && DE.mix > 0.5 ? ES.labels(2) : [['凸輪軸', [CYL_X[3], CAM.y - 0.2, CAM.z]], ['推桿', [CYL_X[1] + 0.16, -0.95, -0.5]], ['搖臂', [CYL_X[2] + 0.16, ROCK.y + 0.12, ROCK.z]], ['進氣門', [CYL_X[0] + 0.16, DECK + 0.1, 0.12]], ['排氣門', [CYL_X[0] - 0.16, DECK + 0.1, 0.12]]],
   () => ES.labels(3),   // 12/23：跟著小步（tr-fuel.js）
   () => [['散熱器（剖開）', [-1.23, 0.2, 1.15]], ['風扇', model.fanC.toArray()], ['水泵', [-2.05, -0.6, 0.4]], ['上水管', [-1.65, 0.9, -0.05]], ['下水管（鋼管）', [-1.8, -1.8, -1.1]]],
-  () => [['起動馬達', wp(starter, 0.5, 0.3, 0)], ['小齒輪', wp(starter, 0, PO.y - 0.3, PO.z)], ['飛輪齒圈', [FLY_X, CR.y + FLY_R, 0.2]], ['電瓶（左右各一）', [-6.22, 0.5, 0.75]]],
+  () => [['起動馬達', wp(starter, 0.5, 0.3, 0)], ['小齒輪', wp(starter, 0, PO.y - 0.3, PO.z)], ['飛輪齒圈', [FLY_X, CR.y - FLY_R * 0.35, FLY_R * 0.94]], ['電瓶（左右各一）', [-6.22, 0.5, 0.75]]],
   () => TRB.labels(6),   // 12/22 trb：拆解時標籤跟著零件（tr-trb-steps.js）
   () => [...TRB.labels(7), ...(TRB.S.sub[7] === 1 && TRB.S.sex > 0.3 ? [] : [['PTO 傳動軸', [-11.5, DT.PTO.y, DT.PTO.z + 0.1]]])],
   () => trc.labels(8, [['盤形齒輪', [DT.DIFF_X - 0.35, -1.78, -0.15]], ['小齒輪', [DT.DIFF_X + 0.75, -2.2, -0.2]], ['行星小齒輪', [DT.DIFF_X, -2.2, 0.1]], ['半軸', [DT.DIFF_X, -2.3, 1.0]]]),
@@ -2475,7 +2507,7 @@ const LABELS = [
   () => (SP && SP.labels(11)) || [['轉向搖臂', [-7.42, -1.4, -0.9]], ['直拉桿', [-3.8, -1.95, -1.3]], ['中央轉向臂', [-0.2, -2.3, -0.6]], ['橫拉桿', [-1.27, -2.7, -2.0]], ['轉向節', [-0.3, -3.0, -3.9]]],
   () => (SP && SP.labels(12)) || [['離合器踏板', [-8.1, -1.8, -1.85]], ['煞車踏板（左、右）', [-8.1, -1.8, 1.9]], ['煞車連桿', [-10.5, -3.6, 1.55]], ['橫軸', [DT.PED.piv.x, DT.PED.piv.y - 0.3, 0]], ['手煞車', [-9.6, 0.1, 1.5]], ['差速鎖', [DT.AX_X, -1.9, 0.6]]],
   // 13–18：1.1、1.2、3.6、4.1、4.3、6.1
-  () => LABELS[0](),
+  () => OUT_LAB[LAB.out] || LABELS[0](),
   () => { const s = stabCalc(), g = -6.7; return [['x 前（ISO 8855）', [DT.AX_X + 6.2, g, 0]], ['y 左', [DT.AX_X, g, -6.2]], ['z 上', [DT.AX_X, g + 6.2, 0]], ['重心（估計值）', [DT.AX_X + s.x / UNIT, g + s.h / UNIT, 0]], ['前軸擺動點', [DT.AX_X + VEH.L / UNIT, -2.6, 0]], ['原點：後軸中心下方地面', [DT.AX_X, g, 0]]]; },
   () => trc.labels(15, [['PTO 引擎側齒輪', [DT.PTO.xF, DT.PTO.y + 0.6, DT.PTO.z]], ['PTO 傳動軸', [-11.5, DT.PTO.y, DT.PTO.z + 0.1]], ['撥爪離合', [DT.PTO.xDog, DT.PTO.y + 0.4, DT.PTO.z]], ['PTO 輸出軸（1-3/8 吋 6 齒）', [-16.1, -2.45, 0.2]]]),
   () => (TRD && TRD.labels(16)) || [['齒輪泵（正時齒輪帶動）', [-2.07, -0.85, 2.0]], ['壓力管：泵 → 舉升器', [-4.6, -2.9, 1.45]], ['回油管：殼內 → 泵', [-6.1, -3.9, 1.45]], ['舉升器（控制閥＋油缸）', [-12.8, -0.6, 0.6]], ['控制桿', wp(QUAD.lever, 0, 0.3, 0)], ['舉升臂', [-14.8, 0.6, 1.9]]],
@@ -2487,10 +2519,12 @@ const LPRI = { 0: [0, 3, 2, 4, 7, 1, 5, 6], 7: [0, 1, 7, 2, 3, 4, 5, 6], 10: [3,
 function drawLabels(L, k = 0) {
   const w = canvas.clientWidth, h = canvas.clientHeight, v = new THREE.Vector3();
   const lim = w < 600 ? (ts.open ? 3 : 5) : 99, keep = new Set((LPRI[k] || L.map((_, i) => i)).slice(0, lim));
+  const lgR = w >= 760 && !legend.hidden && legend.offsetWidth ? [w - legend.offsetWidth - 34, legend.offsetTop + legend.offsetHeight + 8] : null;
   while (labEls.length < L.length) { const el = document.createElement('div'); el.className = 'slab'; labLayer.appendChild(el); labEls.push(el); }
   labEls.forEach((el, i) => { const it = L[i]; if (!it || !keep.has(i) || tween || !model.root || vcam.chase || ts.drive || (it[2] && ts.iso && !ts.iso.includes(it[2]))) { el.style.display = 'none'; return; }
     v.set(...it[1]).applyMatrix4(veh.matrixWorld).project(camera); if (v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) {   // 畫面外的零件不標（原本會被推回來黏在畫面邊緣）
       el.style.display = 'none'; return; }
+    if (lgR && (v.x * 0.5 + 0.5) * w > lgR[0] && (-v.y * 0.5 + 0.5) * h < lgR[1]) { el.style.display = 'none'; return; }   // 被右上目錄蓋住的標籤不畫
     const txt = w < 600 ? it[0].replace(/（[^）]*）/g, '') : it[0];   // 窄畫面：括號裡的補充字省略
     el.style.display = ''; if (el.innerHTML !== txt) el.innerHTML = txt; el.className = 'slab'; el.style.transform = `translate(${(v.x * 0.5 + 0.5) * w}px, ${(-v.y * 0.5 + 0.5) * h}px)`; });
   window.fixLabels && window.fixLabels(labEls, w, h);
@@ -2949,7 +2983,7 @@ guardLoop(renderer, canvas, () => {
   if (TS.kind) dq('d-diag').textContent = toolDiag(); workChip();
   put('r-psi', `${fmt((LK.psi || 0) / D2R, 1)}°`); if (!da.bench) put('r-lock', dv.lock ? '鎖上（左右同速）' : '開（左右可不同速）');   // 5.2 台架情境由 updLab 寫
   const engFade = engSwap(dt); poseEngine(ts.theta); fixRods(ts.theta);   // engSwap：第 2 章精細引擎的載入與交叉淡入淡出
-  put('r-state', ts.crankT > 0 ? `起動中（起動馬達帶動 ${fmt(ts.rpm)} rpm）` : ts.run ? `運轉中 ${fmt(ts.rpm)} rpm` : ts.rpm > 1 ? (ts.noStart ? '轉速不夠，沒有著火' : '熄火中') : ts.noStart ? '發不動：起動轉速低於著火轉速' : '已熄火', !ts.run && !!ts.noStart);
+  put('r-state', ts.crankT > 0 ? `起動中 ${fmt(ts.rpm)} rpm` : ts.run ? `運轉中 ${fmt(ts.rpm)} rpm` : ts.rpm > 1 ? (ts.noStart ? '轉速不夠，沒有著火' : '熄火中') : ts.noStart ? '發不動：起動轉速低於著火轉速' : '已熄火', !ts.run && !!ts.noStart);
   // 引擎蓋（長蓋＋電瓶上方一段，同一個鉸鏈）：駕駛模式或取消「打開引擎蓋」時蓋上，平常照教具掀起（12/03 Q1b）
   const shut = !!(ts.hood || ts.drive);
   if (model.hoodP) { ts.hoodA = (ts.hoodA ?? 0) + ((shut ? 1 : 0) - (ts.hoodA ?? 0)) * Math.min(1, dt * 3); model.hoodP.rotation.z = HOOD_CLOSE * ts.hoodA; }
@@ -2961,7 +2995,8 @@ guardLoop(renderer, canvas, () => {
     if (tween.f) tween.f(e); else { camera.position.lerpVectors(tween.p0, tween.p, e); controls.target.lerpVectors(tween.t0, tween.t, e); } if (k >= 1) tween = null; }   // tween.f：開場環繞（mach-intro.js）
   { const w = stage.clientWidth, h = stage.clientHeight, pw = ts.drive && !drv.hidden ? drv.offsetWidth : 0;   // 駕駛台在左下：把畫面中心往右上移，車子不會被蓋住
     const ph = ts.drive && !drv.hidden && w <= 600 ? drv.offsetHeight : 0;   // 手機：駕駛台在下方，把畫面往上推半個駕駛台高
-    if (pw && w > 600) camera.setViewOffset(w, h, -pw * 0.42, field && field.type ? h * 0.04 : h * 0.1, w, h); else if (ph > 60) camera.setViewOffset(w, h, 0, ph * (field && field.type ? 0.3 : 0.5), w, h); else if (camera.view && camera.view.enabled) camera.clearViewOffset(); }
+    if (pw && w > 600) camera.setViewOffset(w, h, -pw * 0.42, field && field.type ? h * 0.04 : h * 0.1, w, h); else if (ph > 60) camera.setViewOffset(w, h, 0, ph * (field && field.type ? 0.3 : 0.5), w, h); else if (!ts.drive && ts.open && w >= 760 && !legend.hidden) camera.setViewOffset(w, h, legend.offsetWidth * 0.45, -h * 0.03, w, h);   // 說明欄打開時右上目錄蓋住畫面：把主體往左、往下移到空的地方
+    else if (camera.view && camera.view.enabled) camera.clearViewOffset(); }
   controls.update(); if (ORB && !ts.drive) ORB.update();
   if (field && ts.drive && field.type) field.view(camera.position, controls.target, dark, stage.clientWidth, stage.clientHeight);   // 近裁切面、遮擋淡出
   const sig = motionSig(), moved = !(Math.abs(sig - sig0) < 1e-4); sig0 = sig;   // 1e-4：鏡頭阻尼的尾巴（肉眼看不出）不再一直重畫
@@ -2972,3 +3007,5 @@ guardLoop(renderer, canvas, () => {
   drawPiston(ts.theta); drawValve(ts.theta); drawCylTable(ts.theta); if (ts.step === 4) drawHeat();
   lightStep(dt); renderer.render(scene, camera); RS.n++; drawLabels(LABELS[ts.open ? ts.step : 0](), ts.open ? ts.step : 0);
 });
+
+window.TRACTOR_LAB = { flyShot, goShot, go, ts, LAB, camera, controls, veh };   // 測試用

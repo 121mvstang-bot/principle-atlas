@@ -2,7 +2,7 @@
 // const cad = await loadSingle(); applySingle(BUILD, cad);   // 換掉 BUILD 裡有 CAD 的零件；沒有的照舊
 import * as THREE from 'three';
 let job = null;
-export function loadSingle(url = '../data/engine-single-cad.js?v=1310') { return job || (job = import(url).then(async m => make(await unpack(m.DATA), m)).catch(e => { job = null; throw e; })); }
+export function loadSingle(url = '../data/engine-single-cad.js?v=1320') { return job || (job = import(url).then(async m => make(await unpack(m.DATA), m)).catch(e => { job = null; throw e; })); }
 async function unpack(DATA) { const bin = Uint8Array.from(atob(DATA), c => c.charCodeAt(0)); return new Uint8Array(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }
 function decode(buf, g) {   // 和 tr-cad.js 相同格式
   const { v, t, at, min, step } = g, pos = new Float32Array(v * 3), nor = new Float32Array(v * 3), idx = new Uint16Array(t * 3);

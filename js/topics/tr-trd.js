@@ -93,14 +93,14 @@ export function createHydDetail(h) {
   const SUBS = {
     16: [
       { s: '齒輪泵', t: '齒輪泵：轉一圈送固定油量', shot: [[-0.6, -0.35, 6.2], [-2.07, -1.12, 1.9]],
-        body: () => `<p>剖面窗：油從<span style="color:#3d9be0">吸油側</span>沿殼壁帶到<span style="color:#e8590c">出油側</span>。換引擎轉速，齒輪、油珠與泵流量一起變；熄火時停住。為什麼油不會倒流、壓力從哪裡來，見${hy(2, '齒輪泵：連續送油')}。</p>` },
+        body: () => `<p>剖面窗：油從<span style="color:#3d9be0">吸油側</span>沿殼壁帶到<span style="color:#e8590c">出油側</span>。換引擎轉速，齒輪、油珠與泵流量一起變；熄火時停住。為什麼油不會倒流、壓力從哪裡來，見${hy(2, '齒輪泵')}。</p>` },
       { s: '油管', t: '壓力管與回油管', shot: [[-7.6, 1.4, 18.5], [-7.6, -2.2, 0.8]],
         body: () => `<p>兩支銀色鋼管沿車身右側往後。<b>壓力管</b>（pressure line）把油送到舉升器（橘色油珠）；<b>回油管</b>（return line）從殼內把油吸回泵（藍色油珠）。</p><p>舉升時壓力管的油珠變紅、變大。</p>` },
       { s: '控制閥', t: '控制閥：閥芯決定油往哪裡走', shot: [[-9.75, 2.35, 1.75], [-12.15, -0.4, 0.0]],
-        body: () => `<p>閥芯往後是舉升，中間是中立，往前是下降（推測為開中心式）。拉控制桿看閥芯移動；到位後回饋把閥芯推回中間。油口怎麼接通見${hy(3, '滑閥：油往哪裡走')}。</p>
+        body: () => `<p>閥芯往後是舉升，中間是中立，往前是下降（推測為開中心式）。拉控制桿看閥芯移動；到位後回饋把閥芯推回中間。油口怎麼接通見${hy(3, '滑閥')}。</p>
           <table class="steps"><tr><th>閥芯</th><th>油路</th></tr><tr><td>舉升</td><td>P 口 → A 口 → 油缸</td></tr><tr><td>中立</td><td>P 口 → 殼內；A 口封住</td></tr><tr><td>下降</td><td>A 口 → 殼內；P 口也通殼內</td></tr></table>` },
       { s: '釋壓閥', t: '釋壓閥：壓力太高就洩油', shot: [[-11.45, 1.35, 1.75], [-11.98, 0.02, -0.08]],
-        body: () => `<p>本機的<b>釋壓閥</b>（relief valve）設定 150 bar（312R 原廠值，311R 推測相同），打開時油直接洩回殼內。原理與發熱見${hy(4, '釋壓閥：壓力的上限')}。</p><p>按住「舉升到底」：舉升臂到頂後油缸不能再動，泵還在送油，壓力升到設定值，鋼珠被頂開。</p>
+        body: () => `<p>本機的<b>釋壓閥</b>（relief valve）設定 150 bar（312R 原廠值，311R 推測相同），打開時油直接洩回殼內。原理與發熱見${hy(4, '釋壓閥')}。</p><p>按住「舉升到底」：舉升臂到頂後油缸不能再動，泵還在送油，壓力升到設定值，鋼珠被頂開。</p>
           <div class="trc-ped tr-ctl-hold"><button type="button" class="tool-btn" data-labhold="hold16">按住舉升到底</button></div>` } ],
     10: [
       { s: '油缸', t: '單動油缸：油只推一邊', shot: [[-11.6, -1.5, 4.3], [-12.35, -0.9, 0]],
@@ -118,7 +118,7 @@ export function createHydDetail(h) {
       { s: '限位鏈', t: '限位鏈：限制左右擺動', shot: [[-23, 9, -6], [-15.4, -2.7, 0]],
         body: () => `<p><b>限位鏈</b>（check chain）一端掛在最終減速殼的吊耳，一端掛在下拉桿中段。作業時放鬆，讓農具跟著地形左右擺；運輸時拉緊，農具不會甩到後輪。</p><p>按住舉升或下降，看鏈條跟著下拉桿擺。</p>
           <div class="trc-ped tr-ctl-hold"><button type="button" class="tool-btn" data-labhold="liftUp">按住舉升</button><button type="button" class="tool-btn" data-labhold="liftDn">按住下降</button></div>` },
-      { s: '前軸荷重', t: '農具會把車頭抬輕', shot: [[-27, 5, 22], [-11, -2.5, 0]],
+      { s: '前軸荷重', t: '農具會把車頭抬輕', shot: [[-15, 4.5, 36], [-9.8, -2.6, 0]],
         body: () => `<p>舉起的農具在後軸後方，像蹺蹺板把前軸往上抬。選農具、拉滑桿，看前軸剩多少重量。</p>
           <canvas class="trd-fig" id="trd-front" aria-label="前軸荷重比與農具質量"></canvas><p class="trd-cap"><span class="trd-key" style="background:#e8590c"></span>前軸荷重比<span class="trd-key" style="background:#e03131"></span>20% 下限<span class="trd-key" style="background:#4dabf7"></span>目前農具</p>` },
       { s: '控制方式', t: '位置控制與牽引力控制', shot: [[-33, 6, -14], [-18.5, -2.5, 0.5]],
@@ -139,6 +139,7 @@ export function createHydDetail(h) {
     const L = SUBS[step]; if (!L) return; st.sub[step] = Math.max(0, Math.min(L.length - 1, k)); st.key = '';
     const box = info.querySelector(`[data-trd="${step}"]`); if (box) box.outerHTML = html(step);
     goShot();
+    if (step === 17 && st.sub[17] >= 2) { const none = info.querySelector('.seg[data-lab="tool"] [data-v="none"][aria-pressed="true"]'); if (none) none.parentElement.querySelector('[data-v="plow"]').click(); }   // 前軸荷重、控制方式要有農具才看得出來：先掛上犁
   }
   info.addEventListener('click', e => {
     const box = e.target.closest('[data-trd]'); if (!box) return; const step = +box.dataset.trd;

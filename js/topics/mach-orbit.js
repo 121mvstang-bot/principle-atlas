@@ -67,7 +67,7 @@ export function createOrbit(o) {
     const dir = camera.position.clone().sub(controls.target), d = dir.length() || 1;
     const nd = dolly ? Math.min(d, Math.max(o.focusDist ?? 4, d * 0.55)) : d;
     custom = true; lastSig = ''; if (hint) hint.classList.add('on');
-    if (o.hint === false && window.SITE_TOAST) window.SITE_TOAST('旋轉中心已移到這個零件，拖曳就繞著它轉；按「重設視角」還原。');   // 12/10：提示改成短暫訊息（設定在「顯示設定」）
+    if (dolly && o.hint === false && window.SITE_TOAST) window.SITE_TOAST('旋轉中心已移到這個零件，拖曳就繞著它轉；按「重設視角」還原。');   // 12/10：提示改成短暫訊息（設定在「顯示設定」）
     o.tween(p.clone().add(dir.multiplyScalar(nd / d)), p.clone(), 700); o.markDirty();
   }
   function clear() { custom = false; lastSig = ''; if (hint) hint.classList.remove('on'); restoreAll(); }

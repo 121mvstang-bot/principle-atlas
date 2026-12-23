@@ -4,8 +4,8 @@
 // 圓柱類的軸都沿 +y；{ axis: 'x' } 改成 +x、{ axis: 'z' } 改成 +z。
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import * as PG from './part-geo.js?v=1330';
-import { lookOf, surface } from './lab-look.js?v=1330';
+import * as PG from './part-geo.js?v=1340';
+import { lookOf, surface } from './lab-look.js?v=1340';
 
 export const TAU = Math.PI * 2;
 const turnAxis = (g, axis) => axis === 'x' ? g.rotateZ(-Math.PI / 2) : axis === 'z' ? g.rotateX(Math.PI / 2) : g;

@@ -1,6 +1,6 @@
 // 原理圖鑑｜引擎頁第 2–4 章共用：把 solveCycle 算好的一個循環放進 3D（活塞、氣門、氣體、粒子、火花），可播放、可拖曲軸
-import { solveCycle, sample, valveLift, flameRadius, VT, G, R, P0, RAD, DA } from './engine-core.js?v=1330';
-import { PATHS } from './engine-head.js?v=1330';
+import { solveCycle, sample, valveLift, flameRadius, VT, G, R, P0, RAD, DA } from './engine-core.js?v=1340';
+import { PATHS } from './engine-head.js?v=1340';
 const N0 = 230, MREF = P0 / (R * 298) * G.Vd, mod = (a, b) => ((a % b) + b) % b;
 export const STROKES = [['進氣', '#4dabf7'], ['壓縮', '#7c6ff0'], ['動力', '#e8590c'], ['排氣', '#868e96']];
 export function makeCycle(X) {

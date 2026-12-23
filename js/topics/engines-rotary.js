@@ -1,9 +1,9 @@
 // 原理圖鑑｜引擎種類：轉子引擎（Wankel，單轉子；轉子平面 = x–y，偏心軸沿 z，讀者在 +z）
 // 殼體是鑄件：外旋輪線內壁、一圈冷卻水道、水道之間的拉緊螺栓、前後側板。尺寸為示意比例（生成半徑 1、偏心距 0.15）。
 import * as THREE from 'three';
-import { COL, lathe, merge } from './engine-parts.js?v=1330';
-import { cad } from './engines-recip.js?v=1330';
-import { TAU, DEG, PH, partKit, gasMat, flow, tube, curve, mod, box, cylZ, G } from './engines-models.js?v=1330';
+import { COL, lathe, merge } from './engine-parts.js?v=1340';
+import { cad } from './engines-recip.js?v=1340';
+import { TAU, DEG, PH, partKit, gasMat, flow, tube, curve, mod, box, cylZ, G } from './engines-models.js?v=1340';
 
 const ext = (s, d, { b = 0.012, z = 0, seg = 24 } = {}) => new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: seg }).translate(0, 0, z - d / 2 + b);
 const shp = P => { const s = new THREE.Shape(); P.forEach((p, i) => s[i ? 'lineTo' : 'moveTo'](p.x ?? p[0], p.y ?? p[1])); s.closePath(); return s; };

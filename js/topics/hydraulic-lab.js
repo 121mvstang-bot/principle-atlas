@@ -3,11 +3,11 @@
 // 3–5 步是同一個油路，一次多裝一個零件；泵、油缸、釋壓閥的數值和曳引機頁 4.1、4.2 相同（tractor-lab.js HY）。
 // 6、7 步的模型在 hyd-types.js；幾何、油與油粒在 hyd-kit.js。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1330';
-import { contactShadow } from './mach-light.js?v=1330';
-import { hydKit, C, TAU, clamp, lerp, lathe, ringG, rodG, springG, rampCss } from './hyd-kit.js?v=1330';
-import { drop, turned, tubeT, rodT, rbox, slab, hexTube, merge, placed, nutG, boltG, holeP } from './lab-parts.js?v=1330';
-import { makeTypes, TYPES, makeTractor } from './hyd-types.js?v=1330';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1340';
+import { contactShadow } from './mach-light.js?v=1340';
+import { hydKit, C, TAU, clamp, lerp, lathe, ringG, rodG, springG, rampCss } from './hyd-kit.js?v=1340';
+import { drop, turned, tubeT, rodT, rbox, slab, hexTube, merge, placed, nutG, boltG, holeP } from './lab-parts.js?v=1340';
+import { makeTypes, TYPES, makeTractor } from './hyd-types.js?v=1340';
 
 const G = 9.81;
 // ---------- 規格 ----------

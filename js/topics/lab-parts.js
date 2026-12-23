@@ -4,8 +4,8 @@
 // 圓柱類的軸都沿 +y；{ axis: 'x' } 改成 +x、{ axis: 'z' } 改成 +z。
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import * as PG from './part-geo.js?v=1320';
-import { lookOf, surface } from './lab-look.js?v=1320';
+import * as PG from './part-geo.js?v=1330';
+import { lookOf, surface } from './lab-look.js?v=1330';
 
 export const TAU = Math.PI * 2;
 const turnAxis = (g, axis) => axis === 'x' ? g.rotateZ(-Math.PI / 2) : axis === 'z' ? g.rotateX(Math.PI / 2) : g;
@@ -51,6 +51,10 @@ export function ropeG(curve, r, { seg = 80, turns = 12 } = {}) { const L = [], f
 
 // 土塊：上層表土、下層底土；上表面在 y = 0，w × d × h
 export function soilG(w, h, d, { top = 0.36, crumbs = 40 } = {}) { const o = { L: w, W: d, rough: 0.09, nx: Math.round(w * 4.5), nz: Math.round(d * 4.5) }, a = PG.soil({ ...o, D: top, ny: 2, crumbs }), b = PG.soil({ ...o, L: w * 0.99, W: d * 0.985, D: h - top, ny: 3, crumbs: 0, seed: 11 }); return { top: PG.merge(a.soil, a.crumbs), sub: b.soil.translate(0, -top + 0.03, 0), stones: a.stones }; }
+
+// 車輪（軸沿 x、置中）：lug = 人字胎紋，否則是縱溝；marks = 白色標記數 → { t 輪胎, r 輪圈, m 標記 }
+export function wheelG(R, W, { lug = 0, marks = lug ? 3 : 4, n = 44 } = {}) { const a = W / 2, ri = R * 0.58, A = PG.agTyre({ r: R, w: W, lugs: lug ? 15 : 8, rim: ri, n, seg: 3 }), c = R * 0.965, rib = [-0.52, 0, 0.52].flatMap(k => [[c, (k - 0.2) * a], [R, (k - 0.15) * a], [R, (k + 0.15) * a], [c, (k + 0.2) * a]]);
+  return { t: lug ? A.tyre : PG.turned([[ri, -a * 0.68], [ri + (R - ri) * 0.25, -a * 0.9], [ri + (R - ri) * 0.6, -a, -0.1 * R], [c * 0.985, -a * 0.84], ...rib, [c * 0.985, a * 0.84], [ri + (R - ri) * 0.6, a, -0.1 * R], [ri + (R - ri) * 0.25, a * 0.9], [ri, a * 0.68]], R * 0.008, { n: 64 }), r: A.rim, m: PG.polar(PG.turned([[R * 0.96, -a * 0.72], [R * 1.012, -a * 0.72], [R * 1.012, a * 0.72], [R * 0.96, a * 0.72]], 0, { n: 90, a0: -0.06, a1: 0.06 }), marks) }; }
 
 export function machine(lab) {
   const { mesh } = lab, casts = {}, STEEL = '#c3cad3', BOLT = '#9aa4b0';

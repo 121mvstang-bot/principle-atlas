@@ -1,7 +1,7 @@
 // 原理圖鑑｜引擎 第 2 章「四個行程」：親手換氣 → 四行程 → 凸輪軸 → 氣門正時 → 二行程
-import { Shot, G, P0, R, RAD, VT, slider, solveCycle, valveLift, cv, sample } from './engine-core.js?v=1320';
-import { STROKES } from './engine-cycle.js?v=1320';
-import { PATHS } from './engine-head.js?v=1320';
+import { Shot, G, P0, R, RAD, VT, slider, solveCycle, valveLift, cv, sample } from './engine-core.js?v=1330';
+import { STROKES } from './engine-cycle.js?v=1330';
+import { PATHS } from './engine-head.js?v=1330';
 const bar = p => p / 1e5, mod = (a, b) => ((a % b) + b) % b;
 const SRC = { hey: 'Heywood, J. B.（2018）<i>Internal Combustion Engine Fundamentals</i>, 2nd ed., McGraw-Hill' };
 const BASE = ['liner', 'glass', 'piston', 'rings', 'pin', 'rod', 'crank', 'ccase', 'fly', 'stand', 'head', 'plug', 'vin', 'vex', 'sprI', 'sprE'], CAM = ['camP', 'camI', 'camE', 'cspr', 'chain'];
@@ -27,7 +27,7 @@ export function chapter2(X) {
     if (M.I || M.E) { M.p = P0; M.Vs = V1; if (dV < 0) { const k = Math.min(1, -dV / Math.max(n, 1)); M.nb *= 1 - k; M.nf *= 1 - k; } else if (M.I) M.nf += dV; else M.nb += dV; } else M.p = P0 * Math.pow(M.Vs / V1, 1.34);
     const top = V1 < 75, bot = V1 > 425, d = M.done; if (!d[0] && M.E && !M.I && top) d[0] = 1; if (d[0] && !d[1] && M.I && !M.E && bot) d[1] = 1; if (d[1] && !d[2] && !M.I && !M.E && top) d[2] = 1; drawTasks(); }
   function mFire() { const ff = M.nf / Math.max(1, M.nf + M.nb);
-    if (M.I || M.E) return ui.say('氣門還開著，壓力會從那裡跑掉。先關上兩個氣門。'); if (ff < 0.55) return ui.say('缸裡幾乎都是燒過的廢氣，火花點不著。照右邊的順序換氣。');
+    if (M.I || M.E) return ui.say('氣門還開著，壓力會從那裡跑掉。先關上兩個氣門。'); if (ff < 0.55) return ui.say('缸裡幾乎都是燒過的廢氣，火花點不著。照說明欄的四步換氣。');
     let th = Math.atan2(Math.sin(M.th), Math.cos(M.th)); const nearTop = Math.abs(th) < 0.6; if (nearTop) th = 0.07;
     const s = M.s = new Shot({ mode: 'crank', th, turb: 5, Tfric: 16, I: 0.05, hc: 0.010 }); s.p = M.p; s.T = 298 * Math.pow(M.p / P0, 0.26); s.m = s.m0 = s.p * G.A * s.h / (R * s.T); s.Q = s.m / 15.7 * 44e6 * 0.95 * ff; s.w = nearTop ? 10 : 0; s.phi = 1; s.ignite(); s.phi = 1; M.live = true; M.vs = P0 * G.A * 0.09; M.done[3] = M.done[2] ? 1 : 0; if (M.done[3]) M.runs++; ui.say(''); drawTasks(); stage.pose.shake = 1; gas.S.flash = 0.8; setTimeout(() => { gas.S.flash = 0; }, 120); }
 
@@ -41,14 +41,14 @@ export function chapter2(X) {
 
   const steps = [
     // ---------------------------------------------------------------- 2.1
-    { s: '換氣', t: '換氣：親手做一次循環', prob: '第 1 章假設每圈自動換新氣。其實燒完之後，廢氣還留在缸裡，再點火也沒有反應。',
+    { s: '換氣', t: '換氣', prob: '第 1 章讓汽缸自動換氣，實際上沒有這種好事。燒完一次，缸裡剩下的全是廢氣，再按點火也不會有反應。',
       parts: BASE, fresh: ['head', 'vin', 'vex', 'sprI', 'sprE'], ground: () => -134, view: { at: [0, 104, -10], az: 18, el: 9, h: 490, w: 420, hm: 520, wm: 300, atm: [0, 104, 0] },
-      html: () => `<p>把蓋子換成<b>汽缸蓋</b>（cylinder head），上面開兩個洞，各用一支<b>氣門</b>（valve）塞住：藍的管進氣、橘的管排氣。</p>
-        <p>現在由你當引擎：一邊開關氣門，一邊轉曲軸，讓活塞像打氣筒一樣把廢氣推出去、把新鮮混合氣吸進來。</p>
+      html: () => `<p>蓋子換成了<b>汽缸蓋</b>（cylinder head），上面多兩個洞，各用一支像圖釘的<b>氣門</b>（valve）塞住。藍色那支管進氣，橘色那支管排氣。</p>
+        <p>現在由你來當引擎。用按鈕開關氣門，再拖曲軸讓活塞上下，照下面四步做一遍。活塞往上把廢氣推出去，往下把新鮮混合氣吸進來，跟打氣筒很像。</p>
         <ol class="en-task" id="e-task"></ol>
         ${ui.chart('缸內氣體的成分', 74)}${ui.res([['e-r1', '新鮮混合氣'], ['e-r2', '汽缸壓力']])}
         ${adv(`<ul class="simple small"><li>活塞到上死點時，燃燒室還留著一點空間，所以廢氣永遠推不乾淨。本頁壓縮比 9，剩下約 1/9；這些叫<b>殘餘廢氣</b>（residual gas）。</li><li>缸內成分以「均勻混合」計算；廢氣太多就點不著（這裡設定新鮮氣低於 55% 時不著火，估計值）。</li></ul>`, '進階：為什麼推不乾淨')}${src(SRC.hey)}`,
-      next: '四個動作走完，剛好兩圈。給它們名字，再讓它自己連續跑。',
+      next: '四個動作做完，曲軸剛好轉了兩圈。接下來讓引擎自己連續跑。',
       labels: () => [['進氣門', [-20, pose.yHead + 92, 0], 'l'], ['排氣門', [22, pose.yHead + 92, 0]], ['進氣道', [-64, pose.yHead + 48, 0], 'l'], ['排氣道', [64, pose.yHead + 44, 0]]],
       enter() { plugIn(true); X.goA = null; pose.mode = 'crank'; pose.hc = 0.010; pose.gap = pose.lid = 0; pose.fly = 1.3; X.head.setTiming(VT); mReset(); drawTasks(); X.chart.set({ x: [0, 1], y: [0, 1], xl: '', yl: '', xt: [], yt: [] }); steps[0].cards(); },
       bar: () => [{ id: 'I', label: M.I ? '關進氣門' : '開進氣門', on: !!M.I }, { id: 'E', label: M.E ? '關排氣門' : '開排氣門', on: !!M.E }, { id: 'fire', label: '點火', icon: 'spark', primary: true, off: M.live }],
@@ -68,14 +68,14 @@ export function chapter2(X) {
       plot(c) { const cvs = document.getElementById('en-cv'); if (!cvs) return; const w = cvs.clientWidth, h = cvs.clientHeight, r = Math.min(devicePixelRatio, 2); cvs.width = w * r; cvs.height = h * r; const g = cvs.getContext('2d'); g.scale(r, r); const s = (w - 20) / 455, y = 12, H = 30; g.fillStyle = '#8b5e57'; g.fillRect(10, y, M.nb * s, H); g.fillStyle = '#4dabf7'; g.fillRect(10 + M.nb * s, y, M.nf * s, H); g.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--muted'); g.strokeRect(10, y, 455 * s, H); g.font = '11px "Noto Sans TC", sans-serif'; g.fillStyle = g.strokeStyle; g.fillText('■ 廢氣', 10, h - 8); g.fillText('■ 新鮮混合氣', 66, h - 8); g.fillStyle = '#8b5e57'; g.fillText('■', 10, h - 8); g.fillStyle = '#4dabf7'; g.fillText('■', 66, h - 8); }, rawPlot: true },
 
     // ---------------------------------------------------------------- 2.2
-    { s: '四行程', concept: 'four-stroke', t: '四行程循環', prob: '換氣、壓縮、點火要照順序來，而且要不停重複。',
+    { s: '四行程', concept: 'four-stroke', t: '四行程循環', prob: '剛才那四個動作，引擎在 2,000 rpm 時，一分鐘要重複 1,000 次。',
       parts: BASE, ground: () => -134, view: { at: [0, 104, -10], az: 18, el: 9, h: 490, w: 420, hm: 520, wm: 300, atm: [0, 104, 0] },
-      html: () => `<p>活塞從一端走到另一端叫一個<b>行程</b>（stroke）。<b>進氣、壓縮、動力、排氣</b>，四個行程走完，曲軸轉兩圈，這就是<b>四行程循環</b>（four-stroke cycle）。</p>
-        <p>只有動力行程在出力，其餘三個都靠飛輪帶著走。先壓縮再點火，壓力從第 1 章的幾 bar 變成幾十 bar。</p>
+      html: () => `<p>活塞從一端走到另一端，叫一個<b>行程</b>（stroke）。進氣、壓縮、動力、排氣各走一趟，曲軸轉兩圈，所以叫<b>四行程循環</b>（four-stroke cycle）。點下面的色塊，可以直接跳到那一段。</p>
+        <p>四趟裡只有動力行程在出力，另外三趟都靠飛輪帶著走，把圖切到「扭矩」就看得出來。跟第 1 章還有一點不同，這次點火前先把氣體壓小了，壓力會衝到將近 60 bar，那時候的罐子只有 7 bar 多。</p>
         ${strip()}${ui.seg('e-g', [['pv', '壓力–容積'], ['pa', '壓力–角度'], ['tq', '扭矩']], X.g22 || 'pv')}
         ${ui.chart('一個循環', 176)}${ui.res([['e-r1', '汽缸壓力'], ['e-r2', '氣體溫度']])}
         ${adv(`<ul class="simple small"><li>p–V 圖順時針那一大圈的面積是一個循環做的功；底下扁扁的一圈是換氣要花的功（泵送損失，pumping loss）。</li><li>計算條件：2,000 rpm、壓縮比 9、理論混合比、全油門。單區模型＋Wiebe 燃燒率＋Hohenberg 散熱，每 0.125° 積分一次。</li><li>溫度是全缸平均值；火焰內的溫度更高，約 2,500 K 以上。</li></ul>`, '進階：p–V 圖的面積、計算條件')}${src(SRC.hey, '數值為本站模型計算（估計值）')}`,
-      next: '氣門要在對的時刻自己打開，每兩圈一次。誰來記住這個順序？',
+      next: '氣門每兩圈各開一次，時間還要抓得準，總不能一直靠手按。',
       labels: () => [['進氣門', [-20, pose.yHead + 92, 0], 'l'], ['排氣門', [22, pose.yHead + 92, 0]]],
       enter() { cycEnter({ cr: 9, rpm: 2000 }); steps[1].chart(); },
       chart() { const k = X.g22 || 'pv', r = cyc.res; if (k === 'pv') { X.chart.set({ x: [0, 480], y: [0, 70], xl: '容積（cm³）', yl: '壓力（bar）', xt: [0, 120, 240, 360, 480], yt: [0, 20, 40, 60] }); X.pts = cyc.pv(); } else if (k === 'pa') { X.chart.set({ ...AX, y: [0, 70], yl: '壓力（bar）', yt: [0, 20, 40, 60], zones: ZONES }); X.pts = cyc.pa(); } else { X.chart.set({ ...AX, y: [-200, 600], yl: '扭矩（N·m）', yt: [-200, 0, 200, 400, 600], zones: ZONES, pad: 40 }); X.pts = cyc.pa(r, 0, 720, 'tq', 1); } },
@@ -86,14 +86,14 @@ export function chapter2(X) {
       plot(c) { const k = X.g22 || 'pv', a = mod(cyc.c, 720); c.lines = [{ pts: X.pts, c: '#e8590c', w: 2, fill: k === 'pv' ? 'rgba(232,89,12,.10)' : null }]; c.dots = [k === 'pv' ? { x: X.s.h * G.A * 1e6, y: bar(X.s.p) } : { x: a, y: k === 'pa' ? bar(X.s.p) : sample(cyc.res.tq, a) }]; } },
 
     // ---------------------------------------------------------------- 2.3
-    { s: '凸輪軸', concept: 'valvetrain', t: '記住順序的軸：凸輪軸', prob: '氣門每兩圈才開一次，還要正好在對的時刻。',
+    { s: '凸輪軸', concept: 'valvetrain', t: '凸輪軸', prob: '音樂盒的滾筒上有凸點，轉到了就撥一下。引擎控制氣門的方法差不多。',
       parts: [...BASE, ...CAM], fresh: CAM, ground: () => -134, view: { at: [0, 190, -30], az: -26, el: 20, h: 420, w: 380, hm: 420, wm: 280, atm: [0, 190, -30] },
-      html: () => `<p>在氣門上方放一根軸，軸上有凸出一塊的圓盤，叫<b>凸輪</b>（cam）。凸起轉到下面就把氣門壓開，轉過去之後，<b>氣門彈簧</b>（valve spring）把氣門關回來。像音樂盒的滾筒，轉一圈就把整套動作重演一遍。</p>
-        <p>一個循環曲軸轉兩圈，凸輪軸只能轉一圈。所以用<b>正時鏈條</b>（timing chain）連起來時，凸輪軸的鏈輪齒數是曲軸的兩倍：18 齒對 36 齒。轉到背面看兩個黃點。</p>
+      html: () => `<p>氣門上方多了兩根軸，各有一塊像水滴的圓盤，叫<b>凸輪</b>（cam）。尖的那邊轉到下面，氣門就被壓開，轉過去以後，彈簧再把氣門推回去關緊。</p>
+        <p>曲軸轉兩圈，每支氣門只能開一次，所以凸輪軸要轉得慢一半。切到背面看，曲軸鏈輪 18 齒，凸輪軸鏈輪 36 齒，中間用<b>正時鏈條</b>（timing chain）連著。盯著兩個黃點，曲軸那顆繞回來兩次，凸輪軸那顆才繞回來一次。</p>
         ${ui.seg('e-face', [['f', '正面：凸輪與氣門'], ['b', '背面：鏈條']], X.face || 'f')}
         ${ui.chart('氣門升程', 150)}${ui.res([['e-r1', '曲軸轉了'], ['e-r2', '凸輪軸轉了']])}
-        ${adv(`<ul class="simple small"><li>這裡用兩根頂置凸輪軸（DOHC）：鏈條帶動進氣側，再用一對同齒數的齒輪帶動排氣側，所以兩軸反向旋轉。</li><li>凸輪軸也可以放在缸體側邊，用推桿和搖臂傳動作（OHV）：見<a href="#machinery" data-goto="machinery:2">曳引機 2.2</a>。</li><li>凸輪輪廓由升程曲線反推，讓平底挺桿在每個角度都剛好貼著。最大升程 9 mm、齒數與彈簧長度為設定值。</li><li>看背面時飛輪淡化、曲軸後端的飛輪凸緣拿掉，曲軸鏈輪才看得到。</li></ul>`, '進階：凸輪軸的位置與輪廓')}${src(SRC.hey, '升程與齒數為設定值')}`,
-      next: '氣門正好在上死點、下死點開關，看起來最合理。實際上卻不是這樣。',
+        ${adv(`<ul class="simple small"><li>把氣門關回去的是氣門彈簧（valve spring）。</li><li>這裡用兩根頂置凸輪軸（DOHC）：鏈條帶動進氣側，再用一對同齒數的齒輪帶動排氣側，所以兩軸反向旋轉。</li><li>凸輪軸也可以放在缸體側邊，用推桿和搖臂傳動作（OHV）：見<a href="#machinery" data-goto="machinery:2">曳引機 2.2</a>。</li><li>凸輪輪廓由升程曲線反推，讓平底挺桿在每個角度都剛好貼著。最大升程 9 mm、齒數與彈簧長度為設定值。</li><li>看背面時飛輪淡化、曲軸後端的飛輪凸緣拿掉，曲軸鏈輪才看得到。</li></ul>`, '進階：凸輪軸的位置與輪廓')}${src(SRC.hey, '升程與齒數為設定值')}`,
+      next: '照行程來想，氣門應該剛好在上、下死點開關。實際的引擎會故意錯開一點。',
       labels: () => (X.face === 'b' ? [['曲軸鏈輪 18 齒', [18, 0, -64]], ['凸輪軸鏈輪 36 齒', [-54, pose.yHead + 128, -64]], ['正時鏈條', [-26, 180, -64]]] : [['進氣凸輪', [-32, pose.yHead + 138, 0], 'l'], ['排氣凸輪', [36, pose.yHead + 138, 0]], ['氣門彈簧', [-30, pose.yHead + 86, 0], 'l'], ['', null]]),
       enter() { X.turn0 = null; cycEnter({ cr: 9, rpm: 2000 }); cyc.rpm = 20; X.chart.set({ ...AX, y: [0, 10], yl: '升程（mm）', yt: [0, 3, 6, 9], zones: ZONES }); X.li = []; X.le = []; for (let a = 0; a <= 720; a += 4) { const l = cyc.lift(a); X.li.push([a, l.in * 1000]); X.le.push([a, l.ex * 1000]); } X.c0 = 0; cyc.c = 0; steps[2].faceGo(); },
       getView: () => X.face === 'b' ? { at: [0, 170, -60], az: 152, el: 12, h: 470, w: 420, hm: 470, wm: 300 } : steps[2].view,
@@ -104,14 +104,14 @@ export function chapter2(X) {
       plot(c) { const a = mod(cyc.c, 720), l = cyc.lift(a); c.lines = [{ pts: X.le, c: '#d0622f' }, { pts: X.li, c: '#3f8fdc' }]; c.dots = [{ x: a, y: l.ex * 1000, c: '#d0622f' }, { x: a, y: l.in * 1000, c: '#3f8fdc' }]; } },
 
     // ---------------------------------------------------------------- 2.4
-    { s: '氣門正時', t: '氣體有慣性：氣門正時', prob: '空氣有重量，叫它動、叫它停都要時間。轉得越快，時間越不夠。',
+    { s: '氣門正時', t: '氣門正時', prob: '6,000 rpm 的時候，整個進氣行程只有 5 毫秒。空氣也有重量，不會說動就動、說停就停。',
       parts: [...BASE, ...CAM], ground: () => -134, view: { at: [0, 226, -10], az: 12, el: 8, h: 330, w: 330, hm: 320, wm: 250, atm: [0, 226, 0] },
-      html: () => `<p>高轉速時，活塞到了下死點，進氣管裡的空氣還在往前衝。進氣門<b>晚一點關</b>，就能多塞進一些。低轉速時空氣衝得慢，太晚關反而被活塞推回去。</p>
-        <p>排氣門則提早開，讓壓力自己先把廢氣噴出去。上死點附近兩個氣門會同時微開，叫<b>氣門重疊</b>（valve overlap）。</p>
+      html: () => `<p>先把轉速拉到 5,000，再把進氣門關閉的角度從 0° 往後拉。活塞已經開始往上了，進氣管裡的空氣還在往前衝，氣門晚一點關，就能多塞一些進來。這時關在 0° 只吸到六成，延到 70° 有八成多。</p>
+        <p>再把轉速降到 1,000。空氣衝得慢，關太晚就會被活塞推回進氣管，藍色箭頭整個反過來。排氣門倒是要提早開，讓缸裡剩下的壓力把廢氣噴出去。上死點附近有一小段兩個氣門都開著，叫<b>氣門重疊</b>（valve overlap）。</p>
         ${ui.ctl('e-ivc', '進氣門關閉（下死點後）', 0, 90, 5, 45, v => v + '°')}${ui.ctl('e-rpm', '引擎轉速', 800, 6000, 200, 1000, v => v.toLocaleString() + ' rpm')}
-        ${ui.chart('每次吸進的空氣量隨轉速變化', 160)}${ui.res([['e-r1', '充填效率'], ['e-r2', '被推回進氣管']])}
+        ${ui.chart('各轉速吸進的空氣量（灰線：關在 45°）', 160)}${ui.res([['e-r1', '充填效率'], ['e-r2', '被推回進氣管']])}
         ${adv(`<ul class="simple small"><li><b>充填效率</b>（volumetric efficiency）：實際吸進的空氣質量 ÷ 常溫常壓下剛好裝滿行程容積的質量。</li><li>灰線是關閉角 45° 的結果，方便比較。沒有一個角度在所有轉速都最好，所以現代引擎用<b>可變氣門正時</b>（variable valve timing, VVT）。</li><li>模型：氣門以孔口流量計算，進氣管以一段 40 cm 長的空氣柱加慣性計算（估計值）。其他正時固定：進氣門上死點前 10° 開，排氣門下死點前 45° 開、上死點後 12° 關（估計值）。</li></ul>`, '進階：充填效率、可變氣門正時與模型')}${src(SRC.hey, '正時與管長為估計值')}`,
-      next: '四個行程只有一個在出力。能不能每一圈都出力一次？',
+      next: '四行程要轉兩圈才推一次。另外有一種引擎，每圈都推。',
       labels: () => [['進氣門', [-20, pose.yHead + 92, 0], 'l'], [cyc.lift(cyc.c).in > 1e-4 && cyc.lift(cyc.c).ex > 1e-4 ? '氣門重疊' : '', cyc.lift(cyc.c).in > 1e-4 && cyc.lift(cyc.c).ex > 1e-4 ? [0, pose.yHead - 4, 0] : null]],
       enter() { X.vt = { ...VT }; X.r4 = 1000; cycEnter({ cr: 9, rpm: 1000, vt: X.vt, knockOff: true }); cyc.slowAt = false; cyc.c = 150; cyc.last = null; cyc.seed(); X.chart.set({ x: [800, 6000], y: [0.4, 1.0], xl: '轉速（rpm）', yl: '充填效率', xt: [800, 2000, 3000, 4000, 5000, 6000], yt: [0.4, 0.6, 0.8, 1.0], fmtY: v => Math.round(v * 100) + '%', pad: 40 }); X.ve0 = X.ve0 || curve(VT); X.ve = X.ve0; steps[3].cards(); },
       leave() { cyc.slowAt = true; },
@@ -122,13 +122,13 @@ export function chapter2(X) {
       plot(c) { c.lines = [{ pts: X.ve0, c: '#9aa5b1', w: 1.6 }, { pts: X.ve, c: '#1971c2', w: 2.4 }]; c.dots = [{ x: X.r4, y: cyc.res.volEff, c: '#1971c2' }]; } },
 
     // ---------------------------------------------------------------- 2.5
-    { s: '二行程', t: '每圈都出力：二行程', prob: '四行程兩圈才推一次，一半以上的時間在換氣。',
+    { s: '二行程', t: '二行程', prob: '鏈鋸和割草機常用的小引擎，拆開來找不到氣門，也沒有凸輪軸。',
       parts: ['liner2', 'glass', 'piston2', 'rings', 'pin', 'rod', 'crank', 'ccase2', 'fly', 'stand', 'lid', 'plug', 'reed'], fresh: ['liner2', 'piston2', 'reed', 'lid'], ground: () => -134, view: { at: [-8, 90, -10], az: 14, el: 8, h: 420, w: 420, hm: 420, wm: 300, atm: [-4, 82, 0] },
-      html: () => `<p>拿掉氣門，改在汽缸壁上開洞，讓活塞自己當開關。活塞往下，先露出右邊的<b>排氣口</b>，再露出左邊的<b>掃氣口</b>；新鮮混合氣衝進來，順便把廢氣趕出去，叫<b>掃氣</b>（scavenging）。</p>
-        <p>新鮮氣先被吸進曲軸箱，活塞下行時壓一下，才有力氣衝上去。每圈都出力，零件又少；代價是一部分新鮮混合氣直接從排氣口溜走。</p>
-        ${ui.chart('兩圈之內的汽缸壓力：二行程與四行程', 170)}${ui.res([['e-r1', '每兩圈出力'], ['e-r2', '直接溜走的混合氣']])}
+      html: () => `<p>它在汽缸壁上直接開洞，活塞經過就等於開和關。活塞往下走，先露出右邊的排氣口，廢氣衝出去，接著露出左邊的掃氣口，新鮮混合氣衝進來，把剩下的廢氣往外趕。這個動作叫<b>掃氣</b>（scavenging）。</p>
+        <p>混合氣會先進到下面的曲軸箱，活塞往下時順便壓它一下，它才有力氣衝進汽缸。每圈都點一次火，零件又少，不過大約有四分之一的混合氣還沒燒，就從排氣口溜掉了（估計值）。</p>
+        ${ui.chart('轉兩圈的汽缸壓力（灰線：四行程）', 170)}${ui.res([['e-r1', '每兩圈出力'], ['e-r2', '直接溜走的混合氣']])}
         ${adv(`<ul class="simple small"><li>氣口高度決定開關時刻：排氣口在上死點後約 107° 露出，掃氣口約 119°（由 3D 尺寸算出）。</li><li>出力次數是兩倍，實際扭矩卻不到兩倍：排氣口開得早、膨脹沒做完，掃氣也不完整。</li><li>溜走的比例（短路損失）依引擎與轉速約 20–40%，這裡以 25% 畫粒子（估計值）。大型船用柴油機用掃氣泵送純空氣，燃油之後才噴入，沒有這個問題。</li><li>曲軸箱要通過混合氣，不能存機油，所以機油混在燃料裡。左側進氣管的簧片閥只讓氣體往內流（畫法為示意）。</li><li>更多說明見<button type="button" class="en-jump" data-en="5.3">第 5 章：二行程</button>。</li></ul>`, '進階：氣口時刻、短路損失與潤滑')}${src(SRC.hey, '壓力為簡化計算（估計值）')}`,
-      next: '氣進來了，也壓縮了。接下來看火怎麼燒，才能從同一滴油拿到更多力氣。',
+      next: '氣體怎麼進出講完了。第 3 章看火怎麼燒，還有該加什麼油。',
       labels: () => [['排氣口', [100, 140, 0]], ['掃氣口', [-68, 134, 0], 'l'], ['進氣（簧片閥）', [-128, 0, 0], 'l'], ['曲軸箱', [70, -70, 0]]],
       enter() { plugIn(false); cyc.play = true; pose.mode = 'crank'; pose.hc = 0.010; pose.gap = pose.lid = 0; pose.fly = 1.3; two.o = two.o || solve2(); two.r4 = two.r4 || solveCycle({ cr: 9, rpm: 2000 }); two.th = 200; gas.S.box = [-68, 68, -86, 58]; gas.fill(1, 150); gas.seedBox(90); gas.S.paths = { in2: [[-140, 4, -8], [-100, -6, -8], [-74, -10, -9]], tr: [[-50, 40, -8], [-55, 82, -8], [-56, 118, -8], [-50, 133, -8], [-38, 138, -10], [-18, 156, -14]], ex2: [[118, 134, -8], [80, 137, -8], [50, 140, -8], [38, 143, -9]] };
         X.chart.set({ x: [0, 720], y: [0, 70], xl: '曲軸角度（轉兩圈）', yl: '壓力（bar）', xt: [0, 180, 360, 540, 720], yt: [0, 20, 40, 60], fmtX: v => v + '°' }); two.p2 = []; for (let a = 0; a <= 720; a += 2) two.p2.push([a, bar(two.o[(a) % 360].p)]); two.p4 = []; for (let a = 0; a <= 720; a += 2) two.p4.push([a, bar(sample(two.r4.p, a + 360))]); ui.set('e-r1', '2 次<small>四行程 1 次</small>'); ui.set('e-r2', '約 25 %<small>估計值</small>'); },

@@ -1,9 +1,9 @@
 // 原理圖鑑｜液壓頁第 6 步（油缸型式與液壓馬達）、第 7 步（曳引機的舉升系統）；由 hydraulic-lab.js 載入
 // 第 6 步比例 30 mm／單位；第 7 步用曳引機 4.1、4.2 的 CAD 零件（tr-cad.js loadMisc），座標與曳引機頁相同（+x 車頭），泵移近並放大。
 import * as THREE from 'three';
-import { C, TAU, clamp, lerp, lathe, ringG, rodG, springG } from './hyd-kit.js?v=1320';
-import { turned, tubeT, rodT, rbox, slab, roundShape, holeP, hexTube, merge, placed, nutG, boltG, soilG } from './lab-parts.js?v=1320';
-import { loadMisc, weld } from './tr-cad.js?v=1320';
+import { C, TAU, clamp, lerp, lathe, ringG, rodG, springG } from './hyd-kit.js?v=1330';
+import { turned, tubeT, rodT, rbox, slab, roundShape, holeP, hexTube, merge, placed, nutG, boltG, soilG } from './lab-parts.js?v=1330';
+import { loadMisc, weld } from './tr-cad.js?v=1330';
 
 const NAMES = { single: '單動', double: '雙動', tele: '伸縮', motor: '馬達' };
 const KN = 20, SPR = 0.9;                                    // 6：水平負載 20 kN、回位彈簧約 0.9 kN（教學模型）

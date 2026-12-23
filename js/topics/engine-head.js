@@ -1,9 +1,9 @@
 // 原理圖鑑｜引擎頁的缸頭與配氣：缸頭（後半、剖開進排氣道）、氣門、彈簧、凸輪、正時鏈條；二行程的汽缸與長裙活塞
 // 樞軸：缸頭零件 = 缸頭底面中心（跟著 headG）；其餘同 engine-parts.js。
 import * as THREE from 'three';
-import { lookMat } from './lab-look.js?v=1320';
-import { u, DIM, BUILD, COL, lathe, halfLathe, sectionCaps, cyl, box, at, merge, extrude } from './engine-parts.js?v=1320';
-import { valveLift, VT } from './engine-core.js?v=1320';
+import { lookMat } from './lab-look.js?v=1330';
+import { u, DIM, BUILD, COL, lathe, halfLathe, sectionCaps, cyl, box, at, merge, extrude } from './engine-parts.js?v=1330';
+import { valveLift, VT } from './engine-core.js?v=1330';
 const poly = p => { const s = new THREE.Shape(); p.forEach((q, i) => s[i ? 'lineTo' : 'moveTo'](u(q[0]), u(q[1]))); s.closePath(); return s; };
 const sm = (pts, n = 14) => new THREE.SplineCurve(pts.map(p => new THREE.Vector2(p[0], p[1]))).getPoints(n).map(p => [p.x, p.y]);
 const VI = DIM.valve.in, VE = DIM.valve.ex, DECK = 74;
@@ -57,7 +57,7 @@ Object.assign(BUILD, {
 });
 function valve(v, c) { const r = v.d / 2; return [{ g: at(lathe([[0, 0], [r, 0], [r, 1.6], [r - 3.4, 5], [7, 9], [4.2, 15], [3.2, 24], [3.2, DIM.valve.len], [0, DIM.valve.len]], { seg: 36, crease: 0.6 }), v.x, 0, 0), c }, { g: merge([at(cyl(11, 4, 'y', 28), v.x, 102, 0), at(cyl(12.5, 6, 'y', 28), v.x, 111, 0)]), c: 'steel' }]; }
 function spring(x) { const n = 5.2, P = []; for (let i = 0; i <= 140; i++) { const t = i / 140, a = t * n * Math.PI * 2; P.push(new THREE.Vector3(u(9 * Math.cos(a)), u(1.5 + t * 23.5), u(9 * Math.sin(a)))); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 200, u(1.5), 8).translate(u(x), 0, 0); }
-function sprocket(r, n, t) { const s = new THREE.Shape(); for (let i = 0; i < n; i++) for (const [f, d] of [[0, -2.6], [0.22, -2.4], [0.38, 1.6], [0.62, 1.6], [0.78, -2.4]]) { const a = (i + f) / n * Math.PI * 2, x = u(r + d) * Math.sin(a), y = u(r + d) * Math.cos(a); i || f ? s.lineTo(x, y) : s.moveTo(x, y); } s.closePath(); return extrude(s, t, { z: -t / 2 }); }
+export function sprocket(r, n, t) { const s = new THREE.Shape(); for (let i = 0; i < n; i++) for (const [f, d] of [[0, -2.6], [0.22, -2.4], [0.38, 1.6], [0.62, 1.6], [0.78, -2.4]]) { const a = (i + f) / n * Math.PI * 2, x = u(r + d) * Math.sin(a), y = u(r + d) * Math.cos(a); i || f ? s.lineTo(x, y) : s.moveTo(x, y); } s.closePath(); return extrude(s, t, { z: -t / 2 }); }
 // 凸輪輪廓：平底挺桿在每個角度都剛好貼著、不陷進去（所有挺桿平面圍出來的形狀）。排氣凸輪軸由齒輪帶動、反轉，所以凸輪鼻的角度鏡射
 export function lobeShape(kind, vt = VT) { const { rb } = DIM.cam, c0 = kind === 'in' ? (180 + vt.ivc - vt.ivo) / 2 : (540 - vt.evo + 720 + vt.evc) / 2, N = 180, H = [];
   for (let i = 0; i < 360; i++) { const c = c0 + (i - 180) * 2; H.push(rb + valveLift(((c % 720) + 720) % 720, vt)[kind] * 1000); }

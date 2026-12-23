@@ -8,7 +8,7 @@ import * as THREE from 'three';
 let META, GEOS, PARTS, DATA;   // js/data/tools-cad.js：第一次裝農具才下載
 
 let once = null;
-export function loadTools() { return once || (once = import('../data/tools-cad.js?v=1320').then(m => { ({ META, GEOS, PARTS, DATA } = m); return unpack(); }).then(make).catch(e => { once = null; throw e; })); }
+export function loadTools() { return once || (once = import('../data/tools-cad.js?v=1330').then(m => { ({ META, GEOS, PARTS, DATA } = m); return unpack(); }).then(make).catch(e => { once = null; throw e; })); }
 
 async function unpack() {
   const bin = Uint8Array.from(atob(DATA), c => c.charCodeAt(0));

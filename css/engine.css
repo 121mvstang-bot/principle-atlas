@@ -97,8 +97,6 @@
 .enlab.types .stage-title { z-index: 7; } .enlab.types .en-bar, .enlab.types .en-view, .enlab.types .en-slow, .enlab.types .en-msg, .enlab.types .en-labels, .enlab.types .en-hand { display: none !important; }
 .enlab .pfold-btn { z-index: 8; }
 .eg-t { margin: 14px 0 6px; font-size: 1rem; }
-.eg-why { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; margin: 0 0 10px; font-size: .9rem; line-height: 1.65; }
-.eg-why dt { align-self: start; margin-top: 3px; padding: 0 7px; border: 1px solid #2f9e44; border-radius: 2px; color: #2f9e44; font-size: .7rem; line-height: 1.7; } .eg-why dt.c { border-color: var(--accent); color: var(--accent); } .eg-why dd { margin: 0; }
 .enlab .eg-pick { margin: 8px 0; } .enlab .eg-pick button, #e-ca button, #e-cb button { padding: 5px 2px; font-size: .8rem; }
 #e-cb button[aria-pressed="true"] { background: #1971c2; color: #fff; }
 .en-cmp { table-layout: fixed; font-family: var(--font-body); } .en-cmp th:first-child { width: 72px; text-align: left; } .en-cmp .b { display: block; height: 12px; border-radius: 2px; }

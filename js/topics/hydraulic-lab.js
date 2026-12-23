@@ -3,11 +3,11 @@
 // 3–5 步是同一個油路，一次多裝一個零件；泵、油缸、釋壓閥的數值和曳引機頁 4.1、4.2 相同（tractor-lab.js HY）。
 // 6、7 步的模型在 hyd-types.js；幾何、油與油粒在 hyd-kit.js。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1320';
-import { contactShadow } from './mach-light.js?v=1320';
-import { hydKit, C, TAU, clamp, lerp, lathe, ringG, rodG, springG, rampCss } from './hyd-kit.js?v=1320';
-import { drop, turned, tubeT, rodT, rbox, slab, hexTube, merge, placed, nutG, boltG, holeP } from './lab-parts.js?v=1320';
-import { makeTypes, TYPES, makeTractor } from './hyd-types.js?v=1320';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1330';
+import { contactShadow } from './mach-light.js?v=1330';
+import { hydKit, C, TAU, clamp, lerp, lathe, ringG, rodG, springG, rampCss } from './hyd-kit.js?v=1330';
+import { drop, turned, tubeT, rodT, rbox, slab, hexTube, merge, placed, nutG, boltG, holeP } from './lab-parts.js?v=1330';
+import { makeTypes, TYPES, makeTractor } from './hyd-types.js?v=1330';
 
 const G = 9.81;
 // ---------- 規格 ----------
@@ -36,7 +36,7 @@ const uses = { bars, key, cv, go, box, ctl, seg, res, gloss, SRC, MORE, HY, SMAL
 const T6 = TYPES(uses);
 
 const STEPS = [
-  { s: '放大', t: '兩個活塞', prob: '一個人往下壓 20 公斤很輕鬆，可是右邊那塊重物有 200 公斤。', src: [SRC.model, SRC.m1],
+  { s: '放大', t: '兩個活塞', prob: '一個人往下壓 20 公斤很輕鬆，右邊那塊重物卻有 200 公斤。', src: [SRC.model, SRC.m1],
     html: () => `<p class="lead">抓住左邊的手把往下拖。小<b>活塞</b>（piston）把油從管子擠到右邊，大活塞就帶著重物上升。兩個壓力表一直指在同一格，<b>油壓</b>（pressure）到哪裡都一樣。大活塞的面積是 10 倍，油推它的力也有 10 倍。</p>
       ${box(ctl('hy-x', '小活塞往下壓', 0, 80, 1) + seg('hy-r', '大活塞面積', [['2', '2 倍'], ['5', '5 倍'], ['10', '10 倍']]) + ctl('hy-w', '重物', 50, 500, 10))}
       ${bars([['', '力'], ['hy-f1', '小活塞', SMALL], ['hy-f2', '大活塞', BIG], ['', '移動距離'], ['hy-s1', '小活塞', SMALL], ['hy-s2', '大活塞', BIG]])}

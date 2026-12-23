@@ -4,35 +4,35 @@
 // 3D 引擎的活塞、連桿、曲軸尺寸沿用原本的模型比例（GEO），不跟著 ENG 縮小。
 // 3D 引擎內部依這組尺寸換算；連桿長 180 mm 為估計值（原廠未公開），選這個長度讓活塞上死點不穿出缸體頂面（和缸頭、缸套幾何相容）。
 import * as THREE from 'three';
-import { guardLoop } from './loop-guard.js?v=1320';
+import { guardLoop } from './loop-guard.js?v=1330';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { loadTractor, UNIT, buildLeftSide, THR, INJ_WIN, HYDP, HROD, SBOX } from './tractor-model.js?v=1320';
-import * as DT from './tractor-drive.js?v=1320';
-import * as TRC from './tr-trc.js?v=1320';   // 12/22 trc：3.3 差速器、3.4 最終減速與煞車、3.6 PTO 的零件細節與小步
-import { loadDrivetrain, loadEngine, applyCad } from './tr-cad.js?v=1320';   // 12/22：傳動系 CAD 零件（資料和模型一起延後載入）
-import { loadMisc } from './tr-cad.js?v=1320';
-import { MISC_STEPS, prepare as prepMisc, kit as miscKit } from './tr-misc.js?v=1320';   // 12/22：PTO、鼓煞、液壓、轉向 CAD 零件（畫面出來後才下載）
-import * as TL from './tractor-tools.js?v=1320';
-import * as FD from './tractor-field.js?v=1320';   // 駕駛模式的田區場景與作業效果
-import { createQuality } from './drive-quality.js?v=1320';   // 駕駛模式的自動畫質
-import { createLight } from './drive-light.js?v=1320';   // 駕駛模式的曳引機輕量版（合併、簡化、剔除看不到的零件）
-import * as LOOK from './mach-look.js?v=1320';   // 分色／實際外觀切換（和汽車共用）
-import * as MP from './mach-pick.js?v=1320';     // 零件點選與零件介紹面板（和汽車共用）
-import * as MI from './mach-intro.js?v=1320';    // 讀取進度、就緒淡入、開場運鏡（和汽車共用）
-import * as ML from './mach-light.js?v=1320';   // 12/11：均勻打光、地面陰影
-import * as MS from './mach-settings.js?v=1320';   // 12/10：「顯示設定」浮動面板（和汽車共用）
-import * as MO from './mach-orbit.js?v=1320';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和汽車共用）
-import * as MT from './mach-tour.js?v=1320';     // 12/11：「自動講解」播放器（和汽車共用）
-import * as TT from './tractor-tour.js?v=1320';  // 曳引機的講解腳本（先做 1.1、1.2）
-import { tractorFlow } from './tractor-flow.js?v=1320';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、液壓油、齒輪油
-import { createTrbSteps } from './tr-trb-steps.js?v=1320';   // 12/22 幫手 trb：3.1 離合器、3.2 變速箱小步
-import { createSteerPedal } from './tr-tre.js?v=1320';   // 12/22 幫手 tre：5.1 轉向、5.2 踏板的小步與 3D 補件
-import { createTyreLab } from './tr-trf.js?v=1320';   // 12/22 幫手 trf：6.1 車輪與輪胎的小步與 3D 補件（土槽、配重、輪距、氣嘴）
-import { createHydDetail, VALVE } from './tr-trd.js?v=1320';   // 12/22 幫手 trd：4.1–4.3 的小步、齒輪泵剖面、控制閥與釋壓閥、油缸細節
-import * as TRA from './tr-tra.js?v=1320';   // 12/22 幫手 tra：2.4 水泵／節溫器剖面、2.5 起動馬達剖面
-import { createEngineSteps } from './engine-steps.js?v=1320';   // 12/11：2.1、2.2 一步一步組引擎（小步、拖桿、p–V 圖）；精細引擎模型在 engine-detail.js（進入第 2 章才載入）
-import { createFuelSteps } from './tr-fuel.js?v=1320';   // 2.3 跟著柴油走的小步
+import { loadTractor, UNIT, buildLeftSide, THR, INJ_WIN, HYDP, HROD, SBOX } from './tractor-model.js?v=1330';
+import * as DT from './tractor-drive.js?v=1330';
+import * as TRC from './tr-trc.js?v=1330';   // 12/22 trc：3.3 差速器、3.4 最終減速與煞車、3.6 PTO 的零件細節與小步
+import { loadDrivetrain, loadEngine, applyCad } from './tr-cad.js?v=1330';   // 12/22：傳動系 CAD 零件（資料和模型一起延後載入）
+import { loadMisc } from './tr-cad.js?v=1330';
+import { MISC_STEPS, prepare as prepMisc, kit as miscKit } from './tr-misc.js?v=1330';   // 12/22：PTO、鼓煞、液壓、轉向 CAD 零件（畫面出來後才下載）
+import * as TL from './tractor-tools.js?v=1330';
+import * as FD from './tractor-field.js?v=1330';   // 駕駛模式的田區場景與作業效果
+import { createQuality } from './drive-quality.js?v=1330';   // 駕駛模式的自動畫質
+import { createLight } from './drive-light.js?v=1330';   // 駕駛模式的曳引機輕量版（合併、簡化、剔除看不到的零件）
+import * as LOOK from './mach-look.js?v=1330';   // 分色／實際外觀切換（和汽車共用）
+import * as MP from './mach-pick.js?v=1330';     // 零件點選與零件介紹面板（和汽車共用）
+import * as MI from './mach-intro.js?v=1330';    // 讀取進度、就緒淡入、開場運鏡（和汽車共用）
+import * as ML from './mach-light.js?v=1330';   // 12/11：均勻打光、地面陰影
+import * as MS from './mach-settings.js?v=1330';   // 12/10：「顯示設定」浮動面板（和汽車共用）
+import * as MO from './mach-orbit.js?v=1330';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和汽車共用）
+import * as MT from './mach-tour.js?v=1330';     // 12/11：「自動講解」播放器（和汽車共用）
+import * as TT from './tractor-tour.js?v=1330';  // 曳引機的講解腳本（先做 1.1、1.2）
+import { tractorFlow } from './tractor-flow.js?v=1330';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、液壓油、齒輪油
+import { createTrbSteps } from './tr-trb-steps.js?v=1330';   // 12/22 幫手 trb：3.1 離合器、3.2 變速箱小步
+import { createSteerPedal } from './tr-tre.js?v=1330';   // 12/22 幫手 tre：5.1 轉向、5.2 踏板的小步與 3D 補件
+import { createTyreLab } from './tr-trf.js?v=1330';   // 12/22 幫手 trf：6.1 車輪與輪胎的小步與 3D 補件（土槽、配重、輪距、氣嘴）
+import { createHydDetail, VALVE } from './tr-trd.js?v=1330';   // 12/22 幫手 trd：4.1–4.3 的小步、齒輪泵剖面、控制閥與釋壓閥、油缸細節
+import * as TRA from './tr-tra.js?v=1330';   // 12/22 幫手 tra：2.4 水泵／節溫器剖面、2.5 起動馬達剖面
+import { createEngineSteps } from './engine-steps.js?v=1330';   // 12/11：2.1、2.2 一步一步組引擎（小步、拖桿、p–V 圖）；精細引擎模型在 engine-detail.js（進入第 2 章才載入）
+import { createFuelSteps } from './tr-fuel.js?v=1330';   // 2.3 跟著柴油走的小步
 
 const $ = id => document.getElementById(id);
 const canvas = $('trcanvas'), stage = canvas.parentElement, info = $('trinfo');
@@ -1669,7 +1669,7 @@ function engSwap(dt) {
   if (want && !DE && !deLoading) { deLoading = true;
     // CAD 零件（約 700 KB）和模組同時下載；失敗或 20 秒內沒到就用 engine-detail.js 的程序幾何。這段時間畫面留在簡化引擎
     const eng = Promise.race([loadEngine(), new Promise((_, no) => setTimeout(() => no(new Error('逾時')), 20000))]).catch(e => { console.warn('引擎 CAD 載入失敗，改用程序幾何', e); return null; });
-    Promise.all([import('./engine-detail.js?v=1320'), eng]).then(([m, eng]) => {
+    Promise.all([import('./engine-detail.js?v=1330'), eng]).then(([m, eng]) => {
       const ctx = { M, P, toon, hullGeo: g => hullGeoOf(g), CR, CYL_X, DECK, HEAD_TOP, CAM, ROCK, FLY_X, FLY_R, PIN, OFF, VT, UNIT, gas, spray, cad: model.cad, cr: () => LAB.cr, cutOn: () => ts.cut && !ts.drive, injAdv: () => INJ.start, showPre: () => ts.open && !ts.drive && (!ts.iso && ts.step === 1 && ES.state.sub[1] === 4 || ts.step === 3 && ES.state.sub[3] === 4),
         coverOn: () => { const it = (bySys.engacc || []).find(x => x.mesh.userData.key === 'engine_acc'); return !!it && it.mesh.visible && it.mesh.material !== ghostMat && it.mesh.material !== ghostCut && !LOOK.isFlowGhost(it.mesh.material); },
         isGhost: mat => mat === ghostMat || mat === ghostCut || LOOK.isFlowGhost(mat) || !!(ORB && ORB.isFade(mat)) };
@@ -1776,43 +1776,43 @@ const STEPS = [
       <li>教具上這個位置裝的是一顆灰色的單相減速馬達（Bonfiglioli），用來帶著引擎慢慢轉，方便觀察。3D 畫的是原廠形式的起動馬達，外形和塗裝是推測。</li></ul>
     ${src(A('https://www.koneviesti.fi/en/konedata/traktorit/fiat-fiatagri/fiat-25-r', 'Koneviesti：Fiat 25 R（24 V 電起動）'), '電系電壓、馬達與拖曳扭矩參數為估計值')}` },
   { t: '離合器：摩擦傳遞扭矩', e: 'Dry Friction Clutch', s: '離合器', get shot() { return TRB.shot(6) || [[-3.2, 0.6, 8.2], [-6.4, -2.5, 0]]; }, html: () => `
-    <p><b>離合器</b>（clutch）夾在飛輪和變速箱之間，用摩擦傳遞引擎扭矩；踩下踏板就切斷動力，停車、起步和換檔時引擎不必熄火。本機推測是乾式單片、9 支螺旋彈簧的型式，教具的離合器殼沒有打開。</p>
-    ${labBox(TRB.html(6), '三小步：先拆開看零件，再踩踏板，最後看起步打滑')}
-    <p>駕駛模式按住 <kbd>Shift</kbd> 可以踩離合器。</p>
+    <p><b>離合器</b>（clutch）裝在飛輪和變速箱之間。踩下踏板，引擎和後面的齒輪就分開了。教具的離合器殼沒有打開，3D 裡面照同年代的做法畫，一片乾式摩擦片配 9 支螺旋彈簧（推測）。</p>
+    ${labBox(TRB.html(6))}
+    <p class="small">在駕駛模式按住 <kbd>Shift</kbd>，也是踩這片踏板。</p>
     ${fx('T<sub>c</sub> = μ F n r<sub>m</sub> × k(踏板)', 'c-tc')}
     ${gloss([['μ', '摩擦係數（friction coefficient）：本機設 0.3（估計值）。'], ['F', '壓緊力（clamp force，N）：9 支彈簧合計，預設 3,500 N（估計值）。'], ['n', '摩擦面數：單片兩面，n = 2。'], ['r<sub>m</sub>', '摩擦片平均半徑（mean radius，m）：0.10 m（估計值）。'], ['k', '壓緊力剩下的比例：自由行程 15% 內為 1，15–55% 線性降到 0（估計值）。'], ['槓桿比', '踏板到壓板約 25 : 1；踏板總行程 140 mm（估計值）。3D 中的位移放大顯示。']])}
-    <ul class="simple small"><li>同系列 312R 的 PTO 可選「540 rpm／隨車速」兩種（Koneviesti）；本頁只畫行走用的一片離合器（推測，待查教具）。</li><li>起步模擬：引擎與飛輪轉動慣量 1.2 kg·m²、調速器在設定轉速以上 150 rpm 內把扭矩降到 0、滾動阻力係數 0.04（估計值）。</li></ul>
+    <ul class="simple small"><li>同系列 312R 的 PTO 可以選「540 rpm」或「隨車速」（Koneviesti）。本頁只畫行走用的一片離合器（推測，待查教具）。</li><li>起步模擬用的數值：引擎與飛輪轉動慣量 1.2 kg·m²，調速器在設定轉速以上 150 rpm 內把扭矩降到 0，滾動阻力係數 0.04（估計值）。</li></ul>
     ${src(SRC.kv, 'Bosch Automotive Handbook（乾式離合器摩擦係數、構造）', '離合器尺寸、壓緊力、槓桿比為估計值')}` },
   { t: '變速箱與同步器', e: 'Gearbox & Synchronizer', s: '變速箱', get shot() { return TRB.shot(7) || [[-7.4, 3.2, 8.8], [-8.6, -2.8, 0]]; }, html: () => `
-    <p>引擎的工作轉速只有 750–2,200 rpm，車速卻要從田間的 3 km/h 涵蓋到路上的 23 km/h。<b>變速箱</b>（gearbox）用不同的齒輪比把兩者接起來。本機推測是 3 速主變速 × 高低兩段副變速，共 6 個前進檔。</p>
-    ${labBox(TRB.html(7), '後輪在台架上空轉；駕駛模式也可按 1–6、R')}
+    <p>車速要靠<b>變速箱</b>（gearbox）換齒輪來改。這台推測有 3 組主齒輪，再配高、低兩段副變速，合起來 6 個前進檔。</p>
+    ${labBox(TRB.html(7), '後輪在台架上空轉')}
     ${fx('i<sub>總</sub> = k<sub>副變速</sub> × g<sub>主變速</sub> × 4 × 6', 'c-ig')}${fx('t<sub>同步</sub> = J Δω ÷ T<sub>錐</sub>，T<sub>錐</sub> = μ F r<sub>c</sub> ÷ sin α', 'c-sy')}
     ${gloss([['k', '副變速比（range ratio）：高速段 25 ÷ 51 ≈ 0.49、低速段 51 ÷ 30 = 1.70（副軸齒輪 ÷ 輸入軸齒輪的齒數，推測）。'], ['g', '主變速比：1 檔 56 ÷ 12 ≈ 4.67、2 檔 40 ÷ 13 ≈ 3.08、3 檔 51 ÷ 25 = 2.04、倒檔 37 ÷ 12 ≈ 3.08（主軸齒輪 ÷ 副軸齒輪的齒數，推測；倒檔惰輪 22 齒只改轉向，不改比值）。'], ['4 × 6', '盤形齒輪 4 : 1、最終減速 6 : 1（3.3、3.4）。'], ['J', '同步時要改變轉速的輸入側轉動慣量（kg·m²）：摩擦片、輸入軸、副軸組約 0.02（估計值）。'], ['μ、α', '鎖環錐面的摩擦係數 0.10、錐角 7°（估計值）。'], ['r<sub>c</sub>', '錐面平均半徑（m）：0.031 m（估計值）。']])}
-    <ul class="simple small"><li>311R 的齒輪排列查無資料；「3 速 × 高低速段」是同年代小型曳引機常見作法（推測）。齒輪比依 1 檔約 2.9 km/h、6 檔約 22.8 km/h（額定 2,200 rpm），每檔約 1.5 倍反推（估計值）。</li></ul>
+    <ul class="simple small"><li>311R 的齒輪怎麼排，查不到資料，「3 速乘高低段」是照同年代小型曳引機的常見做法推測。齒輪比從車速反推：額定 2,200 rpm 時 1 檔約 2.9 km/h、6 檔約 22.8 km/h，相鄰兩檔差約 1.5 倍（估計值）。駕駛模式也可以按 1–6、R 換檔。</li></ul>
     ${src(SRC.kv, SRC.ml, 'Bosch Automotive Handbook（同步器錐面摩擦）', '齒輪比與同步器尺寸為估計值')}` },
   { t: '差速器：轉彎時左右輪不同速', e: 'Bevel Differential', s: '差速器', shot: [[-8.9, -0.75, 3.7], [-11.6, -2.4, 0]], html: () => `
-    <p><b>差速器</b>（differential）把動力平均分給左右半軸，又讓兩輪能轉得不一樣快。本機的差速器裝在後橋殼中央，後面還有煞車與最終減速。原理見${dfl(1, '用一個小齒輪平分推力')}、${dfl(2, '錐齒輪差速器的構造')}。</p>
-    ${labBox(`${trc.html(8)}${ctl('l-bR', '左轉半徑 R（後軸中心；拉到最右＝直行）', 2.5, 40, 0.5)}${ctl('l-bv', '車速 v', 1, 15, 0.5)}`, '後輪在台架上空轉，依小步與彎道轉動')}
+    <p>後橋中間的<b>差速器</b>（differential）把動力平分給左右兩邊，又讓兩個後輪可以轉得不一樣快。它的原理見${dfl(1, '用一個小齒輪平分推力')}和${dfl(2, '錐齒輪差速器的構造')}，這裡看這台車裝在哪裡、數字是多少。</p>
+    ${labBox(`${trc.html(8)}${ctl('l-bR', '左轉半徑 R（後軸中心；拉到最右＝直行）', 2.5, 40, 0.5)}${ctl('l-bv', '車速 v', 1, 15, 0.5)}`)}
     ${trc.resHTML(8)}
-    <p>動力路徑：主軸小齒輪 → 盤形齒輪（減速 ${DT.BEVEL} : 1）→ 差速器殼 → 十字軸與行星小齒輪 → 左右半軸齒輪 → 半軸 → 煞車鼓 → 最終減速（${gl(9, '3.4')}）。差速器殼由兩個錐形滾子軸承（tapered roller bearing）撐在後橋殼裡，小齒輪軸也有兩個軸承，承受錐齒輪的軸向推力。</p>
+    
     ${res([['r-wl', '左（內）後輪轉速', 'v<sub>左</sub> ÷ r'], ['r-wr', '右（外）後輪轉速', 'v<sub>右</sub> ÷ r'], ['r-wratio', '外 ÷ 內 輪速比', '(R + B/2) ÷ (R − B/2)'], ['r-wc', '差速器殼轉速', '兩者平均 × 最終減速比'], ['r-wsp', '行星小齒輪自轉', '(ω<sub>左</sub> − ω<sub>右</sub>) ÷ 2 × z<sub>側</sub> ÷ z<sub>星</sub>']])}
     ${fx('ω<sub>殼</sub> = (ω<sub>左</sub> + ω<sub>右</sub>) ÷ 2', 'c-diff')}
     ${fx('T<sub>左</sub> = T<sub>右</sub> = T<sub>殼</sub> ÷ 2（開放式，忽略內摩擦）', 'c-diffT')}
     ${gloss([['v<sub>左</sub>, v<sub>右</sub>', 'v (R ∓ B/2) ÷ R：R 為後軸中心的轉彎半徑，B 為後輪距 ' + fmt(B_REAR, 2) + ' m（輪胎中心，估計值；Fiat 640 可調 1.30–1.99 m）。'], ['z<sub>側</sub>, z<sub>星</sub>', '半軸齒輪 14 齒、行星小齒輪 10 齒（教學模型，估計值）。'], ['差速鎖', '差速鎖（differential lock）在右半軸上（推測），見 ' + gl(12, '5.2') + '。']])}
-    <ul class="simple small"><li>只煞單側後輪（<kbd>Q</kbd>／<kbd>E</kbd>）也是靠差速器：被煞住那側變慢，另一側變快，車子原地小半徑迴轉。</li>
-      <li>311R 的差速器內構沒有公開圖面。本頁以同年代小型曳引機常見的兩個行星小齒輪、直齒錐齒輪示範（推測）；盤形齒輪畫在差速器左側，也是推測。</li></ul>
+    <ul class="simple small"><li>動力走的路：主軸小齒輪 → 盤形齒輪（減速 ${DT.BEVEL} : 1）→ 差速器殼 → 十字軸與行星小齒輪 → 左右半軸齒輪 → 半軸 → 煞車鼓 → 最終減速（${gl(9, '3.4')}）。</li><li>差速器殼由兩個錐形滾子軸承（tapered roller bearing）撐在後橋殼裡。錐齒輪會把軸往旁邊推，小齒輪軸也要兩個軸承才撐得住。</li><li>駕駛模式按 <kbd>Q</kbd> 或 <kbd>E</kbd> 只煞一邊的後輪，也要靠差速器：被煞住那側變慢，另一側變快，車子就在原地小半徑迴轉。</li>
+      <li>311R 的差速器找不到公開圖面。本頁照同年代小型曳引機的常見做法，用兩個行星小齒輪和直齒錐齒輪，盤形齒輪畫在左側（推測）。</li></ul>
     ${src(A('https://en.wikipedia.org/wiki/Differential_(mechanical_device)', 'Wikipedia：Differential (mechanical device)') + '（兩側扭矩相等、殼速為兩輪平均）', 'C. E. Goering, D. W. Hansen, <i>Engine and Tractor Power</i>, 4th ed., ASABE, 2004（曳引機傳動、差速器與差速鎖）', '盤形齒輪減速比與齒數為教學模型的估計值')}` },
   { t: '最終減速與煞車', e: 'Spur-Gear Final Drive & Drum Brakes', s: '輪邊', shot: [[-8.4, 1.4, 12.6], [-12.2, -2.4, 2.3]], html: () => `
-    <p><b>最終減速</b>（final drive）在半軸與車輪之間再減速一次（本頁模型 6 : 1，估計值），放大輪軸扭矩；<b>煞車鼓</b>（brake drum）裝在減速之前的半軸上，因此較小的煞車力矩就能煞住車輪。</p>
-    ${labBox(`${trc.html(9)}${ctl('l-pedF', '煞車踏板力', 0, 400, 10)}${labSeg('brk', [['both', '兩側'], ['L', '只煞左'], ['R', '只煞右']])}`, '凸輪轉、蹄片撐開、踏板下壓，台架上的車輪減速')}
+    <p>動力到車輪之前還要再減速 6 倍（估計值），這一段叫<b>最終減速</b>（final drive）。煞車裝在它前面的半軸上，扭矩還沒放大，所以用一個小小的<b>煞車鼓</b>（brake drum）就煞得住整台車。</p>
+    ${labBox(`${trc.html(9)}${ctl('l-pedF', '煞車踏板力', 0, 400, 10)}${labSeg('brk', [['both', '兩側'], ['L', '只煞左'], ['R', '只煞右']])}`)}
     ${trc.resHTML(9)}
-    <p>半軸穿過綠色的<b>喇叭管</b>（axle trumpet），進入末端的<b>下垂式殼體</b>（drop housing）：半軸末端的<b>小齒輪</b>（pinion）帶動輪軸上的<b>大齒圈</b>（bull gear），車輪固定在殼外的<b>輪軸凸緣</b>（axle flange）上。教具拆掉右後輪與右側煞車蓋，看得到煞車鼓與殼體窗口裡的大齒圈。</p>
+    
     ${res([['r-bkT', '每側煞車鼓力矩（估計值）', 'C F<sub>蹄</sub> r<sub>鼓</sub>'], ['r-bkF', '地面煞車力（估計值）', 'Σ T<sub>鼓</sub> i<sub>最終</sub> ÷ r<sub>輪</sub>，上限 μ W<sub>後</sub>'], ['r-bka', '減速度（估計值）', 'F ÷ m'], ['r-bkS', '每片蹄的推力（估計值）', 'F<sub>腳</sub> × 踏板比 × 凸輪比 × η'], ['r-ipl', '最終減速比', fmt(DT.R_BULL, 2) + ' ÷ ' + fmt(DT.R_FP, 2)], ['r-itot', '總減速比 i', '變速箱 × ' + DT.BEVEL + ' × ' + DT.FINAL], ['r-Tw', '每個後輪扭矩（估計值）', 'T<sub>e</sub> i η ÷ 2'], ['r-brk', '煞車', '']])}
     ${fx('T<sub>鼓</sub> = C · F<sub>蹄</sub> · r<sub>鼓</sub>', 'c-bk')}
     ${fx('i<sub>最終</sub> = z<sub>大齒圈</sub> ÷ z<sub>小齒輪</sub>', 'c-pl')}
     ${gloss([['踏板比', '踏板長臂 0.48 m ÷ 下方短臂 0.05 m ≈ 9.6（由模型比例估計）。'], ['凸輪比', '凸輪臂把拉桿力轉成每片蹄下端的推力，約 1.3 倍（估計值）；連桿效率 0.8。'], ['C', '制動因數（brake factor）：摩擦力是推力的幾倍。摩擦係數 0.35 時兩片蹄合計約 2.1（估計值），算法見<a href="#brake" data-goto="brake:2">領蹄與從蹄</a>。'], ['r<sub>鼓</sub>', '煞車鼓內半徑 0.085 m（由模型量得，估計值；鼓的外形、散熱肋、底板與彈簧為推測）。煞車裝在半軸上，力矩還要乘最終減速比 6 才到車輪，所以小煞車就夠力。'], ['S 形凸輪', '凸輪轉角 0–30°（示意）；蹄片下端外移約 6 mm（估計值）就碰到鼓。'], ['z', `齒數；同模數時和節圓半徑成正比：大齒圈 ${fmt(DT.R_BULL, 2)}、小齒輪 ${fmt(DT.R_FP, 2)}（場景單位）。`], ['中心距', `小齒輪與大齒圈中心距 ${fmt(DT.R_FP + DT.R_BULL, 2)} 單位（約 ${fmt((DT.R_FP + DT.R_BULL) * UNIT * 100)} cm，估計值）。下垂式殼體：小齒輪比輪軸高約 ${fmt(DT.DROP * UNIT * 100)} cm（教具影片）。實車半軸水平、整個後橋殼比車輪中心高；本頁模型的後橋殼沿用原模型、沒有空間抬高，改成半軸往外微微上斜約 ${fmt(DT.TILT / Math.PI * 180)}° 做出高低差（示意）。`], ['η', '傳動效率 0.85（估計值）。'], ['T<sub>e</sub>', `引擎扭矩：最大 ${ENG.Tmax} N·m、額定點 ${fmt(Trated)} N·m（2.1）。`]])}
-    <ul class="simple small"><li>地面煞車力超過後輪抓地力（μ W<sub>後</sub> ≈ 6.3 kN）時輪胎鎖死打滑，再用力也不會停得更快。</li><li>蹄片怎麼越壓越緊見<a href="#brake" data-goto="brake:2">鼓式煞車</a>，磨耗與間隙調整見<a href="#brake" data-goto="brake:3">間隙</a>，和汽車油壓碟煞的比較見<a href="#brake" data-goto="brake:5">踏板到車輪的力</a>。</li><li>同系列 312R 的煞車為鼓式（Koneviesti）；凸輪式蹄片、錨銷與回位彈簧依一般機械式鼓煞構造示範（推測，311R 內構待查教具）。</li>
-      <li>曳引機只煞後輪：前輪沒有煞車，下坡拖重物時要用低檔，靠引擎煞車。</li></ul>
+    <ul class="simple small"><li>包著半軸的綠色錐形管叫喇叭管（axle trumpet），末端往下垂的殼體（drop housing）裝大齒圈，車輪鎖在最外面的輪軸凸緣（axle flange）上。教具右側的煞車蓋也拆了，看得到煞車鼓。</li><li>後輪的抓地力大約 6.3 kN（μ W<sub>後</sub>）。煞車力超過它，輪胎就鎖死滑行，再用力踩也不會停得更快。</li><li>蹄片怎麼把自己拉緊見<a href="#brake" data-goto="brake:2">鼓式煞車</a>，磨耗與間隙見<a href="#brake" data-goto="brake:3">間隙</a>，和汽車油壓碟煞的比較見<a href="#brake" data-goto="brake:5">踏板到車輪的力</a>。</li><li>同系列 312R 用鼓式煞車（Koneviesti）。凸輪、錨銷和回位彈簧照一般機械式鼓煞畫（推測，311R 內構待查教具）。</li>
+      <li>前輪沒有煞車。下坡拖重物時要掛低檔，靠引擎拖住。</li></ul>
     ${src(SRC.kv + '（煞車形式）', 'C. E. Goering, D. W. Hansen, <i>Engine and Tractor Power</i>, 4th ed., ASABE, 2004（最終減速與煞車位置）', A('https://en.wikipedia.org/wiki/Drum_brake', 'Wikipedia：Drum brake') + '（領蹄、從蹄、S 形凸輪）', '踏板、凸輪、鼓的尺寸與係數為估計值')}
 ` },
   { t: '油缸與舉升臂：抬起農具', e: 'Lift Cylinder, Rockshaft & Lift Arms', s: '油缸', get shot() { return (TRD && TRD.shot(10)) || [[-26, 4, 15], [-15.0, -1.8, 0]]; }, html: () => `
@@ -1872,17 +1872,17 @@ const STEPS = [
   // 序號 14：舊 1.2「尺寸、座標與規格」已刪除（使用者 12/02），不在目錄裡；go()／takeLink 把舊連結 machinery:14 轉到 1.1（序號 13）。保留這一格只為了不改動後面的序號。
   { t: '尺寸、座標與規格', e: 'Dimensions, Vehicle Axes & Specifications', s: '尺寸', removed: true, shot: [[-2, 7, -40], [-8, -3, 0]], html: () => '' },
   { t: 'PTO 動力輸出：540 rpm', e: 'Power Take-Off', s: 'PTO', shot: [[-7, 3, 19], [-11, -2.8, 0.5]], html: () => `
-    <p><b>動力輸出軸</b>（power take-off, PTO）把引擎的轉動直接送到車尾的花鍵軸，帶動旋耕機、割草機等農具；標準轉速為 540 rpm，本機在引擎 1,970 rpm 時達到。</p>
-    ${labBox(`${trc.html(15)}${labSeg('pto', [['off', 'PTO 分離'], ['on', 'PTO 接合']])}${labSeg('tool', [['none', '無農具'], ['tiller', '旋耕機'], ['mower', '割草機']])}${ctl('l-ptoP', '農具吸收功率', 2, 25, 0.5)}<div class="tr-ctl-sub">引擎轉速（1,970 rpm ＝ PTO 540 rpm）</div>${labRpm()}`, '掛上農具並接合 PTO，刀軸會轉')}
+    <p>車尾伸出來的這根花鍵軸叫<b>動力輸出軸</b>（power take-off, PTO），轉動直接從引擎來。引擎開到 1,970 rpm，它剛好轉 540 rpm。</p>
+    ${labBox(`${trc.html(15)}${labSeg('pto', [['off', 'PTO 分離'], ['on', 'PTO 接合']])}${labSeg('tool', [['none', '無農具'], ['tiller', '旋耕機'], ['mower', '割草機']])}${ctl('l-ptoP', '農具吸收功率', 2, 25, 0.5)}<div class="tr-ctl-sub">引擎轉速（1,970 rpm ＝ PTO 540 rpm）</div>${labRpm()}`)}
     ${trc.resHTML(15)}
-    <p>動力路徑：飛輪後方的引擎側齒輪 → 變速箱右側的 PTO 傳動軸 → 後方減速齒輪 → <b>撥爪離合</b>（dog clutch）→ 輸出軸。PTO 不經過變速箱檔位，因此停車或換檔時，農具轉速只取決於引擎轉速。</p>
+    
     ${res([['r-ptoS', 'PTO 狀態', ''], ['r-ptoN', 'PTO 轉速', 'n ÷ 3.65'], ['r-ptoStd', '標準 540 rpm 需要的引擎轉速', '540 × 3.65'], ['r-ptoT', 'PTO 軸扭矩', 'P ÷ ω<sub>PTO</sub>'], ['r-ptoTe', '引擎需要的扭矩', 'P ÷ (η ω<sub>引擎</sub>)'], ['r-ptoTau', '花鍵軸剪應力（估計值）', '16 T ÷ (π d³)']])}
     ${fx('T<sub>PTO</sub> = P ÷ ω<sub>PTO</sub>，ω = 2π n ÷ 60', 'c-pto')}
     ${gloss([['3.65', 'PTO 總減速比：前對齒輪 36 : 36（1 : 1）、後對 20 : 73，73 ÷ 20 = 3.65；引擎 1,970 rpm 時 PTO 約 540 rpm。311R 原廠齒數未查到，齒數為推測、減速比為估計值。'], ['540', '國際標準 ISO 500（美國原為 ASAE S203，ASABE 後來採用 ISO 500）：Type 1 是 6 齒直花鍵、直徑 1-3/8 吋（約 35 mm）、540 rpm；大馬力車另有 Type 2（1-3/8 吋、21 齒漸開線花鍵、1,000 rpm）與 Type 3（1-3/4 吋、20 齒、1,000 rpm）。540 rpm 源自 1927 年美國 ASAE 的第一個 PTO 標準（536 ± 10 rpm）（' + WK.pto + '、' + WK.ptot + '）。'], ['P', '農具吸收功率（kW）：旋耕機約 12 kW、割草機約 6 kW（估計值，同駕駛模式）。'], ['η', 'PTO 齒輪效率 0.9（估計值）。'], ['τ', '剪應力（shear stress，MPa）：實心圓軸 τ = 16 T ÷ (π d³)，d 取花鍵小徑附近 34.9 mm（簡化）；一般合金鋼可承受數百 MPa。']])}
-    <ul class="simple small"><li>PTO 轉速太高（手油門開到 2,200 rpm 時約 600 rpm），旋耕刀與割草刀會超速；所以 PTO 作業時把引擎固定在約 1,970 rpm。</li>
-      <li>Koneviesti 列出同系列 312R 的 PTO 有「540 rpm／隨車速（ground speed）」兩種模式：隨車速模式由變速箱輸出端帶動，農具轉速跟著車速走（本頁只做 540 rpm 模式）。</li>
-      <li>安全：轉動的 PTO 傳動軸會捲入衣物，是農機重大傷害的常見原因；輸出軸上方要有安全護罩（master shield），傳動軸要有護管，下車前先分離 PTO、熄火。教具沒有裝護罩，3D 的橘色護罩是示意（ISO 500-1）。</li>
-      <li>撥爪離合沒有摩擦面、不能半接合，所以要在怠速時扳。較新的曳引機改用濕式多片離合器（independent PTO），可以在負載下接合（推測：311R 為撥爪式）。</li></ul>
+    <ul class="simple small"><li>手油門開到 2,200 rpm 時，PTO 會到約 600 rpm，旋耕刀和割草刀就超速了。</li>
+      <li>同系列 312R 的 PTO 有「540 rpm」和「隨車速（ground speed）」兩種模式（Koneviesti）。隨車速的那種從變速箱後面接出來，車子走多快，農具就轉多快。本頁只做 540 rpm。</li>
+      <li>下車之前先分離 PTO、熄火。輸出軸上方的護罩（master shield）教具沒有裝，3D 的橘色護罩是示意（ISO 500-1）。</li>
+      <li>比較新的曳引機改用濕式多片離合器（independent PTO），農具有負載時也能接合。311R 推測是撥爪式。</li></ul>
     ${src(SRC.kv + '（312R：540／隨車速）', '540 rpm 對應的引擎轉速 1,970 rpm 為本頁設定（311R 原廠值未查到，估計值）', WK.pto + '（ISO 500 各型）', WK.ptot, 'ISO 500-1:2014, <i>Agricultural tractors — Rear-mounted power take-off</i>（輸出軸位置與安全護罩）','農具功率與應力為估計值')}` },
   { t: '液壓泵與控制閥', e: 'Gear Pump & Control Valve', s: '泵與閥', get shot() { return (TRD && TRD.shot(16)) || [[-7.6, 1.4, 18.5], [-7.6, -2.2, 0.8]]; }, html: () => `
     <p>本機的液壓只做一件事：抬起車尾的農具。引擎帶動<b>齒輪泵</b>（gear pump）送油，座椅下的<b>控制閥</b>（control valve）決定油進油缸還是流回殼內。原理見${hyl(2, '齒輪泵')}、${hyl(3, '滑閥')}、${hyl(4, '釋壓閥')}。</p>
@@ -1960,11 +1960,11 @@ const PROB = {
   3: '留給噴油的時間只有幾毫秒，柴油得在這段時間裡變成細霧，噴進壓得又緊又熱的空氣。',
   4: '柴油燒出來的熱，大概三分之一變成動力，其餘的都要想辦法送走。',
   5: '停著的引擎沒辦法自己轉起來，得先有人推它一把。',
-  6: '引擎不能停轉，車子卻要停車、起步和換檔。',
-  7: '引擎只在一小段轉速內有力，車速卻要從慢到快相差約八倍。',
-  8: '轉彎時外側輪走得比內側輪遠。兩輪鎖在同一根軸上，就會有一輪在地上磨。',
-  9: '差速器出來的軸轉得太快、扭矩又不夠；這麼重的車還要停得住。',
-  15: '旋耕機、割草機的刀要自己轉，光靠拖著走帶不動。',
+  6: '停車、起步、換檔之前，駕駛的左腳都會先踩下一片踏板。',
+  7: '犁田時每小時走 3 公里左右，開在路上可以到 23 公里，引擎轉速還是在同一個範圍裡。',
+  8: '左轉的時候，右後輪走的路比左後輪長。',
+  9: '教具的右後輪拆掉以後，露出一對大小齒輪，再往裡面是煞車鼓。',
+  15: '割草機的刀要一直轉，車子停下來也一樣。',
   16: '車尾的農具重達幾百公斤，駕駛坐在座位上就要能抬起來。',
   10: '油只能把活塞往一個方向推，農具卻要往上升起。',
   17: '農具要能很快換裝，掛上後還要能升降、保持角度。',

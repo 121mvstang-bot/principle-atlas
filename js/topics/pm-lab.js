@@ -3,10 +3,13 @@
 //   電池線 → 分流電阻 → 中央正極銅面 → 四角 ESC 焊盤；負極走外圈銅環回到電池。
 //   板上另有電壓分壓器、電流放大器、5 V 降壓轉換器（BEC）與接往飛控的 6-pin 線。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1370';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1370';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1370';
+import { limitZoom } from './zoom-limit.js?v=1380';
+import * as PG from './part-geo.js?v=1380';
+import { droneKit, plastic } from './drone-kit.js?v=1380';
+import { pcb, addPcb, PACK, PCB } from './pcb-geo.js?v=1380';
+import { BC, place, flat, block, ecap, inductor, solder, lead, xt60, jstHeader, jstPlug, silk, pour } from './board-kit.js?v=1380';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1380';
 
 const $ = id => document.getElementById(id);
 const canvas = $('pmcanvas'), stage = canvas.parentElement, info = $('pminfo');
@@ -32,116 +35,86 @@ function packI() {   // 讀無人機頁的共用工作點
   const o = droneOps(); return o ? { Ih: o.hover.Ibat, If: o.full.Ibat, Itot: o.hover.Itot, Vt: o.hover.Vt, tMin: o.hover.tMin, Pav: o.hover.Pav } : { Ih: null, If: null };
 }
 
-// ---------- 渲染器與材質 ----------
+// ---------- 渲染器與材質（攝影棚光、描邊、投影在 drone-kit.js） ----------
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 const scene = new THREE.Scene();
-evenLights(scene);   // 四面均勻打光（mach-light.js）
 const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 80);
 const controls = new OrbitControls(camera, canvas);
-controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 0.5; controls.maxDistance = 14;
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 0.5; controls.maxDistance = 20;
 limitZoom(controls, canvas);   // 12/10：限制往外拉的距離、降低滾輪靈敏度（zoom-limit.js）
-const gradientMap = new THREE.DataTexture(new Uint8Array([140, 210, 255]), 3, 1, THREE.RedFormat);
-gradientMap.minFilter = gradientMap.magFilter = THREE.NearestFilter; gradientMap.needsUpdate = true;
-const outlineMat = new THREE.ShaderMaterial({
-  uniforms: { color: { value: new THREE.Color('#1c2a3a') }, px: { value: 1.0 }, res: { value: new THREE.Vector2(1, 1) } },
-  vertexShader: `uniform float px; uniform vec2 res;
-    void main() { vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      vec3 vn = normalize(normalMatrix * normal); vec2 dir = normalize((projectionMatrix * vec4(vn, 0.0)).xy + 1e-6);
-      clip.xy += dir * px * 2.0 / res * clip.w; gl_Position = clip; }`,
-  fragmentShader: `uniform vec3 color; void main() { gl_FragColor = vec4(color, 1.0); }`,
-  side: THREE.BackSide,
-});
-const toon = (c, o = {}) => new THREE.MeshToonMaterial(Object.assign({ color: c, gradientMap }, o));
-function M(geom, color, outline = true) {
-  const m = new THREE.Mesh(geom, typeof color === 'string' ? toon(color) : color);
-  if (outline) m.add(new THREE.Mesh(geom, outlineMat));
-  return m;
-}
-const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
-const COL = { mask: '#25313f', cuP: '#e0915a', cuN: '#b98a66', pad: '#e8b04a', red: '#e03131', blk: '#2b2f36', ic: '#2b2f36', res: '#3d4650', ind: '#59626e', cap: '#c9a227', gh: '#f1f3f5', cur: '#ffd43b' };
+const FLOOR = -0.62, { M, outlineMat, lamp } = droneKit(renderer, scene, { c: [0, 0, 0.3], r: 4.4, y: FLOOR, w: 8.6, d: 8.8, opacity: 0.45 });
+const COL = { mask: '#1f2a36', cuP: '#d98a4e', cuN: '#9a7458', cur: '#ffd43b' };
+const { merge, at, poly, rect, circle } = PG;
 
-// ---------- 板子 ----------
+// ---------- 板子（四層、2 oz 銅；防焊漆底下的銅面用顏色標出：正極亮、負極暗） ----------
 const board = new THREE.Group(); scene.add(board);
-const B = 3.5, TOP = 0.08, Y = TOP + 0.012;
-board.add(M(box(B, 0.16, B), COL.mask));
-const at = (m, x, y, z) => { m.position.set(x, y, z); board.add(m); return m; };
-// 安裝孔 30.5 × 30.5 mm
-for (const sx of [-1, 1]) for (const sz of [-1, 1]) { at(M(new THREE.CylinderGeometry(0.17, 0.17, 0.02, 24), '#cfd4da', false), sx * 1.525, TOP + 0.006, sz * 1.525);
-  at(M(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 20), '#11161c', false), sx * 1.525, TOP + 0.01, sz * 1.525); }
-// 正極：中央銅面＋往四角的舌片；負極：外圈銅環（底邊在輸入處斷開，讓正極通過）
-const matP = toon(COL.cuP), matN = toon(COL.cuN);
-const cuP = [], cuN = [];
-const cu = (mat, arr, w, d, x, z, ry = 0) => { const m = new THREE.Mesh(box(w, 0.02, d), mat); m.position.set(x, TOP + 0.004, z); m.rotation.y = ry; board.add(m); arr.push(m); return m; };
-cu(matP, cuP, 1.5, 1.5, 0, 0);
-const DG = [[1, 1], [-1, 1], [1, -1], [-1, -1]];
-const d1 = v => v / Math.SQRT2;
-const padPos = DG.map(([sx, sz]) => { const dx = d1(sx), dz = d1(sz), px = -dz, pz = dx, r = 1.32, o = 0.17;
+const B = 3.5, Y = 0.02, HOLES = [[-1.525, -1.525], [1.525, -1.525], [-1.525, 1.525], [1.525, 1.525]];
+const DG = [[1, 1], [-1, 1], [1, -1], [-1, -1]], d1 = v => v / Math.SQRT2;
+const padPos = DG.map(([sx, sz]) => { const dx = d1(sx), dz = d1(sz), px = -dz, pz = dx, r = 1.32, o = 0.18;
   return { dir: [dx, dz], P: [dx * r + px * o, dz * r + pz * o], N: [dx * r - px * o, dz * r - pz * o], sx, sz }; });
-padPos.forEach(p => { const ry = Math.atan2(p.dir[0], p.dir[1]);
-  // 正極舌片：中央銅面角落 → 正極焊盤
-  const c0 = [p.sx * 0.62, p.sz * 0.62], len = Math.hypot(p.P[0] - c0[0], p.P[1] - c0[1]), ang = Math.atan2(p.P[0] - c0[0], p.P[1] - c0[1]);
-  cu(matP, cuP, 0.24, len, (c0[0] + p.P[0]) / 2, (c0[1] + p.P[1]) / 2, ang);
-  // 負極舌片：負極焊盤 → 外環
-  const e = [p.N[0] + p.dir[0] * 0.34, p.N[1] + p.dir[1] * 0.34];
-  cu(matN, cuN, 0.24, 0.42, (p.N[0] + e[0]) / 2, (p.N[1] + e[1]) / 2, ry);
-  for (const [k, c] of [['P', COL.pad], ['N', COL.pad]]) { const m = M(box(0.26, 0.03, 0.34), c, false); m.position.set(p[k][0], TOP + 0.016, p[k][1]); m.rotation.y = ry; board.add(m); }
-});
-// 外環（寬 0.22，內緣 1.38）
-const RI = 1.38, RW = 0.22, RM = RI + RW / 2;
-cu(matN, cuN, 2 * RM + RW, RW, 0, -RM); cu(matN, cuN, RW, 2 * RM + RW, -RM, 0); cu(matN, cuN, RW, 2 * RM + RW, RM, 0);
-const RO = RM + RW / 2;
-cu(matN, cuN, RO - 0.55, RW, (-RO - 0.55) / 2, RM);      // 底邊左段（B+ 從缺口進入）
-cu(matN, cuN, RO + 0.05, RW, (RO - 0.05) / 2, RM);       // 底邊右段（接 B−）
-// 電池輸入：B+ 焊盤（經分流電阻接中央銅面）、B− 焊盤（在外環上）
-const BP = [-0.3, 1.5], BN = [0.3, 1.5];
-cu(matP, cuP, 0.3, 0.3, BP[0], 1.2);   // 分流電阻下方焊盤
-at(M(box(0.32, 0.03, 0.3), COL.pad, false), BP[0], TOP + 0.016, BP[1]);
-at(M(box(0.32, 0.03, 0.3), COL.pad, false), BN[0], TOP + 0.016, BN[1]);
-// 分流電阻（合金片，兩端鍍錫）
-const shunt = new THREE.Group(); shunt.position.set(BP[0], Y, 1.0); board.add(shunt);
-shunt.add(M(box(0.2, 0.07, 0.26), '#8a7f6e')); for (const z of [-0.17, 0.17]) { const t = M(box(0.22, 0.05, 0.08), '#cfd4da'); t.position.set(0, -0.005, z); shunt.add(t); }
-cu(matP, cuP, 0.24, 0.12, BP[0], 0.8);
-// 電流放大器（電流感測 IC）與 Kelvin 走線
-const amp = at(M(box(0.16, 0.05, 0.12), COL.ic), 0.25, Y + 0.015, 1.0);
-for (const z of [0.88, 1.12]) at(M(box(0.5, 0.006, 0.015), '#c9a227', false), -0.02, TOP + 0.016, z);
-// 電壓分壓器 R1、R2（0603 電阻）
-const rDiv = [at(M(box(0.07, 0.04, 0.13), COL.res), 0.62, Y + 0.01, 0.95), at(M(box(0.07, 0.04, 0.13), COL.res), 0.62, Y + 0.01, 1.15)];
-// 降壓轉換器（左側）：IC、電感、輸入輸出電容
-const bec = new THREE.Group(); bec.position.set(-1.0, Y, 0); board.add(bec);
-const becIC = M(box(0.16, 0.05, 0.16), COL.ic); becIC.position.set(0.02, 0.015, -0.42); bec.add(becIC);
-const ind = M(box(0.34, 0.2, 0.34), COL.ind); ind.position.set(0, 0.09, 0.02); bec.add(ind);
-const indTop = M(new THREE.CylinderGeometry(0.11, 0.11, 0.01, 20), '#868e96', false); indTop.position.set(0, 0.195, 0.02); bec.add(indTop);
-const cIn = M(box(0.1, 0.07, 0.16), '#b08d57'); cIn.position.set(0.02, 0.025, -0.7); bec.add(cIn);
-const cOut = [0.4, 0.58].map(z => { const c = M(box(0.1, 0.07, 0.16), '#b08d57'); c.position.set(0.02, 0.025, z); bec.add(c); return c; });
-// 上緣：大電容（吸收電變開關突波）
-for (const x of [-0.25, 0.25]) { const c = M(new THREE.CylinderGeometry(0.11, 0.11, 0.28, 20), '#212529'); c.position.set(x, Y + 0.14, -1.0); board.add(c);
-  const t = M(new THREE.CylinderGeometry(0.1, 0.1, 0.005, 20), '#adb5bd', false); t.position.set(x, Y + 0.283, -1.0); board.add(t); }
-// 6-pin GH 接頭與線（往飛控）
-const gh = at(M(box(0.22, 0.12, 0.6), '#dee2e6'), 1.05, Y + 0.05, 0);
-const ghCurve = new THREE.CatmullRomCurve3([[1.16, Y + 0.06, 0], [1.6, Y + 0.08, 0], [2.3, Y + 0.12, 0.1], [3.1, Y + 0.1, 0.0]].map(p => new THREE.Vector3(...p)));
-for (let k = 0; k < 6; k++) { const off = (k - 2.5) * 0.04, c = new THREE.CatmullRomCurve3(ghCurve.points.map(p => p.clone().add(new THREE.Vector3(0, 0, off))));
-  board.add(M(new THREE.TubeGeometry(c, 30, 0.014, 6), ['#e03131', '#2b2f36', '#2b2f36', '#495057', '#495057', '#2b2f36'][k], false)); }
-const fcPlug = at(M(box(0.12, 0.1, 0.3), COL.gh), 3.15, Y + 0.1, 0);
-// 線材：電池線（12 AWG）與四組電變線
-const wire = (pts, col, r = 0.05) => { const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))); board.add(M(new THREE.TubeGeometry(c, 30, r, 10), col)); return c; };
-const W_BP = wire([[BP[0], Y + 0.04, BP[1]], [BP[0], Y + 0.1, 2.0], [BP[0] - 0.05, Y + 0.12, 3.1]], COL.red);
-const W_BN = wire([[BN[0], Y + 0.04, BN[1]], [BN[0], Y + 0.1, 2.0], [BN[0] + 0.05, Y + 0.12, 3.1]], COL.blk);
-const xt60 = at(M(box(0.75, 0.32, 0.4), '#f6c445'), 0, Y + 0.12, 3.3);
-const W_E = padPos.map(p => ['P', 'N'].map(k => { const [x, z] = p[k], [dx, dz] = p.dir;
-  return wire([[x, Y + 0.03, z], [x + dx * 0.4, Y + 0.12, z + dz * 0.4], [x + dx * 1.3, Y + 0.18, z + dz * 1.3]], k === 'P' ? COL.red : COL.blk, 0.035); }));
-const escBoxes = padPos.map(p => { const [dx, dz] = p.dir, m = M(box(0.4, 0.12, 0.7), '#3b5bdb'); m.position.set(p.P[0] * 0.5 + p.N[0] * 0.5 + dx * 1.6, Y + 0.18, p.P[1] * 0.5 + p.N[1] * 0.5 + dz * 1.6); m.rotation.y = Math.atan2(dx, dz); board.add(m); return m; });
+const BP = [-0.3, 1.5], BN = [0.3, 1.5], RM = 1.52;
+const matP = plastic(COL.cuP, { roughness: 0.42, metalness: 0.25 }), matN = plastic(COL.cuN, { roughness: 0.42, metalness: 0.25 });
+{ const qc = (x, z, k = 7, r = 0) => ['c', x, -z, 0, k, r], qr = (x, z, k = 6, r = 0) => ['r', x, -z, 0, k, r], H = Math.PI / 2;
+  const b = addPcb(board, pcb({ w: B, h: B, t: 0.16, r: 0.24, holes: HOLES.map(([x, z]) => [x, -z, 0.165]), tw: 0.022,
+    parts: [qc(-1.0, -0.47, 8), qc(-1.0, 0.44, 8), qc(-1.0, 0.56, 8), qr(-1.2, -0.27, 5, H), qr(-0.83, -0.27, 4, H), ['soic', 0.27, -1.03, 6, 3.4, H], qc(0.27, 0.86, 5), qr(0.09, 1.2, 4), qr(0.44, 1.2, 4), qr(0.62, 0.95, 7, H), qr(0.62, 1.17, 7, H), qr(1.02, 0.5, 5), qr(1.02, 0.6, 5), qc(1.02, -0.5, 5), qc(1.02, -0.6, 5), qr(0.95, -0.72, 5)],
+    traces: [[[0.4, -1.05], [0.52, -1.05], [0.52, -1.06], [0.62, -1.06]], [[0.62, -0.83], [0.8, -0.72], [0.86, -0.3], [0.9, -0.2]], [[0.36, -0.95], [0.5, -0.86], [0.8, -0.56], [0.92, -0.5]], [[-1.0, 0.25], [-1.2, 0.18], [-1.29, 0.05], [-1.29, -0.3], [-1.1, -0.44]]] }), M, { mask: COL.mask, trace: '#41505f' });
+  b.rotation.x = -Math.PI / 2; b.position.y = Y; }
+// 正極：中央銅面＋往四個正極焊墊的舌片；負極：外圈銅環（底邊在 B+ 處斷開）
+const strip = (a, c, w) => { const dx = c[0] - a[0], dz = c[1] - a[1], L = Math.hypot(dx, dz), nx = -dz / L * w / 2, nz = dx / L * w / 2; return pour([[a[0] + nx, a[1] + nz], [a[0] - nx, a[1] - nz], [c[0] - nx, c[1] - nz], [c[0] + nx, c[1] + nz]], Y + 0.001, 0); };
+board.add(M(merge(pour([[-0.6, -0.75], [0.6, -0.75], [0.75, -0.6], [0.75, 0.6], [0.6, 0.75], [-0.14, 0.75], [-0.14, 0.84], [-0.46, 0.84], [-0.46, 0.75], [-0.6, 0.75], [-0.75, 0.6], [-0.75, -0.6]], Y + 0.001, 0.05), padPos.map(p => strip([p.sx * 0.6, p.sz * 0.6], p.P, 0.27)), pour([[-0.47, 1.16], [-0.13, 1.16], [-0.13, 1.66], [-0.47, 1.66]], Y + 0.001, 0.03)), matP, false));
+const ringG = PG.slab(poly([[-0.04, 1.66], [1.66, 1.66, 0.18], [1.66, -1.66, 0.18], [-1.66, -1.66, 0.18], [-1.66, 1.66, 0.18], [-0.56, 1.66], [-0.56, 1.38], [-0.98, 1.38], [-1.38, 0.98], [-1.38, -0.98], [-0.98, -1.38], [0.98, -1.38], [1.38, -0.98], [1.38, 0.98], [0.98, 1.38], [-0.04, 1.38]].map(([x, z, r]) => r ? [x, -z, -r] : [x, -z]), 0.05), 0, 0.0016, { b: 0 }).rotateX(-Math.PI / 2).translate(0, Y + 0.001, 0);
+board.add(M(merge(ringG, padPos.map(p => strip(p.N, [p.N[0] + p.dir[0] * 0.4, p.N[1] + p.dir[1] * 0.4], 0.27))), matN, false));
+// 導通孔：把電流帶到底層的銅
+{ const v = PG.slab(circle(0.026, 0, 0, 12), 0, 0.001, { b: 0, holes: [circle(0.013, 0, 0, 10)] }).rotateX(-Math.PI / 2), L = []; for (let a = -3; a <= 3; a++) for (const z of [-0.58, -0.46, 0.46, 0.58]) L.push([a * 0.14, z]);
+  for (let a = -6; a <= 6; a++) L.push([a * 0.14, -1.52], [-1.52, a * 0.14], [1.52, a * 0.14]); board.add(M(merge(L.map(([x, z]) => at(v, x, Y + 0.0028, z))), BC.gold, false)); }
+// 焊墊（沉金）
+const padG = (x, z, w, d, a = 0) => flat(rect(w, d, 0.04), 0, 0.006, { b: 0 }).rotateY(a).translate(x, Y + 0.002, z);
+board.add(M(merge(padPos.flatMap(p => ['P', 'N'].map(k => padG(...p[k], 0.29, 0.4, Math.atan2(p.dir[0], p.dir[1])))), padG(...BP, 0.38, 0.32), padG(...BN, 0.38, 0.32)), BC.gold, false));
+silk(board, 3.4, 3.4, Y + 0.0045, g => { g.txt('B+', -0.73, 1.52, 0.15); g.txt('B−', 0.7, 1.52, 0.15); g.txt('35 × 35', 0, 0, 0.13); g.txt('4 層 · 2 oz', 0, 0.2, 0.09); g.txt('5 V 3 A', -0.64, 0.05, 0.085, -Math.PI / 2); g.txt('U1', 0.27, 0.73, 0.075); g.txt('R1', 0.78, 0.95, 0.075); g.txt('R2', 0.78, 1.17, 0.075); g.txt('FC', 1.12, -0.42, 0.08); g.lineWidth = 0.014; g.strokeRect(-1.26, -0.56, 0.5, 1.2);
+  padPos.forEach(p => { const [dx, dz] = p.dir, q = (v, o) => [v[0] - dx * o, v[1] - dz * o]; g.txt('+', ...q(p.P, 0.29), 0.12); g.txt('−', ...q(p.N, 0.29), 0.12); }); for (const x of [-0.3, 0.3]) { g.beginPath(); g.arc(x, -1.05, 0.24, 0, TAU); g.stroke(); } g.txt('+', 0, -1.05, 0.11); }, 420);
+// 分流電阻：合金片，兩端鍍錫銅腳，中段微微拱起
+place(board, M, { tin: merge([-1, 1].map(k => at(block(0.32, 0.075, 0.12, 0.014, 0.01), 0, 0.04, k * 0.175))), alloy: at(block(0.3, 0.06, 0.25, 0.012, 0.012), 0, 0.066, 0) }, { pos: [BP[0], Y, 1.0], map: { alloy: '#8f8672' } });
+{ const s = silk(board, 0.28, 0.2, Y + 0.0975, g => { g.fillStyle = '#2b2a26'; g.txt('R0005', 0, 0, 0.075); }, 700); s.position.x = BP[0]; s.position.z = 1.0; }
+// Kelvin 走線：從分流電阻兩端各拉一條細線到放大器
+board.add(M(merge([[[-0.18, 0.86], [0.04, 0.86], [0.12, 0.97], [0.2, 0.97]], [[-0.18, 1.14], [0.04, 1.14], [0.12, 1.07], [0.2, 1.07]]].flatMap(L => L.slice(1).map((q, i) => strip(L[i], q, 0.024)))), BC.gold, false));
+// 降壓轉換器：IC、電感（輸入輸出電容在上面的零件表裡）
+place(board, M, inductor(0.46, 0.24), { pos: [-1.0, Y, 0.11] });
+{ const Q = PACK.qfn(0.2, 6, 1), put = g => g.rotateX(-Math.PI / 2).translate(-1.0, Y, -0.27); board.add(M(put(Q.body), plastic(PCB.body)), M(put(Q.tin), BC.tin, false), M(put(Q.silk), plastic('#c9d0d7'), false)); }
+// 上緣兩顆貼片電解電容（吸收電變的開關突波）
+for (const x of [-0.3, 0.3]) place(board, M, { ...Object.fromEntries(Object.entries(ecap(0.18, 0.4)).map(([k, g]) => [k, PG.alongY(g).translate(0, 0.05, 0)])), body: flat(poly([[-0.2, -0.2], [0.13, -0.2], [0.2, -0.13], [0.2, 0.13], [0.13, 0.2], [-0.2, 0.2]], 0.02), 0, 0.055, { b: 0.01 }), tin: merge([-1, 1].map(k => at(block(0.1, 0.02, 0.07, 0.004, 0.003), k * 0.22, 0.012, 0))) }, { pos: [x, Y, -1.05], map: { sleeve: '#c5ccd4', stripe: '#2b2f36', body: '#23272d' } });
+// 尼龍柱與螺絲
+{ const so = PG.alongY(PG.turned([[0.06, FLOOR + 0.02], [0.17, FLOOR + 0.02], [0.17, Y - 0.17], [0.06, Y - 0.17]], 0.015, { n: 6, fold: 0.2 })), sc = PG.alongY(PG.capScrew(0.17)), ws = PG.alongY(PG.tube(0.1, 0.27, 0, 0.03, 0.006));
+  board.add(M(merge(HOLES.map(([x, z]) => at(so, x, 0, z))), plastic('#2a2e34')), M(merge(HOLES.map(([x, z]) => at(sc, x, Y + 0.03, z))), '#8d96a3'), M(merge(HOLES.map(([x, z]) => at(ws, x, Y + 0.002, z))), '#c3cad3', false)); }
+// 六芯小接頭與線（往飛控）
+place(board, M, jstHeader(6, 0.088), { pos: [0.95, Y, 0] }); place(board, M, jstPlug(6, 0.088), { pos: [1.07, Y, 0] });
+place(board, M, jstPlug(6, 0.088), { pos: [3.45, Y - 0.35, 0.25], rotY: Math.PI });
+{ const by = {}; for (let k = 0; k < 6; k++) { const o = (k - 2.5) * 0.088, y = Y + 0.132; (by[['#e03131', '#2b2f36', '#e9ecef', '#e9ecef', '#e9ecef', '#2b2f36'][k]] ||= []).push(PG.tubeAlong([[1.44, y, o], [1.62, y, o * 0.95], [2.05, y - 0.02, o * 0.75 + 0.05], [2.6, y - 0.28, o * 0.75 + 0.16], [2.92, y - 0.35, o * 0.95 + 0.25], [3.08, y - 0.35, o + 0.25]], 0.034, 34, 9)); }
+  for (const [c, g] of Object.entries(by)) board.add(M(merge(g), plastic(c), true)); }
+// 電線：電池線接到 XT60，四組電變線接到真的電變
+const skins = {}, wire = (pts, col, r, o) => { const w = lead(pts, r, o); (skins[col] ||= []).push(w.skin); (skins[BC.copper] ||= []).push(w.copper); return w.curve; };
+const W_BP = wire([[BP[0], Y + 0.1, BP[1] - 0.06], [BP[0], Y + 0.14, 1.72], [BP[0] - 0.02, Y - 0.05, 2.25], [BP[0] - 0.005, -0.27, 2.75]], BC.red, 0.125, { a: 0.24 });
+const W_BN = wire([[BN[0], Y + 0.1, BN[1] - 0.06], [BN[0], Y + 0.14, 1.72], [BN[0] + 0.02, Y - 0.05, 2.25], [BN[0] + 0.005, -0.27, 2.75]], BC.black, 0.125, { a: 0.24 });
+place(board, M, Object.fromEntries(Object.entries(xt60(0.084)).map(([k, g]) => [k, g.rotateX(Math.PI / 2)])), { pos: [0, -0.27, 2.62], rotY: -Math.PI / 2 });
+const ER = 3.05, EY = -0.38;                                            // 電變離板中心的距離、板面高度
+const W_E = padPos.map(p => ['P', 'N'].map((k, i) => { const [x, z] = p[k], [dx, dz] = p.dir, s = (i ? -1 : 1) * 0.27, e = [dx * (ER - 0.93) - dz * s, dz * (ER - 0.93) + dx * s], e2 = [dx * (ER - 1.25) - dz * s * 0.95, dz * (ER - 1.25) + dx * s * 0.95];
+  return wire([[x - dx * 0.06, Y + 0.07, z - dz * 0.06], [x + dx * 0.22, Y + 0.1, z + dz * 0.22], [(x + e2[0]) / 2 + dx * 0.1, (Y + EY) / 2 + 0.12, (z + e2[1]) / 2 + dz * 0.1], [e2[0], EY + 0.1, e2[1]], [e[0], EY + 0.06, e[1]]], i ? BC.black : BC.red, 0.08, { a: 0.17, b: 0.17 }); }));
+board.add(M(merge([BP, BN].map(([x, z]) => at(solder(0.17, 0.17, 0.15), x, Y + 0.004, z - 0.03)), padPos.flatMap(p => ['P', 'N'].map(k => at(solder(0.13, 0.12, 0.15), p[k][0], Y + 0.004, p[k][1])))), BC.solder, false));
+for (const [c, g] of Object.entries(skins)) board.add(M(merge(g), c === BC.copper ? c : plastic(c), c !== BC.copper));
+// 電變：板子、六顆 MOSFET、處理器、三個馬達焊墊（細節在電變頁）
+const escBoxes = []; { const e = new THREE.Group(), fr = [], F = 5.6; for (const y of [-0.27, 0.27]) for (const x of [0.02, 0.38, 0.74]) fr.push(['fet', x, y, 0, F, y > 0 ? 0 : Math.PI]);
+  const b = addPcb(e, pcb({ w: 2.3, h: 1.16, t: 0.09, r: 0.08, tw: 0.02, parts: [...fr, ['qfn', -0.48, 0.2, 0.26], ['qfn', -0.48, -0.2, 0.26], ['c', -0.25, 0.42, 0, 5, Math.PI / 2], ['c', -0.25, -0.42, 0, 5, Math.PI / 2], ['r', -0.24, 0.05, 0, 4.4], ['r', -0.24, -0.05, 0, 4.4], ['c', -0.7, 0.0, 0, 5], ['c', 0.2, 0, 0, 5], ['c', 0.56, 0, 0, 5]], traces: [[[-0.34, 0.24], [-0.2, 0.24]], [[-0.34, -0.24], [-0.2, -0.24]], [[-0.48, 0.06], [-0.48, -0.06]]] }), M); b.rotation.x = -Math.PI / 2;
+  e.add(M(merge([-0.27, 0.27].map(z => flat(rect(0.3, 0.3, 0.04, -0.93, z), 0.001, 0.007, { b: 0 })), [-0.36, 0, 0.36].map(z => flat(rect(0.2, 0.25, 0.04, 1.02, z), 0.001, 0.007, { b: 0 }))), BC.gold, false), M(merge([-0.27, 0.27].map(z => at(solder(0.13, 0.11), -0.93, 0.004, z))), BC.solder, false), M(flat(rect(2.2, 1.06, 0.06), -0.15, -0.09, { b: 0.01 }), plastic(BC.foam), false));
+  silk(e, 2.3, 1.16, 0.008, g => { g.txt('+', -0.72, 0.44, 0.14); g.txt('−', -0.72, -0.44, 0.14); }, 260);
+  padPos.forEach(p => { const m = e.clone(); m.position.set(p.dir[0] * ER, EY, p.dir[1] * ER); m.rotation.y = -Math.atan2(p.dir[1], p.dir[0]); board.add(m); escBoxes.push(m); }); }
 
 // ---------- 電流粒子 ----------
-// 每顆電變一條迴路：電池+ → 分流 → 中央 → 正極焊盤 → 電變 → 負極焊盤 → 外環 → 電池−
-const LOOPS = padPos.map((p, k) => { const [dx, dz] = p.dir, E = [p.P[0] * 0.5 + p.N[0] * 0.5 + dx * 1.6, p.P[1] * 0.5 + p.N[1] * 0.5 + dz * 1.6];
-  // 負極回流：沿外環走到 B−；左下角因 B+ 缺口不通，左側迴路繞上緣
-  const C = (x, z) => [x * RM, z * RM];
-  const ret = p.sx > 0 ? (p.sz > 0 ? [C(1, 1)] : [C(1, -1), C(1, 1)]) : (p.sz > 0 ? [C(-1, 1), C(-1, -1), C(1, -1), C(1, 1)] : [C(-1, -1), C(1, -1), C(1, 1)]);
-  ret.push([BN[0] + 0.2, RM]);
-  const y = Y + 0.03, pts = [[BP[0], 3.0], [BP[0], BP[1]], [BP[0], 1.0], [BP[0], 0.7], [0, 0], [p.sx * 0.62, p.sz * 0.62], p.P, [p.P[0] + dx * 1.2, p.P[1] + dz * 1.2], E,
-    [p.N[0] + dx * 1.2, p.N[1] + dz * 1.2], p.N, [p.N[0] + dx * 0.3, p.N[1] + dz * 0.3], ...ret, [BN[0], BN[1]], [BN[0], 3.0]];
-  return new THREE.CatmullRomCurve3(pts.map(([x, z], i) => new THREE.Vector3(x, y + ((i >= 7 && i <= 9) ? 0.15 : 0), z)), false, 'catmullrom', 0.02); });
+// 每顆電變一條迴路：電池+ → 分流 → 中央 → 正極焊墊 → 電變 → 負極焊墊 → 外環 → 電池−（電線段沿線身上緣走）
+const LOOPS = padPos.map((p, k) => { const [dx, dz] = p.dir, up = (c, u, r) => { const v = c.getPointAt(u); return [v.x, v.z, v.y + r + 0.02]; };
+  const C = (x, z) => [x * RM * 0.97, z * RM * 0.97];                 // 左下角因 B+ 缺口不通，左側迴路繞上緣
+  const ret = p.sx > 0 ? (p.sz > 0 ? [C(1, 1)] : [C(1, -1), C(1, 1)]) : (p.sz > 0 ? [C(-1, 1), C(-1, -1), C(1, -1), C(1, 1)] : [C(-1, -1), C(1, -1), C(1, 1)]); ret.push([BN[0] + 0.25, RM]);
+  const y = Y + 0.05, U = [0.95, 0.75, 0.5, 0.25, 0.08], V = [0.1, 0.35, 0.6, 0.85, 0.98], [wp, wn] = W_E[k], pts = [...U.map(u => up(W_BP, u, 0.125)), [BP[0], 1.0, Y + 0.13], [BP[0], 0.74], [0, 0.3], [p.sx * 0.55, p.sz * 0.55], ...V.map(u => up(wp, u, 0.08)), [dx * (ER - 0.5), dz * (ER - 0.5), EY + 0.12], ...V.slice().reverse().map(u => up(wn, u, 0.08)), [p.N[0] + dx * 0.32, p.N[1] + dz * 0.32], ...ret, ...U.slice().reverse().map(u => up(W_BN, u, 0.125))];
+  return new THREE.CatmullRomCurve3(pts.map(([x, z, h]) => new THREE.Vector3(x, h ?? y, z)), false, 'catmullrom', 0.04); });
 const dotGeo = new THREE.SphereGeometry(0.04, 10, 8), dotMat = new THREE.MeshBasicMaterial({ color: COL.cur });
 const DOTS = [];
 LOOPS.forEach((c, k) => { for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(dotGeo, dotMat); board.add(m); DOTS.push({ m, c, u: i / 16 }); } });
@@ -288,28 +261,28 @@ const STEPS = [
 
 // ---------- 鏡頭 ----------
 const SHOT = [
-  { t: [0, 0, 0.5], d: [0.2, 1, 0.8], r: 3.6 },
-  { t: [0, 0, 0.2], d: [0.3, 1, 0.6], r: 3.1 },
-  { t: [0.4, 0.1, 1.05], d: [0.2, 1, 0.7], r: 1.45 },
-  { t: [-0.05, 0.1, 1.05], d: [0.15, 1, 0.75], r: 1.45 },
-  { t: [-1.0, 0.15, -0.1], d: [0.45, 1, 0.65], r: 1.6 },
-  { t: [1.8, 0.1, 0.1], d: [0.15, 1, 0.8], r: 2.1 },
+  { t: [0.1, -0.1, 0.55], d: [0.2, 1, 0.8], r: 4.2 },
+  { t: [0, 0, 0.15], d: [0.25, 1, 0.62], r: 2.65 },
+  { t: [0.35, 0.1, 1.0], d: [0.2, 1, 0.75], r: 1.3 },
+  { t: [-0.02, 0.1, 1.05], d: [0.15, 1, 0.78], r: 1.2 },
+  { t: [-0.95, 0.1, -0.1], d: [-0.35, 1, 0.75], r: 1.3 },
+  { t: [1.9, -0.05, 0.1], d: [0.15, 1, 0.9], r: 2.1 },
 ];
 let tween = null;
 function goShot(instant) {
-  const s = SHOT[ps.step], tn = Math.tan(camera.fov * Math.PI / 360), dist = Math.max(s.r * 0.75 / tn, s.r / (tn * camera.aspect)) * 1.08;
+  const s = SHOT[ps.step]; lamp.fit(s.t, s.r * 1.2); const tn = Math.tan(camera.fov * Math.PI / 360), dist = Math.max(s.r * 0.75 / tn, s.r / (tn * camera.aspect)) * 1.08;
   const t = new THREE.Vector3(...s.t), p = new THREE.Vector3(...s.d).normalize().multiplyScalar(dist).add(t);
   if (instant) { camera.position.copy(p); controls.target.copy(t); controls.update(); tween = null; return; }
   tween = { p0: camera.position.clone(), t0: controls.target.clone(), p, t, s: performance.now() };   // 以實際時間計，慢格也準時結束
 }
 controls.addEventListener('start', () => { tween = null; });
 const LABELS = [
-  () => [['電池 XT60', [0, 0.45, 3.3]], ['分流電阻', [BP[0] - 0.05, 0.2, 1.0]], ['正極銅面', [0, 0.12, 0]], ['負極銅環', [-RM, 0.12, -0.6]], ['往四顆電變', [escBoxes[0].position.x, 0.4, escBoxes[0].position.z]], ['降壓轉換器', [-1.0, 0.4, 0]], ['往飛控', [3.1, 0.3, 0]]],
-  () => [['正極銅面', [0, 0.12, 0]], ['負極銅環', [RM, 0.12, 0.6]], ['分流電阻', [BP[0] - 0.05, 0.2, 1.0]], ['電容（吸收突波）', [0, 0.45, -1.0]]],
-  () => [['R1', [0.62, 0.17, 0.9]], ['R2', [0.62, 0.17, 1.2]], ['B−（外環）', [BN[0], 0.13, 1.5]]],
-  () => [['分流電阻 R<sub>s</sub>', [BP[0], 0.2, 1.0]], ['電流放大器', [0.25, 0.18, 1.0]], ['Kelvin 走線', [0.05, 0.12, 0.87]], ['B+', [BP[0], 0.13, 1.5]]],
-  () => [['降壓 IC', [-0.98, 0.18, -0.42]], ['電感 L', [-1.0, 0.36, 0.02]], ['輸入電容', [-0.98, 0.16, -0.7]], ['輸出電容', [-0.98, 0.16, 0.5]]],
-  () => [['六芯小接頭：電壓、電流、5 V', [1.05, 0.25, 0]], ['往飛控', [3.15, 0.3, 0]]],
+  () => [['電池 XT60', [0.5, -0.1, 3.5]], ['分流電阻', [BP[0] - 0.35, 0.15, 1.0]], ['正極銅面', [0, 0.05, -0.3]], ['負極銅環', [-RM, 0.05, -0.2]], ['往四顆電變', [escBoxes[2].position.x + 0.5, 0, escBoxes[2].position.z + 0.9]], ['降壓轉換器', [-1.05, 0.35, -0.2]], ['往飛控', [3.4, 0.1, 0.2]]],
+  () => [['正極銅面', [0, 0.05, -0.3]], ['負極銅環', [RM, 0.05, 0.75]], ['分流電阻', [BP[0] - 0.4, 0.15, 1.0]], ['電容（吸收突波）', [0, 0.5, -1.35]]],
+  () => [['R1', [0.8, 0.12, 0.92]], ['R2', [0.8, 0.12, 1.2]], ['B−（外環）', [BN[0] + 0.45, 0.05, 1.5]]],
+  () => [['分流電阻 R<sub>s</sub>', [BP[0] - 0.4, 0.15, 0.95]], ['電流放大器', [0.32, 0.12, 0.84]], ['Kelvin 走線', [0.0, 0.05, 1.25]], ['B+', [BP[0] - 0.35, 0.05, 1.5]]],
+  () => [['降壓 IC', [-0.78, 0.08, -0.27]], ['電感 L', [-0.68, 0.2, 0.14]], ['輸入電容', [-0.8, 0.08, -0.5]], ['輸出電容', [-0.75, 0.08, 0.5]]],
+  () => [['六芯小接頭：電壓、電流、5 V', [1.2, 0.35, -0.35]], ['往飛控', [3.4, -0.05, 0.6]]],
 ];
 
 // ---------- 說明欄 ----------

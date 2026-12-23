@@ -4,9 +4,9 @@
 //   read() → { T: [引擎, 副軸, 主軸, 差速器, 後輪] 扭矩 N·m, n: 各軸 rpm, i: 累計傳動比, F 推地的力 N, Fm 抓地上限 N, slip 會不會打滑, kmh 車速, teeth: [副變速主動, 從動, 主變速主動, 從動] }
 // 齒數比讀 tr-trb.js、tractor-drive.js；總效率 0.85、附著係數 0.7、後軸荷重 65%、輪胎半徑 0.66 m 為估計值，與曳引機頁相同。
 import * as THREE from 'three';
-import * as G from './part-geo.js?v=1370';
-import { TEETH, RANGE, MAIN, SEL, GEAR_I, SLV } from './tr-trb.js?v=1370';
-import { BEVEL, FINAL, DIFF_X, AX_X, AX_Y, Y0, YC, DROP } from './tractor-drive.js?v=1370';
+import * as G from './part-geo.js?v=1380';
+import { TEETH, RANGE, MAIN, SEL, GEAR_I, SLV } from './tr-trb.js?v=1380';
+import { BEVEL, FINAL, DIFF_X, AX_X, AX_Y, Y0, YC, DROP } from './tractor-drive.js?v=1380';
 
 const TAU = Math.PI * 2, G9 = 9.81, fmt = (x, d = 0) => (+x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 const C = { force: '#e8590c', arm: '#1971c2', in: '#f2a33a', out: '#5b8def', mid: '#4dab8c', steel: '#c9d1da', dark: '#8b96a3', rubber: '#5c6570' };

@@ -63,7 +63,7 @@
     ] },
     // 無人機的元件頁：出現處的 goto 用 'drone:零件-編號'，直接打開整機頁那個零件的說明欄
     { id: 'prop', layer: 2, name: '螺旋槳', en: 'Propeller', page: 'prop:0', 出現處: [{ topic: 'drone', num: '2', label: '螺旋槳', goto: 'drone:prop-M1' }] },
-    { id: 'motor', layer: 2, name: '馬達', en: 'Motor', page: 'motor:0', 出現處: [{ topic: 'drone', num: '3', label: '馬達', goto: 'drone:motor-M1' }] },
+    { id: 'motor', layer: 2, name: '馬達', en: 'Motor', page: 'motor:7', 出現處: [{ topic: 'drone', num: '3', label: '馬達', goto: 'drone:motor-M1' }] },
     { id: 'esc', layer: 2, name: '電子調速器', en: 'ESC', page: 'esc:0', theory: ['energy'], 出現處: [{ topic: 'drone', num: '4', label: '電子調速器', goto: 'drone:esc-M1' }] },
     { id: 'battery', layer: 2, name: '鋰電池', en: 'Li-ion Battery', page: 'battery:0', theory: ['energy'], 出現處: [{ topic: 'drone', num: '5', label: '鋰電池', goto: 'drone:battery-main' }] },
     { id: 'pm', layer: 2, name: '分電板', en: 'Power Module', page: 'pm:0', 出現處: [{ topic: 'drone', num: '6', label: '分電板', goto: 'drone:pm-main' }] },
@@ -81,6 +81,7 @@
       { topic: 'tractor', num: '2.4', label: '冷卻：散熱器、水泵與風扇', goto: 'machinery:4', short: '冷卻' },
       { topic: 'car', num: '2.4', label: '冷卻：引擎兩側水箱與電動風扇', goto: 'car:4', short: '冷卻' },
     ] },
+    { id: 'magnet', layer: 3, name: '電磁力', en: 'Electromagnetism', page: 'magnet:0', 出現處: [] },
     { id: 'pressure', layer: 3, name: '流體壓力', en: 'Fluid Pressure', page: 'pressure:0', 出現處: [] },
     { id: 'torque', layer: 3, name: '力矩與傳動比', en: 'Torque & Gear Ratio', page: 'torque:0', 出現處: [
       { topic: 'tractor', num: '3.4', label: '最終減速與煞車：9 齒帶 54 齒', goto: 'machinery:9', short: '最終減速' },
@@ -90,6 +91,7 @@
     ] },
   ];
   const byId = Object.fromEntries(CONCEPTS.map(c => [c.id, c]));
+  for (const id of ['motor', 'esc', 'sensor', 'comms']) (byId[id].theory = byId[id].theory || []).push('magnet');   // 用到電磁力的元件
   const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   const topicOf = t => window.TOPIC_REG.get(t) || {}, topicName = t => topicOf(t).name || t;
   // 一個出現處的連結：沿用全站的 data-goto 點擊處理（js/core/links.js）

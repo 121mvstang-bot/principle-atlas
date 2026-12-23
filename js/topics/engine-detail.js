@@ -14,8 +14,8 @@
 // 零件點選：每個網格在 userData 標 pid（mach-parts.js 的零件群組）與 sub（專屬零件名稱），由 tractor-lab.js 的 pkClassify 讀取。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { weld, merged, sliceZ } from './tr-cad.js?v=1370';
-import { makeLobeOne } from './cam-lobe.js?v=1370';
+import { weld, merged, sliceZ } from './tr-cad.js?v=1380';
+import { makeLobeOne } from './cam-lobe.js?v=1380';
 
 // c：tractor-lab.js 提供的環境（見 engDetailCtx）
 export function buildEngineDetail(c) {

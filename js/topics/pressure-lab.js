@@ -3,11 +3,11 @@
 // 只用水、管子、活塞、重物示範；泵、閥、油缸的構造在 #hydraulic，機器上的位置與數字在曳引機第 4 章
 // 顏色：水（油）由藍到紅 = 壓力由低到高（hyd-kit.js ramp），橘 = 力與可以拖的東西
 import * as THREE from 'three';
-import { createLab, firstVisit, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1370';
-import { contactShadow } from './mach-light.js?v=1370';
-import * as PG from './part-geo.js?v=1370';
-import { turned, tubeT, rodT, rbox, hexTube, merge } from './lab-parts.js?v=1370';
-import { hydKit, C, TAU, clamp, lerp, lathe, ramp, rampCss } from './hyd-kit.js?v=1370';
+import { createLab, firstVisit, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1380';
+import { contactShadow } from './mach-light.js?v=1380';
+import * as PG from './part-geo.js?v=1380';
+import { turned, tubeT, rodT, rbox, hexTube, merge } from './lab-parts.js?v=1380';
+import { hydKit, C, TAU, clamp, lerp, lathe, ramp, rampCss } from './hyd-kit.js?v=1380';
 
 const G = 9.81, RHO = 1000;
 // ---------- 規格（教學模型的設定值） ----------

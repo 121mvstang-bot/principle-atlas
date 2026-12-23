@@ -1,9 +1,12 @@
 // 原理圖鑑｜無人機 2 螺旋槳原理：共用的 3D 舞台
 // 七個步驟都用同一顆螺旋槳。換步驟時只移動攝影機、開關圖層（流管、粒子、剖面卡、槳盤負載、聲波、地面）。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1370';
+import * as PG from './part-geo.js?v=1380';
+import { droneKit } from './drone-kit.js?v=1380';
+import { outrunner } from './motor-geo.js?v=1380';
+import { lat as lathe } from './drone-scene.js?v=1380';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1370';
+import { limitZoom } from './zoom-limit.js?v=1380';
 
 const TAU = Math.PI * 2, U = 10;              // 1 m = 10 場景單位
 const COL = { acc: '#e2551b', ink: '#17202b', air: '#3f63c9', v: '#9a4fbf', lift: '#2f9e44', drag: '#e03131', muted: '#5b6573' };
@@ -26,41 +29,43 @@ export function createStage(canvas, api) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.localClippingEnabled = true; renderer.setClearColor(0x000000, 0);
   const scene = new THREE.Scene();
-  evenLights(scene);   // 四面均勻打光（mach-light.js）
+  const Kit = droneKit(renderer, scene, { c: [0, -0.4, 0], r: 2.6 }), { M } = Kit;
   const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 200);
   camera.position.set(6, 3, 8);
   const controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.dampingFactor = 0.12; controls.enablePan = false; limitZoom(controls, canvas);
 
   // ---------- 螺旋槳（依 D、P、B 生成，扭轉與弦長和 BEMT 一致） ----------
   const prop = new THREE.Group(); scene.add(prop);
-  const bladeMat = new THREE.MeshStandardMaterial({ color: COL.acc, roughness: 0.55, metalness: 0.05, side: THREE.DoubleSide });
-  const refMat = bladeMat.clone();             // 第一片葉片：剖面步驟時在 r 處切開
-  const clip = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 1);
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 32), new THREE.MeshStandardMaterial({ color: '#3d4652', roughness: 0.5 }));
-  const bell = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 40), new THREE.MeshStandardMaterial({ color: '#59626e', roughness: 0.5, metalness: 0.4 }));
-  scene.add(bell);
+  const bladeMat = new THREE.MeshStandardMaterial({ color: COL.acc, roughness: 0.36, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.9 });
+  const clip = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 1);   // 第一片葉片：剖面步驟時在 r 處切開
+  const hub = new THREE.Group(), bell = new THREE.Group(); scene.add(bell);
+  // 槳轂：車出來的圓盤（中孔、上下凸緣）＋墊圈與自鎖螺帽；馬達：外轉子（motor-geo.js），2807 大小
+  hub.add(M(lathe([[0.025, -0.05], [0.074, -0.05], [0.09, -0.036], [0.094, 0], [0.09, 0.03], [0.07, 0.042], [0.066, 0.036], [0.025, 0.036]], 0.004, 56), bladeMat), M(PG.alongY(PG.nut(0.05, 0.35)).translate(0, 0.037, 0), '#aab2bb'));
+  { const o = outrunner(0.33, 0.15), S = new THREE.Group(), rot = new THREE.Group(); S.scale.setScalar(0.5); S.position.y = -0.135; bell.add(S); S.add(rot); bell.userData.rot = rot;
+    rot.add(M(o.bell, '#4a525d'), M(PG.merge(...Array.from({ length: 14 }, (_, i) => o.magnet.clone().rotateY(i / 14 * TAU))), '#c3c9d1', false)); S.add(M(o.base.clone().translate(0, -0.2, 0), '#3a424c'), M(PG.merge(o.core), '#8d96a3', false), M(PG.merge(...Array.from({ length: 12 }, (_, i) => o.coil.clone().rotateY(i / 12 * TAU))), '#c47a3d', false));
+    for (const L of o.leads) S.add(M(L.skin.clone().translate(0, -0.2, 0), '#23272c', false)); }
   let geoKey = '', R = 1, blades = [];
   function bladeGeo() {
-    const Rm = ps.D * 0.0254 / 2, Rs = Rm * U, N = 30, P = FOIL.length, pos = [], idx = [];
+    const Rm = ps.D * 0.0254 / 2, Rs = Rm * U, N = 40, P = FOIL.length, pos = [], idx = [], r0 = Math.min(0.12, 0.07 / Rs), rb = 0.24;
+    // rr ≥ 0.24：翼型剖面（弦長、扭轉和 BEMT 相同）；往內慢慢變成厚的圓角根部，接進槳轂
     for (let i = 0; i <= N; i++) {
-      const rr = 0.12 + 0.88 * i / N, r = rr * Rm;
+      const rr = r0 + (0.9985 - r0) * (1 - Math.pow(1 - i / N, 1.25)), r = Math.max(rr, 0.14) * Rm, w = Math.min(1, Math.max(0, (rr - r0) / (rb - r0))), k = w * w * (3 - 2 * w);
       let c = 1.35 * Rm * (0.20 - 0.10 * rr);
-      if (rr > 0.9) c *= Math.sqrt(Math.max(0.04, 1 - ((rr - 0.9) / 0.1) ** 2));
-      if (rr < 0.2) c *= 0.55 + 0.45 * (rr - 0.12) / 0.08;
-      const beta = Math.atan(ps.P * 0.0254 / (TAU * r));
-      for (const [xc, yy] of FOIL) { const [z, y] = secZY(xc, yy, c * U, beta); pos.push(rr * Rs, y, z); }
+      if (rr > 0.9) c *= Math.sqrt(Math.max(0.012, 1 - ((rr - 0.9) / 0.1) ** 2));
+      const beta = Math.atan(ps.P * 0.0254 / (TAU * r)) * (0.35 + 0.65 * k);
+      FOIL.forEach(([xc, yy], j) => { const a = j / P * TAU, root = [0.03 * Math.cos(a) * 1.7, -0.006 - 0.03 * Math.sin(a - Math.PI)], [z, y] = secZY(xc, yy, c * U, beta), cr = Math.cos(beta), sr = Math.sin(beta), rz = root[0] * cr - root[1] * sr, ry = root[0] * sr + root[1] * cr; pos.push(rr * Rs, ry + (y - ry) * k, rz + (z - rz) * k); });
     }
     for (let i = 0; i < N; i++) for (let k = 0; k < P; k++) { const a = i * P + k, b = i * P + (k + 1) % P, c2 = a + P, d = b + P; idx.push(a, c2, b, b, c2, d); }
+    { const b0 = N * P, n = pos.length / 3; let y = 0, z = 0; for (let k = 0; k < P; k++) { y += pos[(b0 + k) * 3 + 1] / P; z += pos[(b0 + k) * 3 + 2] / P; } pos.push(0.9995 * Rs, y, z); for (let k = 0; k < P; k++) idx.push(b0 + k, n, b0 + (k + 1) % P); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
   }
   function rebuild() {
     const key = ps.D + '|' + ps.P + '|' + ps.B; if (key === geoKey) return; geoKey = key;
     R = ps.D * 0.0254 / 2 * U;
-    blades.forEach(b => { prop.remove(b); b.geometry.dispose(); }); blades = [];
+    blades.forEach(b => { prop.remove(b); b.geometry.dispose(); b.children.forEach(c => c.geometry.dispose()); }); blades = [];
     const g = bladeGeo();
-    for (let k = 0; k < ps.B; k++) { const m = new THREE.Mesh(k ? g : g.clone(), k ? bladeMat : refMat); m.rotation.order = 'YXZ'; m.rotation.y = k * TAU / ps.B; prop.add(m); blades.push(m); }
-    hub.scale.set(0.08 * R, 0.07 * R, 0.08 * R); prop.add(hub);
-    bell.scale.set(0.15 * R, 0.16 * R, 0.15 * R); bell.position.y = -0.12 * R;
+    for (let k = 0; k < ps.B; k++) { const m = M(k ? g : g.clone(), bladeMat, true, k ? {} : { planes: [clip] }); m.rotation.order = 'YXZ'; m.rotation.y = k * TAU / ps.B; prop.add(m); blades.push(m); }
+    prop.add(hub);
     disk.scale.setScalar(R); ring.scale.setScalar(R); tipRing.scale.setScalar(R); trail.scale.setScalar(R);
     diskKey = '';
   }
@@ -68,19 +73,23 @@ export function createStage(canvas, api) {
   // ---------- 圖層 ----------
   // 動量：流管（旋轉曲面）＋粒子
   const tubeMat = new THREE.MeshBasicMaterial({ color: COL.air, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false });
+  tubeMat.onBeforeCompile = sh => {   // 玻璃感：正對視線處幾乎透明，邊緣較濃
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 fN, fV;').replace('#include <project_vertex>', '#include <project_vertex>\nfN = normalMatrix * normal; fV = -mvPosition.xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 fN, fV;').replace('#include <opaque_fragment>', 'diffuseColor.a *= 0.35 + 3.2 * pow(1.0 - abs(dot(normalize(fN), normalize(fV))), 2.2);\n#include <opaque_fragment>'); };
   const tubeEdge = new THREE.LineBasicMaterial({ color: COL.air, transparent: true, opacity: 0.6 });
   let tube = null, tubeLines = null, tubeKey = '';
   const NP = 600, K = 9, pPos = new Float32Array(NP * 3), pCol = new Float32Array(NP * 3);
   const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
   const dot = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.arc(16, 16, 14, 0, TAU); g.fill(); return new THREE.CanvasTexture(c); })();
-  const pMat = new THREE.PointsMaterial({ size: 0.06, map: dot, alphaTest: 0.3, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false, sizeAttenuation: true });
+  const pMat = new THREE.PointsMaterial({ size: 0.045, map: dot, alphaTest: 0.3, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false, sizeAttenuation: true });
   const points = new THREE.Points(pGeo, pMat); scene.add(points);
   const parts = Array.from({ length: NP }, () => ({ s: null, f: Math.sqrt(Math.random()), th: Math.random() * TAU, j: Math.random(), h: new Float32Array(K * 3), n: 0 }));
   // 軌跡：每顆粒子保留最近 K 個位置，畫成尾端漸淡的線
-  const tPos = new Float32Array(NP * (K - 1) * 6), tCol = new Float32Array(NP * (K - 1) * 8);
-  const tGeo = new THREE.BufferGeometry(); tGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3)); tGeo.setAttribute('color', new THREE.BufferAttribute(tCol, 4));
-  const tMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 1, depthWrite: false });
-  const trails = new THREE.LineSegments(tGeo, tMat); trails.frustumCulled = false; scene.add(trails);
+  // 每段是一片朝鏡頭的細帶，頭寬尾尖
+  const NQ = NP * (K - 1), tPos = new Float32Array(NQ * 12), tCol = new Float32Array(NQ * 16), tIdx = new Uint16Array(NQ * 6); for (let i = 0; i < NQ; i++) tIdx.set([4 * i, 4 * i + 1, 4 * i + 2, 4 * i, 4 * i + 2, 4 * i + 3], 6 * i);
+  const tGeo = new THREE.BufferGeometry(); tGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3)); tGeo.setAttribute('color', new THREE.BufferAttribute(tCol, 4)); tGeo.setIndex(new THREE.BufferAttribute(tIdx, 1));
+  const tMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide });
+  const trails = new THREE.Mesh(tGeo, tMat); trails.frustumCulled = false; scene.add(trails);
   let hAcc = 0;
   // 剖面：r/R 圓環＋剖面卡（2D 畫布貼在 3D 平面上）
   const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.006, 6, 96), new THREE.MeshBasicMaterial({ color: COL.air })); ring.rotation.x = Math.PI / 2; scene.add(ring);
@@ -100,10 +109,13 @@ export function createStage(canvas, api) {
   let emit = 0;
   // 地面
   const ground = new THREE.Group();
-  const gPlane = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshBasicMaterial({ color: '#d9dde2', transparent: true, opacity: 0.35, depthWrite: false })); gPlane.rotation.x = -Math.PI / 2; ground.add(gPlane);
-  const grid = new THREE.GridHelper(40, 80, 0xa3abb5, 0xc9ced5); grid.position.y = 0.002; ground.add(grid); scene.add(ground);
+  ground.add(M(lathe([[0, -0.14], [3.0, -0.14], [3.0, -0.03], [2.97, 0], [0, 0]], 0.01, 96), Kit.plastic('#8b929b', { roughness: 1, envMapIntensity: 0.4 })));   // 混凝土起降台：外圈黃線、中間 H
+  { const p = [lathe([[2.58, 0], [2.7, 0], [2.7, 0.006], [2.58, 0.006]], 0, 96), lathe([[1.2, 0], [1.27, 0], [1.27, 0.006], [1.2, 0.006]], 0, 72)], bx = (w, d, x) => new THREE.BoxGeometry(w, 0.006, d).translate(x, 0.004, 0).toNonIndexed(); p.push(bx(0.16, 1.1, -0.36), bx(0.16, 1.1, 0.36), bx(0.6, 0.16, 0)); ground.add(M(PG.merge(...p), Kit.plastic('#c98a12', { roughness: 1, envMapIntensity: 0.3 }), false)); }
+  ground.traverse(o => { o.renderOrder = -2; }); trails.renderOrder = points.renderOrder = 1;   // 淡入淡出會把起降台設成透明材質：先畫地面，氣流才不會被蓋掉
+  scene.add(ground);
   // 箭頭（推力、誘導速度）
-  const arrow = col => { const a = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(), 1, col, 0.18, 0.1); a.line.material.linewidth = 2; scene.add(a); return a; };
+  const arrow = col => { const a = new THREE.Group(), mt = Kit.toon(col), sh = M(new THREE.CylinderGeometry(1, 1, 1, 20).translate(0, 0.5, 0).toNonIndexed(), mt, true, { shadow: false }), hd = M(lathe([[0, 0], [1, 0], [0, 1]], 0.03, 28), mt, true, { shadow: false }); a.add(sh, hd); scene.add(a);
+    a.setDirection = d => a.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); a.setLength = (l, h, w) => { const H = h * 1.35, W = w * 0.95; sh.scale.set(W * 0.36, Math.max(0.01, l - H * 0.95), W * 0.36); hd.scale.set(W, H, W); hd.position.y = Math.max(0.01, l - H); }; return a; };
   const aT = arrow(COL.acc), aVi = arrow(COL.v), aV2 = arrow(COL.v);
 
   // HTML 標籤
@@ -114,12 +126,12 @@ export function createStage(canvas, api) {
 
   // ---------- 鏡頭與圖層設定（每個步驟一組） ----------
   const SHOT = {
-    0: { pos: [3.4, 1.6, 6.4], tgt: [0, -1.2, 0], spin: true },
+    0: { pos: [3.2, 1.5, 6.0], tgt: [0, -1.0, 0], spin: true },
     1: { section: true, dist: 1, spin: false },
     2: { section: true, dist: 0.9, spin: false },
     3: { pos: [0.001, 5.2, 0.8], tgt: [0, 0, 0], spin: true },
     4: { pos: [0.001, 9, 1.6], tgt: [0, 0, 0], spin: true },
-    5: { pos: [2.7, 0.35, 3.9], tgt: [0, -0.75, 0], spin: true },
+    5: { pos: [3.0, 1.3, 5.6], tgt: [0, -0.7, 0], spin: true },
   };
   const LAYERS = { // 0–1 目標可見度
     tube: [1, 0, 0, 0, 0, 0], parts: [1, 0, 0, 0, 0, 1], ring: [0, 0, 0, 0, 0, 0], card: [0, 1, 1, 0, 0, 0],
@@ -263,11 +275,12 @@ export function createStage(canvas, api) {
       tmp.copy(ca).lerp(cb, Math.min(1, v / (2 * vi))); pCol[i * 3] = tmp.r; pCol[i * 3 + 1] = tmp.g; pCol[i * 3 + 2] = tmp.b;
       const H = p.h; if (shift || !p.n) { H.copyWithin(3, 0, (K - 1) * 3); p.n = Math.min(K, p.n + 1); } H[0] = pPos[i * 3]; H[1] = pPos[i * 3 + 1]; H[2] = pPos[i * 3 + 2];
       const o = i * (K - 1);
-      for (let k = 0; k < K - 1; k++) { const a = (o + k) * 6, c = (o + k) * 8, ok = k + 1 < p.n;
-        const b0 = k * 3, b1 = ok ? (k + 1) * 3 : b0;
-        tPos[a] = H[b0]; tPos[a + 1] = H[b0 + 1]; tPos[a + 2] = H[b0 + 2]; tPos[a + 3] = H[b1]; tPos[a + 4] = H[b1 + 1]; tPos[a + 5] = H[b1 + 2];
-        const a0 = (1 - k / (K - 1)) * 0.85, a1 = (1 - (k + 1) / (K - 1)) * 0.85;
-        tCol.set([tmp.r, tmp.g, tmp.b, a0, tmp.r, tmp.g, tmp.b, a1], c); }
+      const cx = camera.position.x - H[0], cy = camera.position.y - H[1], cz = camera.position.z - H[2], W0 = 0.0042 * controls.target.distanceTo(camera.position) / 6 * 1.6;
+      for (let k = 0; k < K - 1; k++) { const a = (o + k) * 12, c = (o + k) * 16, ok = k + 1 < p.n, b0 = k * 3, b1 = ok ? (k + 1) * 3 : b0;
+        const dx = H[b1] - H[b0], dy = H[b1 + 1] - H[b0 + 1], dz = H[b1 + 2] - H[b0 + 2]; let nx = dy * cz - dz * cy, ny = dz * cx - dx * cz, nz = dx * cy - dy * cx; const nl = Math.hypot(nx, ny, nz) || 1, w0 = W0 * (1 - k / (K - 1)) / nl * 2, w1 = W0 * (1 - (k + 1) / (K - 1)) / nl * 2;
+        tPos[a] = H[b0] + nx * w0; tPos[a + 1] = H[b0 + 1] + ny * w0; tPos[a + 2] = H[b0 + 2] + nz * w0; tPos[a + 3] = H[b0] - nx * w0; tPos[a + 4] = H[b0 + 1] - ny * w0; tPos[a + 5] = H[b0 + 2] - nz * w0;
+        tPos[a + 6] = H[b1] - nx * w1; tPos[a + 7] = H[b1 + 1] - ny * w1; tPos[a + 8] = H[b1 + 2] - nz * w1; tPos[a + 9] = H[b1] + nx * w1; tPos[a + 10] = H[b1 + 1] + ny * w1; tPos[a + 11] = H[b1 + 2] + nz * w1;
+        const a0 = (1 - k / (K - 1)) * 0.8, a1 = (1 - (k + 1) / (K - 1)) * 0.8; for (let j = 0; j < 4; j++) { tCol[c + 4 * j] = tmp.r; tCol[c + 4 * j + 1] = tmp.g; tCol[c + 4 * j + 2] = tmp.b; tCol[c + 4 * j + 3] = j < 2 ? a0 : a1; } }
     });
     pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true; tGeo.attributes.position.needsUpdate = true; tGeo.attributes.color.needsUpdate = true;
   }
@@ -283,7 +296,7 @@ export function createStage(canvas, api) {
   // ---------- 主要更新 ----------
   const clock = new THREE.Clock();
   const fade = (key, obj, dt, base = 1) => { const tgt = LAYERS[key][ps.step]; vis[key] += (tgt - vis[key]) * Math.min(1, dt * 5); const v = vis[key]; [].concat(obj).forEach(o => { o.visible = v > 0.02; o.traverse?.(m => { if (m.material && 'opacity' in m.material) { m.material.transparent = true; m.material.opacity = (m.material.userData.base ??= m.material.opacity) * v * base; } }); }); return v; };
-  function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); Kit.outlineMat.uniforms.res.value.set(w, h); }
   new ResizeObserver(resize).observe(canvas);
 
   function frame() {
@@ -305,7 +318,7 @@ export function createStage(canvas, api) {
     // 剖面位置
     const st = phys.sectionAt();
     const rCut = ps.rr * R, c = st.c * U;
-    clip.constant = rCut; refMat.clippingPlanes = S.section && vis.card > 0.05 ? [clip] : [];
+    clip.constant = S.section && vis.card > 0.05 ? rCut : 1e3; bell.userData.rot.rotation.y = spinAng;
     ring.scale.setScalar(rCut);
     card.scale.set(4.2 * c, 2.9 * c, 1); card.position.set(rCut + 0.002, 0.15 * c, -0.25 * c);
     if (S.section) { const v = sectionView();

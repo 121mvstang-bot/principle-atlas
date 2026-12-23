@@ -2,11 +2,11 @@
 // 飛控板（Pixhawk 6C Mini，1 單位 = 10 mm）放在原點；右側依序排著放大的 MEMS 加速度計、MEMS 陀螺儀、氣壓計剖面，
 // 左側是 GPS 磁力計與電源線。換步驟只移動鏡頭、開關圖層。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1370';
+import { evenLights } from './mach-light.js?v=1380';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { group as quadGroup } from '../drone/quad-model.js?v=1370';
-import { limitZoom } from './zoom-limit.js?v=1370';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1370';
+import { group as quadGroup } from '../drone/quad-model.js?v=1380';
+import { limitZoom } from './zoom-limit.js?v=1380';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1380';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scanvas'), stage = canvas.parentElement, info = $('sninfo');
@@ -280,7 +280,7 @@ const STEPS = [
     calc: fx(`p = p<sub>0</sub> (1 − ${T('s-h', 'h')} ÷ 44330)<sup>5.255</sup>`, 'c-p') + fx('Δh ≈ −Δp ÷ (ρ g)', 'c-dh') + res([['r-rho', '空氣密度'], ['r-hres', '分得出的高度']]) + gloss([['p<sub>0</sub>', '海平面的標準氣壓，1013.25 hPa。'], ['ρ', '空氣密度（kg/m³）。']]),
     notes: list(['槳吹的風、飛得快、靠近地面，都會讓讀數跑掉，所以要貼泡棉、外殼的孔也要挑位置。', '晶片同時量溫度，用來修正電阻受熱的變化。']), src: REFS }) },
   { t: '指北的敵人', html: () => step({
-    p: ['磁力計像指南針，靠地球的磁場找北邊。電線通了電，周圍也會冒出磁場，大電流的電池線靠近一點，指針就被拉歪，飛控以為機頭偏了，會往錯的方向修。',
+    p: ['磁力計像指南針，靠地球的磁場找北邊。電線通了電，<a href="#magnet" data-goto="magnet:1">周圍也會冒出磁場</a>，大電流的電池線靠近一點，指針就被拉歪，飛控以為機頭偏了，會往錯的方向修。',
       '把電線拉近、把電流調大，看紫色箭頭怎麼偏。改成正負線並排，兩條線的磁場方向相反，大半互相抵消。所以 GPS 和磁力計要離電源線遠遠的，紅黑線也要貼在一起走。'],
     act: ctl('s-I', '電線的電流', 0, 120, 1) + ctl('s-r', '離磁力計多遠', 2, 30, 1) + `<div class="ctl"><label>走線</label>${seg('s-pair', [[0, '只有一條'], [1, '正負並排']], ss.pair)}</div>`,
     out: res([['r-psi', '方向最多偏'], ['r-bw', '電線的磁場']]),

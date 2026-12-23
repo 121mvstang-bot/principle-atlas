@@ -3,10 +3,12 @@
 // 相機前方畫出視野錐（view frustum），遠處放幾棵樹與房子當參考。說明欄的「預覽」是 2D 畫布模擬的相機畫面。
 // 1 單位 = 10 mm。換步驟只移動鏡頭、開關圖層。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1370';
+import * as PG from './part-geo.js?v=1380';
+import { droneKit } from './drone-kit.js?v=1380';
+import { realQuad, farSkip, treeGeo, house as makeHouse, turf, lat as lathe, up, SPIN } from './drone-scene.js?v=1380';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1370';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1370';
+import { limitZoom } from './zoom-limit.js?v=1380';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1380';
 
 const $ = id => document.getElementById(id);
 const canvas = $('camcanvas'), stage = canvas.parentElement, info = $('caminfo');
@@ -33,86 +35,84 @@ if (window.LAYERS) window.LAYERS.camera = [
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 const scene = new THREE.Scene();
-evenLights(scene);
-const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 600);
+const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 600);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 4; controls.maxDistance = 160;
 limitZoom(controls, canvas);
-const gradientMap = new THREE.DataTexture(new Uint8Array([140, 210, 255]), 3, 1, THREE.RedFormat);
-gradientMap.minFilter = gradientMap.magFilter = THREE.NearestFilter; gradientMap.needsUpdate = true;
-const outlineMat = new THREE.ShaderMaterial({
-  uniforms: { color: { value: new THREE.Color('#1c2a3a') }, px: { value: 1.0 }, res: { value: new THREE.Vector2(1, 1) } },
-  vertexShader: `uniform float px; uniform vec2 res;
-    void main() { vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      vec3 vn = normalize(normalMatrix * normal); vec2 dir = normalize((projectionMatrix * vec4(vn, 0.0)).xy + 1e-6);
-      clip.xy += dir * px * 2.0 / res * clip.w; gl_Position = clip; }`,
-  fragmentShader: `uniform vec3 color; void main() { gl_FragColor = vec4(color, 1.0); }`,
-  side: THREE.BackSide,
-});
-const toon = (c, o = {}) => new THREE.MeshToonMaterial(Object.assign({ color: c, gradientMap }, o));
-function M(geom, color, outline = true) {
-  const m = new THREE.Mesh(geom, typeof color === 'string' ? toon(color) : color);
-  if (outline) m.add(new THREE.Mesh(geom, outlineMat));
-  return m;
-}
+const K = droneKit(renderer, scene, { c: [4, 0, 0], r: 14 }), { M, outlineMat } = K;
 const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
 const cyl = (r, h, n = 28) => new THREE.CylinderGeometry(r, r, h, n);
 const put3 = (par, m, x, y, z) => { m.position.set(x, y, z); par.add(m); return m; };
-const bar = (par, a, b, r, color) => {   // 兩點之間的方管
-  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), L = d.length();
-  const m = M(box(r, L, r), color); m.position.copy(A).add(B).multiplyScalar(0.5);
-  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); par.add(m); return m;
-};
 
-// ---------- 地面與參考物 ----------
-const ground = new THREE.Mesh(new THREE.CircleGeometry(90, 48), toon('#e9f0e4')); ground.rotation.x = -Math.PI / 2; ground.position.y = -14; scene.add(ground);
-const props = new THREE.Group(); scene.add(props);
-for (const [x, z, s] of [[36, -14, 1.2], [40, 9, 1.5], [46, -2, 1.1], [33, 18, 1.0], [50, -20, 1.4], [30, -26, 1.1]]) {
-  put3(props, M(cyl(0.5 * s, 4 * s, 10), '#8d6e63'), x, -14 + 2 * s, z);
-  put3(props, M(new THREE.ConeGeometry(2.4 * s, 6 * s, 14), '#69a35a'), x, -14 + 6.5 * s, z);
-}
-const house = new THREE.Group(); house.position.set(42, -14, 0); props.add(house);
-put3(house, M(box(7, 5, 8), '#f1e3c8'), 0, 2.5, 0);
-const roof = M(new THREE.ConeGeometry(6.4, 3.4, 4), '#c0533a'); roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, 1.25); put3(house, roof, 0, 6.7, 0);
+// ---------- 小風景（第 1 步的被攝物；縮小的模型） ----------
+const props = new THREE.Group(); props.position.set(30.5, -8.4, 0); scene.add(props);
+{ const g = turf(K, { L: 11, W: 19, D: 0.9, seed: 5 }); props.add(g); const h = makeHouse(K); h.scale.setScalar(0.82); h.position.set(1.4, 0.02, 0.4); props.add(h);
+  const bark = K.plastic('#6b5442', { roughness: 0.95 }), leaves = ['#4f8a45', '#5f9a4c', '#437a3f'].map(c => K.plastic(c, { roughness: 0.95 }));
+  [[-2.6, -5.6, 5.6, 1], [1.9, -7.4, 6.6, 2], [-3.4, 5.4, 4.6, 3], [2.6, 7.2, 6.2, 4], [3.6, -4.2, 5.0, 5]].forEach(([x, z, H, i]) => { const t = treeGeo(i, H), o = new THREE.Group(); o.position.set(x, 0, z); o.add(M(t.wood, bark), M(t.leaf, leaves[i % 3])); props.add(o); });
+  const path = new THREE.Mesh(up(PG.poly([[-5.4, -1.1], [-3.8, -0.8], [-1.6, -0.9], [-1.6, 0.1], [-3.8, 0.4], [-5.4, 0.2]], 0.3), 0.04, 0.09, { b: 0.01 }), K.plastic('#cdbfa3', { roughness: 1 })); path.receiveShadow = true; props.add(path);
+  const post = z => PG.merge(lathe([[0, 0], [0.11, 0], [0.07, 5.4], [0, 5.42]], 0.01, 12).translate(-4.2, 0, z), PG.slab(PG.rect(0.12, 0.12, 0.02), z - 0.75, z + 0.75, { b: 0.01 }).translate(-4.2, 5.0, 0), ...[-0.62, 0.62].map(d => lathe([[0, 5.06], [0.06, 5.06], [0.05, 5.24], [0, 5.25]], 0.01, 10).translate(-4.2, 0, z + d)));
+  props.add(M(PG.merge(post(-3.4), post(3.6)), K.plastic('#8d9299', { roughness: 0.8 }))); props.add(M(PG.merge(...[-0.62, 0.62].map(d => PG.tubeAlong([[-4.2, 5.25, -3.4 + d], [-4.2, 4.75, 0.1 + d], [-4.2, 5.25, 3.6 + d]], 0.022, 20, 5))), '#2f363f', false)); }
 
-// ---------- 機身（上方）與雲台 ----------
+// ---------- 機身（第 4、5 步是整架；前三步只留雲台上方那片碳板） ----------
 const bodyG = new THREE.Group(); scene.add(bodyG);
-put3(bodyG, M(box(16, 0.7, 12), '#3d4450'), 0, 3.2, 0);
-for (const s of [-1, 1]) for (const t of [-1, 1]) { const a = bar(bodyG, [0, 3.2, 0], [s * 13, 3.2, t * 13], 0.9, '#2b2f36');
-  put3(bodyG, M(cyl(1.6, 1.6), '#868e96'), s * 13, 4.2, t * 13); }
-put3(bodyG, M(box(6, 0.4, 6), '#ced4da'), 0, 1.9, 0);                       // 減震板
-for (const [x, z] of [[2.4, 2.4], [-2.4, 2.4], [2.4, -2.4], [-2.4, -2.4]]) put3(bodyG, M(new THREE.SphereGeometry(0.55, 14, 10), '#7048e8'), x, 2.5, z);
+const RQ = realQuad(K, { skip: farSkip, paint: p => (p.part === 'rx' && p.mat === 'white' ? '#3d444d' : null) }); RQ.root.scale.setScalar(10); RQ.root.position.y = 3.55; bodyG.add(RQ.root); RQ.cam.rotation.x = 25 * D2R;
+const HOLES = [[2.4, 2.4], [-2.4, 2.4], [2.4, -2.4], [-2.4, -2.4]], stub = new THREE.Group(); bodyG.add(stub);
+stub.add(M(up(PG.poly([[-6.4, -3.4, -0.8], [-2.2, -3.9, -1], [4.6, -3.7, -1], [6.2, -2.0, -0.8], [6.2, 2.0, -0.8], [4.6, 3.7, -1], [-2.2, 3.9, -1], [-6.4, 3.4, -0.8]], 0.4), 3.22, 3.6, { b: 0.04, holes: [PG.circle(0.8, 0, 0, 28), PG.rect(1.0, 3.2, 0.35, 4.2, 0), PG.rect(1.0, 3.6, 0.35, -4.4, 0)] }), '#2a2d32'));
+// 減震座：上板鎖在機身，下板吊雲台，中間四顆橡膠球（紫色）
+const dampG = new THREE.Group(); bodyG.add(dampG); const disc = (r, y0, y1, x, z, c = 0.03) => lathe([[0, y0], [r, y0], [r, y1], [0, y1]], c, 24).translate(x, 0, z), xPlate = (y0, y1, w) => up(PG.poly([[-3.1, -3.1, -0.7], [-1.7, -3.1, -0.7], [-0.9, -1.5, -0.6], [0.9, -1.5, -0.6], [1.7, -3.1, -0.7], [3.1, -3.1, -0.7], [3.1, -1.7, -0.7], [1.5, -0.9, -0.6], [1.5, 0.9, -0.6], [3.1, 1.7, -0.7], [3.1, 3.1, -0.7], [1.7, 3.1, -0.7], [0.9, 1.5, -0.6], [-0.9, 1.5, -0.6], [-1.7, 3.1, -0.7], [-3.1, 3.1, -0.7], [-3.1, 1.7, -0.7], [-1.5, 0.9, -0.6], [-1.5, -0.9, -0.6], [-3.1, -1.7, -0.7]], 0.3), y0, y1, { b: 0.04, holes: [PG.circle(w, 0, 0, 28)] });
+dampG.add(M(xPlate(2.98, 3.2, 0.8), '#aeb6bf'), M(xPlate(1.72, 1.94, 0.45), '#c3c9d1'));
+dampG.add(M(PG.merge(...HOLES.map(([x, z]) => lathe([[0.14, 1.52], [0.32, 1.52], [0.32, 1.68], [0.2, 1.74], [0.2, 1.92], [0.4, 1.98], [0.6, 2.2], [0.66, 2.46], [0.6, 2.72], [0.4, 2.94], [0.2, 3.0], [0.2, 3.2], [0.32, 3.24], [0.3, 3.38], [0.14, 3.42]], 0.02, 26).translate(x, 0, z))), '#7048e8'));
+dampG.add(M(PG.merge(...[45, 135, 225, 315].flatMap(a => [PG.alongY(PG.capScrew(0.16)).translate(Math.cos(a * D2R) * 1.05, 1.94, Math.sin(a * D2R) * 1.05)])), '#8d96a3', false));
+
+// ---------- 三軸雲台 ----------
 const yawG = new THREE.Group(); yawG.position.set(0, 1.2, 0); bodyG.add(yawG);
-const mot = c => M(cyl(1.2, 1.0), c);
-const yawM = put3(yawG, mot('#495057'), 0, 0, 0);
-bar(yawG, [0, -0.6, 0], [-4.6, -0.6, 0], 0.7, '#adb5bd'); bar(yawG, [-4.6, -0.6, 0], [-4.6, -4.4, 0], 0.7, '#adb5bd');
-const rollG = new THREE.Group(); rollG.position.set(-4.6, -5, 0); yawG.add(rollG);
-const rollM = mot('#495057'); rollM.rotation.z = Math.PI / 2; put3(rollG, rollM, 0.3, 0, 0);
-bar(rollG, [0.9, 0, 0], [0.9, 0, 3.0], 0.7, '#adb5bd'); bar(rollG, [0.9, 0, 3.0], [4.6, 0, 3.0], 0.7, '#adb5bd');
-const pitchG = new THREE.Group(); pitchG.position.set(4.6, 0, 2.5); rollG.add(pitchG);
-const pitchM = mot('#495057'); pitchM.rotation.x = Math.PI / 2; pitchG.add(pitchM);
+// 扁平無刷馬達：定子座＋轉子蓋（溝槽、螺絲、空心軸），軸 +y，高約 1.0
+const motorPart = () => { const g = new THREE.Group(), H = [0, 1, 2, 3].map(i => PG.circle(0.13, Math.cos(i * TAU / 4 + 0.4) * 0.72, Math.sin(i * TAU / 4 + 0.4) * 0.72, 12));
+  g.add(M(lathe([[0.3, 0.16], [1.3, 0.16], [1.3, 0.34, 0.03], [1.22, 0.38], [1.22, 0.46], [0.3, 0.46]], 0.03, 44), '#2f363f'), M(lathe([[0.3, -0.5], [1.12, -0.5], [1.3, -0.38], [1.3, -0.02], [1.25, 0.0], [1.25, 0.05], [1.3, 0.07], [1.3, 0.13], [0.3, 0.13]], 0.025, 44), '#c3c9d1'));
+  g.add(M(PG.merge(up(PG.circle(1.02, 0, 0, 36), -0.56, -0.48, { b: 0.015, holes: [PG.circle(0.32, 0, 0, 20), ...H] }), ...[0, 1, 2, 3].map(i => PG.alongY(PG.flipX(PG.capScrew(0.11))).translate(Math.cos(i * TAU / 4 + 0.4 + TAU / 8) * 0.72, -0.55, Math.sin(i * TAU / 4 + 0.4 + TAU / 8) * 0.72))), '#9aa3ad', false), M(lathe([[0.16, -0.62], [0.27, -0.62], [0.27, 0.5], [0.16, 0.5]], 0.02, 20), '#d8ab3f', false)); return g; };
+// 鋁臂：沿曲線的圓角扁截面，端頭是圓盤
+const armBar = (path, w, t, g1) => { const S = PG.ovalSec(t, w, 18); return PG.merge(PG.bar(path, () => S, { n: 26 }), ...g1); };
+const yawM = motorPart(); yawG.add(yawM);
+yawG.add(M(armBar([[0.2, -0.78, 0], [-1.8, -0.8, 0], [-3.7, -1.1, 0], [-4.75, -2.2, 0], [-4.95, -3.8, 0], [-4.95, -5.9, 0]], 1.35, 0.42, [lathe([[0, -0.99], [1.02, -0.99], [1.02, -0.56], [0, -0.56]], 0.05, 34), PG.rod(1.02, -0.21, 0.21, 0.05, { n: 34 }).translate(-4.95, -6.2, 0)]), '#d3d8de'));
+const rollG = new THREE.Group(); rollG.position.set(-4.6, -6.2, 0); yawG.add(rollG);
+const rollM = motorPart(); rollM.rotation.z = Math.PI / 2; put3(rollG, rollM, 0.42, 0, 0);
+rollG.add(M(armBar([[1.18, -0.7, 0], [1.18, 0.9, 0], [1.3, 2.3, 0], [2.0, 3.25, 0], [3.3, 3.42, 0], [4.9, 3.42, 0]], 1.25, 0.4, [PG.rod(1.0, 0.98, 1.38, 0.05, { n: 34 }), PG.alongY(PG.rod(1.0, 3.22, 3.62, 0.05, { n: 34 })).translate(4.9, 0, 0)]).rotateX(Math.PI / 2), '#d3d8de'));
+const pitchG = new THREE.Group(); pitchG.position.set(4.9, 0, 2.62); rollG.add(pitchG);
+const pitchM = motorPart(); pitchM.rotation.x = -Math.PI / 2; pitchG.add(pitchM);
 const camG = new THREE.Group(); camG.position.set(0, 0, -2.5); pitchG.add(camG);
-put3(camG, M(box(3.2, 2.6, 3.4), '#2b2f36'), 0, 0, 0);
-const imuChip = put3(camG, M(box(0.8, 0.2, 0.8), '#f08c00'), -0.6, 1.4, 0);   // 雲台 IMU
-const lensG = new THREE.Group(); lensG.position.x = 1.6; camG.add(lensG);
-const lens = M(new THREE.CylinderGeometry(1, 1, 1, 28), '#495057'); lens.rotation.z = -Math.PI / 2; lensG.add(lens);
-const glass = M(new THREE.CircleGeometry(0.8, 28), toon('#4dabf7', { side: THREE.DoubleSide }), false); glass.rotation.y = Math.PI / 2; lensG.add(glass);
-// 光圈葉片（第 3 步）：環的內徑隨 f 值變化
-const iris = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.95, 36), toon('#17202b', { side: THREE.DoubleSide })); iris.rotation.y = Math.PI / 2; lensG.add(iris);
+// 相機機身：前後兩片鋁殼、散熱鰭片、前方鏡頭座、側面軸座
+const shape = PG.rect(3.3, 2.7, 0.5); camG.add(M(PG.slab(shape, -1.72, 1.72, { b: 0.16, seg: 3 }), '#3a424c'));
+camG.add(M(PG.merge(PG.slab(PG.rect(3.36, 2.76, 0.52), -0.05, 0.05, { b: 0.02 }), PG.alongZ(PG.rod(0.95, 1.7, 2.02, 0.04, { n: 32 })), PG.tube(0.98, 1.24, 1.6, 1.86, 0.04, { n: 40 }), ...Array.from({ length: 7 }, (_, i) => PG.block(0.16, 0.09, 2.7, 0.03, 0.02).translate(-1.7, -0.78 + i * 0.26, 0))), '#7f8994'));
+camG.add(M(PG.merge(...[[1.2, 0.9], [1.2, -0.9], [-1.2, 0.9], [-1.2, -0.9]].flatMap(([x, y]) => [PG.alongZ(PG.capScrew(0.1)).translate(x, y, 1.72)])), '#c3c9d1', false));
+const imuChip = new THREE.Group(); imuChip.position.set(-0.4, 1.4, -0.2); camG.add(imuChip);   // 雲台 IMU：小電路板＋晶片
+imuChip.add(M(up(PG.rect(1.3, 1.1, 0.12), -0.06, 0.02, { b: 0.01 }), '#1f5f4a', false), M(up(PG.rect(0.62, 0.62, 0.05), 0.02, 0.2, { b: 0.02 }), '#f08c00'), M(PG.merge(...Array.from({ length: 5 }, (_, i) => new THREE.BoxGeometry(0.07, 0.03, 0.1).toNonIndexed().translate(-0.24 + i * 0.12, 0.03, 0.42))), '#d8ab3f', false));
+// 鏡頭：朝鏡頭這一側切掉四分之一，看得到鏡片與光圈
+const lensG = new THREE.Group(); lensG.position.x = 1.7; camG.add(lensG);
+const CUTA = { n: 48, a0: Math.PI / 2, a1: TAU }, redM = new THREE.MeshBasicMaterial({ color: '#cf6a55', side: THREE.DoubleSide });
+const cutTurn = (pts, color, line = true) => { const g = new THREE.Group(); g.add(M(PG.turned(pts, 0.02, CUTA), color, line)); const sh = new THREE.ShapeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(p[1], p[0])))); g.add(new THREE.Mesh(sh, redM), new THREE.Mesh(sh.clone().rotateX(Math.PI / 2), redM)); g.children.slice(1).forEach((m, i) => { m.position[i ? 'y' : 'z'] = 0.003; }); return g; };   // 兩個切面：z = 0（往上）、y = 0（往前）
+lensG.add(cutTurn([[1.06, 0], [1.2, 0], [1.2, 0.62], [1.06, 0.62]], '#2b3037'));
+const lens = new THREE.Group(); lens.add(cutTurn([[0.9, 0], [1.03, 0], [1.03, 1], [0.9, 1]], '#6a737e')); lensG.add(lens);   // 前筒：長度跟著焦距（scale.x）
+const glassMat = new THREE.MeshStandardMaterial({ color: '#7fb8e6', metalness: 0, roughness: 0.05, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.6 });
+const lensEl = (r, t, f, b) => { const p = [], n = 10; for (let i = 0; i <= n; i++) p.push([r * i / n, t / 2 + f * (1 - (i / n) ** 2)]); for (let i = n; i >= 0; i--) p.push([r * i / n, -t / 2 - b * (1 - (i / n) ** 2)]); return new THREE.Mesh(PG.turned(p, 0, { ...CUTA, fold: 1 }), glassMat); };
+const rearEl = lensEl(0.88, 0.16, 0.12, 0.12); rearEl.position.x = 0.26; lensG.add(rearEl);
+const glass = new THREE.Group(); glass.add(cutTurn([[0.86, -0.42], [1.03, -0.42], [1.1, -0.1], [1.1, 0.14], [0.95, 0.14], [0.86, 0.0]], '#2b3037')); { const a = lensEl(0.86, 0.12, 0.26, -0.06), b = lensEl(0.86, 0.1, -0.05, 0.12); a.position.x = -0.12; b.position.x = -0.36; glass.add(a, b); } lensG.add(glass);
+// 光圈葉片：七片，開口是七邊形
+const irisMat = new THREE.MeshStandardMaterial({ color: '#23282f', roughness: 0.55, metalness: 0.3, side: THREE.DoubleSide }), iris = new THREE.Group(), irisB = new THREE.Mesh(new THREE.BufferGeometry(), irisMat), irisL = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#8b95a1' })); iris.add(irisB, irisL); lensG.add(iris);
+function setIris(r) { const n = 7, s = new THREE.Shape(), h = new THREE.Path(), P = i => [Math.cos(i / n * TAU + 0.3) * r, Math.sin(i / n * TAU + 0.3) * r], L = []; s.absarc(0, 0, 0.88, 0, TAU); for (let i = 0; i < n; i++) { const [x, y] = P(i); i ? h.lineTo(x, y) : h.moveTo(x, y); const [u, v] = P(i + 1), l = Math.hypot(u - x, v - y), dx = (u - x) / l, dy = (v - y) / l, b = u * dx + v * dy, k = -b + Math.sqrt(Math.max(0, b * b + 0.88 * 0.88 - r * r)); L.push(0.004, x, y, 0.004, u + dx * k, v + dy * k); } h.closePath(); s.holes.push(h);
+  irisB.geometry.dispose(); irisB.geometry = new THREE.ShapeGeometry(s, 40).rotateZ(Math.PI / 2).rotateX(Math.PI / 2); irisL.geometry.dispose(); irisL.geometry = new THREE.BufferGeometry(); irisL.geometry.setAttribute('position', new THREE.Float32BufferAttribute(L, 3)); }
 let irisN = 0;
 // 感光元件（爆炸圖：拉到相機後方並放大 3 倍）
-const sensor = M(box(0.12, 1, 1), '#2f9e44'); sensor.position.set(0.45, 4.6, 0); camG.add(sensor);
-const sensFrame = M(box(0.05, 1, 1), toon('#d0d7de', { transparent: true, opacity: 0.6 }), false); sensFrame.position.set(0.35, 4.6, 0); camG.add(sensFrame);
-const sensLink = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0.4, 1.4, 0), new THREE.Vector3(0.4, 3.4, 0)]), new THREE.LineDashedMaterial({ color: '#2f9e44', dashSize: 0.3, gapSize: 0.2 })); sensLink.computeLineDistances(); camG.add(sensLink);
+const SX = -9.4, sensor = new THREE.Group(); sensor.position.set(SX, 0, 0); camG.add(sensor);
+sensor.add(M(box(0.12, 1, 1), '#2f9e44'), M(box(0.34, 1.16, 1.12).translate(-0.16, 0, 0), '#2b3037')); { const P = []; for (let i = 1; i < 12; i++) P.push(0.065, -0.5 + i / 12, -0.5, 0.065, -0.5 + i / 12, 0.5); for (let i = 1; i < 16; i++) P.push(0.065, -0.5, -0.5 + i / 16, 0.065, 0.5, -0.5 + i / 16); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); sensor.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#8fd6a0', transparent: true, opacity: 0.5 }))); }
+const sensFrame = new THREE.LineSegments(new THREE.EdgesGeometry(box(0.02, 1, 1)), new THREE.LineBasicMaterial({ color: '#7f8994' })); sensFrame.position.set(SX, 0, 0); camG.add(sensFrame);
+const sensLink = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-1.8, 0, 0), new THREE.Vector3(SX + 0.1, 0, 0)]), new THREE.LineDashedMaterial({ color: '#2f9e44', dashSize: 0.3, gapSize: 0.2 })); sensLink.computeLineDistances(); camG.add(sensLink);
 
-// FPV 相機（第 5 步）：機頭的小方塊，固定上仰 25°
-const fpvG = new THREE.Group(); fpvG.position.set(8.6, 3.2, 0); bodyG.add(fpvG);
+// FPV 相機（第 5 步）：機頭那顆，固定上仰 25°
+const fpvG = new THREE.Group(); fpvG.position.set(8.6, 6.25, 0); bodyG.add(fpvG);
 const fpvTilt = new THREE.Group(); fpvTilt.rotation.z = 25 * D2R; fpvG.add(fpvTilt);
-fpvTilt.add(M(box(1.9, 1.9, 1.9), '#e03131'));
-const fpvLens = M(cyl(0.7, 0.8), '#2b2f36'); fpvLens.rotation.z = -Math.PI / 2; fpvLens.position.x = 1.2; fpvTilt.add(fpvLens);
 
 // ---------- 視野錐 ----------
-const FR = 34;   // 視野錐長度（單位）
+const FR = 19;   // 視野錐長度（單位）
 function makeFrustum(color) {
   const g = new THREE.Group();
   const lineGeo = new THREE.BufferGeometry(); lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(16 * 3), 3));
@@ -309,26 +309,27 @@ const STEPS = [
 
 // ---------- 鏡頭 ----------
 const SHOT = [
-  { t: [14, -3, 0], d: [0.15, 0.4, 1], r: 24 },
-  { t: [5, -2, 0], d: [-0.15, 0.15, 1], r: 13 },
-  { t: [6, -3, 0], d: [0.6, -0.12, 1], r: 11 },
-  { t: [3, -2.5, 0], d: [0.05, 0.1, 1], r: 21 },
-  { t: [6, 0, 0], d: [-0.2, 0.5, 1], r: 22 },
+  { t: [12.6, -4.4, 0], d: [0.3, 0.3, 1], r: 22.5 },
+  { t: [3.6, -3.4, 0], d: [0.3, 0.2, 1], r: 9.6 },
+  { t: [0.8, -4.0, 0], d: [0.7, 0.4, 1], r: 9.2 },
+  { t: [1.5, 0.4, 0], d: [0.32, 0.1, 1], r: 19 },
+  { t: [4, 2, 0], d: [0.45, 0.3, 1], r: 21 },
 ];
 let tween = null;
 function goShot(instant) {
   const s = SHOT[ss.step], tn = Math.tan(camera.fov * Math.PI / 360), dist = Math.max(s.r * 0.75 / tn, s.r / (tn * camera.aspect)) * 1.08;
+  K.lamp.fit(s.t, s.r);
   const t = new THREE.Vector3(...s.t), p = new THREE.Vector3(...s.d).normalize().multiplyScalar(dist).add(t);
   if (instant) { camera.position.copy(p); controls.target.copy(t); controls.update(); tween = null; return; }
   tween = { p0: camera.position.clone(), t0: controls.target.clone(), p, t, s: performance.now() };
 }
 controls.addEventListener('start', () => { tween = null; });
 const LABELS = [
-  () => [['鏡頭', wp(lensG, 0.5, 1.3, 0)], [`感光元件 ${SENS[ss.sens][0]}（放大 3 倍；灰框為全片幅）`, wp(camG, 0.4, 8.6, 0)], [`視野錐：水平 ${fmt(fov(ss.sens, ss.f).h / D2R)}°`, wp(frust, FR * 0.6, frust.userData.hh * 0.6 + 1, 0)]],
-  () => [['讀出中的那一列', wp(frust.userData.scan, 0, 0, 0)], ['相機（振動放大）', wp(camG, 0, 2, 0)], ['減震球', wp(bodyG, 2.4, 2.9, 2.4)]],
-  () => [[`光圈 f/${ss.N}`, wp(lensG, 0.3, 1.4, 0)], ['感光元件', wp(camG, 0.4, 8.6, 0)]],
-  () => [['偏航馬達', wp(yawM, 0, 0.9, 0)], ['滾轉馬達', wp(rollM, 0, 1.4, 0)], ['俯仰馬達', wp(pitchM, 0, 1.4, 0)], ['IMU', wp(imuChip, 0, 0.5, 0)], ['機身', wp(bodyG, 6, 4, 6)], ['相機視線', wp(camG, 14, 0.6, 0)], ['水平', [15, horiz.position.y - 0.8, horiz.position.z]]],
-  () => [['FPV 相機', wp(fpvTilt, 0, 1.6, 0)], ['空拍相機（雲台）', wp(camG, 0, -2.2, 0)]],
+  () => [['鏡頭', wp(lensG, 0.6, 2.2, 0)], [`感光元件 ${SENS[ss.sens][0]}（放大 3 倍；灰框為全片幅）`, wp(camG, SX, -4.6, 0)], [`視野錐：水平 ${fmt(fov(ss.sens, ss.f).h / D2R)}°`, wp(frust, FR * 0.55, frust.userData.hh * 0.55 + 1.2, 0)]],
+  () => [['讀出中的那一列', wp(frust.userData.scan, 0, 0, 0)], ['相機（振動放大）', wp(camG, 0.3, -2.3, 1.6)], ['減震球', wp(bodyG, 4.4, 2.5, 2.4)], ['機身碳板', wp(bodyG, 5.6, 4.5, 0)]],
+  () => [[`光圈 f/${ss.N}`, wp(lensG, 1.4, 2.0, 0)], ['感光元件', wp(camG, SX, -4.4, 0)], ['鏡片', wp(lensG, 2.6, -2.0, 1)]],
+  () => [['偏航馬達', wp(yawG, 2.9, -0.2, 0)], ['滾轉馬達', wp(rollG, -1.5, -2.1, 0)], ['俯仰馬達', wp(pitchG, 0.6, -2.2, 0.9)], ['IMU', wp(camG, 1.4, 2.4, -0.4)], ['機身', wp(bodyG, 0, 11.6, 0)], ['相機視線', wp(camG, 12, 0.9, 0)], ['水平', [13, horiz.position.y - 1.1, horiz.position.z]]],
+  () => [['FPV 相機', wp(fpvG, 1.4, -2.6, 2)], ['空拍相機（雲台）', wp(camG, 0, -2.9, 0)]],
 ];
 
 // ---------- 說明欄 ----------
@@ -350,10 +351,10 @@ function update() {
   put('o-c-f', fmt(ss.f, 1) + ' mm');
   put('r-hfov', fmt(F.h / D2R, 1) + '°'); put('r-vfov', fmt(F.v / D2R, 1) + '°'); put('r-eq', fmt(eq, 0) + ' mm'); put('r-cov', fmt(cov, 0) + ' m'); put('r-gsd', fmt(cov / 5472 * 100, 2) + ' cm/px');
   put('c-fov', `θ<sub>H</sub> = 2 atan(${sw} ÷ (2 × ${fmt(ss.f, 1)})) = <b>${fmt(F.h / D2R, 1)}°</b>；f<sub>eq</sub> = ${fmt(ss.f, 1)} × 43.3 ÷ ${fmt(F.d, 1)} = <b>${fmt(eq, 0)} mm</b>`);
-  setFrustum(frust, F.h, F.v, ss.step === 1 || ss.step === 2 ? 12 : FR);
-  lens.scale.y = 0.6 + ss.f * 0.09; lens.position.x = lens.scale.y / 2; glass.position.x = lens.scale.y + 0.02; iris.position.x = lens.scale.y + 0.08; frust.position.x = 1.6 + lens.scale.y;
+  setFrustum(frust, F.h, F.v, ss.step === 1 || ss.step === 2 ? 6 : ss.step === 4 ? 26 : FR);
+const LL = 0.7 + ss.f * 0.075; lens.scale.x = LL; glass.position.x = LL + 0.05; iris.position.x = Math.max(0.42, LL * 0.55); frust.position.x = 1.9 + LL;
   sensor.scale.set(1, sh * 0.3, sw * 0.3);   // 0.1 單位/mm × 3 倍；灰框是全片幅
-  sensFrame.scale.set(1, 24 * 0.3, 36 * 0.3); sensor.position.y = sensFrame.position.y = 4.6;
+  sensFrame.scale.set(1, 24 * 0.3, 36 * 0.3); 
   // 2 果凍
   put('o-c-tr', fmt(ss.tr) + ' ms'); put('o-c-vf', fmt(ss.vf) + ' Hz');
   const cyc = ss.shut === 'roll' ? ss.vf * ss.tr / 1000 : 0;
@@ -365,14 +366,14 @@ function update() {
   put('r-ev', (ex.stops >= 0 ? '+' : '') + fmt(ex.stops, 1) + ' 格' + (Math.abs(ex.stops) < 0.6 ? '（剛好）' : ex.stops > 0 ? '（過亮）' : '（過暗）'), Math.abs(ex.stops) > 1.5);
   put('r-blur', fmt(blur, 1) + '% 畫面寬', blur > 1.5); put('r-evset', fmt(ex.evSet, 1));
   put('c-ev', `= log<sub>2</sub>(${ss.N}² × ${ss.t}) − log<sub>2</sub>(${ss.iso} ÷ 100) = <b>${fmt(ex.evSet, 1)}</b>；場景 EV ${EV_SCENE} → 偏差 <b>${fmt(ex.stops, 1)} 格</b>`);
-  if (irisN !== ss.N) { irisN = ss.N; iris.geometry.dispose(); iris.geometry = new THREE.RingGeometry(Math.max(0.08, 0.86 * 1.8 / ss.N), 0.95, 36); }
+  if (irisN !== ss.N) { irisN = ss.N; setIris(Math.max(0.1, 0.74 * 1.8 / ss.N)); }
   frust.userData.plane.material.opacity = ss.step === 2 ? Math.max(0.04, Math.min(0.7, 0.18 * Math.pow(2, ex.stops))) : 0.16;
   frust.userData.plane.material.color.set(ss.step === 2 ? '#ffd43b' : '#1c7ed6');
   // 4 雲台
   put('o-c-bp', fmt(ss.bp) + '°'); put('o-c-br', fmt(ss.br) + '°'); put('o-c-kp', fmt(ss.kp, 1));
   put('r-bw', fmt(Math.sqrt(ss.kp) * 1.2, 1) + ' Hz（示意）');
   // 5 比較
-  setFrustum(frustFpv, 150 * D2R * 0.62, 110 * D2R * 0.62, 18);   // 150° 魚眼畫成透視錐時壓到約 93°（示意）
+  setFrustum(frustFpv, 150 * D2R * 0.62, 110 * D2R * 0.62, 17);   // 150° 魚眼畫成透視錐時壓到約 93°（示意）
   const lat = ss.cam === 'fpv' ? 30 : 150;
   put('r-lat', `約 ${lat} ms（估計值）`); put('r-move', fmt(20 * lat / 1000, 1) + ' m', lat > 100);
   const cl = q('cv-lat'); if (cl && cl.offsetParent) { const c = prep(cl); if (c) { const { g, w, h, muted } = c, items = [['類比 FPV', 25, '#e03131'], ['數位 FPV', 32, '#f08c00'], ['空拍即時畫面', 150, '#1c7ed6']], L = 92, mx = 200;
@@ -410,9 +411,10 @@ let gimT = 0;
 function tick(dt) {
   const k = reduceMotion ? 0.3 : 1; tt += dt * k;
   const st = ss.step;
-  fpvG.visible = st === 4; frustFpv.visible = st === 4; frust.visible = st !== 3 && !(st === 4 && ss.cam === 'fpv');
+  const whole = st >= 3; RQ.root.visible = whole; stub.visible = !whole; if (whole && !reduceMotion) for (const [id, p] of Object.entries(RQ.props)) p.rotation.y += SPIN[id] * dt * 9;
+  frustFpv.visible = st === 4 && ss.cam === 'fpv'; frust.visible = st !== 3 && !(st === 4 && ss.cam === 'fpv');
   sensor.visible = sensFrame.visible = sensLink.visible = st === 0 || st === 2;
-  aimLine.visible = horiz.visible = st === 3; if (st === 3) { const p = new THREE.Vector3(); camG.getWorldPosition(p); horiz.position.copy(p); } iris.visible = st === 2; props.visible = st !== 3;
+  aimLine.visible = horiz.visible = st === 3; if (st === 3) { const p = new THREE.Vector3(); camG.getWorldPosition(p); horiz.position.copy(p); } props.visible = st === 0;
   frust.userData.scan.visible = st === 1;
   if (st === 3) gimbalStep(dt * k);
   else { bodyG.rotation.set(0, 0, 0); yawG.rotation.set(0, 0, 0); rollG.rotation.set(0, 0, 0); pitchG.rotation.set(0, 0, 0); }

@@ -1,8 +1,8 @@
 // 原理圖鑑｜引擎種類：單缸雙動式蒸汽機＋火管鍋爐。曲軸沿 x、汽缸沿 +z；尺寸為示意比例
 import * as THREE from 'three';
-import { COL, lathe, halfLathe, sectionCaps, merge, extrude } from './engine-parts.js?v=1370';
-import { cad, bk, webShape } from './engines-recip.js?v=1370';
-import { TAU, DEG, PH, partKit, gasMat, flow, tube, curve, dirYZ, mod, slider, box, cylX, cylZ, G } from './engines-models.js?v=1370';
+import { COL, lathe, halfLathe, sectionCaps, merge, extrude } from './engine-parts.js?v=1380';
+import { cad, bk, webShape } from './engines-recip.js?v=1380';
+import { TAU, DEG, PH, partKit, gasMat, flow, tube, curve, dirYZ, mod, slider, box, cylX, cylZ, G } from './engines-models.js?v=1380';
 
 const S20 = p => p.map(([r, y]) => [r * 20, y * 20]), lw = (p, o) => lathe(S20(p), o), lz = (p, o) => lw(p, o).rotateX(Math.PI / 2), lx = (p, o) => lw(p, o).rotateZ(-Math.PI / 2);   // 旋轉體，軸沿 y／z／x
 const cylY = (r, len, seg = 20) => new THREE.CylinderGeometry(r, r, len, seg);

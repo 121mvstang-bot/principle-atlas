@@ -197,8 +197,8 @@ export function createEngineSteps(host) {
       case 'valve': { const l = de ? de.lift(ψ, 'in') : 0, d = de ? de.dims : null;
         put('es-r1', `${fmt(l * 10, 1)} mm`); put('es-r2', d ? `${fmt((d.RET_Y - d.SEAT_Y) / d.u(1) - l * 10, 1)} mm` : '—'); break; }
       case 'route': { const l = de ? de.lift(ψ, 'in') : 0; put('es-r1', `${fmt(l * 10 / 1.5, 1)} mm`); put('es-r2', `${fmt(l * 10, 1)} mm`); break; }
-      case 'timing': { const d = de ? de.dims : null; if (!de) break;
-        const gap = a => 90 / (LAB.cr - 1) + (Rr + Lr - sOf(a * D2R)) * 1000, prot = (a, k) => de.lift(a, k) * 10;
+      case 'timing': { const sh = es.shift * 18, lift = de ? de.lift : (a, k) => host.liftOf(((a - sh) % 720 + 720) % 720, k);   // 精細引擎還沒載完：用同一條升程公式先畫
+        const gap = a => 90 / (LAB.cr - 1) + (Rr + Lr - sOf(a * D2R)) * 1000, prot = (a, k) => lift(a, k) * 10;
         let mind = 99, at0 = 0; for (let a = 0; a < 720; a += 1) for (const k of ['in', 'ex']) { const v = gap(a) - prot(a, k); if (v < mind) { mind = v; at0 = a; } }
         const ivo = VT.ivo - es.shift * 18;
         put('es-r1', ivo >= 0 ? `上死點前 ${fmt(ivo)}°` : `上死點後 ${fmt(-ivo)}°`); put('es-r2', mind < 0 ? `會相撞（差 ${fmt(-mind, 1)} mm）` : `${fmt(mind, 1)} mm`, mind < 0.8);

@@ -3,13 +3,13 @@
 // 顏色：橘 = 方向盤與轉向機、藍 = 左、綠 = 右、紫 = 連桿、深灰 = 車架與輪胎。俯視時車頭朝畫面上方（−z）。
 // 數值：曳引機 5.1（tractor-lab.js VEH、LK）與汽車 5.1（car-lab.js VEH）；3、4 步的零件為 tr-cad.js loadMisc，關節點與姿態算法同 tractor-lab.js poseLinkage。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1370';
-import { contactShadow } from './mach-light.js?v=1370';
-import { profile } from './gear-geo.js?v=1370';
-import { hydKit, C as HC, TAU, clamp, lerp, rodG } from './hyd-kit.js?v=1370';
-import * as PG from './part-geo.js?v=1370';
-import { wheelG } from './lab-parts.js?v=1370';
-import { loadMisc, weld } from './tr-cad.js?v=1370';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1380';
+import { contactShadow } from './mach-light.js?v=1380';
+import { profile } from './gear-geo.js?v=1380';
+import { hydKit, C as HC, TAU, clamp, lerp, rodG } from './hyd-kit.js?v=1380';
+import * as PG from './part-geo.js?v=1380';
+import { wheelG } from './lab-parts.js?v=1380';
+import { loadMisc, weld } from './tr-cad.js?v=1380';
 
 const D2R = Math.PI / 180, C = { in: '#f2a33a', L: '#5b8def', R: '#4dab8c', rod: '#9a8fd0', steel: '#c9d1da', dark: '#8b96a3', ink: '#5a5f68', tyre: '#4a4f57', bad: '#e8590c', ok: '#2f8f6c', gnd: '#e4e8ed' };
 // ---------- 規格 ----------

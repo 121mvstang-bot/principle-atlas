@@ -2,11 +2,12 @@
 // 沿用無人機頁的整機模型（js/drone/quad-model.js）。滾轉軸的串級 PID 以 1 kHz 數值模擬，
 // 3D 機體依模擬結果滾轉，四顆馬達上方的箭頭長度即推力。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1370';
+import * as PG from './part-geo.js?v=1380';
+import { droneKit } from './drone-kit.js?v=1380';
+import { realQuad, helipad, lat as lathe, SPIN } from './drone-scene.js?v=1380';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { simple as quadModel } from '../drone/quad-model.js?v=1370';
-import { limitZoom } from './zoom-limit.js?v=1370';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1370';
+import { limitZoom } from './zoom-limit.js?v=1380';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1380';
 
 const $ = id => document.getElementById(id);
 const canvas = $('ctcanvas'), stage = canvas.parentElement, info = $('ctinfo');
@@ -32,85 +33,52 @@ function plant() {
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 const scene = new THREE.Scene();
-evenLights(scene);   // 四面均勻打光（mach-light.js）
-const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 200);
+const camera = new THREE.PerspectiveCamera(24, 1, 0.05, 200);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 1; controls.maxDistance = 40;
 limitZoom(controls, canvas);   // 12/10：限制往外拉的距離、降低滾輪靈敏度（zoom-limit.js）
-const gradientMap = new THREE.DataTexture(new Uint8Array([140, 210, 255]), 3, 1, THREE.RedFormat);
-gradientMap.minFilter = gradientMap.magFilter = THREE.NearestFilter; gradientMap.needsUpdate = true;
-const outlineMat = new THREE.ShaderMaterial({
-  uniforms: { color: { value: new THREE.Color('#1c2a3a') }, px: { value: 1.0 }, res: { value: new THREE.Vector2(1, 1) } },
-  vertexShader: `uniform float px; uniform vec2 res;
-    void main() { vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      vec3 vn = normalize(normalMatrix * normal); vec2 dir = normalize((projectionMatrix * vec4(vn, 0.0)).xy + 1e-6);
-      clip.xy += dir * px * 2.0 / res * clip.w; gl_Position = clip; }`,
-  fragmentShader: `uniform vec3 color; void main() { gl_FragColor = vec4(color, 1.0); }`,
-  side: THREE.BackSide,
-});
-const toon = (c, o = {}) => new THREE.MeshToonMaterial(Object.assign({ color: c, gradientMap }, o));
-function M(geom, color, outline = true) {
-  const m = new THREE.Mesh(geom, typeof color === 'string' ? toon(color) : color);
-  if (outline) m.add(new THREE.Mesh(geom, outlineMat));
-  return m;
-}
+const K = droneKit(renderer, scene, { c: [0, 0, 0], r: 3.6 }), { M, outlineMat } = K;
+// 推力箭頭：圓桿＋圓錐頭，長度可變
+const SHG = new THREE.CylinderGeometry(1, 1, 1, 22).translate(0, 0.5, 0).toNonIndexed(), HDG = lathe([[0, 0], [1, 0], [0.1, 0.96], [0, 1]], 0.03, 30);
 function arrow(par, from, len, color, r = 0.05) {
-  const g = new THREE.Group(); g.position.set(...from); par.add(g);
-  const sh = M(new THREE.CylinderGeometry(r, r, 1, 10), color, false), hd = M(new THREE.ConeGeometry(r * 2.6, r * 6, 14), color, false);
-  g.add(sh); g.add(hd); g.userData = { sh, hd, r }; setLen(g, len); return g;
+  const g = new THREE.Group(); g.position.set(...from); par.add(g); const m = K.toon(color), sh = M(SHG, m, true, { shadow: false }), hd = M(HDG, m, true, { shadow: false });
+  sh.scale.set(r, 1, r); hd.scale.set(r * 2.7, r * 5.6, r * 2.7); g.add(sh, hd); g.userData = { sh, hd, r }; setLen(g, len); return g;
 }
-function setLen(g, len) { const hl = g.userData.r * 6, L = Math.max(0.001, Math.abs(len) - hl); g.visible = Math.abs(len) > 0.03;
-  g.scale.y = len < 0 ? -1 : 1; g.userData.sh.scale.y = L; g.userData.sh.position.y = L / 2; g.userData.hd.position.y = L + hl / 2; }
+function setLen(g, len) { const hl = g.userData.r * 5.6, L = Math.max(0.001, Math.abs(len) - hl); g.visible = Math.abs(len) > 0.03;
+  g.scale.y = len < 0 ? -1 : 1; g.userData.sh.scale.y = L; g.userData.hd.position.y = L - 0.01; }
+// 弧形箭頭（繞 +y 從角 a0 畫到 a1，箭頭在 a1）
+function arcArrow(par, r, a0, a1, w, color) {
+  const n = 40, s = Math.sign(a1 - a0), e = a1 - s * w * 4.6 / r, P = Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (e - a0) * i / n; return [Math.cos(a) * r, 0, -Math.sin(a) * r]; }), c = new THREE.CatmullRomCurve3(P.map(p => new THREE.Vector3(...p))), g = new THREE.Group(), m = K.toon(color);
+  g.add(M(PG.merge(new THREE.TubeGeometry(c, n, w, 10), new THREE.CircleGeometry(w, 10).rotateY(Math.PI / 2 * -1).rotateY(a0 + Math.PI / 2 * (s > 0 ? 1 : 1)).translate(...P[0])), m, true, { shadow: false }));
+  const h = M(HDG, m, true, { shadow: false }); h.scale.set(w * 2.7, w * 5.4, w * 2.7); h.position.set(...P[n]); h.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-Math.sin((e + a1) / 2) * s, 0, -Math.cos((e + a1) / 2) * s)); g.add(h); par.add(g); return g;
+}
 
 // ---------- 機體：整機模型（1 單位 = 0.1 m） ----------
 const world = new THREE.Group(); scene.add(world);
 const body = new THREE.Group(); world.add(body);
-const SYS_COL = { frame: '#5c6773', motor: '#f08c00', prop: '#ced4da', power: '#e03131', fc: '#343a40', comms: '#1c7ed6', fpv: '#1a9fa6' };
-const ground = new THREE.Mesh(new THREE.CircleGeometry(2.6, 48), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.06 }));
-ground.rotation.x = -Math.PI / 2; ground.position.y = -1.6; world.add(ground);
+const ground = helipad(K, 3.1); ground.position.y = -1.5; world.add(ground);
 const MOT = [];              // { id, pos, fwd, right, arrow, label }
 // PX4 四旋翼 X 型馬達編號：M1 右前 CCW、M2 左後 CCW、M3 左前 CW、M4 右後 CW
 const MIX = { M1: [-1, 1, 1], M2: [1, -1, 1], M3: [1, 1, -1], M4: [-1, -1, -1] };   // [滾轉, 俯仰, 偏航] 係數
-let modelTried = false, modelOK = false;
+let modelTried = false, modelOK = false, RQ = null;
+const CX = 0.55;   // 模型高度中心（機身座標）
 function loadModel() {   // 整機模型由程式產生（js/drone/quad-model.js）；機頭轉到 −x
   if (modelTried) return; modelTried = true;
-  setTimeout(() => { try { buildFrom(quadModel({ rotY: Math.PI / 2 })); } catch (e) { console.warn(e); fallbackModel(); } }, 50);
-}
-function sysOf(o) { for (let n = o; n; n = n.parent) if (n.userData && n.userData.sys) return n.userData; return {}; }
-function buildFrom(model) {
-  model.updateMatrixWorld(true);
-  const bb = new THREE.Box3().setFromObject(model), c = bb.getCenter(new THREE.Vector3());
-  ground.position.y = (bb.min.y - c.y) * 10 - 0.02;
-  const holder = new THREE.Group(); holder.scale.setScalar(10); holder.position.set(-c.x * 10, -c.y * 10, -c.z * 10); body.add(holder); holder.add(model);
-  const ms = [], motorPts = [];
-  model.traverse(o => { if (o.isMesh) ms.push(o); });
-  ms.forEach(o => { const ud = sysOf(o), sys = ud.sys || 'frame';
-    o.material = toon(SYS_COL[sys] || '#868e96');
-    if (sys === 'prop') { o.material = toon('#ced4da', { transparent: true, opacity: 0.55 }); }
-    else if (ud.hull) o.add(new THREE.Mesh(ud.hull, outlineMat));
-    if (ud.part === 'motor' && !ud.wire) { const b = new THREE.Box3().setFromObject(o); motorPts.push(b.getCenter(new THREE.Vector3()).sub(c)); } });
-  // 依前（−x）／右（−z）分成四組，取平均當馬達位置
-  const groups = {};
-  motorPts.forEach(p => { const k = (p.x < 0 ? 'F' : 'B') + (p.z < 0 ? 'R' : 'L'); (groups[k] ||= []).push(p); });
-  const ids = { FR: 'M1', BL: 'M2', FL: 'M3', BR: 'M4' };
-  let lat = 0, n = 0;
-  for (const k of Object.keys(ids)) { const g = groups[k]; if (!g) continue;
-    const p = g.reduce((a, b) => a.add(b), new THREE.Vector3()).multiplyScalar(1 / g.length);
-    lat += Math.abs(p.z); n++;
-    addMotor(ids[k], p.multiplyScalar(10)); }
-  if (n === 4) ARM = lat / n; else { fallbackMotors(); }
-  modelOK = true; update();
+  setTimeout(() => { RQ = realQuad(K, { skip: p => p.part === 'motor' && /copper|silver|dark/.test(p.mat) || (p.mat === 'steel' && p.sys !== 'motor'), paint: p => (p.part === 'rx' && p.mat === 'white' ? '#3d444d' : null) });
+    RQ.root.rotation.y = Math.PI; RQ.root.position.y = -CX; body.add(RQ.root);
+    for (const id of ['M1', 'M2', 'M3', 'M4']) { const q = RQ.props[id].position, p = new THREE.Vector3(q.z * 10, q.y * 10 - CX, -q.x * 10); addMotor(id, p); }   // 模型（機頭 −z、右 +x）→ 機身（機頭 −x、右 −z）
+    ARM = MOT.reduce((a, m) => a + Math.abs(m.pos.z), 0) / 40; modelOK = true; update(); }, 50);
 }
 function addMotor(id, p) {
-  const a = arrow(body, [p.x, p.y + 0.45, p.z], 1, '#2f9e44', 0.06);
-  MOT.push({ id, pos: p, arrow: a });
+  const a = arrow(body, [p.x, p.y + 0.12, p.z], 1, '#2f9e44', 0.055), d = SPIN[id], spin = arcArrow(body, 1.12, d > 0 ? -0.5 : 0.5, d > 0 ? 0.9 : -0.9, 0.03, '#1c7ed6'); spin.position.set(p.x, p.y + 0.02, p.z); spin.rotation.y = Math.atan2(-p.z, p.x);
+  MOT.push({ id, pos: p, arrow: a, spin });
 }
-function fallbackMotors() { [['M1', 1.3, -1.3], ['M2', -1.3, 1.3], ['M3', 1.3, 1.3], ['M4', -1.3, -1.3]].forEach(([id, f, l]) => addMotor(id, new THREE.Vector3(-f, 0.3, l))); }
-function fallbackModel() {
-  body.add(M(new THREE.BoxGeometry(1.2, 0.3, 0.9), '#5c6773'));
-  for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const arm = M(new THREE.BoxGeometry(1.9, 0.08, 0.12), '#5c6773'); arm.position.set(x * 0.65, 0, z * 0.65); arm.rotation.y = Math.atan2(-z, x); body.add(arm); }
-  fallbackMotors(); modelOK = true;
-}
+// 滾轉方向（第 2–6 步）：機頭前方的弧形箭頭，跟著機身轉的方向
+const rollA = new THREE.Group(); world.add(rollA); { const a = arcArrow(rollA, 1.55, -0.85, 0.85, 0.04, '#e8590c'); a.rotation.set(0, 0, Math.PI / 2); rollA.position.set(-1.5, 0.05, 0); }
+// 高度尺（第 8 步）：每格 1 m（3D 縮成 0.25），橘色游標跟著飛機
+const ruler = new THREE.Group(); ruler.position.set(-2.5, -1.5, 0.75); world.add(ruler);
+ruler.add(M(PG.block(0.16, 2.9, 0.06, 0.03, 0.01).translate(0, 1.46, 0), K.plastic('#eef1f4', { roughness: 0.6 })), M(PG.merge(...Array.from({ length: 11 }, (_, i) => new THREE.BoxGeometry(i % 5 ? 0.07 : 0.13, 0.014, 0.012).translate(i % 5 ? -0.035 : 0, 0.3 + i * 0.25, 0.034).toNonIndexed())), '#2b3037', false), M(lathe([[0, 0], [0.24, 0], [0.24, 0.05], [0.1, 0.09], [0, 0.09]], 0.012, 28), '#4b535e'));
+const mark = M(PG.slab(PG.poly([[0.08, 0], [0.26, 0.09], [0.26, -0.09]], 0.01), 0.02, 0.07, { b: 0.008 }), '#e8590c'); ruler.add(mark);
 
 // ---------- 標籤 ----------
 const labLayer = document.createElement('div'); labLayer.className = 'stage-labels'; stage.appendChild(labLayer);
@@ -310,32 +278,33 @@ const STEPS = [
 
 // ---------- 鏡頭 ----------
 const SHOT = [
-  { t: [0, 0, 0], d: [0.7, 0.55, 0.6], r: 3.6 },
-  { t: [0, 0, 0], d: [1, 0.25, 0.08], r: 3.4 },
-  { t: [0, 0, 0], d: [1, 0.25, 0.08], r: 3.4 },
-  { t: [0, 0, 0], d: [1, 0.25, 0.08], r: 3.4 },
-  { t: [0, 0, 0], d: [1, 0.25, 0.08], r: 3.4 },
-  { t: [0, 0, 0], d: [1, 0.25, 0.08], r: 3.4 },
-  { t: [0, 0.2, 0], d: [0.45, 1, 0.35], r: 3.3 },
-  { t: [0, -0.2, 0], d: [0.6, 0.35, 1], r: 4.2 },
+  { t: [0, -0.15, 0], d: [0.78, 0.6, 0.62], r: 3.6 },
+  { t: [0, -0.15, 0], d: [-1, 0.32, 0.42], r: 3.5 },
+  { t: [0, -0.15, 0], d: [-1, 0.32, 0.42], r: 3.5 },
+  { t: [0, -0.15, 0], d: [-1, 0.32, 0.42], r: 3.5 },
+  { t: [0, -0.15, 0], d: [-1, 0.32, 0.42], r: 3.5 },
+  { t: [0, -0.15, 0], d: [-1, 0.32, 0.42], r: 3.5 },
+  { t: [0, -0.1, 0], d: [0.5, 1, 0.38], r: 3.3 },
+  { t: [-0.1, 0.2, 0], d: [-0.45, 0.24, 1], r: 3.9 },
 ];
 let tween = null;
 function goShot(instant) {
   const s = SHOT[cs.step], tn = Math.tan(camera.fov * Math.PI / 360), dist = Math.max(s.r * 0.75 / tn, s.r / (tn * camera.aspect)) * 1.08;
+  K.lamp.fit(s.t, 3.6);
   const t = new THREE.Vector3(...s.t), p = new THREE.Vector3(...s.d).normalize().multiplyScalar(dist).add(t);
   if (instant) { camera.position.copy(p); controls.target.copy(t); controls.update(); tween = null; return; }
   tween = { p0: camera.position.clone(), t0: controls.target.clone(), p, t, s: performance.now() };
 }
 controls.addEventListener('start', () => { tween = null; });
-const mLab = (extra) => MOT.map(m => { const v = m.pos.clone().add(new THREE.Vector3(0, 0.6, 0)); body.localToWorld(v); return [m.id + (extra ? extra(m) : ''), v.toArray()]; });
+const mLab = (extra) => MOT.map(m => { const v = m.pos.clone().add(new THREE.Vector3(Math.sign(m.pos.x) * 0.12, 0.42, Math.sign(m.pos.z) * 0.5)); body.localToWorld(v); return [m.id + (extra ? extra(m) : ''), v.toArray()]; });
 const LABELS = [
-  () => [...mLab(m => ({ M1: ' 右前', M2: ' 左後', M3: ' 左前', M4: ' 右後' })[m.id]), ['機頭', body.localToWorld(new THREE.Vector3(-2.2, 0.2, 0)).toArray()]],
-  () => [['滾轉軸', body.localToWorld(new THREE.Vector3(-2.4, 0, 0)).toArray()], ...mLab()],
-  () => [...mLab(), ['角速度模式：目標每秒轉 60°，轉不停是正常的（第 5 步才會停住）', body.localToWorld(new THREE.Vector3(0, 1.3, 0)).toArray()]],
-  () => [...mLab(), ['角速度模式：目標每秒轉 60°，轉不停是正常的（第 5 步才會停住）', body.localToWorld(new THREE.Vector3(0, 1.3, 0)).toArray()]],
+  () => [...mLab(m => ({ M1: ' 右前', M2: ' 左後', M3: ' 左前', M4: ' 右後' })[m.id]), ['機頭', body.localToWorld(new THREE.Vector3(-1.9, 0.1, 0)).toArray()]],
+  () => [['滾轉', [-1.5, 1.95, 0]], ...mLab()],
+  () => [...mLab(), ['角速度模式：目標每秒轉 60°，轉不停是正常的（第 5 步才會停住）', [0, 2.15, 0]]],
+  () => [...mLab(), ['角速度模式：目標每秒轉 60°，轉不停是正常的（第 5 步才會停住）', [0, 2.15, 0]]],
   () => mLab(), () => mLab(),
   () => mLab(m => ' ' + Math.round((mixOut[m.id] || 0) * 100) + '%'),
-  () => [['高度估計', body.localToWorld(new THREE.Vector3(0, 0.8, 0)).toArray()]],
+  () => [['高度估計', body.localToWorld(new THREE.Vector3(0, 1.15, 0)).toArray()], ['高度尺（一格 1 m）', [-2.5, 1.75, 0.75]]],
 ];
 
 // ---------- 說明欄 ----------
@@ -432,6 +401,10 @@ function tick(dt) {
     const tEnd = SIM[iEnd].t; if (tr > tEnd) { const k = Math.min(1, (tr - tEnd) / (loop - tEnd - 0.15)); roll *= 0.5 + 0.5 * Math.cos(Math.PI * k); dT = 0; }
   } else if (cs.step === 1) { roll = Math.sin(tt * 1.2) * 0.25; dT = Math.cos(tt * 1.2) * cs.dT; }
   else if (cs.step === 7 && KF) { const i = Math.floor(((tt % 15) / 15) * KF.tr.length); hy = (KF.tr[i] ? KF.tr[i][1] : 0) * 0.25; }
+  { const rl = cs.step >= 1 && cs.step <= 5; const w = (roll - (tick.r || 0)) / Math.max(dt, 1e-3); if (Math.abs(w) > 0.06) { rollA.scale.z = w > 0 ? 1 : -1; tick.q = tt; } rollA.visible = rl && tt - (tick.q ?? -9) < 0.25;   // 停住時不畫
+    ground.position.y = rl ? -2.15 : -1.5;   // 滾轉的小節機身會轉到接近垂直，起降台往下讓 tick.r = roll;
+    ruler.visible = cs.step === 7; mark.position.set(0, 1.5 + hy, 0); MOT.forEach(m => { m.spin.visible = cs.step === 0 || cs.step === 6; });
+    if (RQ && !reduceMotion) for (const [id, p] of Object.entries(RQ.props)) p.rotation.y += SPIN[id] * dt * 16; }
   body.rotation.x = -roll; body.position.y = hy + (cs.step === 0 ? Math.sin(tt * 1.6) * 0.04 : 0);
   // 推力箭頭：懸停推力為基準長度
   MOT.forEach(m => { let T;

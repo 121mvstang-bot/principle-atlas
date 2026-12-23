@@ -4,8 +4,8 @@
 //   回傳 { g, tick(run 秒, 緩動 0–1), cg 重心球（可拖，回呼自己接）, shot(tab) 建議鏡頭（中心相對於 parent） }
 // 計算：slipOf(每輪配重, 拉力) → { x 滑轉率, te 牽引效率 }，拉不動時為 null；tipAngle(輪距) → 側翻臨界角 °；upLoad(輪距, 坡度) → 上坡側兩後輪荷重的比例（平地 0.5）
 import * as THREE from 'three';
-import * as G from './part-geo.js?v=1370';
-import { tyreKit, U, C, TR, patch } from './tyre-model.js?v=1370';
+import * as G from './part-geo.js?v=1380';
+import { tyreKit, U, C, TR, patch } from './tyre-model.js?v=1380';
 
 const D = Math.PI / 180, G9 = 9.81, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, fmt = (x, d = 0) => (+x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 export const VEH = { m: 1420, share: 0.65, h: 0.85 };   // 車重 kg、後軸荷重比例、重心高度 m（後兩項為估計值）

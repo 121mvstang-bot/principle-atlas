@@ -41,6 +41,7 @@
     friction: { name: '摩擦', layer: 3 },
     energy: { name: '能量與熱', layer: 3 },
     pressure: { name: '流體壓力', layer: 3 },
+    magnet: { name: '電磁力', layer: 3 },
   };
   // 別名與舊網址：自動導向（#pdb → 分電板 #pm、#fc → 飛行控制 #control …）
   const REDIRECT = { pdb: 'pm', fc: 'control', flight: 'control', propeller: 'prop', tractor: 'machinery', engines: 'engine', uav: 'drone', moment: 'torque', gear: 'torque', index: 'home', '': 'home' };
@@ -50,6 +51,7 @@
     tyre: [0, 1, 2, 3, 'machinery:18', 4],   // 4 配重與輪距 → 曳引機 6.1
     hydraulic: ['pressure:1', 0, 1, 2, 3, 4, 'machinery:10'],   // 0 兩個活塞 → 流體壓力；6 整機舉升 → 曳引機 4.2
     torque: [0, 1, 2, 3, 'machinery:7'],     // 4 曳引機 1 檔 → 曳引機 3.2
+    motor: [3, 4, 5, 5, 6, 7, 9, 0, 1, 2, 10, 11, 8],   // 0–6 原本是無刷的七步；7 有刷第一步（連到整頁用 motor:7）、8 換向器、9 負載、10 伺服、11 步進、12 發熱
     brake: ['energy:1', 'friction:0', 0, 1, 2, 3],   // 0 動能 → 能量與熱；1 木塊 → 摩擦；連到整頁用 brake:2
     vtx: [0, 1, 2, 'comms:3', 3],           // 3 發射功率與距離 → 通訊與定位「傳得到多遠」
   };
@@ -99,6 +101,9 @@
     { id: 'friction', layer: 3, name: '摩擦', en: 'Friction', domain: 'physics', status: 'ok', hash: '#friction', thumb: 'img/topics/friction.webp',
       blurb: '用彈簧拉一塊木頭開始，看靜摩擦與動摩擦、真實接觸面積、斜面、滾動、繞繩、發熱，最後用油把表面隔開。', meta: '7 小步',
       keys: 'friction static kinetic coefficient stick-slip asperity rolling resistance capstan belt wear lubrication stribeck 摩擦係數 靜摩擦 動摩擦 打滑 黏滑 滾動阻力 摩擦角 皮帶 絞盤 磨耗 潤滑 油膜' },
+    { id: 'magnet', layer: 3, name: '電磁力', en: 'Electromagnetism', domain: 'physics', status: 'ok', hash: '#magnet', thumb: 'img/topics/magnet.webp',
+      blurb: '用鐵粉看磁力線，讓電流生出磁場、推開一條銅線，再把磁鐵推過線圈發電，最後看反電動勢怎麼決定速度。', meta: '5 小步',
+      keys: 'magnet magnetic field electromagnetism coil solenoid lorentz force induction back emf faraday compass 磁鐵 磁場 磁力線 電磁鐵 線圈 勞侖茲力 感應 反電動勢 指北針 地磁 發電 鐵粉' },
     { id: 'energy', layer: 3, name: '能量與熱', en: 'Energy & Heat', domain: 'physics', status: 'ok', hash: '#energy', thumb: 'img/topics/energy.webp',
       blurb: '把砝碼推上斜坡、讓小車滑到停、丟一顆會彈的球，看功、動能、功率與效率，再看一塊鐵怎麼變熱又散熱。', meta: '5 小步',
       keys: 'energy work kinetic potential power efficiency heat temperature cooling fin joule watt 能量 功 動能 位能 功率 效率 焦耳 瓦特 馬力 熱 溫度 比熱 散熱 鰭片 煞停距離' },

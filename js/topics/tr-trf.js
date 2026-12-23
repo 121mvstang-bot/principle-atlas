@@ -3,7 +3,7 @@
 // 3D 加件（第一次進來才建立）：土槽、配重塊與灌水剖示、輪距示意（半透明輪胎＋作物行）、尺寸標註；6.2 的斜坡模型在 tr-slope.js。常駐細節：後輪與前輪的氣嘴。
 // host：tractor-lab.js 提供（見 TY = createTyreLab(...)）
 import * as THREE from 'three';
-import { createSlope, tipAngle, upN } from './tr-slope.js?v=1370';
+import { createSlope, tipAngle, upN } from './tr-slope.js?v=1380';
 
 const TAU = Math.PI * 2, D2R = Math.PI / 180;
 // 實車輪胎（典型值）：12.4-28（舊稱 11-28）外徑約 1,245 mm、胎寬 315 mm；6.00-16 外徑約 735 mm、胎寬 170 mm（Firestone／Titan 農用胎規格表的典型值，各廠略不同）

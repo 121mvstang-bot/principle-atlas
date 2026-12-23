@@ -3,8 +3,8 @@
 // 切開方式：曲軸箱與油底殼沿 x = 0 直切、右排沿汽缸中心線斜切，拿掉右半；左排完整蓋著。右側的化油器、排氣歧管放在 E.rightIn、E.rightEx，剖開時可以收起來。
 // 位置依據：油底殼有傳動軸穿過、2 個線圈、2 個分電盤、6 具側吸化油器（lambocars、Wikipedia）；化油器放在兩排外側、發電機、水泵、機油濾清器、消音器的位置與外形都是推測。
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1370';
-import { merge, box, cyZ, cyX, cyY, hex, flange, pipe, seg, ext, lathe, loopPath, beltGeo } from './car-geo.js?v=1370';
+import * as PG from './part-geo.js?v=1380';
+import { merge, box, cyZ, cyX, cyY, hex, flange, pipe, seg, ext, lathe, loopPath, beltGeo } from './car-geo.js?v=1380';
 
 const S30 = 0.5, C30 = Math.sqrt(3) / 2;
 // s = −1 左排、+1 右排；o = 離汽缸中心線的距離（往外為正）、t = 沿汽缸軸線離曲軸中心的距離

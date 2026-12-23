@@ -4,23 +4,23 @@
 // 模型：js/topics/engines-models.js；文字：js/topics/engines-data.js；網址 #engines、data-goto="engines:N"（N = TYPES 索引）。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1370';
-import { contactShadow } from './mach-light.js?v=1370';
-import { studioEnv, studioLights } from './lab-look.js?v=1370';
-import { makeKit, SPECS, PARTS, PH, PH_NAME, TAU, DEG } from './engines-models.js?v=1370';
-import { recip } from './engines-recip.js?v=1370';
-import { steam } from './engines-steam.js?v=1370';
-import { rotary } from './engines-rotary.js?v=1370';
-import { twoStroke } from './engines-two.js?v=1370';
-import { loadSet } from './engine-cad.js?v=1370';
-import { TYPES, SRC } from './engines-data.js?v=1370';
+import { limitZoom } from './zoom-limit.js?v=1380';
+import { contactShadow } from './mach-light.js?v=1380';
+import { studioEnv, studioLights } from './lab-look.js?v=1380';
+import { makeKit, SPECS, PARTS, PH, PH_NAME, TAU, DEG } from './engines-models.js?v=1380';
+import { recip } from './engines-recip.js?v=1380';
+import { steam } from './engines-steam.js?v=1380';
+import { rotary } from './engines-rotary.js?v=1380';
+import { twoStroke } from './engines-two.js?v=1380';
+import { loadSet } from './engine-cad.js?v=1380';
+import { TYPES, SRC } from './engines-data.js?v=1380';
 
 
 // 由 engine-lab.js 在第一次進第 5 章時呼叫。host：{ canvas, info（說明欄）, active() }
 // 剖開的鑄件：第一次打開二行程或轉子時才載入。CAD 失敗就用自製鑄件，再失敗才退回舊的程序幾何；完整外觀（不剖切）只有自製鑄件有
-const get = f => loadSet(f).catch(e => { console.warn('鑄件載入失敗', f, e); return null; }), OWN = { two: '../data/engine-cast-two.js?v=1370', rot: '../data/engine-cast-rotary.js?v=1370' }, casts = {};
+const get = f => loadSet(f).catch(e => { console.warn('鑄件載入失敗', f, e); return null; }), OWN = { two: '../data/engine-cast-two.js?v=1380', rot: '../data/engine-cast-rotary.js?v=1380' }, casts = {};
 const needCast = T => T.spec === 'two' ? 'two' : T.kind === 'rotary' ? 'rot' : null;
-const loadCast = async k => { if (casts[k]) return casts[k]; const cad = await get('../data/engine-cast-cad.js?v=1370'), own = cad ? null : await get(OWN[k]); return casts[k] = { cad, own, full: () => get(OWN[k]) }; };
+const loadCast = async k => { if (casts[k]) return casts[k]; const cad = await get('../data/engine-cast-cad.js?v=1380'), own = cad ? null : await get(OWN[k]); return casts[k] = { cad, own, full: () => get(OWN[k]) }; };
 export function mountTypes({ canvas, info, active }) {
   const stage = canvas.parentElement;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;

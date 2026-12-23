@@ -1,22 +1,11 @@
-// 原理圖鑑｜3.2 無刷馬達：爆炸圖（12/14 新增）
-// 工具列「爆炸圖」把外轉子無刷馬達（EMAX ECOII 2807，12N14P）沿轉軸拆開，每個零件標名稱。
-// 零件在其他解說頁有講到的，標籤與右側零件表可點，跳到那一頁（LINK.go）；沒有對應頁的只顯示名稱（虛線框）。
-// 這裡另建一顆「完整、未剖開」的馬達；原本的剖面模型（models.bldc）在爆炸圖模式中隱藏。
-// 由 motor-lab.js 呼叫 initExplode(ctx)，ctx 帶入場景、鏡頭、共用材質與工具函式。
+// 原理圖鑑｜馬達第 4 步的爆炸圖：把外轉子無刷馬達（12N14P）沿轉軸拆開，每個零件標名稱，點了在說明欄看它做什麼。
+// 這裡另建一顆完整、沒剖開的馬達；拆開時原本的剖面模型先藏起來。展開程度由說明欄的滑桿 #xp-k 控制（motor-lab.js 呼叫 set）。
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1370';
-import { plastic, lamMat } from './drone-kit.js?v=1370';
-
-// 對應解說頁：view = 路由名稱，p = LINK.go 的參數，t = 顯示在按鈕上的名稱
-const GO = {
-  bldc0: { view: 'motor', p: { type: 'bldc', step: 0 }, t: '3.2 無刷馬達 · 步驟 1 從有刷到無刷' },
-  bldc1: { view: 'motor', p: { type: 'bldc', step: 1 }, t: '3.2 無刷馬達 · 步驟 2 三相繞組' },
-  spec: { view: 'drone', p: { open: 'motor:M1', tab: 'spec' }, t: '無人機 · 馬達說明欄「規格」（定子尺寸）' },
-  esc0: { view: 'esc', p: { step: 0 }, t: '4 電子調速器 · 步驟 1 角色與架構' },
-};
+import * as PG from './part-geo.js?v=1380';
+import { plastic, lamMat } from './drone-kit.js?v=1380';
 
 export function initExplode(X) {
-  const { scene, camera, canvas, stage, info, tools, M, C, RW, EM, OR, LAM, reduceMotion } = X;
+  const { scene, camera, canvas, stage, M, C, RW, EM, OR, LAM } = X;
   const H = 0.15;
   const root = new THREE.Group(); root.visible = false; scene.add(root);
   const parts = [];
@@ -28,49 +17,49 @@ export function initExplode(X) {
   }
 
   // 1 槳螺帽
-  part({ id: 'nut', name: '槳螺帽', en: 'Prop nut', desc: '把螺旋槳壓緊在轉子外殼上，跟著轉子一起轉；多用尼龍防鬆螺帽。', y0: 0.16, y1: 1.24, r: 0.05, ay: 0.03, side: 'R' }, g => {
+  part({ id: 'nut', name: '槳螺帽', en: 'Prop nut', desc: '把螺旋槳壓緊在外殼上，跟著一起轉。裡面多半有一圈尼龍，防止震鬆。', y0: 0.16, y1: 1.24, r: 0.05, ay: 0.03, side: 'R' }, g => {
     g.add(M(OR.nut, '#8d96a3'));
   });
   // 2 轉軸
-  part({ id: 'shaft', name: '轉軸', en: 'Shaft', desc: '固定在外殼上、與轉子一起轉，穿過兩顆軸承；上端有螺紋鎖螺旋槳。', y0: 0.02, y1: 0.97, r: 0.03, ay: 0.08, side: 'L' }, g => {
+  part({ id: 'shaft', name: '轉軸', en: 'Shaft', desc: '鎖在外殼上一起轉，穿過兩顆軸承，上端的螺紋用來鎖螺旋槳。', y0: 0.02, y1: 0.97, r: 0.03, ay: 0.08, side: 'L' }, g => {
     g.add(M(OR.shaft, C.shaft));
   });
   // 3 轉子外殼（含背鐵與上蓋）
-  part({ id: 'bell', name: '轉子外殼', en: 'Rotor bell', desc: '外轉子馬達的外殼就是轉子，與磁鐵一起轉動；磁鐵背面的鋼環（背鐵，back iron）提供磁通回路，上蓋的鏤空幫助散熱。', go: 'bldc0', y0: 0, y1: 0.58, r: 0.96 * RW, ay: 0.06, side: 'R' }, g => {
+  part({ id: 'bell', name: '轉子外殼', en: 'Rotor bell', desc: '帶著磁鐵一起轉。外圈是鋼環（背鐵，back iron），讓磁力線有路可以繞回來；上蓋的洞轉起來會把風往線圈帶。', y0: 0, y1: 0.58, r: 0.96 * RW, ay: 0.06, side: 'R' }, g => {
     g.add(M(OR.bell, C.dark));
   });
   // 4 永久磁鐵 ×14
-  part({ id: 'mag', name: '永久磁鐵 ×14', en: 'Magnets (14P)', desc: '釹鐵硼（NdFeB）弧形磁鐵，N、S 交錯貼在外殼內壁，14 顆即 7 對極。', go: 'bldc1', y0: 0, y1: 0.32, r: 0.89 * RW, ay: 0.03, side: 'L' }, g => {
+  part({ id: 'mag', name: '永久磁鐵 ×14', en: 'Magnets (14P)', desc: '釹鐵硼（NdFeB）做的弧形磁鐵，N、S 交錯，用膠黏在鋼環內側。', y0: 0, y1: 0.32, r: 0.89 * RW, ay: 0.03, side: 'L' }, g => {
     for (const s of [0, 1]) g.add(M(PG.merge(Array.from({ length: 7 }, (_, k) => OR.magnet.clone().rotateY((k * 2 + s) * Math.PI / 7))), s ? EM.N_COL : EM.S_COL));
   });
   // 5、10 軸承
   const bearing = g => { g.add(M(OR.bearing.steel, '#cfd6de'), M(OR.bearing.cage, '#c59a35', false)); };
-  part({ id: 'brgU', name: '上軸承', en: 'Ball bearing', desc: '滾珠軸承（ball bearing）支撐轉軸；上下各一顆，是無刷馬達唯一會磨耗的零件。', go: 'bldc0', y0: 0.05, y1: 0.15, r: 0.045, ay: 0.015, side: 'R' }, bearing);
+  part({ id: 'brgU', name: '上軸承', en: 'Ball bearing', desc: '撐住轉軸，上下各一顆。馬達用久了有沙沙聲，通常就是它磨損了。', y0: 0.05, y1: 0.15, r: 0.045, ay: 0.015, side: 'R' }, bearing);
   // 6 定子線圈（12 組，三相）：展開時沿各自的齒往外滑出
   const W = EM.windTeeth(12, 7);
-  const coilP = part({ id: 'coil', name: '定子線圈', en: 'Windings (A/B/C)', desc: '漆包銅線繞在 12 個齒上，分 A、B、C 三相（顏色）；電子調速器依序通電，產生旋轉磁場拉著磁鐵轉。', go: 'bldc1', y0: 0, y1: 0, r: 1.0 * RW, ay: 0.06, side: 'R' }, g => {
+  const coilP = part({ id: 'coil', name: '定子線圈', en: 'Windings (A/B/C)', desc: '漆包銅線繞在 12 個齒上，三種顏色是 A、B、C 三相。輪流通電，磁場就繞著圈走，把磁鐵拉著轉。', y0: 0, y1: 0, r: 1.0 * RW, ay: 0.06, side: 'R' }, g => {
     for (let k = 0; k < 12; k++) { const s = new THREE.Group(); s.rotation.y = W[k].phi; s.add(M(OR.coil, EM.PH_COL[W[k].x], false)); g.add(s); }
   });
   coilP.g.children.forEach(s => coilP.rad.push(s));
   // 7 定子鐵芯（12 齒，矽鋼片疊片；中央孔套在底座的軸承座管上）
-  part({ id: 'core', name: '定子鐵芯', en: 'Stator core', desc: '薄矽鋼片疊成，減少渦流損失；12 個齒承載線圈。直徑與高度決定扭力，2807 即 28 mm × 7 mm。', go: 'spec', y0: 0, y1: 0, r: 0.2 * RW, ay: H / 2, side: 'L' }, g => {
+  part({ id: 'core', name: '定子鐵芯', en: 'Stator core', desc: '一片片矽鋼片疊起來，12 個齒用來繞線。直徑和高度決定馬達的力氣，這顆是 28 mm × 7 mm。', y0: 0, y1: 0, r: 0.2 * RW, ay: H / 2, side: 'L' }, g => {
     g.add(M(OR.core, lamMat('#aeb8c4', LAM)));
   });
   // 8 底座（含軸承座管與鎖機臂的螺絲孔）＋ 9 馬達線
-  part({ id: 'base', name: '底座', en: 'Base / mount', desc: '定子固定在中央的軸承座管上；底部的螺絲孔把馬達鎖在機臂的馬達座。', y0: -0.12, y1: -0.34, r: 0.27, ay: 0.012, side: 'R' }, g => {
+  part({ id: 'base', name: '底座', en: 'Base / mount', desc: '中央的管子套著鐵芯，裡面裝軸承。底下的螺絲孔把馬達鎖在機臂上。', y0: -0.12, y1: -0.34, r: 0.27, ay: 0.012, side: 'R' }, g => {
     g.add(M(OR.base, '#7d8794'));
   });
-  part({ id: 'wire', name: '馬達線 ×3', en: 'Phase leads', desc: '三條線連到 A、B、C 三相繞組，另一端接電子調速器；任兩條對調，轉向就相反。', go: 'esc0', y0: -0.12, y1: -0.34, end: [-0.62, 0.0, 0.07], side: 'L' }, g => {
+  part({ id: 'wire', name: '馬達線 ×3', en: 'Phase leads', desc: '三條線各接一相，另一頭接電子調速器。隨便兩條對調，馬達就反著轉。', y0: -0.12, y1: -0.34, end: [-0.62, 0.0, 0.07], side: 'L' }, g => {
     OR.leads.forEach((l, i) => g.add(M(l.skin, plastic(EM.PH_COL[i])), M(l.tip, C.copper, false)));
   });
-  part({ id: 'brgL', name: '下軸承', en: 'Ball bearing', desc: '與上軸承相同，壓在軸承座管下端；轉軸穿過兩顆軸承才能平穩高速旋轉。', go: 'bldc0', y0: -0.11, y1: -0.5, r: 0.045, ay: 0.015, side: 'L' }, bearing);
+  part({ id: 'brgL', name: '下軸承', en: 'Ball bearing', desc: '和上面那顆一樣，壓在管子下端。兩顆隔開一段距離，軸才不會歪。', y0: -0.11, y1: -0.5, r: 0.045, ay: 0.015, side: 'L' }, bearing);
   // 11 C 型扣環
-  part({ id: 'clip', name: 'C 型扣環', en: 'Circlip', desc: '卡在轉軸下端的溝槽；螺旋槳的推力會把轉子往上拉，靠它擋住不讓轉子脫出。', y0: -0.15, y1: -0.63, r: 0.034, ay: 0.004, side: 'R' }, g => {
+  part({ id: 'clip', name: 'C 型扣環', en: 'Circlip', desc: '卡在轉軸下端的溝裡。螺旋槳會把整個外殼往上拉，靠它擋住。', y0: -0.15, y1: -0.63, r: 0.034, ay: 0.004, side: 'R' }, g => {
     g.add(M(OR.clip, '#5b6573'));
   });
 
   // ---------- 狀態與動畫 ----------
-  const st = { on: false, k: 0, want: 0, exiting: false, hover: null };
+  const st = { on: false, k: 0, hover: null, pick: 'bell' };
   const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   function pose() {
     const e = ease(st.k);
@@ -78,21 +67,13 @@ export function initExplode(X) {
   }
   pose();
 
-  // ---------- 工具列按鈕 ----------
-  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'tool-btn'; btn.id = 'b-explode';
-  btn.textContent = '爆炸圖'; btn.setAttribute('aria-pressed', 'false'); btn.title = '把馬達沿轉軸拆開，看每個零件';
-  tools.insertBefore(btn, tools.firstChild);
-  btn.addEventListener('click', () => st.on ? close() : open());
-
   // ---------- 標籤（引線＋名稱） ----------
   const layer = document.createElement('div'); layer.className = 'xp-layer'; layer.hidden = true;
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); layer.appendChild(svg);
   stage.appendChild(layer);
   for (const p of parts) {
-    const g = GO[p.go], el = document.createElement(g ? 'button' : 'div');
-    el.className = 'xp-lab' + (g ? '' : ' nolink'); el.dataset.id = p.id;
-    el.innerHTML = `<b>${p.name}</b><small>${p.en}</small>${g ? '<i aria-hidden="true">→</i>' : ''}`;
-    if (g) { el.type = 'button'; el.title = '看解說：' + g.t; el.setAttribute('aria-label', `${p.name}：看解說，${g.t}`); el.addEventListener('click', () => follow(p)); }
+    const el = document.createElement('button'); el.type = 'button';
+    el.className = 'xp-lab'; el.dataset.id = p.id; el.innerHTML = `<b>${p.name}</b><small>${p.en}</small>`; el.addEventListener('click', () => choose(p.id));
     el.addEventListener('mouseenter', () => setHover(p.id)); el.addEventListener('mouseleave', () => setHover(null));
     el.addEventListener('focus', () => setHover(p.id)); el.addEventListener('blur', () => setHover(null));
     layer.appendChild(el); p.el = el;
@@ -140,7 +121,6 @@ export function initExplode(X) {
     for (const p of parts) {
       const on = p.id === id; p.mats.forEach(m => m.emissive.copy(on ? HL : new THREE.Color(0)));
       p.el.classList.toggle('hl', on); p.line.classList.toggle('hl', on);
-      const row = info.querySelector(`.xp-list li[data-id="${p.id}"]`); if (row) row.classList.toggle('hl', on);
     }
   }
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -153,74 +133,26 @@ export function initExplode(X) {
   canvas.addEventListener('pointerdown', e => { down = st.on ? [e.clientX, e.clientY] : null; });
   canvas.addEventListener('pointerup', e => {
     if (!st.on || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return; down = null;
-    const p = pick(e); if (!p) return;
-    if (GO[p.go]) follow(p); else { setHover(p.id); const row = info.querySelector(`.xp-list li[data-id="${p.id}"]`); if (row) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    const p = pick(e); if (p) choose(p.id);
   });
   canvas.addEventListener('pointermove', e => {
     if (!st.on || e.buttons || e.pointerType === 'touch') return;
-    const p = pick(e); setHover(p ? p.id : null); canvas.style.cursor = p && GO[p.go] ? 'pointer' : '';
+    const p = pick(e); setHover(p ? p.id : null); canvas.style.cursor = p ? 'pointer' : '';
   });
 
-  // ---------- 右側零件表 ----------
-  function panel() {
-    const n = parts.length;
-    info.innerHTML = `<div class="ph"><button type="button" class="up-link" data-xp-close>← 收合，回到步驟說明</button><div class="eyebrow">3.2 · 馬達原理</div><h2>無刷馬達 · 爆炸圖</h2>
-      <p class="sub">EMAX ECOII 2807 · 12N14P 外轉子，共 ${n} 項零件</p></div>
-      <div class="step-body">
-        <p class="small">沿轉軸拆開的順序由上而下。標籤或零件表中有「→」的零件，點了會跳到講解它的那一頁；虛線框的零件目前沒有專門的解說頁。點 3D 上的零件也可以。</p>
-        <div class="ctl"><label for="xp-k">展開程度</label><output id="o-xp-k"></output><input type="range" id="xp-k" min="0" max="100" step="1"></div>
-        <ol class="xp-list">${parts.map((p, i) => { const g = GO[p.go]; return `<li data-id="${p.id}"><span class="n">${String(i + 1).padStart(2, '0')}</span><div><b>${p.name}</b><span class="en">${p.en}</span></div><p>${p.desc}</p>${g ? `<button type="button" class="topic-link xp-go" data-go="${p.id}">看解說 <b>${g.t}</b> →</button>` : '<span class="none">尚無專門解說頁</span>'}</li>`; }).join('')}</ol>
-      </div>
-      <div class="step-nav"><span></span><button type="button" class="tool-btn primary" data-xp-close>收合爆炸圖</button></div>`;
-    const sl = info.querySelector('#xp-k'), out = info.querySelector('#o-xp-k');
-    const sync = () => { sl.value = Math.round(st.want * 100); out.textContent = Math.round(st.want * 100) + '%'; };
-    sl.addEventListener('input', () => { st.want = +sl.value / 100; st.k = st.want; pose(); out.textContent = sl.value + '%'; });
-    panel.sync = sync; sync();
-    info.querySelectorAll('[data-xp-close]').forEach(b => b.addEventListener('click', close));
-    info.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => follow(parts.find(p => p.id === b.dataset.go))));
-    info.querySelectorAll('.xp-list li').forEach(li => { li.addEventListener('mouseenter', () => setHover(li.dataset.id)); li.addEventListener('mouseleave', () => setHover(null)); });
-    info.scrollTop = 0;
-  }
-
-  // ---------- 開關 ----------
-  function open() {
-    if (st.on || !X.canExplode()) return;
-    st.on = true; st.exiting = false; st.want = 1; if (reduceMotion) st.k = 1; pose();
-    X.hideMain(true); root.visible = true; btn.setAttribute('aria-pressed', 'true');
-    panel(); X.goShot();
-  }
-  function finish() {
-    st.on = false; st.exiting = false; st.k = 0; st.want = 0; pose(); setHover(null);
-    root.visible = false; layer.hidden = true; btn.setAttribute('aria-pressed', 'false'); canvas.style.cursor = '';
-    X.hideMain(false);
-  }
-  function close() {
-    if (!st.on) return;
-    if (reduceMotion || st.k < 0.01) { finish(); X.restore(); X.goShot(); return; }
-    st.exiting = true; st.want = 0; X.goShot();
-  }
-  function follow(p) {
-    const g = GO[p && p.go]; if (!g || !window.LINK) return;
-    finish(); if (g.view !== 'motor') X.restore();
-    window.LINK.go(g.view, Object.assign({}, g.p));
-  }
-
+  // ---------- 說明欄、開關 ----------
+  let q = () => null;
+  function choose(id) { st.pick = id; const p = parts.find(x => x.id === id), n = q('xp-n'), d = q('xp-d'); if (n) { n.textContent = p.name; d.textContent = p.desc; } for (const x of parts) x.el.classList.toggle('sel', x.id === id); }
+  function finish() { st.on = false; setHover(null); root.visible = false; layer.hidden = true; canvas.style.cursor = ''; X.hideMain(false); }
   return {
-    get on() { return st.on; }, get floor() { return -0.15 - 0.55 * ease(st.k); },
-    // 換馬達種類（含從其他頁跳來）：立刻收合，按鈕只在無刷時出現
-    onSelect(type) { if (st.on) finish(); btn.hidden = type !== 'bldc'; },
-    // 爆炸圖的鏡頭：依畫面比例讓整串零件放得下
+    get on() { return st.on; }, get k() { return st.k; }, get floor() { return -0.15 - 0.55 * ease(st.k); },
+    panel(f) { q = f; choose(st.pick); },
+    set(v) { st.k = v; pose(); if (v > 0 && !st.on) { st.on = true; X.hideMain(true); root.visible = true; } if (!v && st.on) finish(); X.goShot(true); },
+    // 鏡頭：依畫面比例和展開程度，讓整串零件放得下
     shot() {
-      const t = Math.tan(camera.fov * Math.PI / 360), a = Math.max(camera.aspect, 0.3), e = st.want > 0.5 ? 1 : 0;
-      const hh = e ? 1.06 : 0.42, hw = e ? 0.95 : 0.6, d = Math.max(hh / t, hw / (t * a)) * 1.05;
-      const dir = new THREE.Vector3(1.0, 0.62, 1.3).normalize();
-      return { p: dir.multiplyScalar(d).add(new THREE.Vector3(0, e ? 0.31 : 0.02, 0)), t: new THREE.Vector3(0, e ? 0.31 : 0.02, 0) };
+      const t = Math.tan(camera.fov * Math.PI / 360), a = Math.max(camera.aspect, 0.3), e = ease(st.k), mix = (p, r) => p + (r - p) * e, d = Math.max(mix(0.42, 1.06) / t, mix(0.6, 0.95) / (t * a)) * 1.05;
+      const c = new THREE.Vector3(0, mix(0.02, 0.31), 0); return { p: new THREE.Vector3(1.0, 0.62, 1.3).normalize().multiplyScalar(d).add(c), t: c };
     },
-    tick(dt) {
-      if (!st.on) return;
-      if (st.k !== st.want) { const s = dt / 0.9; st.k = st.k < st.want ? Math.min(st.want, st.k + s) : Math.max(st.want, st.k - s); pose(); }
-      if (st.exiting && st.k <= 0) { finish(); X.restore(); X.goShot(); return; }
-      drawLabels();
-    },
+    tick() { if (st.on) drawLabels(); },
   };
 }

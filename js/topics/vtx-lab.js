@@ -2,10 +2,11 @@
 // 3D 全部程序化建模（toon＋描邊），與其他原理頁同風格；場景不依比例，距離以平方根壓縮顯示。
 // 規格數字來源見頁尾；無官方數字者標「估計值」或「推測」。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1370';
+import { droneKit } from './drone-kit.js?v=1380';
+import { realQuad, liteQuad, pilot as makePilot, turf, farSkip, lat as lathe, SPIN } from './drone-scene.js?v=1380';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1370';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1370';
+import { limitZoom } from './zoom-limit.js?v=1380';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1380';
 
 const $ = id => document.getElementById(id);
 // 本頁小畫面版面（只用在 #vtx）
@@ -49,85 +50,32 @@ const ms = { step: 0, dist: 0.8, intf: 0, ch: 4, band: 'R', npil: 3, ant: 'lin',
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 const scene = new THREE.Scene();
-evenLights(scene);
-const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 600);
+const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 600);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 1; controls.maxDistance = 220;
 limitZoom(controls, canvas);
-const gradientMap = new THREE.DataTexture(new Uint8Array([140, 210, 255]), 3, 1, THREE.RedFormat);
-gradientMap.minFilter = gradientMap.magFilter = THREE.NearestFilter; gradientMap.needsUpdate = true;
-const outlineMat = new THREE.ShaderMaterial({
-  uniforms: { color: { value: new THREE.Color('#1c2a3a') }, px: { value: 1.0 }, res: { value: new THREE.Vector2(1, 1) } },
-  vertexShader: `uniform float px; uniform vec2 res;
-    void main() { vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      vec3 vn = normalize(normalMatrix * normal); vec2 dir = normalize((projectionMatrix * vec4(vn, 0.0)).xy + 1e-6);
-      clip.xy += dir * px * 2.0 / res * clip.w; gl_Position = clip; }`,
-  fragmentShader: `uniform vec3 color; void main() { gl_FragColor = vec4(color, 1.0); }`,
-  side: THREE.BackSide,
-});
-const toon = (c, o = {}) => new THREE.MeshToonMaterial(Object.assign({ color: c, gradientMap }, o));
-function M(geom, color, outline = true) {
-  const m = new THREE.Mesh(geom, typeof color === 'string' ? toon(color) : color);
-  if (outline) m.add(new THREE.Mesh(geom, outlineMat));
-  return m;
-}
+const K = droneKit(renderer, scene, { c: [5, 2, 0], r: 9 }), { M, outlineMat } = K;
 const put3 = (par, m, x, y, z) => { m.position.set(x, y, z); par.add(m); return m; };
 
-// ---------- 地面、飛手與眼鏡 ----------
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), toon('#e9f5e1')); ground.rotation.x = -Math.PI / 2; scene.add(ground);
-const pilot = new THREE.Group(); scene.add(pilot);
-put3(pilot, M(new THREE.CylinderGeometry(0.45, 0.55, 2.4, 20), '#495057'), 0, 1.2, 0);
-const head = new THREE.Group(); head.position.set(0, 2.95, 0); pilot.add(head);   // 頭與眼鏡一起轉（偏航）
-head.add(M(new THREE.SphereGeometry(0.42, 24, 16), '#ffd8a8'));
-const gog = new THREE.Group(); gog.position.set(0.36, 0.04, 0); head.add(gog);
-gog.add(M(new THREE.BoxGeometry(0.4, 0.42, 0.95), '#343a40'));
-put3(gog, M(new THREE.BoxGeometry(0.06, 0.3, 0.8), '#868e96'), 0.22, 0, 0);
-const strap = M(new THREE.TorusGeometry(0.46, 0.05, 8, 32), '#212529', false); strap.rotation.x = Math.PI / 2; strap.position.x = -0.32; gog.add(strap);
-// 眼鏡天線：平板（patch，指向 +x）或全向（直立）
-const gPatch = new THREE.Group(); gPatch.position.set(0.12, 0.42, 0.25); gog.add(gPatch);
-put3(gPatch, M(new THREE.BoxGeometry(0.1, 0.5, 0.5), '#1c7ed6'), 0, 0.22, 0);
-put3(gPatch, M(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 8), '#212529', false), 0, -0.05, 0);
-const gOmni = new THREE.Group(); gOmni.position.set(0.05, 0.42, -0.3); gog.add(gOmni);
-put3(gOmni, M(new THREE.CylinderGeometry(0.03, 0.03, 0.55, 8), '#212529', false), 0, 0.27, 0);
-const gMush = put3(gOmni, M(new THREE.SphereGeometry(0.17, 16, 10), '#1c7ed6'), 0, 0.62, 0); gMush.scale.y = 0.6;
-const gLin = put3(gOmni, M(new THREE.CylinderGeometry(0.045, 0.045, 0.7, 10), '#1c7ed6'), 0, 0.75, 0);
-const GOG_ANT = new THREE.Vector3(0.1, 0.9, 0);   // 眼鏡天線的大概中心（gog 座標）
+// ---------- 飛手（頭模＋眼鏡＋遙控器，drone-scene.js）、草地 ----------
+const grass = turf(K, { L: 5.6, W: 5.2, D: 0.6 }); grass.position.set(0.5, 0, 0); scene.add(grass);
+const P_ = makePilot(K), pilot = P_.root, head = P_.head, gog = P_.gog, gPatch = P_.gPatch, gOmni = P_.gOmni, gMush = P_.mush, gLin = P_.lin; pilot.position.y = 0.05; scene.add(pilot);
+const GOG_ANT = P_.ant;   // 眼鏡天線的大概中心（gog 座標）
 
-// ---------- 穿越機（5 吋，程序化） ----------
-function quad(opts = {}) {
-  const g = new THREE.Group(), body = opts.color || '#343a40';
-  g.add(M(new THREE.BoxGeometry(1.4, 0.1, 0.7), body));
-  for (const a of [45, 135, 225, 315]) {
-    const arm = M(new THREE.BoxGeometry(1.7, 0.08, 0.2), body); arm.rotation.y = a * D2R; arm.position.set(Math.cos(a * D2R) * 0.75, 0, -Math.sin(a * D2R) * 0.75); g.add(arm);
-    const mx = Math.cos(a * D2R) * 1.45, mz = -Math.sin(a * D2R) * 1.45;
-    put3(g, M(new THREE.CylinderGeometry(0.2, 0.2, 0.25, 16), '#ced4da'), mx, 0.15, mz);
-    const pr = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.02, 28), new THREE.MeshBasicMaterial({ color: opts.prop || '#adb5bd', transparent: true, opacity: 0.3, depthWrite: false })); pr.position.set(mx, 0.3, mz); g.add(pr);
-  }
-  if (opts.simple) return g;
-  put3(g, M(new THREE.BoxGeometry(0.7, 0.32, 0.6), '#868e96'), -0.05, 0.22, 0);
-  // 相機（前方 +x，橘色護架）
-  const cam = new THREE.Group(); cam.position.set(0.62, 0.32, 0); cam.rotation.z = -25 * D2R; g.add(cam);
-  cam.add(M(new THREE.BoxGeometry(0.35, 0.35, 0.35), '#212529'));
-  const lens = M(new THREE.CylinderGeometry(0.12, 0.14, 0.18, 16), '#495057'); lens.rotation.z = Math.PI / 2; lens.position.x = 0.24; cam.add(lens);
-  for (const s of [-1, 1]) put3(g, M(new THREE.BoxGeometry(0.5, 0.42, 0.05), '#ff7a1a'), 0.6, 0.3, s * 0.24);
-  // 圖傳（VTX）：後方綠色 PCB＋散熱片
-  const vtx = new THREE.Group(); vtx.position.set(-0.6, 0.15, 0); g.add(vtx);
-  vtx.add(M(new THREE.BoxGeometry(0.5, 0.06, 0.5), '#2f9e44'));
-  for (let i = 0; i < 4; i++) put3(vtx, M(new THREE.BoxGeometry(0.4, 0.12, 0.03), '#adb5bd', false), 0, 0.09, -0.18 + i * 0.12);
-  // 天線：後方立管，頂端換線性偶極或圓極化蘑菇頭
-  const ant = new THREE.Group(); ant.position.set(-0.95, 0.15, 0); ant.rotation.z = 20 * D2R; g.add(ant);
-  put3(ant, M(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 8), '#212529', false), 0, 0.45, 0);
-  const mush = put3(ant, M(new THREE.SphereGeometry(0.2, 16, 10), '#e03131'), 0, 0.95, 0); mush.scale.y = 0.6;
-  const dip = put3(ant, M(new THREE.CylinderGeometry(0.05, 0.05, 0.6, 10), '#e03131'), 0, 1.05, 0);
-  Object.assign(g.userData, { cam, vtx, ant, mush, dip });
-  return g;
-}
+// ---------- 穿越機（和無人機頁同一架；圖傳天線換成可以切換的直天線／蘑菇頭） ----------
 const droneG = new THREE.Group(); scene.add(droneG);   // 位置與航向
-const drone = quad(); droneG.add(drone);               // 姿態（滾轉、俯仰）
-const ghost = quad({ simple: true, color: '#adb5bd' }); ghost.traverse(o => { if (o.material && o.material !== outlineMat) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.35; } }); scene.add(ghost);
+const drone = new THREE.Group(); droneG.add(drone);    // 姿態（滾轉、俯仰）
+const RQ = realQuad(K, { skip: p => farSkip(p) || (p.part === 'vtx' && (p.mat === 'red' || p.mat === 'black')), paint: p => (p.part === 'rx' && p.mat === 'white' ? '#3d444d' : null) }); drone.add(RQ.root);
+{ const cam = new THREE.Group(); cam.position.set(1.1, 0.36, 0); const vtx = new THREE.Group(); vtx.position.set(-0.68, 0.34, 0.2);
+  // 天線：後座接頭（quad-model.js 的 B、D；去掉左右偏斜，讓場型對稱），頂端換直天線或蘑菇頭
+  const ant = new THREE.Group(); ant.position.set(-1.025, 0.34, 0); ant.rotation.z = 20 * D2R; drone.add(cam, vtx, ant);
+  ant.add(M(lathe([[0, 0.02], [0.045, 0.02], [0.045, 0.16], [0.02, 0.2], [0.02, 0.62], [0, 0.62]], 0.004, 16), '#23272c', false));
+  const mush = M(lathe([[0, 0.56], [0.04, 0.56], [0.14, 0.61], [0.155, 0.72], [0.11, 0.8], [0, 0.83]], 0.015, 32), '#e03131'), dip = M(lathe([[0, 0.5], [0.042, 0.5], [0.042, 1.06], [0.03, 1.1], [0, 1.11]], 0.008, 18), '#e03131'); ant.add(mush, dip);
+  Object.assign(drone.userData, { cam, vtx, ant, mush, dip }); }
+const GH = liteQuad(K, '#9aa5b1', { op: 0.4 }), ghost = GH.root; scene.add(ghost);
 
 // 其他飛手的無人機（步驟 2）
-const others = OTHERS.map((c, i) => { const q = quad({ simple: true, color: '#868e96' }); scene.add(q); return { q, c, a: i / OTHERS.length * TAU }; });
+const others = OTHERS.map((c, i) => { const L = liteQuad(K, '#868e96'), q = L.root; scene.add(q); return { q, mat: L.mat, c, a: i / OTHERS.length * TAU }; });
 
 // ---------- 鏈路線、極化箭頭、場型、範圍圈、延遲脈衝 ----------
 const linkLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineDashedMaterial({ color: '#2f9e44', dashSize: 0.6, gapSize: 0.35 }));
@@ -153,16 +101,16 @@ function shapePattern(m, gainFn, R) {
 const dipoleG = (x, y) => { const c = y, s = Math.sqrt(Math.max(1e-6, 1 - c * c)); const f = Math.cos(Math.PI / 2 * c) / s; return 2.15 + 10 * Math.log10(Math.max(1e-4, f * f)); };
 const mushG = (x, y) => { const s2 = Math.max(1e-4, 1 - y * y); return 1.5 + 10 * Math.log10(Math.max(0.003, Math.pow(s2, 0.8))) + (y > 0 ? -1.5 * y : 0); };
 const patchG = x => x > 0 ? 8 + 10 * Math.log10(Math.max(1e-3, Math.pow(x, 3))) : -12;
-const dPat = patternMesh('#f08c00'); drone.userData.ant.add(dPat); dPat.position.y = 1.0;
+const dPat = patternMesh('#f08c00'); drone.userData.ant.add(dPat); dPat.position.y = 0.76;
 const gPat = patternMesh('#1c7ed6'); gog.add(gPat); gPat.position.copy(GOG_ANT);
 // 範圍圈（步驟 4）：以飛手為圓心
 // 延遲脈衝（步驟 5）
 const pulse = M(new THREE.SphereGeometry(0.22, 16, 12), '#ffd43b'); scene.add(pulse);
 const trail = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: '#868e96', dashSize: 0.3, gapSize: 0.2 })); scene.add(trail);
 
-// 距離壓縮：場景距離 = 14 × √km
-const SC = km => 14 * Math.sqrt(Math.max(0, km));
-const HGT = 5;
+// 距離壓縮：場景距離 = 4.6 + 5.4 × √km（0.8 km → 9.4）
+const SC = km => 4.6 + 5.4 * Math.sqrt(Math.max(0, km));
+const HGT = 5.4;
 
 // ---------- 標籤 ----------
 const labLayer = document.createElement('div'); labLayer.className = 'stage-labels'; stage.appendChild(labLayer);
@@ -230,10 +178,10 @@ const STEPS = [
 
 // ---------- 鏡頭 ----------
 const SHOT = [
-  { t: () => [SC(ms.dist) / 2, 3, 0], d: [0.15, 0.45, 1], r: () => Math.max(9, SC(ms.dist) * 0.62) },
-  { t: () => [10, 4, 0], d: [0.1, 0.8, 1], r: () => 15 },
-  { t: () => [4.5, 3.4, 0], d: [0.3, 0.6, 1], r: () => 7 },
-  { t: () => [4.5, 3.5, 0], d: [0.1, 0.35, 1], r: () => 7 },
+  { t: () => [SC(ms.dist) / 2 + 0.4, 3.9, 0], d: [0.32, 0.2, 1], r: () => Math.max(5.6, SC(ms.dist) * 0.62) },
+  { t: () => [8.8, 3.6, 0], d: [-0.12, 0.42, 1], r: () => 10.6 },
+  { t: () => [4.3, 4.2, 0], d: [0.3, 0.2, 1], r: () => 5.9 },
+  { t: () => [5.3, 4.0, 0], d: [0.12, 0.2, 1], r: () => 7 },
 ];
 let tween = null;
 function goShot(instant) {
@@ -246,10 +194,10 @@ controls.addEventListener('start', () => { tween = null; });
 const wp = o => o.getWorldPosition(new THREE.Vector3());
 const gogW = () => gog.localToWorld(GOG_ANT.clone());
 const LABELS = [
-  () => [['圖傳（VTX）', wp(drone.userData.vtx).toArray()], ['相機', wp(drone.userData.cam).toArray()], ['飛手眼鏡', gogW().toArray()], [fmt(ms.dist, 2) + ' km', linkMid().toArray(), 'dim']],
-  () => [['你（第 ' + ms.ch + ' 頻道）', wp(drone).add(new THREE.Vector3(0, 1.2, 0)).toArray()], ...others.filter(o => o.q.visible).map(o => [o.lab, o.q.position.clone().add(new THREE.Vector3(0, 1, 0)).toArray(), o.bad ? 'warn' : 'dim'])],
-  () => [['機上天線場型', wp(dPat).add(new THREE.Vector3(0, 0.6, 0)).toArray()], ['眼鏡天線場型', wp(gPat).add(new THREE.Vector3(0, 1.2, 0)).toArray()]],
-  () => [['實際位置', wp(drone).add(new THREE.Vector3(0, 0.9, 0)).toArray()], ['眼鏡裡看到', ghost.position.clone().add(new THREE.Vector3(0, -0.8, 0)).toArray(), 'dim'], ['相機', wp(drone.userData.cam).toArray()], ['VTX', wp(drone.userData.vtx).toArray()], ['眼鏡', gogW().toArray()]],
+  () => [['圖傳（VTX）', wp(drone.userData.vtx).add(new THREE.Vector3(-0.2, -1.1, 0)).toArray()], ['相機', wp(drone.userData.cam).add(new THREE.Vector3(0.6, -0.35, 0)).toArray()], ['圖傳天線', drone.userData.ant.localToWorld(new THREE.Vector3(-0.2, 1.45, 0)).toArray()], ['眼鏡天線', gogW().add(new THREE.Vector3(0, 0.55, 0)).toArray()], ['眼鏡', gog.localToWorld(new THREE.Vector3(1.35, 0, 0)).toArray()], ['遙控器', P_.tx.root.localToWorld(new THREE.Vector3(1.3, -0.1, 0)).toArray()], [fmt(ms.dist, 2) + ' km', linkMid().toArray(), 'dim']],
+  () => [['你（第 ' + ms.ch + ' 頻道）', wp(drone).add(new THREE.Vector3(0, 1.9, 0)).toArray()], ...others.filter(o => o.q.visible).map(o => [o.lab, o.q.position.clone().add(new THREE.Vector3(0, 1.25, 0)).toArray(), o.bad ? 'warn' : 'dim'])],
+  () => [['機上天線場型', wp(dPat).add(new THREE.Vector3(0, 1.15, 0)).toArray()], ['眼鏡天線場型', wp(gPat).add(new THREE.Vector3(0.4, 1.3, 0)).toArray()]],
+  () => [['實際位置', wp(drone).add(new THREE.Vector3(0.5, 1.7, 0)).toArray()], ['眼鏡裡看到', ghost.position.clone().add(new THREE.Vector3(-0.4, -1.7, 0)).toArray(), 'dim'], ['眼鏡', gog.localToWorld(new THREE.Vector3(1.35, 0, 0)).toArray()]],
 ];
 const linkMid = () => wp(drone.userData.ant).add(gogW()).multiplyScalar(0.5);
 
@@ -348,9 +296,9 @@ const ant = { plf: 0, lin: false, rh: true };
 function dronePos() {
   const st = ms.step;
   if (st === 0) return new THREE.Vector3(SC(ms.dist), HGT, 0);
-  if (st === 1) return new THREE.Vector3(9, HGT, 0);
-  if (st === 2) return new THREE.Vector3(9, 4, 0);
-  return new THREE.Vector3(9, 4, 0);
+  if (st === 1) return new THREE.Vector3(7.4, 4.6, 0);
+  if (st === 2) return new THREE.Vector3(7.6, 4.6, 0);
+  return new THREE.Vector3(9.6, 4.6, 0);
 }
 function pose() {
   droneG.position.copy(dronePos());
@@ -472,6 +420,7 @@ function tick(dt, now) {
   const st = ms.step, all = !!tween;
   pose();
   droneG.position.y += Math.sin(tt * 1.4) * 0.06;
+  for (const [id, p] of Object.entries(RQ.props)) p.rotation.y += SPIN[id] * dt * (reduceMotion ? 0 : 26);
   scene.updateMatrixWorld(true);
   // 鏈路線
   const aw = wp(drone.userData.ant), gw = gogW();
@@ -479,9 +428,9 @@ function tick(dt, now) {
   // 其他飛手
   const it = st === 1 ? interf() : null;
   others.forEach((o, i) => { const on = st === 1 && i < ms.npil; o.q.visible = on; if (!on) return;
-    const a = o.a + tt * 0.25, r = 3.5 + (i % 3) * 1.4; o.q.position.set(14 + Math.cos(a) * r, 6 + (i % 2) * 1.5, Math.sin(a) * r); o.q.rotation.y = -a;
+    const a = o.a + tt * 0.25, r = 3.6 + (i % 3) * 1.5; o.q.position.set(13 + Math.cos(a) * r, 5.4 + (i % 2) * 1.9, Math.sin(a) * r - 1.5); o.q.rotation.y = -a;
     const df = Math.abs(RACE[o.c] - it.f), bad = df < 37; o.bad = bad; o.lab = `R${o.c + 1}${bad ? '（干擾）' : ''}`;
-    o.q.traverse(m => { if (m.isMesh && m.material.isMeshToonMaterial) m.material.color.set(df < 20 ? '#e03131' : bad ? '#f08c00' : '#868e96'); }); });
+    K.tint(o.mat, df < 20 ? '#e03131' : bad ? '#f08c00' : '#868e96'); });
   // 場型與極化
   const ap = st === 2 && !all; dPat.visible = gPat.visible = ap; arrows.visible = helix.visible = ap;
   if (ap) {

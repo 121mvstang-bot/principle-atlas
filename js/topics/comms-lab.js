@@ -2,11 +2,11 @@
 // 沿用無人機頁的整機模型（js/drone/quad-model.js）。
 // 場景 1 單位 = 0.1 m；衛星與地面站距離不依比例，只表示方向。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1370';
+import { droneKit } from './drone-kit.js?v=1380';
+import { realQuad, satellite, groundStation, landingPad, turf, SPIN } from './drone-scene.js?v=1380';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { simple as quadModel } from '../drone/quad-model.js?v=1370';
-import { limitZoom } from './zoom-limit.js?v=1370';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1370';
+import { limitZoom } from './zoom-limit.js?v=1380';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1380';
 
 const $ = id => document.getElementById(id);
 const canvas = $('cmcanvas'), stage = canvas.parentElement, info = $('cminfo');
@@ -28,87 +28,50 @@ const ms = { step: 0, bias: 0, nsat: 8, mask: 15, uere: 3, f: 915, d: 1.0, pt: 2
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 const scene = new THREE.Scene();
-evenLights(scene);   // 四面均勻打光（mach-light.js）
-const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 400);
+const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 400);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 1; controls.maxDistance = 150;
 limitZoom(controls, canvas);   // 12/10：限制往外拉的距離、降低滾輪靈敏度（zoom-limit.js）
-const gradientMap = new THREE.DataTexture(new Uint8Array([140, 210, 255]), 3, 1, THREE.RedFormat);
-gradientMap.minFilter = gradientMap.magFilter = THREE.NearestFilter; gradientMap.needsUpdate = true;
-const outlineMat = new THREE.ShaderMaterial({
-  uniforms: { color: { value: new THREE.Color('#1c2a3a') }, px: { value: 1.0 }, res: { value: new THREE.Vector2(1, 1) } },
-  vertexShader: `uniform float px; uniform vec2 res;
-    void main() { vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      vec3 vn = normalize(normalMatrix * normal); vec2 dir = normalize((projectionMatrix * vec4(vn, 0.0)).xy + 1e-6);
-      clip.xy += dir * px * 2.0 / res * clip.w; gl_Position = clip; }`,
-  fragmentShader: `uniform vec3 color; void main() { gl_FragColor = vec4(color, 1.0); }`,
-  side: THREE.BackSide,
-});
-const toon = (c, o = {}) => new THREE.MeshToonMaterial(Object.assign({ color: c, gradientMap }, o));
-function M(geom, color, outline = true) {
-  const m = new THREE.Mesh(geom, typeof color === 'string' ? toon(color) : color);
-  if (outline) m.add(new THREE.Mesh(geom, outlineMat));
-  return m;
-}
-const put3 = (par, m, x, y, z) => { m.position.set(x, y, z); par.add(m); return m; };
+const K = droneKit(renderer, scene, { c: [0, 0, 0], r: 4 }), { M, outlineMat } = K;
 
 // ---------- 無人機（整機模型） ----------
 const DRONE = new THREE.Vector3(0, 0, 0);
 const body = new THREE.Group(); body.position.copy(DRONE); scene.add(body);
 const PARTS = { gps: new THREE.Vector3(0, 1.5, 0), rx: new THREE.Vector3(0.3, 0, 0.6), telem: new THREE.Vector3(0.3, 0.3, -0.6) };
-const SYS_COL = { frame: '#adb5bd', motor: '#ced4da', prop: '#e9ecef', power: '#ced4da', fc: '#868e96', comms: '#adb5bd', fpv: '#ced4da' };
-let modelTried = false;
-function sysOf(o) { for (let n = o; n; n = n.parent) if (n.userData && n.userData.sys) return n.userData; return {}; }
+// 三個無線電零件用課文的顏色（藍 GPS、綠接收機、紫數傳），其他零件保留材質、把鮮豔的顏色改成灰
+const COL = { rx: '#2f9e44', telem: '#7048e8', gps: '#1c7ed6' }, MUTE = { tpu: '#7d858f', red: '#8b939d', yellow: '#aeb4bb', blue: '#aeb4bb', pack: '#5d6672', prop: '#8d96a3' };
+const KEEP = new Set(['gold', 'ivory', 'label', 'steel']);
+let RQ = null, modelTried = false;
 function loadModel() {   // 整機模型由程式產生（js/drone/quad-model.js）；機頭轉到 −x
   if (modelTried) return; modelTried = true;
-  setTimeout(() => { try { build(quadModel({ rotY: Math.PI / 2 })); } catch (e) { console.warn(e); fallback(); } }, 50);
+  setTimeout(() => { RQ = realQuad(K, { skip: p => p.part === 'motor' && /copper|silver|dark/.test(p.mat) || (p.mat === 'steel' && p.sys !== 'motor'), paint: p => (COL[p.part] && !p.wire && !KEEP.has(p.mat) ? COL[p.part] : MUTE[p.mat] || null) });
+    RQ.root.rotation.y = Math.PI; RQ.root.position.y = -0.35; body.add(RQ.root); body.updateMatrixWorld(true);
+    const at = (x, y, z) => new THREE.Vector3(z / 100, y / 100 - 0.35, -x / 100);   // 模型 mm → body 座標（機頭 −x）
+    PARTS.gps = at(0, 57, 89.5); PARTS.rx = at(0, 17, -53); PARTS.telem = at(0, 16, 72); aimLinks(); }, 50);
 }
-function build(model) {
-  model.updateMatrixWorld(true);
-  const c = new THREE.Box3().setFromObject(model).getCenter(new THREE.Vector3());
-  const holder = new THREE.Group(); holder.scale.setScalar(10); holder.position.copy(c).multiplyScalar(-10); body.add(holder); holder.add(model);
-  const ms_ = []; model.traverse(o => { if (o.isMesh) ms_.push(o); });
-  const boxes = { gps: new THREE.Box3(), rx: new THREE.Box3(), telem: new THREE.Box3() };
-  const COL = { rx: '#2f9e44', telem: '#7048e8', gps: '#1c7ed6' };
-  ms_.forEach(o => { const ud = sysOf(o), sys = ud.sys || 'frame', key = COL[ud.part] && !ud.wire ? ud.part : null;
-    o.material = toon(COL[ud.part] || SYS_COL[sys] || '#adb5bd', sys === 'prop' ? { transparent: true, opacity: 0.4 } : {});
-    if (ud.hull && sys !== 'prop') o.add(new THREE.Mesh(ud.hull, outlineMat));
-    if (key) boxes[key].union(new THREE.Box3().setFromObject(o)); });
-  body.updateMatrixWorld(true);
-  for (const k in boxes) if (!boxes[k].isEmpty()) PARTS[k] = body.worldToLocal(boxes[k].getCenter(new THREE.Vector3()));
-  aimLinks();
-}
-function fallback() { body.add(M(new THREE.BoxGeometry(2, 0.4, 1.4), '#adb5bd')); put3(body, M(new THREE.CylinderGeometry(0.4, 0.4, 0.15, 24), '#1c7ed6'), 0, 1.5, 0); aimLinks(); }
 
 // ---------- 衛星（方向依仰角／方位角） ----------
-const SKY_R = 34;
+const SKY_R = 17;
 const satG = new THREE.Group(); scene.add(satG);
 const SATS = [];
-function satMesh() {
-  const g = new THREE.Group(); g.add(M(new THREE.BoxGeometry(0.9, 0.9, 0.9), '#f1f3f5'));
-  for (const s of [-1, 1]) { const p = M(new THREE.BoxGeometry(2.0, 0.06, 0.8), '#3b5bdb'); p.position.x = s * 1.5; g.add(p); }
-  return g;
-}
+const satMesh = () => { const g = satellite(K); g.scale.setScalar(0.72); return g; };
 // 固定的衛星群（方位、仰角），由高到低排序；滑桿選前 n 顆中高於遮罩角者
 const SKY = [[40, 78], [150, 62], [260, 55], [330, 40], [95, 35], [210, 30], [20, 22], [290, 18], [120, 12], [180, 8], [60, 6], [240, 4]];
 SKY.forEach(([az, el]) => { const m = satMesh(); satG.add(m);
-  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineDashedMaterial({ color: '#1c7ed6', dashSize: 0.8, gapSize: 0.5 }));
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineDashedMaterial({ color: '#1c7ed6', dashSize: 0.4, gapSize: 0.28 }));
   satG.add(line); SATS.push({ az, el, m, line }); });
 const dirOf = (az, el) => new THREE.Vector3(Math.cos(el * D2R) * Math.sin(az * D2R), Math.sin(el * D2R), -Math.cos(el * D2R) * Math.cos(az * D2R));
 
 // ---------- 地面站與菲涅耳區 ----------
-const GCS = new THREE.Vector3(40, -6, 0);
-const gcs = new THREE.Group(); gcs.position.copy(GCS); scene.add(gcs);
-for (let i = 0; i < 3; i++) { const a = i / 3 * TAU, leg = M(new THREE.CylinderGeometry(0.05, 0.05, 3.2, 8), '#495057', false); leg.position.set(Math.cos(a) * 0.6, -1.5, Math.sin(a) * 0.6); leg.rotation.z = Math.cos(a) * 0.35; leg.rotation.x = -Math.sin(a) * 0.35; gcs.add(leg); }
-put3(gcs, M(new THREE.CylinderGeometry(0.06, 0.06, 1.6, 8), '#212529'), 0, 0.8, 0);
-put3(gcs, M(new THREE.BoxGeometry(1.6, 0.1, 1.1), '#343a40'), 1.4, -0.9, 0.9);
-const gcsAnt = new THREE.Vector3(0, 1.6, 0);
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 60), toon('#e9f5e1')); ground.rotation.x = -Math.PI / 2; ground.position.set(20, -9.2, 0); scene.add(ground);
+const GND = -6.4, GH = 4.4, GCS = new THREE.Vector3(15.5, GND + GH, 0);
+const GS = groundStation(K, { h: GH }), gcs = GS.root; gcs.position.copy(GCS); scene.add(gcs);
+const gcsAnt = GS.ant;
+const ground = turf(K, { L: 15, W: 9, D: 0.8, seed: 9 }); ground.position.set(14.2, GND - 0.05, 0.6); scene.add(ground);
 const fres = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.MeshBasicMaterial({ color: '#7048e8', transparent: true, opacity: 0.16, depthWrite: false })); scene.add(fres);
 const losLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: '#7048e8' })); scene.add(losLine);
 // 返航路徑（步驟 8）
-const rtl = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: '#e03131', dashSize: 1, gapSize: 0.6 })); scene.add(rtl);
-const pad = put3(scene, M(new THREE.CylinderGeometry(1.6, 1.6, 0.1, 32), '#ffd43b'), GCS.x - 6, -9.1, 3);
+const rtl = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: '#e03131', dashSize: 0.55, gapSize: 0.35 })); scene.add(rtl);
+const pad = landingPad(K); pad.position.set(9.4, GND, 1.4); scene.add(pad);
 function aimLinks() {
   const gpsW = body.localToWorld(PARTS.gps.clone()), telW = body.localToWorld(PARTS.telem.clone()), aW = gcs.localToWorld(gcsAnt.clone());
   SATS.forEach(s => { s.m.position.copy(dirOf(s.az, s.el).multiplyScalar(SKY_R)).add(gpsW); s.m.lookAt(gpsW);
@@ -116,7 +79,7 @@ function aimLinks() {
   losLine.geometry.setFromPoints([telW, aW]);
   const mid = telW.clone().add(aW).multiplyScalar(0.5), L = telW.distanceTo(aW);
   fres.position.copy(mid); fres.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), aW.clone().sub(telW).normalize()); fres.userData.L = L;
-  const h = 6, p0 = DRONE.clone(), p3 = pad.position.clone().add(new THREE.Vector3(0, 0.2, 0));
+  const h = 3.4, p0 = DRONE.clone(), p3 = pad.position.clone().add(new THREE.Vector3(0, 0.2, 0));
   rtl.geometry.setFromPoints([p0, p0.clone().add(new THREE.Vector3(0, h, 0)), new THREE.Vector3(p3.x, p0.y + h, p3.z), p3]); rtl.computeLineDistances();
 }
 aimLinks();
@@ -226,7 +189,7 @@ const STEPS = [
     calc: fx('Q = (Gᵀ G)⁻¹，HDOP = √(Q<sub>11</sub> + Q<sub>22</sub>)，VDOP = √Q<sub>33</sub>', 'c-dop') + fx(`σ<sub>水平</sub> ≈ HDOP · ${T('m-uere', 'UERE')}`, 'c-sig') + res([['r-sh', '水平誤差'], ['r-sv', '高度誤差'], ['r-nuse', '用到幾顆'], ['r-hdop', 'HDOP'], ['r-vdop', 'VDOP']]) + gloss([['HDOP／VDOP', '幾何造成的放大倍數，水平和垂直各一個（dilution of precision）。'], ['UERE', '每顆衛星的距離誤差（m），單頻接收機約 3–5 m。'], ['G', '每一列是指向一顆衛星的方向，再加一欄給時間。']]) + chart('cv-sky', 210, '天空圖'),
     notes: '<table class="steps"><tr><th>誤差從哪來</th><th>大約（估計值）</th></tr><tr><td>電離層讓訊號變慢</td><td>2–5 m</td></tr><tr><td>衛星的錶和軌道</td><td>1–2 m</td></tr><tr><td>牆面、地面反射</td><td>0.5–3 m</td></tr><tr><td>低層大氣</td><td>0.5 m</td></tr></table>' + list(['地面放一台位置已知的接收機幫忙修正，可以準到公分，叫 RTK。', '3D 裡 GPS 旁的藍色圓盤是水平誤差，紫色直線是高度誤差，都放大過。']), src: REFS }) },
   { t: '傳得到多遠', html: () => step({
-    p: ['燈泡離遠了就變暗，無線電也一樣。距離加倍，收到的功率只剩四分之一。收得到的最低限度叫靈敏度，剩下的訊號要比它強十倍以上，天氣變、飛機轉個方向才不會斷線。',
+    p: ['天線裡的電流來回變，<a href="#magnet" data-goto="magnet:1">磁場</a>跟著一鬆一緊往外傳，這就成了無線電。它像燈泡，離遠了就變暗。距離加倍，收到的功率只剩四分之一。收得到的最低限度叫靈敏度，剩下的訊號要比它強十倍以上，天氣變、飛機轉個方向才不會斷線。',
       '拉遠距離，看中間的連線由綠變紅。換高頻率，同樣距離會少收一點。地面換成指向性天線，等於把燈光集中，餘裕馬上變多，但是要一直對準飛機。'],
     act: `<div class="ctl"><label>頻率</label>${seg('m-f', [[433, '433 MHz'], [915, '915 MHz'], [2400, '2.4 GHz'], [5800, '5.8 GHz']], ms.f)}</div>` + ctl('m-d', '距離', 0.05, 20, 0.05) + ctl('m-pt', '發射功率', 0, 30, 1) + ctl('m-hg', '地面天線增益', 0, 12, 1),
     out: res([['r-margin', '餘裕'], ['r-dmax', '理論上最遠']]),
@@ -264,33 +227,35 @@ const STEPS = [
 
 // ---------- 鏡頭 ----------
 const SHOT = [
-  { t: [0, 0.4, 0], d: [0.6, 0.6, 0.75], r: 3.6 },
-  { t: [0, 14, 0], d: [0.75, 0.25, 1], r: 30 },
-  { t: [0, 14, 0], d: [0.75, 0.25, 1], r: 30 },
-  { t: [20, -2, 0], d: [0.05, 0.3, 1], r: 25 },
-  { t: [20, -2, 0], d: [0.05, 0.3, 1], r: 25 },
-  { t: [0, 0, 0], d: [0.5, 0.75, 0.7], r: 3.4 },
-  { t: [0, 0, 0], d: [-0.5, 0.75, -0.7], r: 3.4 },
-  { t: [18, -1, 1.5], d: [0.2, 0.55, 1], r: 25 },
+  { t: [0, 0.25, 0], d: [0.85, 0.62, 0.8], r: 2.9 },
+  { t: [-0.6, 7.2, 0], d: [0.75, 0.16, 1], r: 15 },
+  { t: [-0.6, 7.2, 0], d: [0.75, 0.16, 1], r: 15 },
+  { t: [9.6, -1.4, 0], d: [-0.22, 0.2, 1], r: 12.2 },
+  { t: [9.6, -1.4, 0], d: [-0.22, 0.2, 1], r: 12.2 },
+  { t: [-0.35, 0.1, 0], d: [-0.95, 0.5, 0.8], r: 2.2 },
+  { t: [0.3, 0.1, 0], d: [0.9, 0.62, 0.6], r: 2.3 },
+  { t: [9.5, -1.4, 0.6], d: [-0.22, 0.26, 1], r: 11.8 },
 ];
 let tween = null;
 function goShot(instant) {
   const s = SHOT[ms.step], tn = Math.tan(camera.fov * Math.PI / 360), dist = Math.max(s.r * 0.75 / tn, s.r / (tn * camera.aspect)) * 1.08;
+  K.lamp.fit(s.t, s.r * 1.1);
   const t = new THREE.Vector3(...s.t), p = new THREE.Vector3(...s.d).normalize().multiplyScalar(dist).add(t);
   if (instant) { camera.position.copy(p); controls.target.copy(t); controls.update(); tween = null; return; }
   tween = { p0: camera.position.clone(), t0: controls.target.clone(), p, t, s: performance.now() };
 }
 controls.addEventListener('start', () => { tween = null; });
 const W = k => body.localToWorld(PARTS[k].clone()).toArray();
+const Wd = (k, x, y, z) => body.localToWorld(PARTS[k].clone().add(new THREE.Vector3(x, y, z))).toArray();
 const LABELS = [
-  () => [['GPS M10', W('gps')], ['R9DS 接收機', W('rx')], ['SiK 數傳', W('telem')]],
-  () => [['GPS', W('gps')], ...SATS.filter(s => s.m.visible).slice(0, 4).map((s, i) => ['衛星 ' + (i + 1), s.m.position.toArray()])],
-  () => [['GPS', W('gps')]],
-  () => [['數傳（機上）', W('telem')], ['地面站', gcs.localToWorld(new THREE.Vector3(0, 2.3, 0)).toArray()], ['菲涅耳區', fres.position.clone().add(new THREE.Vector3(0, 2.5, 0)).toArray()]],
-  () => [['數傳（機上）', W('telem')], ['地面站', gcs.localToWorld(new THREE.Vector3(0, 2.3, 0)).toArray()]],
-  () => [['R9DS 接收機', W('rx')]],
-  () => [['SiK 數傳', W('telem')]],
-  () => [['起飛點', pad.position.clone().add(new THREE.Vector3(0, 0.6, 0)).toArray()], ['失聯位置', [0, 1.6, 0]]],
+  () => [['GPS M10', Wd('gps', 0.1, 0.55, -0.35)], ['R9DS 接收機', Wd('rx', -0.5, -0.45, 0.5)], ['SiK 數傳', Wd('telem', 0.75, -0.2, 0.3)]],
+  () => [['GPS', Wd('gps', 0.6, -1.6, 0)], ...SATS.filter(s => s.m.visible).slice(0, 4).map((s, i) => ['衛星 ' + (i + 1), s.m.position.clone().add(new THREE.Vector3(0, 1.3, 0)).toArray()])],
+  () => [['GPS', Wd('gps', 0.6, -1.6, 0)]],
+  () => [['數傳（機上）', Wd('telem', -0.6, -1.5, 0)], ['地面站', gcs.localToWorld(new THREE.Vector3(0, 3.9, 0)).toArray()], ['菲涅耳區', fres.position.clone().add(new THREE.Vector3(0, fres.scale.x + 0.6, 0)).toArray()]],
+  () => [['數傳（機上）', Wd('telem', -0.6, -1.5, 0)], ['地面站', gcs.localToWorld(new THREE.Vector3(0, 3.9, 0)).toArray()]],
+  () => [['R9DS 接收機', Wd('rx', -0.55, -0.4, 0.4)], ['接收天線 ×2', Wd('rx', -0.4, 1.25, 0.1)]],
+  () => [['SiK 數傳', Wd('telem', 0.35, -0.3, 0.35)], ['數傳天線', Wd('telem', 0.75, 0.55, 1.0)]],
+  () => [['起飛點', pad.position.clone().add(new THREE.Vector3(0, -0.6, 2.3)).toArray()], ['失聯位置', [-0.4, -1.5, 0]], ['地面站', gcs.localToWorld(new THREE.Vector3(0, 3.9, 0)).toArray()]],
 ];
 
 // ---------- 說明欄 ----------
@@ -390,7 +355,7 @@ const errDisc = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshBa
 errDisc.rotation.x = -Math.PI / 2; scene.add(errDisc);
 const errEdge = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 64 }, (_, i) => new THREE.Vector3(Math.cos(i / 64 * TAU), 0, Math.sin(i / 64 * TAU)))), new THREE.LineBasicMaterial({ color: '#1c7ed6' })); scene.add(errEdge);
 const errVert = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 1, 0)]), new THREE.LineBasicMaterial({ color: '#7048e8' })); scene.add(errVert);
-const ERR_K = 0.8;
+const ERR_K = 0.55;
 
 // ---------- 說明欄小圖 ----------
 function drawTri(cv, cbm) {
@@ -495,7 +460,8 @@ function tick(dt) {
   satG.visible = all || sky;
   SATS.forEach((s, i) => { const on = i < ms.nsat, use = on && s.el >= ms.mask; s.m.visible = on; s.line.visible = use && sky; s.line.material.dashOffset = -tt * 3; });
   gcs.visible = fres.visible = losLine.visible = all || link || rt; fres.visible = link; losLine.visible = link;
-  ground.visible = all || link || rt || sky; rtl.visible = pad.visible = rt;
+  ground.visible = all || link || rt; if (RQ && tick.far !== (sky || link || rt)) { tick.far = sky || link || rt; RQ.root.traverse(o => { if (o.userData.outline) o.visible = !tick.far; }); }   // 飛機很小的小節不畫描邊
+  if (RQ && !reduceMotion) for (const [id, p] of Object.entries(RQ.props)) p.rotation.y += SPIN[id] * dt * (st === 0 || st === 5 || st === 6 ? 3 : 22); rtl.visible = pad.visible = rt;
   rtl.material.dashOffset = -tt * 2;
   { const on = st === 2 && !all && errH > 0, gp = body.localToWorld(PARTS.gps.clone()), rH = Math.max(0.3, errH * ERR_K), rV = Math.max(0.3, errV * ERR_K);
     errDisc.visible = errEdge.visible = errVert.visible = on;

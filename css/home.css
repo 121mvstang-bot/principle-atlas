@@ -87,7 +87,7 @@ a.hx-card:hover b { text-decoration: underline; text-underline-offset: 4px; }
 .hx-th { aspect-ratio: 16 / 9; display: grid; place-items: center; border-bottom: 1px solid var(--rule); background-color: var(--paper);
   background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 24px 24px; }
 .hx-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
-:root[data-mode="dark"] .hx-th img { filter: invert(.9) hue-rotate(180deg); }
+:root[data-mode="dark"] .hx-th img:is([src*="/drone."], [src*="/tractor."], [src*="/car."]) { filter: invert(.9) hue-rotate(180deg); }   /* 只有線稿縮圖要反相；其他是實際材質 */
 .hx-en { font-family: var(--font-mono); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .hx-cb { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 16px; flex: 1; }
 .hx-dom { font-family: var(--font-mono); font-size: .68rem; letter-spacing: .1em; color: var(--muted); }

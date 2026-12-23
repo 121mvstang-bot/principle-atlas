@@ -1,15 +1,15 @@
 // 原理圖鑑｜變速箱（第 2 層元件頁，#gearbox、data-goto="gearbox:步驟"）
-// 1 常嚙合齒輪組 → 2 接合方式（滑動齒輪、撥爪、同步器）→ 3 同步器換檔過程 → 4 撥叉與互鎖 → 5 倒檔惰輪 → 6 副變速與五速比較
+// 1 選檔（常嚙合與套筒）→ 2 接合方式（滑動齒輪、撥爪、同步器）→ 3 同步器換檔過程 → 4 撥叉與互鎖 → 5 倒檔惰輪 → 6 副變速與五速比較
 // 顏色：橘 = 跟輸入軸轉、藍 = 跟輸出軸轉、綠 = 中間軸（副軸）、灰 = 空轉、金 = 套筒、紫 = 不轉的操縱件。軸沿 x，引擎在左。
 // 1、2、4、5 步與汽車變速箱用 gear-geo.js 的漸開線齒輪；第 3 步與曳引機變速箱用 CAD 零件（tr-cad.js），齒數讀 tr-trb.js。
 // 轉動件都放在 axle()：群組已轉 90°，裡面的零件一律以本地 z 為軸（本地 z = 場景 x）。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss, term } from './lab-kit.js?v=1340';
-import * as G from './part-geo.js?v=1340';
-import { contactShadow } from './mach-light.js?v=1340';
-import { TEETH, RANGE, MAIN, SEL, GEAR_I, SLV } from './tr-trb.js?v=1340';
-import { GEAR_I as CAR_I, FINAL as CAR_F } from './car-drive.js?v=1340';
-import { loadDrivetrain } from './tr-cad.js?v=1340';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1350';
+import * as G from './part-geo.js?v=1350';
+import { contactShadow } from './mach-light.js?v=1350';
+import { TEETH, RANGE, MAIN, SEL, GEAR_I, SLV } from './tr-trb.js?v=1350';
+import { GEAR_I as CAR_I, FINAL as CAR_F } from './car-drive.js?v=1350';
+import { loadDrivetrain } from './tr-cad.js?v=1350';
 
 const TAU = Math.PI * 2, D = Math.PI / 180, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 const C = { in: '#f2a33a', out: '#5b8def', cnt: '#4dab8c', free: '#c9d1da', slv: '#e9c46a', rail: '#9a8fd0', dark: '#8b96a3', brass: '#d6a13b', force: '#e8590c', bad: '#e03131', tyre: '#3a3f47', cast: '#59616c', bed: '#aab4bf', st: '#c9d1da' };
@@ -31,59 +31,46 @@ const SRC = {
 };
 const go = (v, k, t) => `<a href="#${v}" data-goto="${v}:${k}">${t}</a>`;
 const cv = (id, l) => `<canvas class="lab-cv" id="${id}" role="img" aria-label="${l}"></canvas>`, key = a => `<div class="lab-key">${a.map(([c, t]) => `<span><i style="--c:${c}"></i>${t}</span>`).join('')}</div>`;
-const hue = `<b class="cl-o">橘色</b>跟輸入軸轉，<b class="cl-b">藍色</b>跟輸出軸轉，灰色在空轉。`;
 
 const STEPS = [
-  { s: '齒輪', t: '常嚙合的齒輪組', prob: '同一顆引擎，早上要拖著犁慢慢走，傍晚又要載東西跑回家。中間的速度差，都靠變速箱（gearbox）換出來。', src: [SRC.own, SRC.more],
-    html: () => `<p class="lead">先把 1、2、3 檔按過一輪。下面橘色那根軸接引擎，上面藍色那根接車輪，兩根軸之間擺了三對齒輪，每一對的${go('torque', 1, '齒數比')}都不一樣。</p>
+  { s: '選檔', t: '選一對齒輪', prob: '三對齒輪全都咬著在轉，輸出軸卻只跟其中一對走。要跟哪一對，由金色的<b>套筒</b>（sleeve）決定。', src: [SRC.own, SRC.more],
+    html: () => `<p class="lead">拖套筒試試看。上面那三顆齒輪套在軸上空轉，轉速各不相同；套筒跟著輸出軸轉，推過去卡住哪一顆，那顆就變成藍色，帶著軸一起走，推回中間就是空檔。這種排法叫<b>常嚙合</b>（constant mesh），換檔時只有套筒在移動，齒輪留在原位。每一對轉得多快、力氣多大，看它的${go('torque', 1, '齒數比')}。</p>
       ${box(seg('gb-g1', '檔位', [['0', '空檔'], ['1', '1'], ['2', '2'], ['3', '3']]) + ctl('gb-n1', '輸入軸轉速', 750, 2200, 10))}
-      ${res([['gb-o', '輸出軸轉速'], ['gb-t', '扭矩變成']])}
-      ${cv('gb-cv1', '三個檔位的輸入與輸出轉速')}
-      <p id="gb-say"></p>
-      <p>選哪一檔，三對齒輪都咬著在轉，這種排法叫常嚙合（constant mesh）。上面那三顆其實只是套在軸上空轉，轉速各是各的。真正換檔的是金色的<b>套筒</b>（sleeve），它跟著輸出軸轉，往旁邊一推卡住哪顆齒輪，力就從那一對過去。</p><p class="small">${hue}</p>`,
-    adv: { has: '進階：公式、為什麼中心距相同', html: () => `<div class="fx"><span class="main">i = z<sub>從動</sub> ÷ z<sub>主動</sub>，n<sub>出</sub> = n<sub>入</sub> ÷ i</span></div>${gloss([['i', '齒輪比（gear ratio）：大於 1 為減速。'], ['z', '齒數（number of teeth）。本步三對為 18／42、25／35、32／28（示例值）。']])}<p class="small">兩根軸的距離固定，所以同模數的每一對齒數和要相同，這裡都是 60。齒數只能取整數，齒輪比因此不能任意指定。</p>` } },
-  { s: '接合', t: '三種接合方式', prob: '換檔的那一刻，齒輪轉 600 rpm，輸出軸只轉 400，兩個要硬接在一起。', src: [SRC.sync, SRC.own, SRC.more],
-    html: () => `<div class="lab-seg cl-type"><div class="seg" id="gb-way" role="group" aria-label="接合方式"><button type="button" data-v="slide">滑動齒輪</button><button type="button" data-v="dog">撥爪</button><button type="button" data-v="sync">同步器</button></div></div>
-      <p class="lead" id="gb-lead"></p>
-      ${box(ctl('gb-u', '推進', 0, 1, 0.01) + ctl('gb-ni', '輸入軸轉速（油門）', 450, 1500, 10) + ctl('gb-ns', '輸出軸轉速（車速）', 300, 900, 10))}
+      ${res([['gb-o', '輸出軸轉速']])}`,
+    adv: { has: '齒數和中心距的限制', html: () => `<p class="small">兩根軸的距離固定，所以同模數的每一對齒數和要相同，這裡三對是 18／42、25／35、32／28（示例值），加起來都是 60。齒數只能取整數，齒輪比因此不能任意指定。</p>` } },
+  { s: '接合', t: '三種接合方式', prob: '換檔的那一刻，齒輪轉 600 rpm，輸出軸只轉 400，兩個要硬接在一起。車子很重，輸出軸的轉速改不動，能調的只有輸入軸這邊，所以換檔前要先踩離合器。', src: [SRC.sync, SRC.own, SRC.more],
+    html: () => `<p class="lead" id="gb-lead"></p>
+      ${box(seg('gb-way', '接合方式', [['slide', '滑動齒輪'], ['dog', '撥爪'], ['sync', '同步器']]) + ctl('gb-u', '推進', 0, 1, 0.01) + ctl('gb-ni', '輸入軸轉速（油門）', 450, 1500, 10) + ctl('gb-ns', '輸出軸轉速（車速）', 300, 900, 10))}
       ${res([['gb-dn', '要接合的兩件轉速差'], ['gb-st', '狀態']])}
-      <p id="gb-say"></p>
-      <p>車子很重，換檔那一下車速幾乎不會變，能動手腳的只剩輸入軸這一邊。所以要先踩${go('clutch', 3, '離合器')}，讓輸入軸脫離引擎，再等它慢下來，或補一腳油門把它帶快。</p>`,
+      <p id="gb-say"></p>`,
     adv: { has: '進階：兩段式踩離合、能咬合的條件', html: () => `<p class="small">沒有同步器的車，駕駛要自己把轉速對上：退到空檔、放開離合器、補油門讓輸入軸加速到需要的轉速，再踩離合器入檔，老司機叫它<b>兩段式踩離合</b>（double clutching）。升檔時則是等輸入軸慢下來。</p><p class="small">本頁設定撥爪與滑動齒輪在轉速差 40 rpm 以內可以咬合（估計值）。實際值取決於爪的形狀、間隙與推力。</p>` } },
-  { s: '同步', t: '同步器的換檔過程', prob: '現在開手排車不必自己對轉速，靠的是套筒和齒輪中間那一圈黃銅。', src: [SRC.sync, SRC.own, SRC.more],
-    html: () => `<p class="lead">按「換檔」看慢動作，或直接拖金色的套筒。推到一半它會頂住，過一下子才滑進去。整組機構叫<b>同步器</b>（synchronizer），中間那圈黃銅是<b>鎖環</b>（blocker ring）。</p>
+  { s: '同步', t: '同步器的換檔過程', prob: '現在開手排車不必自己對轉速，靠的是套筒和齒輪中間那圈黃銅，叫<b>鎖環</b>（blocker ring）。按「換檔」看慢動作，套筒推到一半會頂住，過一下子才滑進去。', src: [SRC.sync, SRC.own, SRC.more],
+    html: () => `<p class="lead">頂住的那一段，錐面正在幫齒輪煞車，摩擦也順手把鎖環帶歪了半齒。齒尖對著齒尖，你再用力推，套筒還是過不去，所以不會打齒。等齒輪和軸轉得一樣快，摩擦力消失，鎖環自己回正，套筒就滑過去了。把推力加大，頂住的時間會縮短。</p>
       ${box(ctl('gb-p', '套筒推進', 0, 1, 0.005) + ctl('gb-f', '推力', 100, 600, 10) + ctl('gb-ex', '沿軸拆開', 0, 1, 0.01))}
-      <ol class="gb-ph" id="gb-ph"><li>滑塊把鎖環推上齒輪的錐面</li><li>錐面摩擦，齒輪慢下來，套筒被擋住</li><li>兩邊同速，鎖環轉回原位</li><li>套筒咬住齒輪側面的齒，入檔</li></ol>
       ${cv('gb-cv3', '同步時齒輪與輸出軸的轉速')}${key([['#868e96', '3 檔齒輪（rpm）'], ['#3b6fd6', '輸出軸與套筒（rpm）']])}
-      ${res([['gb-ts', '同步時間（估計值）'], ['gb-tq', '錐面扭矩（估計值）']])}
-      <p>頂住的那一段，錐面正在幫齒輪煞車，摩擦也順手把鎖環帶歪了半齒。齒尖對著齒尖，你再用力推，套筒還是過不去，所以不會打齒。等齒輪和軸轉得一樣快，摩擦力消失，鎖環自己回正，套筒就滑過去了。</p><p>圖上是 2 檔換 3 檔，齒輪要從 577 降到 382 rpm。把推力加大，這段時間會縮短。</p>`,
-    adv: { has: '進階：公式、符號表、錐角', html: () => `<div class="fx"><span class="main">T = μ · F · r<sub>c</sub> ÷ sin α，t = J · Δω ÷ T</span></div>${gloss([['T', '錐面扭矩（cone torque，N·m）。'], ['F', '推力（axial force，N）。'], ['r<sub>c</sub>', '錐面平均半徑（m）：0.031（估計值）。'], ['α', '錐角（cone angle）：7°（估計值，常見 6–7.5°）。角度越小，扭矩越大，但太小會卡住分不開。'], ['J', '要加減速的輸入側轉動慣量（kg·m²）：約 0.02（估計值）。踩下離合器後，飛輪不算在內。'], ['Δω', '要消除的角速度差（rad/s），換算到輸入軸。']])}` } },
-  { s: '互鎖', t: '撥叉與互鎖', prob: '駕駛手上只有一根排檔桿，底下卻有三個套筒。要是兩個同時入檔，變速箱會當場卡死。', src: [SRC.mga, SRC.more],
-    html: () => `<p class="lead">直接拖紫色的<b>撥叉軸</b>（shift rail），或拉排檔桿上的紅球。每根軸上鎖一支撥叉（shift fork），叉口跨在套筒的環槽裡，軸往前推，套筒就跟著走。</p>
+      <p id="gb-say"></p>`,
+    adv: { has: '進階：公式、符號表、錐角', html: () => `<p class="small">整組機構叫同步器（synchronizer）。圖上是 2 檔換 3 檔，齒輪要從 577 降到 382 rpm。</p>${res([['gb-ts', '同步時間（估計值）'], ['gb-tq', '錐面扭矩（估計值）']])}<div class="fx"><span class="main">T = μ · F · r<sub>c</sub> ÷ sin α，t = J · Δω ÷ T</span></div>${gloss([['T', '錐面扭矩（cone torque，N·m）。'], ['F', '推力（axial force，N）。'], ['r<sub>c</sub>', '錐面平均半徑（m）：0.031（估計值）。'], ['α', '錐角（cone angle）：7°（估計值，常見 6–7.5°）。角度越小，扭矩越大，但太小會卡住分不開。'], ['J', '要加減速的輸入側轉動慣量（kg·m²）：約 0.02（估計值）。踩下離合器後，飛輪不算在內。'], ['Δω', '要消除的角速度差（rad/s），換算到輸入軸。']])}` } },
+  { s: '互鎖', t: '撥叉與互鎖', prob: '駕駛手上只有一根排檔桿，底下卻有三個套筒。拖紫色的<b>撥叉軸</b>（shift rail），或拉排檔桿上的紅球，軸上那支撥叉（shift fork）就會夾著套筒走。', src: [SRC.mga, SRC.more],
+    html: () => `<p class="lead">推出一根之後再推別根，會發現推不動。切到「看互鎖」，三根軸中間夾著兩顆鋼珠和一支插銷，總長只夠讓一根軸離開中間，那一根走了，鋼珠就被擠進另外兩根的凹槽。把互鎖拿掉，再推兩根試試。</p>
       ${box(seg('gb-gr', '檔位', [['N', '空'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['R', '倒']]) + seg('gb-lk', '互鎖', [['1', '裝上'], ['0', '拿掉']]) + seg('gb-vw', '視角', [['0', '整體'], ['1', '看互鎖']]))}
-      <p id="gb-say"></p>
-      <p>推出一根之後再推別根，會發現推不動。切到「看互鎖」，三根軸中間夾著兩顆鋼珠和一支插銷，總長只夠讓一根軸離開中間。那一根走了，鋼珠就被擠進另外兩根的凹槽。</p><p>把互鎖拿掉再推兩根試試。輸出軸同時被兩對齒輪要求轉兩種速度，只好全部停住。</p>`,
+      <p id="gb-say"></p>`,
     adv: { has: '進階：鋼珠與插銷的長度、定位鋼珠', html: () => `<p class="small">鋼珠直徑 = 兩軸表面的間隙 + 一個凹槽深度；插銷長度 = 軸徑 − 一個凹槽深度。這樣三根軸之間永遠只剩一個凹槽深度的餘量。</p><p class="small">實際變速箱另有彈簧壓著的<b>定位鋼珠</b>（detent），讓撥叉軸停在檔位上不會自己滑出，本圖省略。撥叉軸排列為示意，各車不同；也有用互鎖臂代替鋼珠的設計。</p>` } },
-  { s: '倒檔', t: '倒檔與惰輪', prob: '引擎不會倒著轉，倒車得靠齒輪想辦法。', src: [SRC.own, SRC.more],
-    html: () => `<p class="lead">兩顆齒輪直接咬在一起，轉向一定相反。中間再塞一顆綠色的<b>惰輪</b>（idler gear），方向又反一次，輪子就往後轉。它可以沿軸滑動，拖過去就入倒檔，拖開就退檔。</p>
+  { s: '倒檔', t: '倒檔與惰輪', prob: '引擎不會倒著轉，倒車得靠齒輪想辦法。中間塞一顆綠色的<b>惰輪</b>（idler gear），方向多反一次，輪子就往後轉。', src: [SRC.own, SRC.more],
+    html: () => `<p class="lead">拖著惰輪沿軸滑過去就入倒檔，拖開就退檔。再換它的齒數看看，齒輪比一直停在 2.00，因為它從主動輪接過幾個齒，就交給從動輪幾個齒，自己有多大並不影響。倒檔通常等車停了才掛，所以不少變速箱的倒檔沒裝同步器。</p>
       ${box(seg('gb-dir', '檔位', [['F', '前進'], ['N', '空檔'], ['R', '倒檔']]) + ctl('gb-zi', '惰輪齒數', 18, 32, 1))}
-      ${res([['gb-ri', '倒檔齒輪比'], ['gb-way5', '輸出軸轉向']])}
-      <p id="gb-say"></p>
-      <p>把惰輪換大換小看看，倒檔的齒輪比都停在 2.00。它從主動輪接過幾個齒，就交給從動輪幾個齒，自己有多大並不影響。倒檔通常等車停了才掛，所以不少變速箱的倒檔沒裝同步器。</p>`,
+      ${res([['gb-ri', '倒檔齒輪比'], ['gb-way5', '輸出軸轉向']])}`,
     adv: { has: '進階：為什麼惰輪齒數會消掉', html: () => `<div class="fx"><span class="main">i = (z<sub>惰</sub> ÷ z<sub>1</sub>) × (z<sub>2</sub> ÷ z<sub>惰</sub>) = z<sub>2</sub> ÷ z<sub>1</sub></span></div><p class="small">主動輪 18 齒、從動輪 36 齒（示例值）。惰輪多一次嚙合，摩擦損失也多一次，而且它的齒兩面都受力。</p>` } },
   { s: '檔位', t: '副變速與五速變速箱', prob: '曳引機最快檔是最慢檔的 8 倍，跑車在意的是換檔後引擎轉速別掉太多。同樣叫變速箱，排法差很多。', src: [SRC.kv, SRC.lambo, '曳引機齒數為推測（查無資料）；輪胎滾動半徑 0.66 m、0.32 m 為估計值；汽車變速箱的齒數與排列為示意', SRC.more],
     html: () => `<div class="lab-seg cl-type"><div class="seg" id="gb-mc" role="group" aria-label="機種"><button type="button" data-v="tr">曳引機 3 × 2</button><button type="button" data-v="car">汽車 5 速</button></div></div><div id="gb-b6"></div>`,
-    adv: { has: '進階：各檔齒輪比', html: () => `<table class="steps tq-tab"><tr><th>曳引機</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr><tr><td>齒輪比（估計值）</td>${['1', '2', '3', '4', '5', '6'].map(g => `<td>${fmt(GEAR_I[g], 2)}</td>`).join('')}</tr></table><table class="steps tq-tab"><tr><th>汽車</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr><tr><td>齒輪比</td>${['1', '2', '3', '4', '5'].map(g => `<td>${fmt(CAR_I[g], 3)}</td>`).join('')}</tr></table><p class="small">之後還要經過差速器與最終減速：曳引機再除以 24（估計值），汽車除以 ${CAR_F}。汽車 4、5 檔小於 1，輸出軸轉得比輸入軸快，也就是<b>超速檔</b>（overdrive）。</p>` } },
+    adv: { has: '進階：各檔齒輪比', html: () => `<p class="small">曳引機 3 速乘 2 段的排列是照年代推測的，它在車上的位置見${go('machinery', 7, '曳引機 3.2')}。汽車的數字取自 Lamborghini Countach LP400，見${go('car', 8, '汽車 3.2')}；3D 的軸數與排列為示意，同步器以撥爪代替。</p><table class="steps tq-tab"><tr><th>曳引機</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr><tr><td>齒輪比（估計值）</td>${['1', '2', '3', '4', '5', '6'].map(g => `<td>${fmt(GEAR_I[g], 2)}</td>`).join('')}</tr></table><table class="steps tq-tab"><tr><th>汽車</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr><tr><td>齒輪比</td>${['1', '2', '3', '4', '5'].map(g => `<td>${fmt(CAR_I[g], 3)}</td>`).join('')}</tr></table><p class="small">之後還要經過差速器與最終減速：曳引機再除以 24（估計值），汽車除以 ${CAR_F}。汽車 4、5 檔小於 1，輸出軸轉得比輸入軸快，也就是<b>超速檔</b>（overdrive）。</p>` } },
 ];
 const B6 = {
-  tr: () => `<p class="lead">曳引機用了一個省齒輪的辦法。前面先加一組<b>副變速</b>（range gear）選高速段或低速段，後面再接 1、2、3 檔，兩組搭著用，5 對齒輪湊出 6 個檔。</p>
+  tr: () => `<p class="lead">曳引機用了一個省齒輪的辦法。前面先加一組<b>副變速</b>（range gear）選高速段或低速段，後面再接 1、2、3 檔，5 對齒輪湊出 6 個檔。動力從橘色的輸入軸下到綠色的副軸（countershaft），再回到上面藍色的主軸。</p>
     ${box(seg('gb-rg', '副變速', [['L', '低速段'], ['H', '高速段']]) + seg('gb-mg', '主變速', [['1', '1'], ['2', '2'], ['3', '3']]) + ctl('gb-n6', '引擎轉速', 750, 2200, 10))}
-    ${res([['gb-v', '車速（估計值）'], ['gb-sp', '最低檔 ÷ 最高檔']])}${cv('gb-cv6', '曳引機各檔車速與引擎轉速')}<p id="gb-say"></p>
-    <p>動力從橘色的輸入軸下到綠色的副軸（countershaft），再回到上面藍色的主軸，每過一次齒輪就多一次減速或加速。</p><p class="small">3 速乘 2 段的排列是照年代推測的。這台曳引機上的位置見${go('machinery', 7, '曳引機 3.2')}。</p>`,
+    ${cv('gb-cv6', '曳引機各檔車速與引擎轉速')}<p id="gb-say"></p>`,
   car: () => `<p class="lead">一檔一檔往上按，看圖上那個點。相鄰兩檔只差 1.3 倍左右，換上去以後引擎轉速掉得不多，還留在有力的那一段。五對齒輪配三個套筒，每個檔都有同步器。</p>
     ${box(seg('gb-cg', '檔位', [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']]) + ctl('gb-n6', '引擎轉速', 1000, 8000, 50))}
-    ${res([['gb-v', '車速（估計值）'], ['gb-sp', '最低檔 ÷ 最高檔']])}${cv('gb-cv6', '汽車各檔車速與引擎轉速')}<p id="gb-say"></p>
-    <p class="small">數字取自 Lamborghini Countach LP400，車上的位置見${go('car', 8, '汽車 3.2')}。3D 的軸數與排列為示意，同步器以撥爪代替。</p>`,
+    ${cv('gb-cv6', '汽車各檔車速與引擎轉速')}<p id="gb-say"></p>`,
 };
 
 const $c = document.getElementById('gbcanvas'); if ($c) firstVisit('gearbox', init);
@@ -105,7 +92,7 @@ function init() {
   // 齒輪：dog = +1／−1 時，那一側加撥爪
   function gear(par, z, m, w, color, at = 0, dog = 0, extra = null) { const L = [G.spurGear(m, z, w, { n: m < 0.09 ? 3 : 4 })]; if (dog) { const e = w / 2; L.push(G.alongZ(G.tube(0.3, 0.86, dog > 0 ? 0 : -e, dog > 0 ? e : 0, 0.02, { n: m < 0.09 ? 30 : 44 })), ...lugs(dog > 0 ? e - 0.02 : -e - 0.13, dog > 0 ? e + 0.13 : -e + 0.02)); } if (extra) L.push(extra);
     const g = mesh(G.merge(L), color, { parent: par, ...(m < 0.09 ? { hull: G.gearHull(m, z, w) } : {}) }); g.position.z = at; g.z = z; const mk = mesh(G.alongZ(G.rod(0.055, w / 2 - 0.01, w / 2 + 0.03, 0.01, { n: 16 })), '#f4f6f8', { parent: g, line: false }); mk.position.x = m * z / 2 - m * 2.1; return g; }
-  const collarG = () => G.merge(G.alongZ(G.turned([[0.2, -0.2], [0.8, -0.2], [0.8, -0.07], [0.62, -0.07, -0.02], [0.62, 0.07, -0.02], [0.8, 0.07], [0.8, 0.2], [0.2, 0.2]], 0.028, { n: 60 })), ...lugs(0.18, 0.33), ...lugs(-0.33, -0.18));
+  const collarG = () => G.merge(G.alongZ(G.turned([[0.2, -0.2], [0.8, -0.2], [0.8, -0.07], [0.62, -0.07, -0.02], [0.62, 0.07, -0.02], [0.8, 0.07], [0.8, 0.2], [0.2, 0.2]], 0.028, { n: 40 })), ...lugs(0.18, 0.33), ...lugs(-0.33, -0.18));
   const collar = (par, at) => { const g = mesh(collarG(), C.slv, { parent: par }); g.position.z = at; g.x0 = at; return g; };
   // 花鍵軸：兩端是光滑的軸頸（給軸承），中間是花鍵 sa–sb，最外端有倒角階級
   const splined = (par, r, a, b, col, sa = a + 0.95, sb = b - 0.95, line = true) => mesh(G.alongZ(G.merge(G.shaft([[r * 0.8, 0.22], [r, sa - a - 0.2], [r * 0.98, sb - sa - 0.04], [r, b - sb - 0.2], [r * 0.8, 0.22]], { x: a, n: 32 }), G.splineShaft(r * 1.2, sa, sb, 10))), col, { parent: par, line });
@@ -138,8 +125,7 @@ function init() {
     if (!seated) { st1.on = 0; st1.w *= Math.exp(-dt * 1.5); st1.o += st1.w * dt; } else { const q = gA[g - 1]; if (st1.on !== g) { st1.on = g; st1.k = near(st1.o - q, PD, PD / 2); st1.e = st1.o - q - st1.k; } st1.e *= Math.exp(-dt * 12); st1.o = q + st1.k + st1.e; st1.w = -W(s.n1) * Z1[g - 1][0] / Z1[g - 1][1]; }
     o1.rotation.z = st1.o; go1.forEach((m, k) => paint(m, st1.on === k + 1 ? C.out : C.free));
     Z1.forEach(([a, b], k) => L1.g[k].set(`${k + 1} 檔 <b>${fmt(s.n1 * a / b)} rpm</b>`)); const i = g ? Z1[g - 1][1] / Z1[g - 1][0] : 0, no = g ? s.n1 / i : 0;
-    lab.put('gb-o', g ? `${fmt(no)} rpm` : '不受帶動'); lab.put('gb-t', g ? `${fmt(i, 2)} 倍` : '—'); lab.put('gb-say', !g ? '現在是空檔，三顆齒輪各轉各的，輸出軸沒有人帶。' : i > 1 ? `${Z1[g - 1][0]} 齒帶 ${Z1[g - 1][1]} 齒：<b>轉得慢、扭矩大</b>，起步和拉重物用這種。` : `${Z1[g - 1][0]} 齒帶 ${Z1[g - 1][1]} 齒：<b>轉得快、扭矩小</b>，跑起來以後才用得上。`);
-    plot(lab.q('gb-cv1'), { x: [0, 2600], y: [0, 2400], xt: [0, 1000, 2000], yt: [0, 750, 1500, 2200], yl: '輸入軸 rpm', xl: '輸出軸 rpm', s: Z1.map(([a, b], k) => ({ p: [[750 * a / b, 750], [2200 * a / b, 2200]], c: g === k + 1 ? '#e8590c' : '#9aa5b1', w: g === k + 1 ? 3 : 1.8 })), dots: g ? [[no, s.n1, '#e8590c']] : [] }); }
+    lab.put('gb-o', g ? `${fmt(no)} rpm` : '不受帶動'); }
 
   // ==================== 2 接合方式 ====================
   const G2 = grp(), ZA = 24, ZB = 36, i2 = axle(G2, -1.5), f2 = axle(G2, 1.5), o2 = axle(G2, 1.5), W2 = 0.5;
@@ -178,7 +164,7 @@ function init() {
   const ph = p => p < 0.35 ? p / 0.35 * 0.45 : p < 0.7 ? 0.45 : 0.45 + (p - 0.7) / 0.3 * 0.55;   // 套筒位置（同 tr-trb.js）
   const calc3 = () => { const nM = SY.n0 / GEAR_I['2'], n0 = SY.n0 / GEAR_I['3'], T = SY.mu * s.F * SY.rc / Math.sin(SY.al), dw = Math.abs(nM * GEAR_I['3'] - SY.n0) * TAU / 60; return { nM, n0, T, t: SY.J * dw / T }; };
   function tick3(dt, run) { const Y = calc3(), real = Math.max(dt, run); if (s.play3 && !lab.dragging) { if (s.p >= 1) { st3.hold += real; if (st3.hold > 1.8) { s.p = 0; st3.hold = 0; } } else { s.p = Math.min(1, s.p + real * (s.p < 0.35 ? 0.35 / 0.9 : s.p < 0.7 ? 0.35 / clamp(Y.t * 9, 0.7, 4) : 0.35)); } lab.sync(); }
-    const p = s.p, k = clamp((p - 0.35) / 0.35, 0, 1), nG = lerp(Y.n0, Y.nM, k), st = p < 0.35 ? 0 : p < 0.7 ? 1 : p < 0.86 ? 2 : 3; lab.info.querySelectorAll('#gb-ph li').forEach((li, i) => li.classList.toggle('on', i === st));
+    const p = s.p, k = clamp((p - 0.35) / 0.35, 0, 1), nG = lerp(Y.n0, Y.nM, k), st = p < 0.35 ? 0 : p < 0.7 ? 1 : p < 0.86 ? 2 : 3; lab.put('gb-say', ['滑塊把鎖環推上齒輪的錐面。', '錐面摩擦，齒輪慢下來，<b>套筒被擋住</b>。', '兩邊同速了，鎖環轉回原位。', '套筒咬住齒輪側面的齒，入檔。'][st]);
     lab.put('gb-ts', `${fmt(Y.t, 2)} s`); lab.put('gb-tq', `${fmt(Y.T, 1)} N·m`); const e = 0.05, tEnd = Math.max(0.5, Y.t * 1.5), tt = p < 0.35 ? e * p / 0.35 : p < 0.7 ? e + k * Y.t : Math.min(tEnd, e + Y.t + (p - 0.7) / 0.3 * (tEnd - e - Y.t));
     plot(lab.q('gb-cv3'), { x: [0, tEnd], y: [300, 650], xt: [0, +(tEnd / 2).toFixed(2), +tEnd.toFixed(2)], yt: [300, 400, 500, 600], xl: '時間 s', area: [[e, e + Y.t, 'rgba(232,89,12,.1)', '摩擦']], s: [{ p: [[0, Y.n0], [e, Y.n0], [e + Y.t, Y.nM], [tEnd, Y.nM]], c: '#868e96' }, { p: [[0, Y.nM], [tEnd, Y.nM]], c: '#3b6fd6' }], v: tt, dots: [[tt, nG, '#868e96']] });
     if (!cad) return; const ex = s.ex, off = ph(p) * 0.13, kOff = Math.min(off, 0.055), psh = kOff / 0.055, wk = 1 / 10;
@@ -272,4 +258,3 @@ function init() {
   function tick(dt) { EZ = 1 - Math.exp(-12 * Math.max(dt, 0.012)); const k = lab.step, run = s.play ? dt : 0; [tick1, tick2, tick3, tick4, tick5, tick6][k](dt, run); const sig = JSON.stringify(s) + [cad ? 1 : 0, st1.a, st2.t, st3.m, stC.a, st5.a, stT.a].join(); if (sig !== last || st4.bump) { last = sig; settle = 40; } if (settle > 0) { settle--; return true; } return false; }
   lab.start(); window.GEARBOX_LAB = { s, lab, Q, st2, setRail };   // 測試用
 }
-void term;

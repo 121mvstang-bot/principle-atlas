@@ -7,8 +7,8 @@
 // host 由 tractor-lab.js 提供（見 TRC.create 呼叫處）
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { sliceZ } from './tr-cad.js?v=1340';
-import * as DT from './tractor-drive.js?v=1340';
+import { sliceZ } from './tr-cad.js?v=1350';
+import * as DT from './tractor-drive.js?v=1350';
 
 const css = `
 .trs-sub{margin:2px 0 8px}.trs-sub button{font-size:12.5px;padding:6px 2px;line-height:1.25}
@@ -210,10 +210,10 @@ export function create(host) {
         p: '變速箱出來的軸，到這裡要轉 90 度。軸末端的<b>小齒輪</b>（pinion）只有 12 齒，咬住 48 齒的橘色<b>盤形齒輪</b>（crown wheel），轉速變成四分之一，扭矩放大 4 倍。盤形齒輪用 10 支螺栓鎖在差速器殼的左側（推測），灰色的殼體也就跟著轉。',
         r: [['trs-a', '小齒輪（主軸）轉速'], ['trs-b', '盤形齒輪（差速器殼）轉速']] },
       { t: '直行時的差速器', c: '直行', shot: [[-9.7, -0.9, 3.4], [-11.92, -2.4, 0.1]], hl: 'p:diff:行星小齒輪', set: L => { L.bR = 40; L.dMode = 'drive'; },
-        p: '從這一步開始，殼的右半邊剖開了，切面是紅色（示意）。裡面推測有一根十字軸，套著兩個黃色的<b>行星小齒輪</b>（spider gear），左右各咬一個<b>半軸齒輪</b>（side gear）。車子直走時，行星小齒輪自己不轉，整組像一塊鐵一樣跟著殼體走。逐件組裝見<a href="#diff" data-goto="diff:2">彎成圓：錐齒輪差速器</a>。',
+        p: '從這一步開始，殼的右半邊剖開了，切面是紅色（示意）。裡面推測有一根十字軸，套著兩個黃色的<b>行星小齒輪</b>（spider gear），左右各咬一個<b>半軸齒輪</b>（side gear）。車子直走時，行星小齒輪自己不轉，整組像一塊鐵一樣跟著殼體走。逐件組裝見<a href="#diff" data-goto="diff:2">錐齒輪差速器</a>。',
         r: [['trs-a', '左右半軸轉速'], ['trs-b', '行星小齒輪自轉']] },
       { t: '轉彎時的差速器', c: '轉彎', shot: [[-9.7, -0.9, 3.4], [-11.92, -2.4, 0.1]], hl: 'p:diff:行星小齒輪', set: L => { L.bR = 4; L.dMode = 'drive'; },
-        p: '把下面的「左轉半徑」往左拉。右輪在外側，走得遠，要轉得快一點，黃色的行星小齒輪就開始自轉，左邊少轉多少，右邊就多轉多少。兩輪的平均還是等於殼速，見<a href="#diff" data-goto="diff:3">兩輪轉速的平均</a>。',
+        p: '把下面的「左轉半徑」往左拉。右輪在外側，走得遠，要轉得快一點，黃色的行星小齒輪就開始自轉，左邊少轉多少，右邊就多轉多少。兩輪的平均還是等於殼速，見<a href="#diff" data-goto="diff:3">兩輪與殼的轉速</a>。',
         r: [['trs-a', '外 ÷ 內 輪速比'], ['trs-b', '行星小齒輪自轉']] },
       { t: '一輪打滑', c: '一輪打滑', shot: [[-19.6, 2.8, 4.2], [-12.0, -2.3, 0.1]], hl: 'p:diff:行星小齒輪', set: L => { L.bR = 40; L.dMode = 'slip'; },
         p: '現在左輪陷在泥裡。它用兩倍的殼速空轉，踩在硬地上的右輪動也不動，車子就出不來，原因見<a href="#diff" data-goto="diff:4">一輪打滑與差速鎖</a>。遇到這種情況要踩<b>差速鎖</b>（differential lock），位置在 {gl52}。',

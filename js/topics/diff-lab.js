@@ -3,13 +3,14 @@
 // 顏色：橘 = 殼與盤形齒輪（輸入）、黃 = 行星小齒輪、藍 = 左、綠 = 右。車輛左側在畫面左邊，前進方向是 −z（遠離鏡頭）。
 // 3–6 步用曳引機頁的 CAD 零件（tr-cad.js loadDrivetrain）；荷重、附著係數與曳引機 5.2 相同（tractor-lab.js VEH、dlCalc），限滑的扭矩偏配比與汽車 3.3 相同。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1340';
-import { contactShadow } from './mach-light.js?v=1340';
-import { profile } from './gear-geo.js?v=1340';
-import { hydKit, C as HC, TAU, clamp, lerp } from './hyd-kit.js?v=1340';
-import * as PG from './part-geo.js?v=1340';
-import { wheelG } from './lab-parts.js?v=1340';
-import { loadDrivetrain } from './tr-cad.js?v=1340';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1350';
+import { contactShadow } from './mach-light.js?v=1350';
+import { profile } from './gear-geo.js?v=1350';
+import { hydKit, C as HC, TAU, clamp, lerp } from './hyd-kit.js?v=1350';
+import * as PG from './part-geo.js?v=1350';
+import { wheelG } from './lab-parts.js?v=1350';
+import { DIFF_X } from './tractor-drive.js?v=1350';
+import { loadDrivetrain } from './tr-cad.js?v=1350';
 
 const C = { in: '#f2a33a', in2: '#f6bf73', pl: '#f3d65c', L: '#5b8def', R: '#4dab8c', steel: '#c9d1da', dark: '#8b96a3', ink: '#5a5f68', tyre: '#4a4f57', rim: '#e9b949', bad: '#e8590c', ok: '#2f8f6c', ice: '#cfe6f5', soil: '#b8926c', board: '#eef1f5' };
 // ---------- 規格 ----------
@@ -49,49 +50,42 @@ const TTXT = {
 };
 
 const STEPS = [
-  { s: '轉彎', t: '轉彎時的內輪與外輪', prob: '左右兩個輪子裝在同一根軸上，直走沒什麼問題，一轉彎就不對勁了。', src: ['後輪距 1.53 m、輪胎半徑 0.66 m 為估計值，與曳引機頁相同；兩輪各滑一半為示意', SRC.goe],
-    html: () => `<p class="lead">往前拖，看輪子後面留下的印子。兩輪鎖在同一根軸上，轉的圈數一樣，滾過的距離也就一樣。外側的路比較長，內側比較短，對不上的那一段只能靠輪胎在地上滑過去。</p>
+  { s: '轉彎', t: '轉彎時的內輪與外輪', src: ['後輪距 1.53 m、輪胎半徑 0.66 m 為估計值，與曳引機頁相同；兩輪各滑一半為示意', SRC.goe],
+    html: () => `<p class="lead">往前拖，看輪子後面留下的印子。左右兩輪鎖在同一根軸上，轉的圈數一樣，滾過的距離也一樣。外側的路比較長，內側比較短，對不上的那一段只能靠輪胎在地上滑過去。</p>
       ${box(ctl('df-s', '前進距離', 0, 4, 0.02) + ctl('df-r', '轉彎半徑', 2.5, 12, 0.1) + seg('df-ax', '車軸', [['rigid', '一整根'], ['free', '左右分開']]))}
       ${bars([['', '內側輪（左）'], ['df-a', '路徑長', C.L], ['df-b', '輪子滾過', C.dark], ['', '外側輪（右）'], ['df-c', '路徑長', C.R], ['df-d', '輪子滾過', C.dark]])}
-      <p id="df-say"></p>
-      <p>每一道印子代表輪胎轉了四分之一圈。內外兩邊的印子一樣多，間距卻不同。輪胎這樣滑會磨得快，也比較耗油，車子還不容易轉過去。把車軸改成「左右分開」就不滑了。麻煩的是引擎只有一顆，得同時帶動兩根軸。</p>`,
+      <p>輪胎這樣滑，磨得快，也耗油。把車軸改成「左右分開」就不滑了，麻煩的是引擎只有一顆，得同時帶動兩根軸。</p>`,
     adv: { has: '進階：內外輪的路徑差', html: () => `<div class="fx"><span class="main">s<sub>外</sub> ÷ s<sub>內</sub> = (R + B ÷ 2) ÷ (R − B ÷ 2)</span></div>${gloss([['s', '路徑長（path length，m）。'], ['R', '轉彎半徑（turning radius，m）：到車軸中央。'], ['B', '輪距（track width，m）：左右輪胎中心的距離，1.53 m（估計值）。']])}<p class="small">半徑 4 m 時，外側比內側多走約 47%。路徑差只和轉過的角度與輪距有關：轉 90° 時差 B × π ÷ 2，約 2.4 m，和半徑無關。</p>` } },
-  { s: '平分', t: '齒條與小齒輪', prob: '先不管輪子，看一個比較簡單的機構。一個動力推兩邊，分到的力一樣大，走的距離又可以不同。', src: ['推力與齒條尺寸為教學模型的設定值', SRC.wiki],
-    html: () => `<p class="lead">推橘色的把手。上下兩根<b>齒條</b>（rack）中間夾著一個小齒輪，手推的是小齒輪的中心。上下兩邊離中心一樣遠，小齒輪像天平一樣保持平衡，所以推 100 N，兩根齒條各分到 50 N。</p>
+  { s: '平分', t: '齒條與小齒輪', src: ['推力與齒條尺寸為教學模型的設定值', SRC.wiki],
+    html: () => `<p class="lead">先看一個簡單的機構。推橘色的把手，上下兩根<b>齒條</b>（rack）中間夾著小齒輪，手推的是它的中心。上下離中心一樣遠，小齒輪像天平一樣平衡，推 100 N，兩根各分到 50 N。</p>
       ${box(seg('df-m', '擋住', [['0', '都不擋'], ['1', '擋住上面'], ['2', '擋住下面']]) + ctl('df-x', '推中央', 0, 60, 1) + ctl('df-f', '手的推力', 20, 200, 5))}
       ${bars([['', '移動距離'], ['df-a', '上齒條', C.L], ['df-b', '中央', C.in], ['df-c', '下齒條', C.R]])}
-      <p id="df-say"></p>
-      <p>都不擋的時候，小齒輪不轉，兩根齒條跟著它一起走。擋住上面那根再推，小齒輪會在它上面滾過去，下面那根走了兩倍的距離。把上下兩根走的距離平均起來，剛好等於中央走的距離，換哪一邊擋都一樣。</p>`,
+      <p>擋住上面那根再推，小齒輪會在它上面滾過去，下面那根走了兩倍的距離。上下兩根走的距離平均起來，剛好等於中央走的距離。</p>`,
     adv: { has: '進階：力的平衡', html: () => `<div class="fx"><span class="main">F<sub>上</sub> · r = F<sub>下</sub> · r</span></div><div class="fx"><span class="main">x<sub>中</sub> = (x<sub>上</sub> + x<sub>下</sub>) ÷ 2</span></div>${gloss([['F', '齒條受到的力（force，N）。'], ['r', '小齒輪的節圓半徑（pitch radius，m）。'], ['x', '移動距離（displacement，mm）。']])}<p class="small">忽略摩擦與小齒輪的慣性。小齒輪受的淨力矩必須為零，兩側的力才會相等；推力由兩根各分一半。</p>` } },
-  { s: '構造', t: '錐齒輪差速器', prob: '齒條推到底就沒了，車輪卻得一直轉下去。', src: [SRC.cad, SRC.goe],
-    html: () => `<p class="lead">把兩根齒條各彎成一圈，面對面擺著，就是左右兩個<b>半軸齒輪</b>。原本用手推的小齒輪，改由一個會轉的殼帶著走。按下面的按鈕，把其他零件裝上去。</p>
+  { s: '構造', t: '錐齒輪差速器', src: [SRC.cad, SRC.goe],
+    html: () => `<p class="lead">齒條推到底就沒了，車輪卻得一直轉。把兩根齒條各彎成一圈，面對面擺著，就是左右兩個<b>半軸齒輪</b>，推小齒輪的手改成一個會轉的殼。按下面的按鈕把其他零件裝上去。</p>
       <div class="cl-parts df-parts" id="df-parts">${PARTS.map((p, i) => `<button type="button" data-p="${i}"><span>${i + 1}</span>${p[0]}</button>`).join('')}</div>
       <p class="cl-desc" id="df-desc"></p>
       ${box(ctl('df-ex', '拆開', 0, 1, 0.01) + seg('df-cut', '殼', [['1', '剖開前半'], ['0', '完整']]))}
-      ${key([[C.in, '輸入：殼、盤形齒輪'], [C.pl, '行星小齒輪'], [C.L, '左'], [C.R, '右']])}
-      <p>裝好以後，動力從變速箱的小齒輪進來，帶動盤形齒輪和殼。殼裡的十字軸推著行星小齒輪，再把力分給左右兩個半軸齒輪。這是曳引機教具上的差速器，內部沒有公開的圖面，裝兩個行星小齒輪是依年代推測的。</p>`,
+      <p>力從變速箱的小齒輪進來，帶動盤形齒輪和殼，殼裡的十字軸推著行星小齒輪，再分給左右。這是曳引機教具的差速器，兩個行星小齒輪是依年代推測的。</p>`,
     adv: { has: '進階：齒數', html: () => `<p class="small">半軸齒輪 14 齒、行星小齒輪 10 齒（估計值）。左右半軸齒輪齒數相同，扭矩才會平分。行星小齒輪的齒數不影響兩輪的轉速，只影響它自己轉多快。大型車常用四個行星小齒輪分擔受力。</p>` } },
-  { s: '轉速', t: '兩輪與殼的轉速', prob: '車子左轉時，右輪轉得比左輪快。快多少、慢多少，有固定的關係。', src: [SRC.cad, SRC.wiki],
-    html: () => `<p class="lead">上下拖一個車輪試試。它比殼快 5 rpm，另一個就慢 5 rpm。下面圖上的三個點排成一條直線，殼在正中間，像翹翹板，所以左右兩輪轉速的平均會等於殼的轉速。</p>
+  { s: '轉速', t: '兩輪與殼的轉速', src: [SRC.cad, SRC.wiki],
+    html: () => `<p class="lead">上下拖一個車輪。它比殼快 5 rpm，另一個就慢 5 rpm，圖上的三個點排成一條直線，殼在正中間，像翹翹板。左右兩輪轉速的平均，一直等於殼的轉速。</p>
       ${box(seg('df-sp', '情況', [['st', '直行'], ['tn', '左轉'], ['hl', '按住左輪'], ['hr', '按住右輪']]) + ctl('df-dl', '左右轉速差', -100, 100, 1))}
       ${cv('df-cv', '左輪、殼、右輪的轉速在一條直線上')}
-      <p id="df-say"></p>
-      <p>直走時，行星小齒輪只跟著殼繞，自己不轉，兩輪有了速差它才開始自轉。按「暫停」讓殼停住，再拖一個車輪往前，另一輪會倒著轉。</p>`,
+      <p>直走時，行星小齒輪只跟著殼繞，自己不轉，兩輪有了速差它才自轉。按「暫停」讓殼停住，再把一個車輪往前拖，另一輪會倒著轉。</p>`,
     adv: { has: '進階：公式、小齒輪自轉', html: () => `<div class="fx"><span class="main">ω<sub>殼</sub> = (ω<sub>左</sub> + ω<sub>右</sub>) ÷ 2</span></div>${gloss([['ω', '轉速（rotational speed，rpm）。'], ['ω<sub>星</sub>', '行星小齒輪自轉：(ω<sub>左</sub> − ω<sub>右</sub>) ÷ 2 × 14 ÷ 10。']])}<p class="small">車輪直接畫在半軸上。曳引機的半軸和車輪之間還有一級 6 : 1 的最終減速，見${go(9, '曳引機 3.4')}；兩側都減速 6 倍，平均的關係不變。</p>` } },
-  { s: '打滑', t: '一輪打滑與差速鎖', prob: '左輪在冰上，右輪踩著乾土，車子卻動不了。', src: [SRC.num, SRC.wiki, SRC.goe],
-    html: () => `<p class="lead">差速器分給兩邊的力一樣大。左輪在冰上抓不住，一點點力就讓它空轉，右輪也就只分到那麼一點。右輪其實還抓得很牢，力卻送不過去。</p>
+  { s: '打滑', t: '一輪打滑與差速鎖', src: [SRC.num, SRC.wiki, SRC.goe],
+    html: () => `<p class="lead">左輪在冰上，右輪踩著乾土，車子卻動不了。差速器分給兩邊的力一樣大，左輪一點點力就空轉，右輪也就只分到那麼一點。地面抓得多牢，看${`<a href="#friction" data-goto="friction:0">附著係數</a>`}，冰大約 0.1，乾土 0.7（估計值）。</p>
       ${box(ctl('df-mu', '左輪附著係數', 0.02, 0.7, 0.01) + seg('df-lk', '差速鎖', [['0', '放開'], ['1', '鎖上']]))}
       ${bars([['', '最多能用的牽引力'], ['df-a', '左輪', C.L], ['df-b', '右輪', C.R], ['df-c', '合計', C.in], ['df-d', '脫困需要', C.dark]])}
-      <p id="df-say"></p>
-      <p>地面抓得多牢，用<b>附著係數</b>（friction coefficient）表示，冰大約 0.1，濕泥 0.4，乾土 0.7，都是估計值。這時候鎖上<b>差速鎖</b>（differential lock），爪形套筒會把一側半軸和殼扣在一起，兩輪變成同速，各自用盡自己的抓地力。鎖著就等於一整根軸，只能直走，脫困以後要馬上放開。</p>`,
+      <p>鎖上<b>差速鎖</b>（differential lock），爪形套筒把一側半軸和殼扣在一起，兩輪同速，各自用盡自己的抓地力。鎖著等於一整根軸，只能直走，脫困後要馬上放開，不然輪胎和齒輪都會受傷。</p>`,
     adv: { has: '進階：可用牽引力', html: () => `<div class="fx"><span class="main">F<sub>放開</sub> = 2 · μ<sub>左</sub> · N</span></div><div class="fx"><span class="main">F<sub>鎖上</sub> = (μ<sub>左</sub> + μ<sub>右</sub>) · N</span></div>${gloss([['F', '兩輪合計的最大牽引力（traction，N）。'], ['μ', '附著係數（friction coefficient）：右輪 0.7（估計值）。'], ['N', `每個後輪的荷重（wheel load，N）：約 ${fmt(NW)} N（估計值）。`]])}<p class="small">脫困需要的力以車重的 15% 計算，約 ${fmt(NEED)} N（估計值）。公式適用於左輪附著較差的情況。</p>` } },
   { s: '型式', t: '差速器的型式', prob: '完全放開會打滑，鎖死了又不能轉彎，所以還有幾種折衷的做法。', src: [SRC.cad, '扭矩偏配比 2.5 與 3 為估計值；摩擦片與蝸輪式的 3D 為示意，不是特定廠牌', SRC.lsd, SRC.tor],
     html: () => `<div class="lab-seg cl-type"><div class="seg" id="df-ty" role="group" aria-label="型式">${Object.entries(TYPES).map(([k, v]) => `<button type="button" data-v="${k}">${v}</button>`).join('')}</div></div><div id="df-tb"></div>
       ${box(ctl('df-mu', '左輪附著係數', 0.02, 0.7, 0.01))}
       ${cv('df-cv', '四種型式的可用牽引力與左輪附著係數')}
-      ${key([[C.in, '目前的型式'], ['#b6bec8', '其他型式'], ['#d92b14', '脫困需要']])}
-      ${bars([['', '最多能用的牽引力'], ['df-a', '左輪', C.L], ['df-b', '右輪', C.R]])}
-      <p id="df-say"></p>`,
+      ${key([[C.in, '目前的型式'], ['#b6bec8', '其他型式'], ['#d92b14', '脫困需要']])}`,
     adv: { has: '進階：扭矩偏配比', html: () => `<div class="fx"><span class="main">TBR = T<sub>慢</sub> ÷ T<sub>快</sub></span></div>${gloss([['TBR', '扭矩偏配比（torque bias ratio）：打滑時，較慢（抓地好）那側的扭矩是較快那側的幾倍。'], ['T', '半軸扭矩（torque，N·m）。']])}<p class="small">理想的開放式 TBR = 1；實際因齒面摩擦略大於 1。本頁摩擦片式用 2.5、蝸輪式用 3（估計值），兩者都沒有計入預壓。有些摩擦片式用彈簧預先壓緊，左輪完全沒有抓地力時仍能分一些力給右輪。</p>` } },
 ];
 
@@ -121,7 +115,7 @@ function init() {
     TR.forEach(m => m.geometry.setDrawRange(0, Math.floor(160 * s.S / 4) * 6)); ax1.position.set(-R + R * Math.cos(f), 0, -R * Math.sin(f)); ax1.rotation.y = f; wL.rotation.x = -roll[0] / r1; wR.rotation.x = -roll[1] / r1; shR.rotation.x = wL.rotation.x; rod1.visible = rigid; rod2.visible = !rigid; pad1.position.x = -2; pad1.position.z = -3; pad1.scale.setScalar(9);
     const q = TAU / 4 * r1; PR.forEach((a, i) => a.forEach((m, k) => { const fk = k * q / (rigid ? R : R + (i ? 1 : -1) * b1), r = R + (i ? 1 : -1) * b1; m.visible = fk <= f + 1e-6; m.position.x = -R + r * Math.cos(fk); m.position.z = -r * Math.sin(fk); m.rotation.y = fk; }));
     const sl = s.S * b1 / R; L1.a.set(rigid ? `內側：滑動 <b>${fmt(sl, 2)} m</b>` : '內側：不滑'); L1.c.set(rigid ? `外側：滑動 <b>${fmt(sl, 2)} m</b>` : '外側：不滑'); L1.o.on = false; const m2 = i => `${fmt(i / U1, 2)} m`, mx = 4 * (1 + VEH.B / 2 / 2.5) * U1; setBars([['df-a', lens[0], m2(lens[0])], ['df-b', roll[0], m2(roll[0])], ['df-c', lens[1], m2(lens[1])], ['df-d', roll[1], m2(roll[1])]], Math.min(mx, 12));
-    lab.put('df-say', rigid ? `兩輪都滾了 ${fmt(s.S, 2)} m，路徑卻差 ${fmt(sl * 2, 2)} m：<b>差距只能靠滑動補上</b>。` : '每一輪滾過的距離都等於自己的路徑：<b>沒有滑動</b>。'); }
+    }
 
   // ==================== 2 齒條與小齒輪（20 mm／單位） ====================
   const G2 = grp(), m2 = 0.26, z2 = 18, r2 = m2 * z2 / 2, W2 = 0.9, top = grp(G2), bot = grp(G2), car = grp(G2), pin = grp(car);
@@ -136,7 +130,7 @@ function init() {
   [top, bot].forEach((g, i) => drag(g, { cursor: 'ew-resize', start: p => { D.x = p.x - (i ? st2.x2 : st2.x1); }, move: p => { if (s.mode === String(i + 1)) return; const xc = (st2.x1 + st2.x2) / 2, x = clamp(p.x - D.x, xc - 2.6, xc + 2.6); if (s.mode === '0') { st2.x1 = i ? 2 * xc - x : x; st2.x2 = i ? x : 2 * xc - x; } else { st2[i ? 'x2' : 'x1'] = clamp(p.x - D.x, 0, 6); } lab.sync(); } }, [L2.g2]));
   function tick2() { const { x1, x2 } = st2, xc = (x1 + x2) / 2; top.position.x = x1; bot.position.x = x2; car.position.x = xc; pin.rotation.z = (x2 - x1) / 2 / r2; stops.forEach((g, i) => { g.visible = s.mode === String(i + 1); g.position.x = 17 * Math.PI * m2 / 2 + 0.3; }); const L = 0.8 + s.F / 200 * 1.6; aF.set(V(xc - 5.6 - L, 0, 0.82), V(1, 0, 0), L); aT.forEach((a, i) => a.set(V(xc + 0.3, (i ? -1 : 1) * (r2 + 0.6), W2 / 2 + 0.15), V(1, 0, 0), 0.6 + s.F / 200 * 1.3));
     L2.f.set(`手推 <b>${fmt(s.F)} N</b>`); [L2.a, L2.b].forEach((l, i) => { l.at.position.set(xc + 2.4, (i ? -1 : 1) * (r2 + 0.62), 0.6); l.set(`得到 <b>${fmt(s.F / 2, 1)} N</b>`); }); setBars([['df-a', x1, `${fmt(x1 * UM)} mm`], ['df-b', xc, `${fmt(xc * UM)} mm`], ['df-c', x2, `${fmt(x2 * UM)} mm`]], 6);
-    lab.put('df-say', Math.abs(x1 - x2) < 0.02 ? '小齒輪沒有轉，兩根齒條一起走。' : `小齒輪在轉：上 ${fmt(x1 * UM)} mm、下 ${fmt(x2 * UM)} mm，平均 <b>${fmt(xc * UM)} mm</b> 就是中央。`); }
+    }
 
   // ==================== 3–6 CAD 差速器 ====================
   // CAD：+z 右、+y 上、+x 車頭 → 場景：右 = +x、車頭 = −z。角度以「往前滾」為正，場景 rotation.x = −a
@@ -145,7 +139,8 @@ function init() {
     Q.L = g(); M(Q.L, 'side_L', C.L); Q.R = g(); M(Q.R, 'side_R', C.R); Q.hL = grp(Q.L); const half = PG.alongZ(PG.merge(PG.shaft([[0.075, 0.82], [0.088, 0.05], [0.066, 0.05]], { x: 0.2, c: 0.006, n: 28 }), PG.splineShaft(0.078, 1.12, 1.35, 12))); mesh(half.clone().rotateY(Math.PI), C.L, { parent: Q.hL }); Q.hR = grp(Q.R); mesh(half, C.R, { parent: Q.hR });
     for (const [h, z, col] of [[Q.hL, -1.22, '#2b56a8'], [Q.hR, 1.22, '#1f6b52']]) mesh(PG.alongZ(PG.mark(0.0755, 0.72, 0.98, 1, 0.5)).rotateY(z < 0 ? Math.PI : 0), '#ffffff', { parent: h, line: false }), mesh(PG.alongZ(PG.snapRing(0.078, 1.3, 0.02)).rotateY(z < 0 ? Math.PI : 0), col, { parent: h });
     Q.c = g(); Q.sp = [1, -1].map(k => { const o = grp(Q.c, 0, 0.2 * k, 0); o.k = k; M(o, k > 0 ? 'spider_up' : 'spider_down', C.pl); return o; }); Q.x = grp(Q.c); M(Q.x, 'cross_shaft', C.steel); M(Q.x, 'washer_up', C.rim); M(Q.x, 'washer_down', C.rim);
-    Q.case = grp(Q.c); Q.cs = M(Q.case, 'diff_case', C.in2, { cut: true }); Q.crown = grp(Q.c); M(Q.crown, 'crown', C.in, { cut: true }); M(Q.crown, 'crown_bolts', C.dark, { cut: true }); Q.pn = grp(S3); M(Q.pn, 'pinion', C.in); mesh(PG.merge(PG.shaft([[0.1, 0.24], [0.115, 0.05], [0.088, 0.06]], { x: 0.78, c: 0.008, n: 32 }), PG.splineShaft(0.1, 1.12, 1.36, 10)), C.in, { parent: Q.pn });
+    // CAD 的小齒輪在曳引機座標，要移到差速器中心
+    Q.case = grp(Q.c); Q.cs = M(Q.case, 'diff_case', C.in2, { cut: true }); Q.crown = grp(Q.c); M(Q.crown, 'crown', C.in, { cut: true }); M(Q.crown, 'crown_bolts', C.dark, { cut: true }); Q.pn = grp(S3); mesh(c.geometry('pinion').clone().translate(-DIFF_X, 0, 0), C.in, { parent: Q.pn }); mesh(PG.merge(PG.shaft([[0.1, 0.24], [0.115, 0.05], [0.088, 0.06]], { x: 0.78, c: 0.008, n: 32 }), PG.splineShaft(0.1, 1.12, 1.36, 10)), C.in, { parent: Q.pn });
     // 差速鎖：殼右端與滑套的爪（示意）
     Q.lk = grp(Q.c); const dog = (p, z0, z1, ph) => { const b = PG.block(0.075, 0.07, z1 - z0, 0.012, 0.008).translate(0, 0.165, (z0 + z1) / 2); mesh(PG.merge(...Array.from({ length: 6 }, (_, i) => b.clone().rotateZ(i / 6 * TAU + ph))), p === Q.lk ? C.in2 : C.R, { parent: p }); }; mesh(PG.alongZ(PG.tube(0.1, 0.21, 0.4, 0.44, 0.008)), C.in2, { parent: Q.lk }); dog(Q.lk, 0.43, 0.53, 0); Q.sl = grp(Q.R); mesh(PG.alongZ(PG.turned([[0.079, 0.55], [0.21, 0.55], [0.21, 0.61], [0.165, 0.62], [0.165, 0.68], [0.21, 0.69], [0.21, 0.74], [0.079, 0.74]], 0.007)), C.R, { parent: Q.sl }); dog(Q.sl, 0.45, 0.56, Math.PI / 6);
     // 摩擦片式：加大的殼＋兩疊摩擦片
@@ -180,13 +175,13 @@ function init() {
   function tick3(dt) { if (!cad) return false; let mv = false; off.forEach((v, i) => { if (i < s.parts && v > 0) { off[i] = v < 0.004 ? 0 : v * Math.pow(0.002, dt); mv = true; } else if (i >= s.parts) off[i] = 1; }); layout(); if (s.play && s.ex < 0.02) { const d = dt * 0.7; a.L += d; a.R += d; } else if (s.ex >= 0.02) { const c = (a.L + a.R) / 2, m = (Math.round(c / Math.PI) * Math.PI - c) * 0.2; if (Math.abs(m) > 1e-4) { a.L += m; a.R += m; mv = true; } } pose(); const P = [[0.05, 0.3, 0.26], [0, 0.36, 0], [0, -0.42, 0], [0, 0.5, 0.25], [0, 0.75, -0.2], [0.75, 0.3, 0]], X = [[0, 0, EX.R], [0, EX.sp, 0], [0, 0, 0], [0, 0.12, EX.case], [0, 0.03, EX.crown], [EX.pn, 0, EX.crown]]; Q.lab.forEach((l, i) => { l.on = i < s.parts && off[i] < 0.1 && (s.ex > 0.25 || i === s.sel); l.at.position.set(...P[i].map((v, k) => v + X[i][k] * s.ex)); }); return mv; }
   function tick4(dt) { if (!cad) return; layout(); spin(dt); const d = s.dl / 100, n = [20 * (1 + d), 20, 20 * (1 - d)]; LV.L.set(`左 <b>${fmt(n[0])} rpm</b>`); LV.R.set(`右 <b>${fmt(n[2])} rpm</b>`); LV.c.set(`殼 <b>${s.play ? 20 : 0} rpm</b>`); LV.L.on = LV.R.on = s.play;
     plot(lab.q('df-cv'), { x: [-1.4, 1.4], y: [-2, 44], yt: [0, 20, 40], yl: '轉速 rpm', area: [], s: [{ p: [[-1, n[0]], [1, n[2]]], c: '#8b96a3', w: 3 }, { p: [[0, 0], [0, 20]], c: '#d0d6de', w: 1.4, dash: [4, 4] }], dots: [[-1, n[0], C.L], [0, 20, C.in], [1, n[2], C.R]], xt: [] });
-    lab.put('df-say', !s.play ? '殼停住：一輪往前轉多少，另一輪就往後轉多少。' : Math.abs(d) < 0.01 ? '直行：三者同速，行星小齒輪不自轉。' : Math.abs(Math.abs(d) - 1) < 0.01 ? `一輪停住，另一輪轉成 <b>兩倍</b>：40 rpm。` : `平均 = (${fmt(n[0])} + ${fmt(n[2])}) ÷ 2 = <b>20 rpm</b>，等於殼。`); }
+    }
   function tick5(dt) { if (!cad) return; layout(); const lock = s.lock === '1'; cur.lk = lerp(cur.lk, lock ? 1 : 0, Math.min(1, dt * 6 || 0.2)); Q.sl.position.z = 0.1 * (1 - cur.lk); if (lock) { const dd = a.R - (a.L + a.R) / 2, t = Math.round(dd / (TAU / 6)) * TAU / 6, m = (t - dd) * 0.2; a.R += m; a.L -= m; } spin(dt); const f = [s.mu * NW, lock ? VEH.muR * NW : Math.min(s.mu, VEH.muR) * NW], F = f[0] + f[1], ok = F >= NEED; fA.forEach((o, i) => o.set(V((i ? 1 : -1) * (WX + 0.95), -WR + 0.4, 2.7), V(0, 0, -1), 0.8 + f[i] / 700));
     { const g = s.mu < 0.2 ? ['冰', C.ice] : s.mu < 0.5 ? ['濕泥', '#a98a6a'] : ['乾土', C.soil]; LV.a.set(`左：<b>${g[0]}</b>`); ice.material = lab.mat(g[1]); } LV.L.set(ok ? '左輪：滾動' : '左輪：<b>空轉</b>'); LV.R.set(ok ? '右輪：滾動' : '右輪：<b>不動</b>'); LV.c.set(ok ? '車子前進' : '車子不動'); setBars([['df-a', f[0], `${fmt(f[0])} N`], ['df-b', f[1], `${fmt(f[1])} N`], ['df-c', F, `${fmt(F)} N`], ['df-d', NEED, `${fmt(NEED)} N`]], 2 * VEH.muR * NW);
-    lab.put('df-say', ok ? lock ? `鎖上：右輪用上自己的抓地力，合計 ${fmt(F)} N，<b>足以脫困</b>。` : `左輪抓地夠，兩輪合計 ${fmt(F)} N，<b>足以脫困</b>。` : lock ? '兩輪合計仍不夠。' : `右輪明明抓得住 ${fmt(VEH.muR * NW)} N，卻只分到 ${fmt(f[1])} N。合計還差 ${fmt(NEED - F)} N，<b>動不了</b>。`); }
+    }
   function tick6(dt) { if (!cad) return; layout(); Q.sl.position.z = 0; const slip = pull(s.type, s.mu) < NEED, load = clamp(s.mu / 0.35, 0, 1); if (s.type === 'plate') Q.pk.forEach(h => { h.position.z = h.z0 + h.k * (1 - load) * 0.006 * (h.i + 1); }); if (s.type === 'lock') { const dd = (a.R - a.L) / 2, t = Math.round(dd / (TAU / 6)) * TAU / 6, m = (t - dd) * 0.3; a.R += m; a.L -= m; } spin(dt); const F = pull(s.type, s.mu), f0 = s.mu * NW, f1 = F - f0; setBars([['df-a', f0, `${fmt(f0)} N`], ['df-b', f1, `${fmt(f1)} N`]], VEH.muR * NW);
     const mus = Array.from({ length: 69 }, (_, i) => 0.02 + i * 0.01), ln = t => mus.map(m => [m, pull(t, m) / 1000]), ks = Object.keys(TYPES).filter(t => t !== s.type); plot(lab.q('df-cv'), { x: [0, 0.7], y: [0, 7], xt: [0, 0.2, 0.4, 0.6], yt: [0, 2, 4, 6], yl: '合計牽引力 kN', xl: '左輪附著係數', s: [...ks.map(t => ({ p: ln(t), c: '#b6bec8', w: 1.5 })), { p: [[0, NEED / 1000], [0.7, NEED / 1000]], c: '#d92b14', w: 1.2, dash: [4, 4] }, { p: ln(s.type), c: '#e8890c', w: 3 }], dots: [[s.mu, F / 1000, '#e8590c']] });
-    lab.put('df-say', `合計 ${fmt(F)} N，${slip ? `還差 ${fmt(NEED - F)} N，<b>動不了</b>` : '<b>足以脫困</b>'}；右輪的力是左輪的 ${fmt(f1 / f0, 1)} 倍。`); }
+    }
 
   // ==================== 共用 ====================
   function shot(k) { if (k === 0) return { c: [-1.6, -0.3, -2.6], w: 10.8, h: 10, dir: [0.12, 0.95, 1] }; if (k === 1) return { c: [1.4, 0, 0], w: 20.4, h: 8.4, dir: [0.14, 0.16, 1] };

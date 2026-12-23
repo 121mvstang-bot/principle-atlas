@@ -1,9 +1,9 @@
 // 原理圖鑑｜引擎頁的缸頭與配氣：缸頭（後半、剖開進排氣道）、氣門、彈簧、凸輪、正時鏈條；二行程的汽缸與長裙活塞
 // 樞軸：缸頭零件 = 缸頭底面中心（跟著 headG）；其餘同 engine-parts.js。
 import * as THREE from 'three';
-import { lookMat } from './lab-look.js?v=1340';
-import { u, DIM, BUILD, COL, lathe, halfLathe, sectionCaps, cyl, box, at, merge, extrude } from './engine-parts.js?v=1340';
-import { valveLift, VT } from './engine-core.js?v=1340';
+import { lookMat } from './lab-look.js?v=1350';
+import { u, DIM, BUILD, COL, lathe, halfLathe, sectionCaps, cyl, box, at, merge, extrude } from './engine-parts.js?v=1350';
+import { valveLift, VT } from './engine-core.js?v=1350';
 const poly = p => { const s = new THREE.Shape(); p.forEach((q, i) => s[i ? 'lineTo' : 'moveTo'](u(q[0]), u(q[1]))); s.closePath(); return s; };
 const sm = (pts, n = 14) => new THREE.SplineCurve(pts.map(p => new THREE.Vector2(p[0], p[1]))).getPoints(n).map(p => [p.x, p.y]);
 const VI = DIM.valve.in, VE = DIM.valve.ex, DECK = 74;

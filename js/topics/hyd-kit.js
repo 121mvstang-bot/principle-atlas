@@ -4,8 +4,8 @@
 //   oil(幾何, zone)：油的實體；net()：油粒，位置用「體積座標」記錄，流進多少就流出多少，粒子疏密固定
 //   lathe、pipe、cyl、check、pump、gauge、weight、arrow：車削件、油管、缸筒、單向閥、齒輪泵、壓力表、重物、力箭頭
 import * as THREE from 'three';
-import { profile, pair, radii, meshPhase } from './gear-geo.js?v=1340';
-import { lathe, turned, tubeT, rodT, merge, rbox, roundShape, slab, hexTube, nutG, placed, machine } from './lab-parts.js?v=1340';
+import { profile, pair, radii, meshPhase } from './gear-geo.js?v=1350';
+import { lathe, turned, tubeT, rodT, merge, rbox, roundShape, slab, hexTube, nutG, placed, machine } from './lab-parts.js?v=1350';
 
 export const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 export const C = { steel: '#c9d1da', body: '#aeb9c6', dark: '#8b96a3', ink: '#5a5f68', pist: '#8fb1f5', valve: '#e0b04a', spool: '#dfe5ec', spr: '#4dab8c', force: '#e8590c', load: '#7c8794', grab: '#e8590c', tank: '#b9c4cf' };

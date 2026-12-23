@@ -4,35 +4,35 @@
 // 3D 引擎的活塞、連桿、曲軸尺寸沿用原本的模型比例（GEO），不跟著 ENG 縮小。
 // 3D 引擎內部依這組尺寸換算；連桿長 180 mm 為估計值（原廠未公開），選這個長度讓活塞上死點不穿出缸體頂面（和缸頭、缸套幾何相容）。
 import * as THREE from 'three';
-import { guardLoop } from './loop-guard.js?v=1340';
+import { guardLoop } from './loop-guard.js?v=1350';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { loadTractor, UNIT, buildLeftSide, THR, INJ_WIN, HYDP, HROD, SBOX } from './tractor-model.js?v=1340';
-import * as DT from './tractor-drive.js?v=1340';
-import * as TRC from './tr-trc.js?v=1340';   // 12/22 trc：3.3 差速器、3.4 最終減速與煞車、3.6 PTO 的零件細節與小步
-import { loadDrivetrain, loadEngine, applyCad } from './tr-cad.js?v=1340';   // 12/22：傳動系 CAD 零件（資料和模型一起延後載入）
-import { loadMisc } from './tr-cad.js?v=1340';
-import { MISC_STEPS, prepare as prepMisc, kit as miscKit } from './tr-misc.js?v=1340';   // 12/22：PTO、鼓煞、液壓、轉向 CAD 零件（畫面出來後才下載）
-import * as TL from './tractor-tools.js?v=1340';
-import * as FD from './tractor-field.js?v=1340';   // 駕駛模式的田區場景與作業效果
-import { createQuality } from './drive-quality.js?v=1340';   // 駕駛模式的自動畫質
-import { createLight } from './drive-light.js?v=1340';   // 駕駛模式的曳引機輕量版（合併、簡化、剔除看不到的零件）
-import * as LOOK from './mach-look.js?v=1340';   // 分色／實際外觀切換（和汽車共用）
-import * as MP from './mach-pick.js?v=1340';     // 零件點選與零件介紹面板（和汽車共用）
-import * as MI from './mach-intro.js?v=1340';    // 讀取進度、就緒淡入、開場運鏡（和汽車共用）
-import * as ML from './mach-light.js?v=1340';   // 12/11：均勻打光、地面陰影
-import * as MS from './mach-settings.js?v=1340';   // 12/10：「顯示設定」浮動面板（和汽車共用）
-import * as MO from './mach-orbit.js?v=1340';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和汽車共用）
-import * as MT from './mach-tour.js?v=1340';     // 12/11：「自動講解」播放器（和汽車共用）
-import * as TT from './tractor-tour.js?v=1340';  // 曳引機的講解腳本（先做 1.1、1.2）
-import { tractorFlow } from './tractor-flow.js?v=1340';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、液壓油、齒輪油
-import { createTrbSteps } from './tr-trb-steps.js?v=1340';   // 12/22 幫手 trb：3.1 離合器、3.2 變速箱小步
-import { createSteerPedal } from './tr-tre.js?v=1340';   // 12/22 幫手 tre：5.1 轉向、5.2 踏板的小步與 3D 補件
-import { createTyreLab } from './tr-trf.js?v=1340';   // 12/22 幫手 trf：6.1 車輪與輪胎的小步與 3D 補件（土槽、配重、輪距、氣嘴）
-import { createHydDetail, VALVE } from './tr-trd.js?v=1340';   // 12/22 幫手 trd：4.1–4.3 的小步、齒輪泵剖面、控制閥與釋壓閥、油缸細節
-import * as TRA from './tr-tra.js?v=1340';   // 12/22 幫手 tra：2.4 水泵／節溫器剖面、2.5 起動馬達剖面
-import { createEngineSteps } from './engine-steps.js?v=1340';   // 12/11：2.1、2.2 一步一步組引擎（小步、拖桿、p–V 圖）；精細引擎模型在 engine-detail.js（進入第 2 章才載入）
-import { createFuelSteps } from './tr-fuel.js?v=1340';   // 2.3 跟著柴油走的小步
+import { loadTractor, UNIT, buildLeftSide, THR, INJ_WIN, HYDP, HROD, SBOX } from './tractor-model.js?v=1350';
+import * as DT from './tractor-drive.js?v=1350';
+import * as TRC from './tr-trc.js?v=1350';   // 12/22 trc：3.3 差速器、3.4 最終減速與煞車、3.6 PTO 的零件細節與小步
+import { loadDrivetrain, loadEngine, applyCad } from './tr-cad.js?v=1350';   // 12/22：傳動系 CAD 零件（資料和模型一起延後載入）
+import { loadMisc } from './tr-cad.js?v=1350';
+import { MISC_STEPS, prepare as prepMisc, kit as miscKit } from './tr-misc.js?v=1350';   // 12/22：PTO、鼓煞、液壓、轉向 CAD 零件（畫面出來後才下載）
+import * as TL from './tractor-tools.js?v=1350';
+import * as FD from './tractor-field.js?v=1350';   // 駕駛模式的田區場景與作業效果
+import { createQuality } from './drive-quality.js?v=1350';   // 駕駛模式的自動畫質
+import { createLight } from './drive-light.js?v=1350';   // 駕駛模式的曳引機輕量版（合併、簡化、剔除看不到的零件）
+import * as LOOK from './mach-look.js?v=1350';   // 分色／實際外觀切換（和汽車共用）
+import * as MP from './mach-pick.js?v=1350';     // 零件點選與零件介紹面板（和汽車共用）
+import * as MI from './mach-intro.js?v=1350';    // 讀取進度、就緒淡入、開場運鏡（和汽車共用）
+import * as ML from './mach-light.js?v=1350';   // 12/11：均勻打光、地面陰影
+import * as MS from './mach-settings.js?v=1350';   // 12/10：「顯示設定」浮動面板（和汽車共用）
+import * as MO from './mach-orbit.js?v=1350';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和汽車共用）
+import * as MT from './mach-tour.js?v=1350';     // 12/11：「自動講解」播放器（和汽車共用）
+import * as TT from './tractor-tour.js?v=1350';  // 曳引機的講解腳本（先做 1.1、1.2）
+import { tractorFlow } from './tractor-flow.js?v=1350';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、液壓油、齒輪油
+import { createTrbSteps } from './tr-trb-steps.js?v=1350';   // 12/22 幫手 trb：3.1 離合器、3.2 變速箱小步
+import { createSteerPedal } from './tr-tre.js?v=1350';   // 12/22 幫手 tre：5.1 轉向、5.2 踏板的小步與 3D 補件
+import { createTyreLab } from './tr-trf.js?v=1350';   // 12/22 幫手 trf：6.1 車輪與輪胎的小步與 3D 補件（土槽、配重、輪距、氣嘴）
+import { createHydDetail, VALVE } from './tr-trd.js?v=1350';   // 12/22 幫手 trd：4.1–4.3 的小步、齒輪泵剖面、控制閥與釋壓閥、油缸細節
+import * as TRA from './tr-tra.js?v=1350';   // 12/22 幫手 tra：2.4 水泵／節溫器剖面、2.5 起動馬達剖面
+import { createEngineSteps } from './engine-steps.js?v=1350';   // 12/11：2.1、2.2 一步一步組引擎（小步、拖桿、p–V 圖）；精細引擎模型在 engine-detail.js（進入第 2 章才載入）
+import { createFuelSteps } from './tr-fuel.js?v=1350';   // 2.3 跟著柴油走的小步
 
 const $ = id => document.getElementById(id);
 const canvas = $('trcanvas'), stage = canvas.parentElement, info = $('trinfo');
@@ -1629,7 +1629,7 @@ const NUM = Array.from({ length: 19 }, (_, k) => window.MACH_CH.numOf('tractor',
 const CONCEPT_OF = { 1: 'four-stroke', 2: 'valvetrain', 4: 'cooling', 5: 'starter', 6: 'clutch', 7: 'gearbox', 8: 'differential', 9: 'brake', 10: 'hydraulic', 11: 'steering', 16: 'hydraulic', 17: 'hydraulic', 18: 'tyre' };
 const sharedOf = i => (CONCEPT_OF[i] && window.sharedBadge) ? window.sharedBadge(CONCEPT_OF[i], 'tractor') : '';
 // 章節連結（點了跳到本頁那一節）：gl(步驟序號, 顯示文字)；顯示文字省略時用「節號 短名」
-const hyl = (k, t) => `<a href="#hydraulic" data-goto="hydraulic:${k}">${t}</a>`;   // 液壓的通用原理寫在 #hydraulic，4.1–4.3 只留本機的配置與數值
+const hyl = (k, t) => `<a href="#hydraulic" data-goto="hydraulic:${k}">${t}</a>`;   // 液壓元件的構造寫在 #hydraulic、壓力的原理寫在 #pressure，4.1–4.3 只留本機的配置與數值
 const dfl = (k, t) => `<a href="#diff" data-goto="diff:${k}">${t}</a>`;   // 差速器的通用原理寫在 #diff，3.3 只留本機的配置與數值
 const stl = (k, t) => `<a href="#steering" data-goto="steering:${k}">${t}</a>`;   // 轉向的通用原理寫在 #steering，5.1 只留本機的配置與數值
 const gl = (k, label) => `<a href="#machinery" data-goto="machinery:${k}">${label || NUM[k] + ' ' + STEPS[k].s}</a>`;
@@ -1669,7 +1669,7 @@ function engSwap(dt) {
   if (want && !DE && !deLoading) { deLoading = true;
     // CAD 零件（約 700 KB）和模組同時下載；失敗或 20 秒內沒到就用 engine-detail.js 的程序幾何。這段時間畫面留在簡化引擎
     const eng = Promise.race([loadEngine(), new Promise((_, no) => setTimeout(() => no(new Error('逾時')), 20000))]).catch(e => { console.warn('引擎 CAD 載入失敗，改用程序幾何', e); return null; });
-    Promise.all([import('./engine-detail.js?v=1340'), eng]).then(([m, eng]) => {
+    Promise.all([import('./engine-detail.js?v=1350'), eng]).then(([m, eng]) => {
       const ctx = { M, P, toon, hullGeo: g => hullGeoOf(g), CR, CYL_X, DECK, HEAD_TOP, CAM, ROCK, FLY_X, FLY_R, PIN, OFF, VT, UNIT, gas, spray, cad: model.cad, cr: () => LAB.cr, cutOn: () => ts.cut && !ts.drive, injAdv: () => INJ.start, showPre: () => ts.open && !ts.drive && (!ts.iso && ts.step === 1 && ES.state.sub[1] === 4 || ts.step === 3 && ES.state.sub[3] === 4),
         coverOn: () => { const it = (bySys.engacc || []).find(x => x.mesh.userData.key === 'engine_acc'); return !!it && it.mesh.visible && it.mesh.material !== ghostMat && it.mesh.material !== ghostCut && !LOOK.isFlowGhost(it.mesh.material); },
         isGhost: mat => mat === ghostMat || mat === ghostCut || LOOK.isFlowGhost(mat) || !!(ORB && ORB.isFade(mat)) };
@@ -1791,7 +1791,7 @@ const STEPS = [
     <ul class="simple small"><li>311R 的齒輪怎麼排，查不到資料，「3 速乘高低段」是照同年代小型曳引機的常見做法推測。齒輪比從車速反推：額定 2,200 rpm 時 1 檔約 2.9 km/h、6 檔約 22.8 km/h，相鄰兩檔差約 1.5 倍（估計值）。駕駛模式也可以按 1–6、R 換檔。</li></ul>
     ${src(SRC.kv, SRC.ml, 'Bosch Automotive Handbook（同步器錐面摩擦）', '齒輪比與同步器尺寸為估計值')}` },
   { t: '差速器：轉彎時左右輪不同速', e: 'Bevel Differential', s: '差速器', shot: [[-8.9, -0.75, 3.7], [-11.6, -2.4, 0]], html: () => `
-    <p>後橋中間的<b>差速器</b>（differential）把動力平分給左右兩邊，又讓兩個後輪可以轉得不一樣快。它的原理見${dfl(1, '用一個小齒輪平分推力')}和${dfl(2, '錐齒輪差速器的構造')}，這裡看這台車裝在哪裡、數字是多少。</p>
+    <p>後橋中間的<b>差速器</b>（differential）把動力平分給左右兩邊，又讓兩個後輪可以轉得不一樣快。它的原理見${dfl(1, '齒條與小齒輪')}和${dfl(2, '錐齒輪差速器的構造')}，這裡看這台車裝在哪裡、數字是多少。</p>
     ${labBox(`${trc.html(8)}${ctl('l-bR', '左轉半徑 R（後軸中心；拉到最右＝直行）', 2.5, 40, 0.5)}${ctl('l-bv', '車速 v', 1, 15, 0.5)}`)}
     ${trc.resHTML(8)}
     
@@ -1816,7 +1816,7 @@ const STEPS = [
     ${src(SRC.kv + '（煞車形式）', 'C. E. Goering, D. W. Hansen, <i>Engine and Tractor Power</i>, 4th ed., ASABE, 2004（最終減速與煞車位置）', A('https://en.wikipedia.org/wiki/Drum_brake', 'Wikipedia：Drum brake') + '（領蹄、從蹄、S 形凸輪）', '踏板、凸輪、鼓的尺寸與係數為估計值')}
 ` },
   { t: '油缸與舉升臂：抬起農具', e: 'Lift Cylinder, Rockshaft & Lift Arms', s: '油缸', get shot() { return (TRD && TRD.shot(10)) || [[-26, 4, 15], [-15.0, -1.8, 0]]; }, html: () => `
-    <p>舉升器內的<b>單動油缸</b>（single-acting cylinder）推動<b>搖臂軸</b>（rockshaft）與<b>舉升臂</b>（lift arm），拉起三點懸吊的下拉桿；下降靠農具自重。油缸的構造與其他型式見${hyl(5, '油缸的型式')}，力與面積的關係見${hyl(0, '用兩個活塞放大力')}。</p>
+    <p>舉升器內的<b>單動油缸</b>（single-acting cylinder）推動<b>搖臂軸</b>（rockshaft）與<b>舉升臂</b>（lift arm），拉起三點懸吊的下拉桿；下降靠農具自重。油缸的構造與其他型式見${hyl(5, '油缸與液壓馬達')}，力與面積的關係見<a href="#pressure" data-goto="pressure:1">兩個活塞</a>。</p>
     ${labBox(`${TRD.html(10)}${ctl('l-toolM', '農具質量', 100, 2500, 50)}${ctl('l-pMax', '釋壓閥設定 p<sub>max</sub>', 80, 200, 5)}<div class="trc-ped tr-ctl-hold"><button type="button" class="tool-btn" data-labhold="liftUp">按住舉升</button><button type="button" class="tool-btn" data-labhold="liftDn">按住下降</button></div>`, '太重就抬不動；舉升速度與引擎轉速成正比')}
     <p class="small">舉升器殼右半邊與油缸右上 1/4 已剖開，看得到活塞、密封環與油缸裡的油。駕駛模式按住 <kbd>U</kbd>／<kbd>J</kbd> 也可舉升／下降；熄火時泵不轉，無法舉升。</p>
     ${res([['r-hok', '能不能抬', ''], ['r-hp', '抬這個農具所需油壓（行程平均）', 'm g h ÷ (A s η<sub>m</sub>)'], ['r-hcap', '下拉桿末端舉升能力（估計值）', 'p<sub>max</sub> A s η<sub>m</sub> ÷ (g h)'], ['r-hF', '油缸最大推力（估計值）', 'p<sub>max</sub> × π B² ÷ 4'], ['r-hq', '泵流量', 'V<sub>泵</sub> × n × η<sub>v</sub>'], ['r-ht', '全行程舉升時間（估計值）', 'A s ÷ 泵流量'], ['r-hpos', '舉升位置', '']])}

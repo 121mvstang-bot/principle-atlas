@@ -1,20 +1,20 @@
-// 原理圖鑑｜液壓（第 2 層元件頁，#hydraulic、data-goto="hydraulic:步驟"）
-// 1 兩個活塞 → 2 單向閥與手壓千斤頂 → 3 齒輪泵 → 4 滑閥 → 5 釋壓閥 → 6 油缸型式 → 7 曳引機的舉升系統
-// 3–5 步是同一個油路，一次多裝一個零件；泵、油缸、釋壓閥的數值和曳引機頁 4.1、4.2 相同（tractor-lab.js HY）。
-// 6、7 步的模型在 hyd-types.js；幾何、油與油粒在 hyd-kit.js。
+// 原理圖鑑｜液壓元件（第 2 層元件頁，#hydraulic；連結序號固定，對照表在 js/data/topics.js STEPS）
+// 1 單向閥與手壓千斤頂 → 2 齒輪泵 → 3 滑閥 → 4 釋壓閥 → 5 油缸與液壓馬達；每步講構造、動作、會怎麼壞，物理原理在 #pressure
+// 2–4 步是同一個油路，一次多裝一個零件；泵、油缸、釋壓閥的數值和曳引機頁 4.1、4.2 相同（tractor-lab.js HY）。
+// 第 5 步的模型在 hyd-types.js；幾何、油與油粒在 hyd-kit.js。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1340';
-import { contactShadow } from './mach-light.js?v=1340';
-import { hydKit, C, TAU, clamp, lerp, lathe, ringG, rodG, springG, rampCss } from './hyd-kit.js?v=1340';
-import { drop, turned, tubeT, rodT, rbox, slab, hexTube, merge, placed, nutG, boltG, holeP } from './lab-parts.js?v=1340';
-import { makeTypes, TYPES, makeTractor } from './hyd-types.js?v=1340';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1350';
+import { contactShadow } from './mach-light.js?v=1350';
+import { hydKit, C, TAU, clamp, lerp, lathe, ringG, rodG, springG, rampCss } from './hyd-kit.js?v=1350';
+import { drop, turned, tubeT, rodT, rbox, slab, hexTube, merge, placed, nutG } from './lab-parts.js?v=1350';
+import { makeTypes, TYPES } from './hyd-types.js?v=1350';
 
 const G = 9.81;
 // ---------- 規格 ----------
 const HY = { disp: 8.3, bore: 0.06, stroke: 0.135, etaV: 0.9, etaM: 0.9, hEnd: 0.65, tDown: 2.2, pMax: 150, idle: 5 }; HY.A = Math.PI / 4 * HY.bore ** 2;   // 同 tractor-lab.js HY；idle：中立時的管路壓力（bar）
 const JK = { A1: 2e-4, n: 10, lever: 5, st: 15 };                       // 手壓千斤頂：小活塞 2 cm²、面積 10 倍、手柄 5 倍、小活塞行程 15 mm（教學模型）
 const OILV = { L: 15, c: 1.65, T0: 40, fast: 30 };                      // 油量 15 L、每升每度 1.65 kJ、起始 40 °C、時間加速 30 倍（估計值）
-const s = { x1: 20, ratio: '10', W: 200, h: 1, kg: 1000, rel: '0', auto: true, rpm: 1500, load: 1500, d: 0, set: 150, type: 'single', q6: 8, w6: 1500, rod: 35, dir: 1, tq: 80, lev: 20, tool: 300, play: true };
+const s = { h: 1, kg: 1000, rel: '0', auto: true, rpm: 1500, load: 1500, d: 0, wr: 0, set: 150, type: 'single', q6: 8, w6: 1500, rod: 35, dir: 1, tq: 80, play: true };
 
 const A = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
 const MORE = '<b>延伸閱讀（尚未逐條核對原文）</b>：';
@@ -27,57 +27,45 @@ const SRC = {
   m3: MORE + 'H. E. Merritt，<i>Hydraulic Control Systems</i>，Wiley，1967（滑閥的開口與流量）',
   m4: MORE + 'ISO 1219-1（液壓元件的圖形符號）',
 };
-const key = a => `<div class="lab-key">${a.map(([c, t]) => `<span><i style="--c:${c}"></i>${t}</span>`).join('')}</div>`;
 const cv = (id, l) => `<canvas class="lab-cv hy-cv" id="${id}" role="img" aria-label="${l}"></canvas>`;
 const bars = rows => `<div class="cl-cmp">${rows.map(([id, l, c]) => c ? `<span>${l}</span><div><i id="${id}" style="background:${c}"></i></div><em id="${id}v"></em>` : `<b class="hy-bh">${l}</b>`).join('')}</div>`;
-const go = (k, t) => `<a href="#machinery" data-goto="machinery:${k}">${t}</a>`;
-const SMALL = '#3b6fd6', BIG = '#e8590c', FLOW = '#1971c2', PRES = '#e8590c';
-const uses = { bars, key, cv, go, box, ctl, seg, res, gloss, SRC, MORE, HY, SMALL, BIG, FLOW, PRES };
+const SMALL = '#3b6fd6', BIG = '#e8590c', FLOW = '#1971c2';
+const uses = { bars, cv, box, ctl, seg, res, gloss, SRC, HY, SMALL, BIG };
 const T6 = TYPES(uses);
 
+const P = (k, t) => `<a href="#pressure" data-goto="pressure:${k}">${t}</a>`;   // 物理原理寫在 #pressure
 const STEPS = [
-  { s: '放大', t: '兩個活塞', prob: '一個人往下壓 20 公斤很輕鬆，右邊那塊重物卻有 200 公斤。', src: [SRC.model, SRC.m1],
-    html: () => `<p class="lead">抓住左邊的手把往下拖。小<b>活塞</b>（piston）把油從管子擠到右邊，大活塞就帶著重物上升。兩個壓力表一直指在同一格，<b>油壓</b>（pressure）到哪裡都一樣。大活塞的面積是 10 倍，油推它的力也有 10 倍。</p>
-      ${box(ctl('hy-x', '小活塞往下壓', 0, 80, 1) + seg('hy-r', '大活塞面積', [['2', '2 倍'], ['5', '5 倍'], ['10', '10 倍']]) + ctl('hy-w', '重物', 50, 500, 10))}
-      ${bars([['', '力'], ['hy-f1', '小活塞', SMALL], ['hy-f2', '大活塞', BIG], ['', '移動距離'], ['hy-s1', '小活塞', SMALL], ['hy-s2', '大活塞', BIG]])}
-      <p>不過小活塞壓下 40 mm，重物才升 4 mm。油幾乎壓不縮，擠過去的就那麼多，攤在大活塞底下只剩薄薄一層。省了力就得多走距離，跟${`<a href="#torque" data-goto="torque:0">槓桿</a>`}一樣。把重物加重，兩個表會一起往上跑。</p>`,
-    adv: { has: '進階：公式、符號表、油的壓縮量', html: () => `<div class="fx"><span class="main">p = F<sub>1</sub> ÷ A<sub>1</sub> = F<sub>2</sub> ÷ A<sub>2</sub></span></div><div class="fx"><span class="main">A<sub>1</sub> · x<sub>1</sub> = A<sub>2</sub> · x<sub>2</sub></span></div>${gloss([['p', '壓力（pressure，bar）：1 bar = 100,000 N/m²，約等於 1 kg 壓在 1 cm² 上。'], ['F', '力（force，N）：抬 1 kg 約需 9.8 N。'], ['A', '活塞面積（piston area，m²）：本步小活塞 5 cm²。'], ['x', '活塞的移動距離（displacement，mm）。']])}<p class="small">靜止液體的壓力處處相同，叫<b>帕斯卡原理</b>（Pascal’s principle）。這裡忽略摩擦與油本身的重量。油加壓 100 bar，體積約縮小 0.7%（估計值），所以大多可以當成不可壓縮。</p>` } },
-  { s: '手壓', t: '手壓千斤頂', prob: '剛才那組活塞有個麻煩。小活塞壓到底，重物只升一點，想再壓一次得先把它拉回來，重物也就跟著掉下去。', src: [SRC.model, SRC.m1, SRC.m2],
-    html: () => `<p class="lead">千斤頂在油路上加了兩顆鋼珠。手柄往下壓，右邊那顆被油推開，油流進大活塞。手柄往上拉，它馬上被彈簧頂回去擋住，換底下那顆打開，從油箱吸一口新的油。這種只讓油往一個方向走的零件叫<b>單向閥</b>（check valve）。</p>
+  { s: '單向閥', t: '單向閥與手壓千斤頂', src: [SRC.model, SRC.m2],
+    html: () => `<p class="lead">上下拖手柄，看油路上那兩顆鋼珠，每顆都被小彈簧頂在錐形的座上。往下壓，右邊那顆被油推開，油流進大活塞。往上拉，它馬上彈回去堵住，重物不會掉，換底下那顆打開，從油箱吸油。這種只讓油往一個方向走的零件叫<b>單向閥</b>（check valve）。</p>
       ${box(ctl('hy-h', '手柄位置', 0, 1, 0.01) + ctl('hy-kg', '重物', 200, 2000, 50) + seg('hy-rel', '洩放閥', [['0', '關'], ['1', '開']]))}
       ${res([['hy-n', '壓了幾下'], ['hy-up', '重物上升']])}
-      <p id="hy-say"></p>
-      <p>每壓一下，重物升 1.5 mm，要抬高就得多壓幾下。手柄自己也是一根槓桿，又幫手省了 5 倍的力。要把重物放下來，就打開<b>洩放閥</b>（release valve），油會自己流回油箱。</p>`,
+      <p>手出 196 N 就頂得起 1,000 kg，原因見${P(1, '兩個活塞')}。放下重物要開<b>洩放閥</b>（release valve）。用久了，鋼珠和座之間夾到髒東西，關不緊，重物就慢慢往下沉。</p>`,
     adv: { has: '進階：手要出多少力', html: () => `<p class="small">重物 1,000 kg 壓在 20 cm² 的大活塞上，油壓 49 bar；小活塞 2 cm²，需要 981 N；手柄槓桿比 5，手只要 196 N（約 20 kg）。每一下擠出 2 cm² × 15 mm = 3 cm³ 的油，大活塞上升 3 ÷ 20 = 0.15 cm。</p>` } },
-  { s: '泵', t: '齒輪泵', prob: '手壓一下停一下，重物也跟著一頓一頓地升。機器上的油得一直來才行。', src: [SRC.kv, SRC.own, SRC.m2],
-    html: () => `<p class="lead">拖著齒輪轉轉看。油從左邊進來，裝在齒和外殼之間的空隙裡，沿著外圈被帶到右邊。兩個齒輪在中間咬合，空隙被齒填滿，油沒辦法跟著轉回去，只好往管子裡走。這種泵叫<b>齒輪泵</b>（gear pump）。</p>
-      ${box(ctl('hy-rpm', '泵轉速', 0, 2400, 50) + ctl('hy-load', '重物', 200, 4000, 50))}
-      ${cv('hy-cvq', '最近 8 秒的流量')}${cv('hy-cvp', '最近 8 秒的壓力')}
-      <p>轉速調高，重物升得快，因為每轉一圈送出的油是固定的。接著把重物加重，上升的速度幾乎沒變，變的是壓力。很多人以為壓力是泵做出來的，其實泵只管送油，前面有東西擋著，壓力才會上來。</p>`,
-    adv: { has: '進階：流量、功率、內漏', html: () => `<div class="fx"><span class="main">Q = V · n · η<sub>v</sub></span></div><div class="fx"><span class="main">P = p · Q</span></div>${gloss([['Q', '流量（flow rate，L/min）：每分鐘送出的油量。'], ['V', '排量（displacement，cm³/轉）：每轉送出的油量，本頁 8.3 cm³（估計值）。'], ['n', '轉速（rotational speed，rpm）。'], ['η<sub>v</sub>', '容積效率（volumetric efficiency）：本頁固定 0.9（估計值）。'], ['P', '液壓功率（hydraulic power，W）：壓力乘上流量。']])}<p class="small">實際的泵在高壓時，油會從齒輪與外殼的縫隙漏回去，流量會略降。3D 的泵畫得比油缸大，方便看清楚；轉動角度依畫出來的齒間體積換算，和油缸上升的油量相符。</p>` } },
-  { s: '滑閥', t: '滑閥', prob: '引擎在轉，泵就一直送油。重物卻要能停在半空中，也要能慢慢放下來。', src: [SRC.own, SRC.m3, SRC.m4, '閥芯的凸肩與油口位置為示意，開口的先後順序由畫出來的位置計算'],
-    html: () => `<p class="lead">把橘色的球左右拖一拖。球後面連著一支閥芯，粗的那兩段叫<b>凸肩</b>（land），移到哪裡就把哪裡的油口堵住，整個零件叫<b>滑閥</b>（spool valve）。圖上的 P 接泵，A 接油缸，T 接油箱。</p>
+  { s: '齒輪泵', t: '齒輪泵', src: [SRC.kv, SRC.own, SRC.m2, '磨耗對內漏的影響為示意'],
+    html: () => `<p class="lead">拖著齒輪轉轉看。油從左邊進來，裝在齒和殼之間的空隙裡，沿著外圈被帶到右邊。中間咬合的地方，空隙被齒填滿，油回不去，只好往管子裡走。<b>齒輪泵</b>（gear pump）每轉一圈送出的油是固定的，轉得快就送得多。</p>
+      ${box(ctl('hy-rpm', '泵轉速', 0, 2400, 50) + ctl('hy-load', '重物', 200, 4000, 50) + ctl('hy-wr', '齒輪磨耗', 0, 100, 1))}
+      ${res([['hy-pq', '送進油缸的流量'], ['hy-pp', '壓力']])}
+      <p>把磨耗拉高，齒輪和殼之間的縫變大，高壓的油從縫裡溜回進油側，重物加重時漏得更多，上升就慢下來。壓力有多高要看重物，見${P(3, '負載、壓力與速度')}。</p>`,
+    adv: { has: '進階：流量與內漏', html: () => `<div class="fx"><span class="main">Q = V · n · η<sub>v</sub></span></div>${gloss([['Q', '流量（flow rate，L/min）：每分鐘送出的油量。'], ['V', '排量（displacement，cm³/轉）：每轉送出的油量，本頁 8.3 cm³（估計值）。'], ['n', '轉速（rotational speed，rpm）。'], ['η<sub>v</sub>', '容積效率（volumetric efficiency）：本頁固定 0.9（估計值）。']])}<p class="small">實際的泵在高壓時，油會從齒輪與外殼的縫隙漏回去，流量會略降。3D 的泵畫得比油缸大，方便看清楚；轉動角度依畫出來的齒間體積換算，和油缸上升的油量相符。</p>` } },
+  { s: '滑閥', t: '滑閥', src: [SRC.own, SRC.m3, SRC.m4, '閥芯的凸肩與油口位置為示意，開口的先後順序由畫出來的位置計算'],
+    html: () => `<p class="lead">左右拖橘色的球。後面連著一支閥芯，粗的那兩段叫<b>凸肩</b>（land），移到哪裡就把哪裡的油口堵住，整個零件叫<b>滑閥</b>（spool valve）。往右拖，泵（P）通到油缸（A），重物上升。往左拖，油缸通到油箱（T），重物自己把油壓回去。</p>
       ${box(ctl('hy-d', '閥芯位置', -100, 100, 1) + seg('hy-dp', '位置', [['-100', '下降'], ['0', '保持'], ['100', '舉升']]) + ctl('hy-load', '重物', 200, 4000, 50))}
-      <p id="hy-say"></p>
       ${bars([['', '泵送出的油流到哪裡'], ['hy-qa', '進油缸', BIG], ['hy-qt', '回油箱', FLOW]])}
-      <p>停在中間時，A 被堵住，油缸裡的油出不去，重物就停著。泵送來的油從 P 直接回油箱，壓力只剩約 5 bar。球往左拖是下降，這時候用不到泵，重物自己會把油壓回去。只拖一點點，油的通道很窄，動作就慢。</p>`,
+      <p>停在中間時 A 被堵住，重物停著，泵的油直接回油箱。凸肩和閥孔之間沒有油封，只靠很小的間隙擋油，磨大以後，停著的重物會慢慢往下沉。油裡的鐵屑卡進去，閥芯會拉不動。</p>`,
     adv: { has: '進階：重疊量、內漏、下降速度', html: () => `<p class="small">凸肩比油口之間的封閉段多出一點，叫<b>正重疊</b>（overlap），閥芯從中間移動一小段後油口才開，換向時油缸不會突然掉落。閥芯與閥孔之間仍有微小的間隙，長時間停放時重物會慢慢下降，所以農具停放時要放到地上。中間位置讓 P 直接通 T 的滑閥，叫<b>開中心</b>（open center）。</p><p class="small">本頁的下降速度用簡化模型計算：和閥的開口成正比，和油缸壓力的平方根成正比；全開、70 bar 時的速度為估計值。第 5 步相同。</p>` } },
-  { s: '釋壓', t: '釋壓閥', prob: '重物現在是 4,800 kg，油缸頂不動，泵卻還在送油。', src: [SRC.kv, SRC.own, SRC.m2],
-    html: () => `<p class="lead">油要是沒有出口，壓力會一路往上衝，直到油管或泵壞掉。看壓力表下面那顆被彈簧頂住的鋼珠，壓力到了 150 bar，油就把它推開，往下流回油箱。這個零件叫<b>釋壓閥</b>（relief valve）。彈簧調得多緊，油缸最多就能抬多重。</p>
+  { s: '釋壓閥', t: '釋壓閥', src: [SRC.kv, SRC.own, SRC.m2],
+    html: () => `<p class="lead">重物有 4,800 kg，油缸頂不動，泵卻還在送油。看壓力表下面的小閥，鋼珠被彈簧頂著，到了 150 bar，油把它推開，流回油箱，油管和泵才不會撐壞，這叫<b>釋壓閥</b>（relief valve）。彈簧壓緊一點，打開的壓力就高一點。</p>
       ${box(ctl('hy-load', '重物', 500, 6000, 50) + ctl('hy-set', '釋壓閥設定', 80, 200, 5) + seg('hy-dp', '滑閥', [['-100', '下降'], ['0', '保持'], ['100', '舉升']]))}
-      <p id="hy-say"></p>
-      ${bars([['', '泵送出的油流到哪裡'], ['hy-qa', '進油缸', BIG], ['hy-qr', '經釋壓閥', '#d92b14'], ['hy-qt', '回油箱', FLOW]])}
-      ${cv('hy-cvp', '最近 8 秒的壓力與釋壓閥設定值')}
       ${res([['hy-heat', '變成熱的功率'], ['hy-T', '油溫（時間加速 30 倍）']])}
-      <p>把重物減到 4,000 kg，鋼珠會關回去，重物又開始上升。油從釋壓閥流掉時沒有抬起任何東西，能量全變成熱，所以曳引機舉到頂以後，要把控制桿放回中間。</p>`,
+      <p>油從這裡流掉時，能量全變成熱，原因見${P(4, '壓力、流量與發熱')}，舉到頂還拉著控制桿，油溫就往上爬。彈簧疲乏，或鋼珠夾到髒東西，壓力上不去，重的東西就舉不起來。</p>`,
     adv: { has: '進階：最大推力、油溫的算法', html: () => `<div class="fx"><span class="main">F<sub>max</sub> = p<sub>設定</sub> · A</span></div><p class="small">缸徑 60 mm、150 bar 時，最大推力 42 kN，約可直接頂起 4,300 kg。熱功率 = 壓力 × 流過釋壓閥的流量。油溫以 15 L 油、每升升溫 1 °C 需 1.65 kJ 計算，散熱用簡化的指數冷卻（估計值）。實際的釋壓閥從剛打開到全開，壓力還會再高一些；本頁簡化成定值。</p><p class="small">泵的壓力若低於重物造成的壓力，P 與 A 相通時油會倒流。實際的控制閥常在中間加一個<b>負載單向閥</b>（load check valve）防止重物下沉；3D 沒有畫出，但動作已照有這個閥來計算。</p>` } },
-  T6.step, T6.tractor,
+  T6.step,
 ];
 
 const $c = document.getElementById('hycanvas'); if ($c) firstVisit('hydraulic', init);
 
 function init() {
-  const lab = createLab({ view: 'hydraulic', canvas: 'hycanvas', info: 'hyinfo', eyebrow: '元件 · 液壓', title: '液壓', concept: 'hydraulic', steps: STEPS, enter, tick, shot });
+  const lab = createLab({ view: 'hydraulic', canvas: 'hycanvas', info: 'hyinfo', eyebrow: '元件 · 液壓', title: '液壓元件', concept: 'hydraulic', steps: STEPS, enter, tick, shot });
   const { scene, mesh, label } = lab, K = hydKit(lab), { V, grp, pt, at, boxG, zone, oil, net, pipe, unions, cylinder, piston, chrome, plateau, colG, arrow, weight, gauge, check, tap, pump, tank, cast, bolts, columns, small, bench } = K;
   const HALF = [new THREE.Plane(V(0, 0, -1), 0)];                                       // 切掉前半（z > 0）
   const shade = contactShadow(scene, { w: 1, d: 1, opacity: 0.75 }), floor = (x, w, y) => { shade.position.set(x, y, -0.6); shade.scale.set(w, 5, 1); };
@@ -88,29 +76,7 @@ function init() {
   // 移動量：從 y0 到 y1 的細桿＋兩端短橫線
   function span(parent, x, col) { const g = grp(parent, x, 0, 0.1), b = mesh(boxG(0.07, 1, 0.07).translate(0, 0.5, 0), col, { parent: g, line: false }), e = [0, 1].map(() => mesh(boxG(0.36, 0.06, 0.07), col, { parent: g, line: false })); g.mid = pt(g, 0, 0, 0); g.set = (a, c) => { b.position.y = Math.min(a, c); b.scale.y = Math.max(0.001, Math.abs(c - a)); e[0].position.y = a; e[1].position.y = c; g.mid.position.y = (a + c) / 2; }; return g; }
 
-  // ==================== 1 兩個活塞（20 mm／單位） ====================
-  const G1 = grp(), z1 = zone(14), N1 = net(G1), U1 = 20, a1 = 5e-4, r1 = Math.sqrt(a1 / Math.PI) * 1000 / U1, X1 = -3.6, X2 = 2.6, Y1 = -2.6; let r2 = 2, bigC = null, bigO = null, key1 = '';
-  pipe(G1, [[X1, Y1 - 0.1], [X1, -3.5], [X2, -3.5], [X2, Y1 - 0.1]], 0.2, z1);
-  cylinder(G1, X1, { r: r1, y0: Y1, y1: 2.35 }); const o1 = oil(colG(r1), z1, G1); o1.position.set(X1, Y1 + 0.012, 0);
-  bench(G1, -5.7, 5.9, -4.02, { z0: -1.9, z1: 1.0 }); columns(G1, [X1 - 0.55, X1 + 0.55, X2 - 0.85, X2 + 0.85].map(x => [x, -0.62, -4.02, Y1 - 0.34, 0.12])); { mesh(merge([-2.55, 1.35].flatMap(x => [rbox(0.34, 0.6, 0.5, 0.05).translate(x, -3.74, -0.5), tubeT(0.272, 0.36, -0.13, 0.13, 0.02, { axis: 'x' }).translate(x, -3.5, 0)])), '#7d8894', { parent: G1, cut: true }); }   // 底板、立柱、管夾
-  const p1 = grp(G1, X1, 0, 0), p2 = grp(G1, X2, 0, 0); piston(p1, r1, 0.55, C.pist, 0.17); chrome(p1, 0.17, 0.4, 4.95); mesh(merge([rodT(0.13, -1.12, 1.12, 0.03, { axis: 'x' }), hexTube(0.1, 0.27, 0.36)]).translate(0, 5.05, 0), '#8b96a3', { parent: p1 }); mesh(merge([-1, 1].map(q => turned([[0, 0.3], [0.2, 0.3], [0.24, 0.36], [0.2, 0.44], [0.215, 0.7], [0.2, 0.96], [0.25, 1.06], [0.21, 1.14], [0, 1.14]].map(([r, x]) => [r, q * x]), 0.02, { axis: 'x' }))).translate(0, 5.05, 0), C.force, { parent: p1 });
-  const big = grp(p2), w1 = weight(p2, 0.215), ar1 = arrow(C.force, p1, 0.1), ar2 = arrow(C.force, p2, 0.1);
-  const ga1 = gauge(G1, X1 + 1.6, -3.3, { max: 20, step: 5, r: 0.62, stem: 0.35 }), ga2 = gauge(G1, X2 - 2.85, -3.3, { max: 20, step: 5, r: 0.62, stem: 0.35 });
-  const sp1 = span(G1, X1 - r1 - 0.55, SMALL), sp2 = span(G1, 0, BIG);
-  const L1 = { a: label('', pt(p1, 0.35, 6.35, 0), 'tq-f'), b: label('', pt(w1, 0, 1.5, 0), 'tq-f'), c: label('', sp1.mid), d: label('', sp2.mid), g: grab('↕ 拖小活塞', pt(p1, 1.15, 5.05, 0)) };
-  const D1 = { off: 0 }; drag(p1, { cursor: 'ns-resize', start: p => { D1.off = p.y + s.x1 / U1; }, move: p => { s.x1 = clamp(Math.round((D1.off - p.y) * U1), 0, 80); lab.sync(); } }, L1.g);
-  const y1of = () => 1.72 - s.x1 / U1, Y2 = Y1 + 0.55, y2of = () => Y2 + s.x1 / U1 / +s.ratio;
-  let last1 = null;
-  function build1() { if (key1 === s.ratio) return; key1 = s.ratio; r2 = r1 * Math.sqrt(+s.ratio); const top = Y2 + 4 / +s.ratio + 0.9;
-    if (bigC) { for (const o of [bigC, bigO]) o.removeFromParent(); big.clear(); } bigC = cylinder(G1, X2, { r: r2, y0: Y1, y1: top }); bigO = oil(colG(r2), z1, G1); bigO.position.set(X2, Y1 + 0.012, 0);
-    piston(big, r2, 0.55, '#f2b25a', 0.3); chrome(big, 0.3, 0.4, 4 / +s.ratio + 1.3); plateau(big, 4 / +s.ratio + 1.5, 1.45); w1.position.y = 4 / +s.ratio + 1.5;
-    sp2.position.x = X2 + r2 + 0.55; N1.chamber('a', [X1, Y1], [0, 1], r1); N1.chamber('b', [X2, Y1], [0, 1], r2); N1.path('p', [[X1, Y1], [X1, -3.5], [X2, -3.5], [X2, Y1]], 0.2); N1.seg.a.len = y1of() - Y1; N1.seg.b.len = y2of() - Y1; N1.fill(['a', 'p', 'b']); last1 = s.x1; }
-  function tick1() { build1(); const n = +s.ratio, W = s.W * G, p = W / (a1 * n) / 1e5, F1 = W / n, dx = (s.x1 - last1) / U1; last1 = s.x1; z1.set(p);
-    if (dx) { const S = N1.seg.a.S, q = S * dx; N1.seg.a.len = y1of() - Y1; N1.seg.b.len = y2of() - Y1; N1.step(1, { a: [-q, 'a', 'p'], p: [q, 'b', 'a'], b: [q, 'b', 'p-'] }); for (const o of N1.P) if (o.s === 'a') o.u = Math.min(o.u, N1.seg.a.S * N1.seg.a.len); }
-    N1.draw(); p1.position.y = y1of(); o1.scale.y = y1of() - Y1; p2.position.y = y2of(); bigO.scale.y = y2of() - Y1; w1.set(s.W); ga1.set(p, 0.2); ga2.set(p, 0.2);
-    ar1.set(V(0, 5.3 + 0.55 + F1 / 900, 0), V(0, -1, 0), 0.55 + F1 / 900); ar2.set(V(0, -0.62, 0), V(0, 1, 0), 0); L1.a.set(`手的力 <b>${fmt(F1)} N</b>`); L1.b.set(`重物 <b>${fmt(s.W)} kg</b>`); sp1.set(1.72, y1of()); sp2.set(Y2, y2of()); L1.c.set(`↓ ${fmt(s.x1)} mm`); L1.d.set(`↑ ${fmt(s.x1 / n, 1)} mm`); L1.c.at.position.x = -1.45; L1.d.at.position.x = 0.12;
-    setBars([['hy-f1', F1, `${fmt(F1)} N`], ['hy-f2', W, `${fmt(W)} N`]], W); setBars([['hy-s1', s.x1, `${fmt(s.x1)} mm`], ['hy-s2', s.x1 / n, `${fmt(s.x1 / n, 1)} mm`]], 80); }
-
+  const D1 = { off: 0 };
   // ==================== 2 手壓千斤頂（15 mm／單位） ====================
   const G2 = grp(), z2 = { t: zone(110), c: zone(110), h: zone(110) }, N2 = net(G2, { dens: 34 }), U2 = 15, r1b = Math.sqrt(JK.A1 / Math.PI) * 1000 / U2, r2b = r1b * Math.sqrt(JK.n), XP = -1.6, XB = 3.5, YB = -0.6, ST = JK.st / U2, st2 = { up: 0, n: 0, dir: 0, ph: 0, half: false };
   const tk2 = tank(G2, -7.4, -4.0, -2.7, -0.7, z2.t);
@@ -139,7 +105,7 @@ function init() {
     N2.step(1, flow, src); N2.draw(); const press = st2.dir < -0.3, load = st2.up > 0 || press, pH = st2.up > 0 || (press && !open) ? pL : 0, pC = press && !open ? pL : 0; z2.h.set(pH); z2.c.set(pC); z2.t.set(0); zr.set(open ? 1 : 0);
     cv1.open(dh > 0 ? 1 : 0, 0.35); cv2.open(dh < 0 ? 1 : 0, 0.35); tp2.set(open ? 1 : 0, 0.25); pl.position.y = pyl(); oc.scale.y = pyl() - YB; ram.position.y = rmy(); ob.scale.y = rmy() - YB; hd.rotation.z = -hA(s.h); w2.set(s.kg); tk2.level(-1.15 - st2.up / 60 * 0.55);
     G2.updateMatrixWorld(true); const Fh = W / JK.n / JK.lever, e = hEnd.getWorldPosition(V(0, 0)); arh.set(V(e.x, e.y + 0.85 + Fh / 260, 0.32), V(0, -1, 0), press && !open ? 0.55 + Fh / 260 : 0); L2.F.set(`手的力 <b>${fmt(open ? 0 : Fh)} N</b>`); L2.F.on = press && !open; L2.w.set(`重物 <b>${fmt(s.kg)} kg</b>`); su.set(YB + 0.6, rmy()); L2.u.at.position.x = 0.12; L2.u.set(`↑ ${fmt(st2.up, 1)} mm`);
-    lab.put('hy-n', `${st2.n} 下`); lab.put('hy-up', `${fmt(st2.up, 1)} mm`); lab.put('hy-say', open ? (st2.up > 0 ? '<b>洩放閥打開</b>：油流回油箱，重物下降。洩放閥前面的油壓不變，因為重物還壓在油上。' : '<b>已放到底</b>：重物由缸底支撐，油壓降到零。') : dh < 0 || press ? `<b>往下壓</b>：油壓 ${fmt(pL)} bar，推開出油側的鋼珠，重物上升。` : st2.dir > 0.3 ? '<b>往上拉</b>：出油側關閉，重物停住；進油側打開，從油箱吸油。' : '停住：兩個單向閥都關閉，重物不會掉下來。'); return dh || dn; }
+    lab.put('hy-n', `${st2.n} 下`); lab.put('hy-up', `${fmt(st2.up, 1)} mm`); return dh || dn; }
 
   // ==================== 3–5 同一個油路（45 mm／單位；泵放大） ====================
   const GC = grp(), Z = { t: zone(), p: zone(), a: zone() }, NC = net(GC, { dens: 24, size: 0.15, max: 1600 }), UC = 45, VOL = (UC / 10) ** 3, rc = HY.bore * 500 / UC, SC = Math.PI * rc * rc, CX = 6.7, CY = -3.0, RT = 1.6, SL = 0.25, STc = HY.stroke * 1000 / UC;
@@ -175,17 +141,17 @@ function init() {
   // 溫度計（油箱）
   const TH = grp(GC, -4.0, -4.7, 0.02); mesh(merge([rodT(0.13, 0, 2.05, 0.05), ...Array.from({ length: 9 }, (_, i) => rbox(i % 2 ? 0.14 : 0.2, 0.025, 0.03, 0.005).translate(0.22, 0.35 + i * 0.2, 0))]), '#f2f5f8', { parent: TH }).position.z = 0.15; mesh(new THREE.SphereGeometry(0.24, 28, 20), '#d92b14', { parent: TH }).position.z = 0.15; mesh(tubeT(0.1, 0.18, 1.98, 2.14, 0.03), C.valve, { parent: TH }).position.z = 0.15; const thc = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 1).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: '#d92b14' })); thc.position.z = 0.3; TH.add(thc);
   const LC = { w: label('', pt(wc, 0, 1.55, 0), 'tq-f'), p: label('', pt(gp, 1.05, 1.3, 0)), q: label('', pt(GC, -7.3, 1.9, 0)), t: label('油箱', pt(GC, 1.0, -4.45, 0.1)), g: grab('↻ 拖齒輪', pt(GC, -5.2, -3.05, 0)), r: label('釋壓閥', pt(RV, RX + 0.7, 0.75, 0)), T: label('', pt(TH, 0.3, 0.35, 0)), d: label('洩油閥（自動）', pt(BY, CX - 2.6, -3.42, 0)), y: label('油缸', pt(GC, CX + 0.95, 0.6, 0)) };
-  const cs = { u: 0.15, phi: 0, dump: 0, hand: 0, hist: [], t: 0, p: 0, T: OILV.T0, set: 0 };
+  const cs = { u: 0.15, phi: 0, dump: 0, hand: 0, p: 0, T: OILV.T0, set: 0 };
   PM.gear.forEach((g, i) => drag(g, { cursor: 'grab', start: p => { D1.g = Math.atan2(p.y - py - (i ? 1 : -1) * PM.a / 2, p.x + 5.2); D1.t = performance.now(); }, move: p => { const a = Math.atan2(p.y - py - (i ? 1 : -1) * PM.a / 2, p.x + 5.2); let d = a - D1.g; d -= Math.round(d / TAU) * TAU; D1.g = a; cs.hand += i ? -d : d; } }, LC.g));
   { PM.lanes(NC, 'g1', 'g2'); NC.path('su', [[-7.25, -4.75], [-7.25, py], [pxi + 0.4, py]], 0.2); NC.path('p1', [[pxo - 0.4, py], [-3.55, py], [-3.55, RT], [RX, RT]], 0.2); NC.path('p2', [[RX, RT], [vm.P, RT]], 0.2); NC.path('by', [[vm.P, RT], [vm.A, RT]], 0.2); NC.path('a', [[vm.A, RT], [5.3, RT], [5.3, CY + 0.25], [CX - rc, CY + 0.25]], 0.2);
     const yl = YC + 0.3, yb = YC - 0.3, up = x => [[x, RT - 0.2], [x, yl]]; NC.path('va', [[vm.P, RT], ...up(vm.P), [vm.A, yl], ...up(vm.A).reverse(), [vm.A, RT]], 0.17, { off: 0.6 }); NC.path('vt', [[vm.P, RT], ...up(vm.P), [vm.T2, yl], [vm.T2, yb], [vm.T2, -4.6]], 0.17, { off: 0.6 }); NC.path('vd', [[vm.A, RT], ...up(vm.A), [vm.T1, yl], [vm.T1, yb], [vm.T1, -4.6]], 0.17, { off: 0.6 });
     for (const k of ['va', 'vt', 'vd']) { NC.seg[k].z = 0.24; } NC.path('rv', [[RX, RT], [RX, 0.95], [RX + 0.32, 0.6], [RX + 0.32, -0.3], [RX, -0.6], [RX, -4.6]], 0.17, { off: 0.6, z: 0.12 }); NC.path('dr', [[CX, CY], [CX, -4.6]], 0.17); NC.chamber('c', [CX, CY], [0, 1], rc); }
   const ryc = () => CY + 0.5 + cs.u * STc;
-  function initC(k) { cs.hist = []; cs.t = 0; cs.dump = 0; NC.seg.c.len = ryc() - CY; NC.fill(['su', 'g1', 'g2', 'p1', 'p2', ...(k === 2 ? ['by'] : ['vt']), 'a', 'c']); }
+  function initC(k) { cs.dump = 0; NC.seg.c.len = ryc() - CY; NC.fill(['su', 'g1', 'g2', 'p1', 'p2', ...(k === 2 ? ['by'] : ['vt']), 'a', 'c']); }
   const Qof = n => HY.disp * n / 60 * HY.etaV;                                             // cm³/s
   function tickC(dt, k) {
-    const pL = s.load * G / HY.A / 1e5, Q = Qof(s.rpm), qs = Q / VOL * SL, flow = {}, src = []; let hv = 0; if (cs.hand) { hv = Math.max(0, cs.hand) / TAU * PM.D; cs.hand = 0; }
-    const dV = qs * dt + hv, run = dV > 0, q3 = dt > 0 ? dV / dt : 0; cs.phi += dV / PM.D * TAU; let qa = 0, qt = 0, qr = 0, qd = 0, p = 0; const top = cs.u >= 0.999, o = -s.d / 100 * 1.3;   // o：原始座標的閥芯位移（負 = 舉升）
+    const pL = s.load * G / HY.A / 1e5, leak = k === 2 ? s.wr / 100 * 0.6 * Math.min(1, pL / 150) : 0, Q = Qof(s.rpm) * (1 - leak), qs = Q / VOL * SL, flow = {}, src = []; let hv = 0; if (cs.hand) { hv = Math.max(0, cs.hand) / TAU * PM.D; cs.hand = 0; }
+    const dV = qs * dt + hv, run = dV > 0, q3 = dt > 0 ? dV / dt : 0; cs.phi += dV / (1 - leak) / PM.D * TAU; let qa = 0, qt = 0, qr = 0, qd = 0, p = 0; const top = cs.u >= 0.999, o = -s.d / 100 * 1.3;   // o：原始座標的閥芯位移（負 = 舉升）
     const kA = clamp((-o - 0.5) / 0.5, 0, 1), kT = clamp((o - 0.5) / 0.8, 0, 1);
     if (k === 2) { if (top) cs.dump = 1; if (cs.dump) { qd = SC * STc / 1.3; if (cs.u <= 0.02) cs.dump = 0; } if (!top || cs.dump) qa = q3; p = run || cs.u > 0.02 ? pL : 0; }
     else if (kA > 0) { if (pL <= s.set && !top) { qa = q3 * kA; qt = q3 - qa; p = pL; } else { qr = kA >= 1 ? q3 : 0; qt = q3 - qr; p = kA >= 1 ? s.set : lerp(HY.idle, s.set, kA * kA); } }
@@ -200,34 +166,31 @@ function init() {
     if (k === 4) { rv.k = lerp(rv.k, qr > 0 ? 1 : 0, 0.25); const yb = rv.T0 - 0.36 - 0.21 - rv.k * 0.2, yc = rv.T0 - rv.E + 0.34 + (s.set - 80) / 120 * 0.42; rv.ball.position.set(RX, yb, 0); rv.col.position.set(RX, yc, 0); rv.sp.position.set(RX, yc + 0.07, 0); rv.sp.scale.y = yb - 0.25 - yc - 0.07;
       const W = qr > 0 ? s.set * 1e5 * Q * 1e-6 : 0; if (s.play) cs.T = clamp(cs.T + (W / 1000 / (OILV.L * OILV.c) - (cs.T - OILV.T0) / 600) * dt * OILV.fast, OILV.T0, 130); thc.scale.y = 0.25 + (cs.T - 20) / 100 * 1.7; LC.T.set(`油溫 <b>${fmt(cs.T)} °C</b>`); lab.put('hy-heat', `${fmt(W / 1000, 1)} kW`); lab.put('hy-T', `${fmt(cs.T)} °C`); }
     LC.w.set(`重物 <b>${fmt(s.load)} kg</b>`); LC.p.set(`壓力 <b>${fmt(p)} bar</b>`); const Ql = Q * 0.06, sh = v => q3 ? v / q3 * Ql : 0; LC.q.set(`流量 <b>${fmt(Ql, 1)} L/min</b>`);
-    if (dt > 0) { cs.t += dt; cs.hist.push([cs.t, Ql, p]); while (cs.hist[0][0] < cs.t - 8) cs.hist.shift(); } const xr = [cs.t - 8, cs.t];
-    plot(lab.q('hy-cvq'), { x: xr, y: [0, 20], yt: [0, 10, 20], yl: '流量 L/min', xl: '最近 8 秒', s: [{ p: cs.hist.map(h => [h[0], h[1]]), c: FLOW }] });
-    plot(lab.q('hy-cvp'), { x: xr, y: [0, 200], yt: [0, 100, 200], yl: '壓力 bar', xl: '最近 8 秒', s: [...(k === 4 ? [{ p: [[xr[0], s.set], [xr[1], s.set]], c: '#868e96', w: 1.2, dash: [4, 4] }] : []), { p: cs.hist.map(h => [h[0], h[2]]), c: PRES }] });
-    setBars([['hy-qa', sh(qa), `${fmt(sh(qa), 1)} L/min`], ['hy-qt', sh(qt), `${fmt(sh(qt), 1)} L/min`], ['hy-qr', sh(qr), `${fmt(sh(qr), 1)} L/min`]], Math.max(1, Ql));
-    if (k > 2) lab.put('hy-say', qr > 0 ? `<b>釋壓閥打開</b>：${top ? '油缸已到頂' : `抬起重物要 ${fmt(pL)} bar，超過設定的 ${fmt(s.set)} bar`}，油全部流回油箱。` : kA > 0 ? (qa > 0 ? `<b>舉升</b>：P 通 A，油進油缸${kA < 1 ? '；開口小，一部分油仍回油箱，上升較慢' : ''}。` : k === 3 && kA >= 1 ? '<b>已到頂</b>。' : '開口還小，壓力不足以推動。') : kT > 0 ? (cs.u > 0 ? `<b>下降</b>：A 通 T，重物把油壓回油箱${kT < 1 ? '；開口小，下降較慢' : ''}。` : '<b>已放到底</b>：泵的油直接回油箱。') : `<b>保持</b>：A 被凸肩蓋住，重物停住；泵的油從 P 直接回 T，只剩約 ${HY.idle} bar。`);
+    setBars([['hy-qa', sh(qa), `${fmt(sh(qa), 1)} L/min`], ['hy-qt', sh(qt), `${fmt(sh(qt), 1)} L/min`]], Math.max(1, Ql));
+    lab.put('hy-pq', `${fmt(Ql, 1)} L/min`); lab.put('hy-pp', `${fmt(p)} bar`);
     return run || net_ !== 0;
   }
 
-  // ==================== 6、7 ====================
-  const X = { ...K, lab, s, HY, setBars, drag, grab, span, floor, HALF, plot, fmt, FLOW, PRES, SMALL, BIG, G, hints, ui: uses }, M6 = makeTypes(X), M7 = makeTractor(X);
+  // ==================== 5 油缸與液壓馬達（內部編號 k = 5） ====================
+  const X = { ...K, lab, s, HY, setBars, drag, grab, span, floor, HALF, plot, fmt, SMALL, BIG, G, hints, ui: uses }, M6 = makeTypes(X);
 
   // ==================== 共用 ====================
   const narrow = () => lab.stage.clientWidth < 620;
-  function shot(k) { const n = narrow(); if (n && k < 2) return k ? { c: [-0.9, 1.45, 0], w: 14.4, h: 13.8, dir: [0.14, 0.12, 1] } : { c: [0, 1.0, 0], w: 12, h: 13, dir: [0.16, 0.12, 1] }; if (k === 0) return { c: [0, 0.5, 0], w: 11.8, h: 11.4, dir: [0.16, 0.12, 1] }; if (k === 1) return { c: [-0.9, 0.9, 0], w: 14, h: 13.4, dir: [0.14, 0.12, 1] };
-    if (k < 5) return { c: [0.1, -0.35, 0], w: 16.4, h: 11.8, dir: [0.1, 0.12, 1] }; return k === 5 ? M6.shot(narrow()) : M7.shot(narrow()); }
+  // k：內部編號 1 千斤頂、2 泵、3 滑閥、4 釋壓閥、5 油缸（= lab.step + 1；第 0 號「兩個活塞」已移到 #pressure）
+  function shot(k0) { const k = k0 + 1, n = narrow(); if (n && k < 2) return { c: [-0.9, 1.45, 0], w: 14.4, h: 13.8, dir: [0.14, 0.12, 1] }; if (k === 1) return { c: [-0.9, 0.9, 0], w: 14, h: 13.4, dir: [0.14, 0.12, 1] };
+    if (k < 5) return { c: [0.1, -0.35, 0], w: 16.4, h: 11.8, dir: [0.1, 0.12, 1] }; return M6.shot(narrow()); }
   let kk = -1;
-  function enter(k) { G1.visible = k === 0; G2.visible = k === 1; GC.visible = k >= 2 && k <= 4; BY.visible = k === 2; VA.visible = k > 2; RV.visible = TH.visible = k === 4; plug.visible = k !== 2; M6.g.visible = k === 5; M7.g.visible = k === 6; lab.setCut(k === 6 ? [] : HALF); note.textContent = k >= 2 && k <= 4 ? '慢動作 1/4；泵放大示意' : k === 5 ? M6.note() : k === 6 ? M7.note : '';
+  function enter(k0) { const k = k0 + 1; G2.visible = k === 1; GC.visible = k >= 2 && k <= 4; BY.visible = k === 2; VA.visible = k > 2; RV.visible = TH.visible = k === 4; plug.visible = k !== 2; M6.g.visible = k === 5; lab.setCut(HALF); note.textContent = k >= 2 && k <= 4 ? '慢動作 1/4；泵放大示意' : k === 5 ? M6.note() : '';
     const re = kk !== k; kk = k; const B = (id, f, show, set) => lab.bind(id, () => s[f], show, v => { s[f] = v; if (set) set(v); });
-    if (k === 0) { B('hy-x', 'x1', v => `${fmt(v)} mm`); lab.bindSeg('hy-r', () => s.ratio, v => { s.ratio = v; lab.dirty(); }); B('hy-w', 'W', v => `${fmt(v)} kg`); floor(0, 13, -4.42); hints([L1.g]); }
     if (k === 1) { if (re) in2 = false; B('hy-h', 'h', v => fmt(v * 100) + '%', () => { s.auto = false; syncBar(); }); B('hy-kg', 'kg', v => `${fmt(v)} kg`); lab.bindSeg('hy-rel', () => s.rel, v => { s.rel = v; st2.wait = false; }); floor(-0.9, 16, -4.5); hints([L2.g]); }
-    if (k >= 2 && k <= 4) { if (re) { s.load = k === 4 ? 4800 : 1500; s.d = k === 4 ? 100 : 0; cs.u = k === 2 ? 0.05 : 0.35; cs.T = OILV.T0; if (k > 2 && !s.rpm) s.rpm = 1500; initC(k); } B('hy-rpm', 'rpm', v => `${fmt(v)} rpm`); B('hy-load', 'load', v => `${fmt(v)} kg`); B('hy-set', 'set', v => `${fmt(v)} bar`); B('hy-d', 'd', v => v === 0 ? '中間' : v > 0 ? `右 ${fmt(v)}%` : `左 ${fmt(-v)}%`); lab.bindSeg('hy-dp', () => s.d, v => { s.d = +v; lab.sync(); }); floor(0.1, 18, -5.36); hints(k === 2 ? [LC.g] : [Lp.g]); LC.r.on = k === 4; LC.y.on = k === 2; }
-    if (k === 5) { M6.enter(() => { note.textContent = M6.note(); }); hints(M6.hints()); } if (k === 6) { M7.enter(); hints(M7.hints); } scale.hidden = false; scale.querySelector('b').textContent = { 0: '14', 1: '110' }[k] || (k === 5 ? M6.ref : '150'); syncBar(); }
+    if (k >= 2 && k <= 4) { if (re) { s.load = k === 4 ? 4800 : 1500; s.d = k === 4 ? 100 : 0; cs.u = k === 2 ? 0.05 : 0.35; cs.T = OILV.T0; if (k > 2 && !s.rpm) s.rpm = 1500; initC(k); } B('hy-rpm', 'rpm', v => `${fmt(v)} rpm`); B('hy-load', 'load', v => `${fmt(v)} kg`); B('hy-wr', 'wr', v => `${fmt(v)}%`); B('hy-set', 'set', v => `${fmt(v)} bar`); B('hy-d', 'd', v => v === 0 ? '中間' : v > 0 ? `右 ${fmt(v)}%` : `左 ${fmt(-v)}%`); lab.bindSeg('hy-dp', () => s.d, v => { s.d = +v; lab.sync(); }); floor(0.1, 18, -5.36); hints(k === 2 ? [LC.g] : [Lp.g]); LC.r.on = k === 4; LC.y.on = k === 2; }
+    if (k === 5) { M6.enter(() => { note.textContent = M6.note(); }); hints(M6.hints()); } scale.hidden = false; scale.querySelector('b').textContent = { 1: '110' }[k] || (k === 5 ? M6.ref : '150'); syncBar(); }
   const bar = document.createElement('div'); bar.className = 'eg-bar'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '動畫控制'); bar.innerHTML = '<button type="button" class="tool-btn eg-play"></button><button type="button" class="tool-btn" data-r>⟲ 重設視角</button>'; lab.stage.appendChild(bar);
   const note = document.createElement('div'); note.className = 'eg-note'; lab.stage.appendChild(note);
   const scale = document.createElement('div'); scale.className = 'hy-scale'; scale.innerHTML = `<span>油壓 0</span><i style="background:${rampCss}"></i><span><b></b> bar</span>`; lab.stage.appendChild(scale);
-  const bp = bar.querySelector('.eg-play'), isPlay = () => lab.step === 1 ? s.auto && s.play : s.play, syncBar = () => { const a = isPlay(); bp.hidden = lab.step === 0; bp.textContent = lab.step === 1 ? (a ? '❚❚ 停止' : '▶ 自動壓') : a ? '❚❚ 暫停' : '▶ 播放'; bp.setAttribute('aria-pressed', String(!a)); }; if (lab.reduce) { s.play = false; s.auto = false; }
-  bp.addEventListener('click', () => { if (lab.step === 1) { const a = !isPlay(); s.auto = a; if (a) s.play = true; } else s.play = !s.play; syncBar(); lab.dirty(); }); bar.querySelector('[data-r]').addEventListener('click', () => lab.frame());
+  const bp = bar.querySelector('.eg-play'), isPlay = () => lab.step === 0 ? s.auto && s.play : s.play, syncBar = () => { const a = isPlay(); bp.textContent = lab.step === 0 ? (a ? '❚❚ 停止' : '▶ 自動壓') : a ? '❚❚ 暫停' : '▶ 播放'; bp.setAttribute('aria-pressed', String(!a)); }; if (lab.reduce) { s.play = false; s.auto = false; }
+  bp.addEventListener('click', () => { if (lab.step === 0) { const a = !isPlay(); s.auto = a; if (a) s.play = true; } else s.play = !s.play; syncBar(); lab.dirty(); }); bar.querySelector('[data-r]').addEventListener('click', () => lab.frame());
   let last = '', busy = 0;
-  function tick(dt) { const k = lab.step, d = s.play ? dt : 0; let mv = k === 0 ? (tick1(), false) : k === 1 ? tick2(d) : k < 5 ? tickC(d, k) : k === 5 ? M6.tick(d, dt) : M7.tick(d, dt); const sig = JSON.stringify(s); if (sig !== last) { last = sig; busy = 40; } if (mv && (d || lab.dragging)) busy = 40; return busy-- > 0; }
-  for (const m of [occ, plug, rv.col, ...spo]) m.userData.move = true; K.fuse(GC, VA, RV); K.halve(G1, G2, GC, M6.g); K.trim(scene, 0.6); lab.start(); window.HYD_LAB = { s, lab, cs, st2, NC, N1, N2, PM, M6, M7 };   // 測試用
+  function tick(dt) { const k = lab.step + 1, d = s.play ? dt : 0; let mv = k === 1 ? tick2(d) : k < 5 ? tickC(d, k) : M6.tick(d, dt); const sig = JSON.stringify(s); if (sig !== last) { last = sig; busy = 40; } if (mv && (d || lab.dragging)) busy = 40; return busy-- > 0; }
+  for (const m of [occ, plug, rv.col, ...spo]) m.userData.move = true; K.fuse(GC, VA, RV); K.halve(G2, GC, M6.g); K.trim(scene, 0.6); lab.start(); window.HYD_LAB = { s, lab, cs, st2, NC, N2, PM, M6 };   // 測試用
 }

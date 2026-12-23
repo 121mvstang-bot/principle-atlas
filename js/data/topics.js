@@ -10,7 +10,7 @@
 //   status  'ok' 可用｜'plan' 規劃中（灰色、不可點）
 //   hash    進入的網址（可用的主題才需要）
 //   meta    卡片右下的章節數等簡短資訊
-//   thumb   卡片的縮圖（透明背景線稿，640×360）
+//   thumb   卡片的縮圖（透明背景、3D 實際材質，640×360）
 //   feat    有首頁即時 3D 封面的主題：對應 index.html 裡 .hsec[data-topic] 的區塊
 //   keys    搜尋用的額外關鍵字（英文名、別名、主要原理）
 //   own     只在這個主題出現的原理（搜尋用）：[名稱, 節號, data-goto]
@@ -35,13 +35,23 @@
     brake: { name: '煞車', layer: 2 },
     tyre: { name: '輪胎', layer: 2 },
     diff: { name: '差速器', layer: 2 },
-    hydraulic: { name: '液壓', layer: 2 },
+    hydraulic: { name: '液壓元件', layer: 2 },
     steering: { name: '轉向', layer: 2 },
     torque: { name: '力矩與傳動比', layer: 3 },
     friction: { name: '摩擦', layer: 3 },
+    energy: { name: '能量與熱', layer: 3 },
+    pressure: { name: '流體壓力', layer: 3 },
   };
   // 別名與舊網址：自動導向（#pdb → 分電板 #pm、#fc → 飛行控制 #control …）
   const REDIRECT = { pdb: 'pm', fc: 'control', flight: 'control', propeller: 'prop', tractor: 'machinery', engines: 'engine', uav: 'drone', moment: 'torque', gear: 'torque', index: 'home', '': 'home' };
+  // 固定網址：外部連結與 data-goto 的步驟序號（#tyre:3、'brake:2'）不隨改版變動。
+  //   頁面增刪、調換小步後，把「舊序號 → 現在的步驟」寫在這裡；內容搬到別頁時寫 '網址:序號'。沒列的頁面序號＝步驟。
+  const STEPS = {
+    tyre: [0, 1, 2, 3, 'machinery:18', 4],   // 4 配重與輪距 → 曳引機 6.1
+    hydraulic: ['pressure:1', 0, 1, 2, 3, 4, 'machinery:10'],   // 0 兩個活塞 → 流體壓力；6 整機舉升 → 曳引機 4.2
+    torque: [0, 1, 2, 3, 'machinery:7'],     // 4 曳引機 1 檔 → 曳引機 3.2
+    brake: ['energy:1', 'friction:0', 0, 1, 2, 3],   // 0 動能 → 能量與熱；1 木塊 → 摩擦；連到整頁用 brake:2
+  };
   const DOMAINS = [
     { id: 'vehicle', name: '載具與機械' }, { id: 'computing', name: '電子與計算' }, { id: 'optics', name: '光學與影像' }, { id: 'physics', name: '物理' }, { id: 'energy', name: '能源' },
   ];
@@ -66,33 +76,39 @@
       keys: 'clutch friction disc pressure plate diaphragm spring dual two-stage wet multi-plate slip 摩擦片 壓板 來令片 膜片彈簧 半離合 打滑 濕式 踏板 分離軸承' },
     { id: 'gearbox', layer: 2, name: '變速箱', en: 'Gearbox', domain: 'vehicle', status: 'ok', hash: '#gearbox', thumb: 'img/topics/gearbox.webp',
       blurb: '從兩根軸上的三對齒輪開始，看套筒、同步器、撥叉與互鎖怎麼換檔，再比較曳引機與跑車的檔位。', meta: '6 小步',
-      keys: 'gearbox transmission manual synchronizer dog clutch fork interlock idler reverse range overdrive 手排 同步器 套筒 撥爪 撥叉 互鎖 惰輪 倒檔 副變速 換檔 打齒 齒輪比' },
+      keys: 'gearbox transmission manual synchronizer dog clutch fork interlock idler reverse range overdrive 手排 同步器 套筒 撥爪 撥叉 互鎖 惰輪 倒檔 副變速 換檔 打齒 常嚙合' },
     { id: 'brake', layer: 2, name: '煞車', en: 'Brake', domain: 'vehicle', status: 'ok', hash: '#brake', thumb: 'img/topics/brake.webp',
-      blurb: '從一塊壓在輪緣上的木頭開始，看鼓煞的領蹄與從蹄、碟煞為什麼耐熱，以及腳力怎麼傳到車輪。', meta: '6 小步',
-      keys: 'brake drum disc shoe caliper pad s-cam leading trailing self-energising fade master cylinder hydraulic kinetic energy 煞車鼓 蹄片 領蹄 從蹄 自增力 來令片 卡鉗 碟盤 熱衰退 主缸 煞車油 動能 煞停距離 單邊煞車 回位彈簧' },
+      blurb: '打開煞車鼓看領蹄與從蹄、磨耗怎麼調整、碟煞為什麼耐熱，以及腳力怎麼傳到車輪。', meta: '4 小步',
+      keys: 'brake drum disc shoe caliper pad s-cam leading trailing self-energising fade master cylinder hydraulic 煞車鼓 蹄片 領蹄 從蹄 自增力 來令片 卡鉗 碟盤 熱衰退 主缸 煞車油 拉桿 回位彈簧' },
     { id: 'tyre', layer: 2, name: '輪胎', en: 'Tyre', domain: 'vehicle', status: 'ok', hash: '#tyre', thumb: 'img/topics/tyre.webp',
-      blurb: '從鋼輪和充氣胎的接地面積開始，看簾布層、胎紋推土、滑轉率與下陷，再比較曳引機胎和汽車胎。', meta: '6 小步',
-      keys: 'tyre tire contact patch inflation pressure bias radial ply bead tread lug slip traction rolling resistance sinkage ballast track width 接地面積 胎壓 斜交胎 輻射胎 簾布層 胎圈 帶束層 胎紋 人字紋 滑轉率 牽引力 滾動阻力 下陷 車轍 配重 輪距 側翻 壓實' },
+      blurb: '從鋼輪和充氣胎的接地面積開始，看簾布層、胎紋推土、滑轉率與下陷，再比較曳引機胎和汽車胎。', meta: '5 小步',
+      keys: 'tyre tire contact patch inflation pressure bias radial ply bead tread lug slip traction rolling resistance sinkage 接地面積 胎壓 斜交胎 輻射胎 簾布層 胎圈 帶束層 胎紋 人字紋 滑轉率 牽引力 滾動阻力 下陷 車轍 壓實' },
     { id: 'diff', layer: 2, name: '差速器', en: 'Differential', domain: 'vehicle', status: 'ok', hash: '#diff', thumb: 'img/topics/diff.webp',
       blurb: '從轉彎時內外輪的路徑差開始，用兩根齒條推出原理，再一件一件組成錐齒輪差速器，最後比較四種型式。', meta: '6 小步',
       keys: 'differential open locking limited slip lsd torque sensing worm spider gear side gear crown wheel pinion 差速 差速鎖 限滑 行星小齒輪 半軸齒輪 盤形齒輪 打滑 扭矩偏配比' },
-    { id: 'hydraulic', layer: 2, name: '液壓', en: 'Hydraulics', domain: 'vehicle', status: 'ok', hash: '#hydraulic', thumb: 'img/topics/hydraulic.webp',
-      blurb: '從兩個相通的活塞開始，依序加上單向閥、齒輪泵、滑閥與釋壓閥，組成曳引機的舉升系統。', meta: '7 小步',
-      keys: 'hydraulic pressure pascal piston cylinder gear pump spool valve relief check valve jack telescopic motor 油壓 帕斯卡 千斤頂 油缸 齒輪泵 控制閥 滑閥 釋壓閥 單向閥 流量 壓力 液壓馬達' },
+    { id: 'hydraulic', layer: 2, name: '液壓元件', en: 'Hydraulic Components', domain: 'vehicle', status: 'ok', hash: '#hydraulic', thumb: 'img/topics/hydraulic.webp',
+      blurb: '單向閥、齒輪泵、滑閥、釋壓閥、油缸與液壓馬達：裡面長什麼樣、怎麼動、用久了哪裡會壞。', meta: '5 小步',
+      keys: 'hydraulic cylinder gear pump spool valve relief check valve jack telescopic motor 油壓 千斤頂 油缸 齒輪泵 控制閥 滑閥 釋壓閥 單向閥 流量 壓力 液壓馬達' },
     { id: 'steering', layer: 2, name: '轉向', en: 'Steering', domain: 'vehicle', status: 'ok', hash: '#steering', thumb: 'img/topics/steering.webp',
       blurb: '從四個輪子共用一個圓心開始，看梯形連桿、蝸桿轉向機與齒條齒輪怎麼做到，再看車輪為什麼會自己回正。', meta: '7 小步',
       keys: 'steering ackermann worm sector pitman arm drag link tie rod ball joint rack pinion castor kingpin toe crab articulated 阿克曼 方向盤 轉向機 蝸桿 扇形齒 搖臂 拉桿 球頭 齒條 後傾 內傾 前束 蟹行 鉸接 四輪轉向 轉彎半徑' },
     { id: 'torque', layer: 3, name: '力矩與傳動比', en: 'Torque & Gear Ratio', domain: 'physics', status: 'ok', hash: '#torque', thumb: 'img/topics/torque.webp',
-      blurb: '從一支扳手的力臂，到兩個齒輪的扭矩與轉速交換，再到曳引機 1 檔的四級減速。', meta: '5 小步',
+      blurb: '從一支扳手的力臂，到兩個齒輪怎麼拿轉速換扭矩，再把幾對齒輪串起來。', meta: '4 小步',
       keys: 'torque moment lever arm gear ratio reduction power involute 力臂 槓桿 扭矩 扭力 齒輪比 減速比 功率 效率 漸開線' },
     { id: 'friction', layer: 3, name: '摩擦', en: 'Friction', domain: 'physics', status: 'ok', hash: '#friction', thumb: 'img/topics/friction.webp',
       blurb: '用彈簧拉一塊木頭開始，看靜摩擦與動摩擦、真實接觸面積、斜面、滾動、繞繩、發熱，最後用油把表面隔開。', meta: '7 小步',
       keys: 'friction static kinetic coefficient stick-slip asperity rolling resistance capstan belt wear lubrication stribeck 摩擦係數 靜摩擦 動摩擦 打滑 黏滑 滾動阻力 摩擦角 皮帶 絞盤 磨耗 潤滑 油膜' },
+    { id: 'energy', layer: 3, name: '能量與熱', en: 'Energy & Heat', domain: 'physics', status: 'ok', hash: '#energy', thumb: 'img/topics/energy.webp',
+      blurb: '把砝碼推上斜坡、讓小車滑到停、丟一顆會彈的球，看功、動能、功率與效率，再看一塊鐵怎麼變熱又散熱。', meta: '5 小步',
+      keys: 'energy work kinetic potential power efficiency heat temperature cooling fin joule watt 能量 功 動能 位能 功率 效率 焦耳 瓦特 馬力 熱 溫度 比熱 散熱 鰭片 煞停距離' },
+    { id: 'pressure', layer: 3, name: '流體壓力', en: 'Fluid Pressure', domain: 'physics', status: 'ok', hash: '#pressure', thumb: 'img/topics/pressure.webp',
+      blurb: '用水、管子和活塞看壓力怎麼傳、面積怎麼把力放大、細管為什麼流得快，以及壓力乘上流量變成的功率與熱。', meta: '5 小步',
+      keys: 'fluid pressure pascal depth hydrostatic piston area flow rate continuity bernoulli throttling power 水壓 深度 帕斯卡 流量 流速 截面積 白努利 節流 功率 發熱' },
     { id: 'computer', layer: 1, name: '電腦', en: 'Computer', domain: 'computing', status: 'plan', keys: 'computer cpu' },
     { id: 'camera', layer: 1, name: '相機', en: 'Camera', domain: 'optics', status: 'plan', keys: 'camera lens 鏡頭 感光元件' },
     { id: 'nuclear', layer: 1, name: '核能', en: 'Nuclear Energy', domain: 'energy', status: 'plan', keys: 'nuclear fission 核分裂 反應爐' },
     { id: 'semiconductor', layer: 2, name: '半導體', en: 'Semiconductor', domain: 'computing', status: 'plan', keys: 'semiconductor transistor 電晶體 晶片' },
     { id: 'relativity', layer: 3, name: '相對論', en: 'Relativity', domain: 'physics', status: 'plan', keys: 'relativity einstein' },
   ];
-  window.TOPIC_REG = { LAYERS, VIEWS, REDIRECT, DOMAINS, TOPICS, get: id => TOPICS.find(t => t.id === id), layer: n => LAYERS[n - 1], byView: v => TOPICS.find(t => t.hash === '#' + v) };
+  window.TOPIC_REG = { LAYERS, VIEWS, REDIRECT, STEPS, DOMAINS, TOPICS, get: id => TOPICS.find(t => t.id === id), layer: n => LAYERS[n - 1], byView: v => TOPICS.find(t => t.hash === '#' + v) };
 })();

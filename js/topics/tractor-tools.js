@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { loadTools } from './tools-loader.js?v=1340';
+import { loadTools } from './tools-loader.js?v=1350';
 
 // 農具幾何：自製 CAD（3D Builds，js/data/tools-cad.js），第一次裝農具才下載；載入失敗時 buildTool 退回下面的程序化農具
 let CAD = null;

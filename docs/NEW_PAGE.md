@@ -25,7 +25,7 @@
   <aside class="info mpanel"><div class="info-scroll" id="clinfo" aria-live="polite"></div></aside>
 </section>
 <!-- … -->
-<script type="module" src="js/topics/clutch-lab.js?v=1340"></script>
+<script type="module" src="js/topics/clutch-lab.js?v=1350"></script>
 ```
 
 外部模型或照片另外登錄在 `js/core/credits.js`。
@@ -34,7 +34,7 @@
 
 ```js
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, gloss } from './lab-kit.js?v=1340';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, gloss } from './lab-kit.js?v=1350';
 
 const s = { F: 200 };                               // 全頁狀態
 const STEPS = [{
@@ -75,6 +75,7 @@ lab.start();
 ## 3. 連結
 
 - 跳轉：任何元素加 `data-goto="網址:步驟"`，例如 `data-goto="machinery:7"`（步驟序號見 `js/core/chapters.js`）。
+- 序號是固定網址：改版增刪小步後，舊序號在 `js/data/topics.js` 的 `STEPS` 對照到現在的步驟或別頁（`'brake:2'` 永遠是鼓煞），其他檔案的 `data-goto` 不必改。
 - 膠囊：`LINK.pills(['torque'])`；「出現在」由 `concept` 自動產生。
 - 返回：跨頁跳轉後，標題上方會自動出現「← 回到曳引機 3.2」。步驟列要用 `.stepper [data-s]`（骨架已處理）。
 

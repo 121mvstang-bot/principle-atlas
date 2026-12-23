@@ -28,7 +28,9 @@
       try { const s = sessionStorage.getItem('link:' + v); if (s) { sessionStorage.removeItem('link:' + v); return JSON.parse(s); } } catch (e) {}
       return null;
     },
-    goto(str) { const [v, st] = str.split(':'); if (v === 'intro') LINK.go('drone', { open: 'intro:main', tab: st || undefined }, true); else LINK.go(v, { step: +st || 0 }, true); },
+    // 固定序號 → 現在的 [網址, 步驟]（對照表在 js/data/topics.js 的 STEPS）
+    at(str) { const [v, st] = str.split(':'), M = REG().STEPS[v], t = M && st !== undefined ? M[st] : undefined; return typeof t === 'string' ? t.split(':') : [v, t === undefined ? st : String(t)]; },
+    goto(str) { const [v, st] = LINK.at(str); if (v === 'intro') LINK.go('drone', { open: 'intro:main', tab: st || undefined }, true); else LINK.go(v, { step: +st || 0 }, true); },
     origin(v) { try { const o = JSON.parse(sessionStorage.getItem(KEY)); return o && o.to === v && V(o.view) ? o : null; } catch (e) { return null; } },
     back() { const o = LINK.origin(here()); if (!o) return; try { sessionStorage.removeItem(KEY); } catch (e) {}
       if (!live.has(o.view) && o.step != null) put('link:' + o.view, { step: o.step }); location.hash = o.view; },

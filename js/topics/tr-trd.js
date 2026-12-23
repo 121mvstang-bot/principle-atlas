@@ -104,7 +104,7 @@ export function createHydDetail(h) {
           <div class="trc-ped tr-ctl-hold"><button type="button" class="tool-btn" data-labhold="hold16">按住舉升到底</button></div>` } ],
     10: [
       { s: '油缸', t: '單動油缸：油只推一邊', shot: [[-11.6, -1.5, 4.3], [-12.35, -0.9, 0]],
-        body: () => `<p>油從前端蓋進入，推活塞往後；兩道<b>密封環</b>（seal）擋住油。活塞只走直線，後面的<b>推桿</b>（push rod）兩端是球頭，跟著曲柄小幅擺動。下降時油回殼內，農具靠自重下來。和雙動油缸的差別見${hy(5, '油缸的型式')}。</p>` },
+        body: () => `<p>油從前端蓋進入，推活塞往後；兩道<b>密封環</b>（seal）擋住油。活塞只走直線，後面的<b>推桿</b>（push rod）兩端是球頭，跟著曲柄小幅擺動。下降時油回殼內，農具靠自重下來。和雙動油缸的差別見${hy(5, '油缸與液壓馬達')}。</p>` },
       { s: '搖臂軸', t: '曲柄把直線推力變成轉動', shot: [[-19.5, 3.6, 11.5], [-14.4, -0.4, 0]],
         body: () => `<p>推桿推<b>曲柄</b>（crank），曲柄轉動<b>搖臂軸</b>（rockshaft），軸兩端的<b>舉升臂</b>（lift arm）一起往上擺。</p>
           <canvas class="trd-fig" id="trd-cap" aria-label="舉升能力與舉升位置"></canvas><p class="trd-cap"><span class="trd-key" style="background:#e8590c"></span>舉升能力<span class="trd-key" style="background:#495057"></span>農具重量<span class="trd-key" style="background:#4dabf7"></span>目前位置。曲柄角度一變，槓桿比就變，所以能力不是定值（曲線形狀依 3D 連桿，示意）。</p>` },

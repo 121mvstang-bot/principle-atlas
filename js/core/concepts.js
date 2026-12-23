@@ -9,7 +9,7 @@
 (() => {
   const SAME_PAGE = new Set(['tractor', 'car']);   // 同一頁、用下拉選單切換的模型
   const CONCEPTS = [
-    { id: 'four-stroke', layer: 2, name: '四行程引擎', en: 'Four-Stroke Cycle', page: 'engine:2.2', 出現處: [
+    { id: 'four-stroke', layer: 2, name: '四行程引擎', en: 'Four-Stroke Cycle', page: 'engine:2.2', theory: ['energy'], 出現處: [
       { topic: 'tractor', num: '2.1', label: '引擎本體：曲柄連桿與四行程', goto: 'machinery:1' },
       { topic: 'car', num: '2.1', label: 'V12 引擎本體：60° V 型 12 缸（Countach，汽油、火星塞點火、8,000 rpm）', goto: 'car:1' },
     ] },
@@ -21,7 +21,7 @@
     { id: 'diesel', layer: 2, name: '柴油與壓燃', en: 'Compression Ignition', page: 'engine:3.6', 出現處: [
       { topic: 'tractor', num: '2.3', label: '燃油與進氣：噴油與壓縮點火（預燃室柴油）', goto: 'machinery:3' },
     ] },
-    { id: 'cooling', layer: 2, name: '水冷', en: 'Liquid Cooling', page: 'engine:4.4', 出現處: [
+    { id: 'cooling', layer: 2, name: '水冷', en: 'Liquid Cooling', page: 'engine:4.4', theory: ['energy'], 出現處: [
       { topic: 'tractor', num: '2.4', label: '冷卻：散熱器、水泵與風扇', goto: 'machinery:4' },
       { topic: 'car', num: '2.4', label: '冷卻：引擎兩側水箱與電動風扇', goto: 'car:4' },
     ] },
@@ -29,7 +29,7 @@
       { topic: 'tractor', num: '2.5', label: '啟動與電瓶：起動馬達與飛輪齒圈', goto: 'machinery:5' },
       { topic: 'car', num: '2.5', label: '啟動：起動馬達', goto: 'car:5' },
     ] },
-    { id: 'clutch', layer: 2, name: '離合器', en: 'Friction Clutch', page: 'clutch:0', theory: ['friction', 'torque'], 出現處: [
+    { id: 'clutch', layer: 2, name: '離合器', en: 'Friction Clutch', page: 'clutch:0', theory: ['friction', 'torque', 'energy'], 出現處: [
       { topic: 'tractor', num: '3.1', label: '離合器：摩擦傳遞扭矩', goto: 'machinery:6' },
       { topic: 'car', num: '3.1', label: '離合器：乾式單片、液壓操作', goto: 'car:7' },
     ] },
@@ -41,7 +41,7 @@
       { topic: 'tractor', num: '3.3', label: '差速器：轉彎時左右輪不同速', goto: 'machinery:8' },
       { topic: 'car', num: '3.3', label: '差速器：轉彎時左右輪不同速', goto: 'car:9' },
     ] },
-    { id: 'hydraulic', layer: 2, name: '液壓', en: 'Hydraulics', page: 'hydraulic:0', 出現處: [
+    { id: 'hydraulic', layer: 2, name: '液壓元件', en: 'Hydraulic Components', page: 'hydraulic:1', theory: ['pressure'], 出現處: [
       { topic: 'tractor', num: '4.1', label: '液壓泵與控制閥', goto: 'machinery:16', short: '泵與控制閥' },
       { topic: 'tractor', num: '4.2', label: '油缸與舉升臂', goto: 'machinery:10', short: '油缸' },
       { topic: 'tractor', num: '4.3', label: '三點懸吊與農具', goto: 'machinery:17', short: '三點懸吊' },
@@ -51,11 +51,11 @@
       { topic: 'tractor', num: '5.1', label: '轉向機構：中央轉向臂與阿克曼', goto: 'machinery:11' },
       { topic: 'car', num: '5.1', label: '轉向機構：齒條齒輪與阿克曼', goto: 'car:11' },
     ] },
-    { id: 'brake', layer: 2, name: '煞車', en: 'Brakes', page: 'brake:0', theory: ['torque', 'friction'], 出現處: [
+    { id: 'brake', layer: 2, name: '煞車', en: 'Brakes', page: 'brake:2', theory: ['friction', 'energy', 'pressure', 'torque'], 出現處: [
       { topic: 'tractor', num: '3.4', label: '最終減速與煞車', goto: 'machinery:9' },
       { topic: 'car', num: '6.3', label: '四輪碟煞', goto: 'car:13' },
     ] },
-    { id: 'tyre', layer: 2, name: '輪胎與附著', en: 'Tyres & Traction', page: 'tyre:0', theory: ['friction'], 出現處: [
+    { id: 'tyre', layer: 2, name: '輪胎與附著', en: 'Tyres & Traction', page: 'tyre:0', theory: ['friction', 'pressure'], 出現處: [
       { topic: 'tractor', num: '6.1', label: '車輪與輪胎：滑轉率與牽引力', goto: 'machinery:18' },
       { topic: 'car', num: '6.1', label: '輪胎與性能', goto: 'car:14' },
     ] },
@@ -75,6 +75,11 @@
     { id: 'friction', layer: 3, name: '摩擦', en: 'Friction', page: 'friction:0', 出現處: [
       { topic: 'engine', num: '4.5', label: '潤滑：用油膜隔開軸承與軸', goto: 'engine:4.5', short: '潤滑' },
     ] },
+    { id: 'energy', layer: 3, name: '能量與熱', en: 'Energy & Heat', page: 'energy:0', 出現處: [
+      { topic: 'tractor', num: '2.4', label: '冷卻：散熱器、水泵與風扇', goto: 'machinery:4', short: '冷卻' },
+      { topic: 'car', num: '2.4', label: '冷卻：引擎兩側水箱與電動風扇', goto: 'car:4', short: '冷卻' },
+    ] },
+    { id: 'pressure', layer: 3, name: '流體壓力', en: 'Fluid Pressure', page: 'pressure:0', 出現處: [] },
     { id: 'torque', layer: 3, name: '力矩與傳動比', en: 'Torque & Gear Ratio', page: 'torque:0', 出現處: [
       { topic: 'tractor', num: '3.4', label: '最終減速與煞車：9 齒帶 54 齒', goto: 'machinery:9', short: '最終減速' },
       { topic: 'tractor', num: '3.6', label: 'PTO 動力輸出：引擎轉速降到 540 rpm', goto: 'machinery:15', short: 'PTO' },

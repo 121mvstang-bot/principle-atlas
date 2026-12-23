@@ -4,7 +4,7 @@
 // 或 { 名稱: 幾何 }（同一個零件有幾種材料時，例如 cast 鑄件、steel 鋼件、dark 橡膠或塑膠）。同色的零件先 merge 再建網格，少用 draw call。
 import * as THREE from 'three';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
-import { profile, radii } from './gear-geo.js?v=1340';
+import { profile, radii } from './gear-geo.js?v=1350';
 
 const TAU = Math.PI * 2, V2 = (x, y) => new THREE.Vector2(x, y), M4 = () => new THREE.Matrix4(), lerp = (a, b, k) => a + (b - a) * k;
 const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -271,3 +271,18 @@ export function fixedCaliper({ R, w, r0 = R * 0.6, yp = R * 0.8, rp = R * 0.24, 
 // 後軸差速器殼（軸沿 x、置中）：鑄鐵殼、兩側凸緣、加強肋與螺栓；r 殼半徑、L 半長；{ cast, steel }
 export function axleHousing(r, L, bore) { const h = s => { const g = turned([[0, 0], [r, 0], [r, L * 0.22], [r * 0.93, L * 0.42, -0.1], [r * 0.62, L * 0.74, -0.1], [r * 0.56, L * 0.86], [r * 0.74, L * 0.86], [r * 0.74, L], [bore * 1.3, L], [bore * 1.3, L * 0.8], [0, L * 0.8]], 0.025, { n: 64 }); return s > 0 ? g : flipX(g); }, rib = Array.from({ length: 6 }, (_, i) => [1, -1].map(s => { const g = loft([[L * 0.2, r * 1.03], [L * 0.5, r * 0.9], [L * 0.84, r * 0.68]].map(([x, y]) => [[x, r * 0.4, -0.035], [x, y, -0.03], [x, y, 0.03], [x, r * 0.4, 0.035]])); return (s > 0 ? g : flipX(g)).rotateX(i / 6 * TAU); }));
   return { cast: merge(h(1), h(-1), tube(r * 0.9, r * 1.12, -0.07, 0.07, 0.02, { n: 64 }), rib), steel: merge(polar(at(bolt(r * 0.16), 0.07, 0, 0), 12, r * 1.05, 0.13), polar(at(bolt(r * 0.14), L, 0, 0), 6, r * 0.64), flipX(polar(at(bolt(r * 0.14), L, 0, 0), 6, r * 0.64))) }; }
+
+// ==================== 展示架 ====================
+export const extrusion = L => { const p = []; for (let q = 0; q < 4; q++) { const c = Math.cos(q * TAU / 4), n = Math.sin(q * TAU / 4); for (const [x, y] of [[0.2, -0.2], [0.2, -0.05], [0.11, -0.05], [0.11, 0.05], [0.2, 0.05]]) p.push([x * c - y * n, x * n + y * c]); } return plate(toShape(p), 0, L, { b: 0.012 }); };   // T 槽鋁型材 0.4 × 0.4，軸沿 x
+// 鋁型材框＋霧面板的展示架（板面朝 +z、板厚中心在 z = 0，格線每 1 單位）：{ panel 板（材質自行改成霧面）, grid 格線, frame 型材, cast 角板與腳座, steel 螺絲 }；腳底在 y0 − 0.44
+export function gridBoard(x0, x1, y0, y1) { const w = x1 - x0, h = y1 - y0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, L = [], bz = 0.2, cs = [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]], box = (a, b, c) => new THREE.BoxGeometry(a, b, c);
+  for (let x = Math.ceil(x0 + 0.3); x < x1 - 0.2; x++) L.push(box(0.018, h - 0.4, 0.006).translate(x, cy, 0.083)); for (let y = Math.ceil(y0 + 0.3); y < y1 - 0.2; y++) L.push(box(w - 0.4, 0.018, 0.006).translate(cx, y, 0.083));
+  const E = extrusion(w - 0.4), V = extrusion(h + 0.35).rotateZ(Math.PI / 2), cap = alongZ(capScrew(0.085)), top = alongY(tube(0, 0.17, 0, 0.05, 0.01, { n: 24 })), ft = merge(slab(rect(0.5, 0.2, 0.05), -1.35, 1.35, { b: 0.03, seg: 2 }).translate(0, -0.24, 0), ...[-1, 1].map(q => loft([[-0.14, 0.95], [0.75, 0.24]].map(([y, d]) => [[-0.05, y, q * 0.18], [0.05, y, q * 0.18], [0.05, y, q * d], [-0.05, y, q * d]]))), ...[-1, 1].map(q => alongY(tube(0, 0.16, -0.42, -0.34, 0.02, { n: 24 })).translate(0, 0, q * 1.1)));
+  return { panel: block(w - 0.3, h - 0.3, 0.16, 0.02, 0.02).translate(cx, cy, 0), grid: merge(L), frame: merge(at(E, x0 + 0.2, y0, 0), at(E, x0 + 0.2, y1, 0), at(V, x0, y0 - 0.15, 0), at(V, x1, y0 - 0.15, 0)),
+    cast: merge(cs.map(([x, y, a, b]) => slab(poly([[x - a * 0.16, y - b * 0.16], [x + a * 0.7, y - b * 0.16], [x + a * 0.7, y + b * 0.14], [x + a * 0.14, y + b * 0.7], [x - a * 0.16, y + b * 0.7]], 0.05), bz, bz + 0.05, { b: 0.012 })), at(top, x0, y1 + 0.2, 0), at(top, x1, y1 + 0.2, 0), at(ft, x0 + 0.02, y0, 0), at(ft, x1 - 0.02, y0, 0)),
+    steel: merge(cs.flatMap(([x, y, a, b]) => [[0, 0], [0.52, 0], [0, 0.52]].map(([p, q]) => at(cap, x + a * p, y + b * q, bz + 0.05))), [x0, x1].flatMap(x => [-1, 1].map(q => alongY(bolt(0.13)).translate(x, y0 - 0.14, q * 1.1)))) }; }
+// 有繩槽的捲筒（軸沿 x、置中）：R 繩槽半徑、w 總寬、bore 軸孔半徑；{ paint, steel }
+export function ropeDrum(R, w, bore) { const h = w / 2, n = Math.max(3, Math.round((w - 0.16) / 0.065)), q = (w - 0.16) / n, p = [[bore, -h], [R + 0.15, -h], [R + 0.15, -h + 0.07]]; for (let i = 0; i < n; i++) p.push([R, -h + 0.08 + (i + 0.1) * q, 0], [R - 0.025, -h + 0.08 + (i + 0.5) * q, 0]); p.push([R, h - 0.08, 0], [R + 0.15, h - 0.07], [R + 0.15, h], [R - 0.08, h], [R - 0.14, h - 0.08, -0.02], [bore + 0.12, h - 0.08], [bore + 0.08, h + 0.04], [bore, h + 0.04]);
+  return { paint: turned(p, 0.012, { n: 64 }), steel: polar(at(capScrew(0.045), h - 0.08), 5, (R - 0.14 + bore + 0.12) / 2) }; }
+// 吊掛砝碼：吊環中心在 y = 0，本體 y −1.12 到 −0.16、半徑 0.56；{ cast, steel }
+export const hangWeight = () => ({ cast: alongY(turned([[0, -1.12], [0.5, -1.12], [0.56, -1.04, 0], [0.56, -0.3, 0], [0.5, -0.2, 0], [0.36, -0.2], [0.32, -0.24, -0.02], [0.16, -0.24], [0.13, -0.16], [0, -0.16]], 0.025, { n: 48 })), steel: merge(new THREE.TorusGeometry(0.1, 0.034, 12, 28).translate(0, -0.04, 0), alongY(nut(0.16, 0)).translate(0, -0.2, 0), alongY(tube(0.55, 0.575, -0.78, -0.56, 0.01, { n: 48 }))) });

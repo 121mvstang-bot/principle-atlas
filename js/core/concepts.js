@@ -47,7 +47,7 @@
       { topic: 'tractor', num: '4.3', label: '三點懸吊與農具', goto: 'machinery:17', short: '三點懸吊' },
       { topic: 'car', num: '6.3', label: '煞車油壓', goto: 'car:13' },
     ] },
-    { id: 'steering', layer: 2, name: '轉向與阿克曼幾何', en: 'Steering & Ackermann Geometry', 出現處: [
+    { id: 'steering', layer: 2, name: '轉向與阿克曼幾何', en: 'Steering & Ackermann Geometry', page: 'steering:0', theory: ['torque', 'friction'], 出現處: [
       { topic: 'tractor', num: '5.1', label: '轉向機構：中央轉向臂與阿克曼', goto: 'machinery:11' },
       { topic: 'car', num: '5.1', label: '轉向機構：齒條齒輪與阿克曼', goto: 'car:11' },
     ] },
@@ -55,7 +55,7 @@
       { topic: 'tractor', num: '3.4', label: '最終減速與煞車', goto: 'machinery:9' },
       { topic: 'car', num: '6.3', label: '四輪碟煞', goto: 'car:13' },
     ] },
-    { id: 'tyre', layer: 2, name: '輪胎與附著', en: 'Tyres & Traction', theory: ['friction'], 出現處: [
+    { id: 'tyre', layer: 2, name: '輪胎與附著', en: 'Tyres & Traction', page: 'tyre:0', theory: ['friction'], 出現處: [
       { topic: 'tractor', num: '6.1', label: '車輪與輪胎：滑轉率與牽引力', goto: 'machinery:18' },
       { topic: 'car', num: '6.1', label: '輪胎與性能', goto: 'car:14' },
     ] },
@@ -72,7 +72,9 @@
     { id: 'frame', layer: 2, name: '機架', en: 'Frame', page: 'frame:0', 出現處: [{ topic: 'drone', num: '10', label: '機架', goto: 'frame:0' }] },
     { id: 'camera', layer: 2, name: '相機與雲台', en: 'Camera & Gimbal', page: 'camera:0', 出現處: [{ topic: 'drone', num: '11', label: '相機與雲台', goto: 'camera:0' }] },
     // ---------- 第 3 層 ----------
-    { id: 'friction', layer: 3, name: '摩擦', en: 'Friction', 出現處: [] },   // 規劃中：沒有 page，膠囊顯示灰色
+    { id: 'friction', layer: 3, name: '摩擦', en: 'Friction', page: 'friction:0', 出現處: [
+      { topic: 'engine', num: '4.5', label: '潤滑：用油膜隔開軸承與軸', goto: 'engine:4.5', short: '潤滑' },
+    ] },
     { id: 'torque', layer: 3, name: '力矩與傳動比', en: 'Torque & Gear Ratio', page: 'torque:0', 出現處: [
       { topic: 'tractor', num: '3.4', label: '最終減速與煞車：9 齒帶 54 齒', goto: 'machinery:9', short: '最終減速' },
       { topic: 'tractor', num: '3.6', label: 'PTO 動力輸出：引擎轉速降到 540 rpm', goto: 'machinery:15', short: 'PTO' },

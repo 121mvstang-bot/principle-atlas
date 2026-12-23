@@ -7,22 +7,22 @@
 //   轉速、相位可用慢動作（sf）播放；讀值一律用實際轉速。
 // 車殼：js/data/car-glb.js（開發期暫用的 Countach 模型，loadCarBody 自動對齊）；載不到時用程序建立的示意外形。
 import * as THREE from 'three';
-import { guardLoop } from './loop-guard.js?v=1300';
+import { guardLoop } from './loop-guard.js?v=1310';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as EN from './car-engine.js?v=1300';
-import * as CD from './car-drive.js?v=1300';
-import * as BD from './car-body.js?v=1300';
-import * as LOOK from './mach-look.js?v=1300';   // 分色／實際外觀切換（和曳引機共用）
-import * as MP from './mach-pick.js?v=1300';     // 零件點選與零件介紹面板（和曳引機共用）
-import * as MI from './mach-intro.js?v=1300';    // 讀取進度、就緒淡入、開場運鏡（和曳引機共用）
-import * as ML from './mach-light.js?v=1300';   // 12/11：均勻打光、地面陰影
-import * as MS from './mach-settings.js?v=1300';   // 12/10：「顯示設定」浮動面板（和曳引機共用）
-import * as MO from './mach-orbit.js?v=1300';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和曳引機共用）
-import { carFlow } from './car-flow.js?v=1300';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、齒輪油
-import * as MT from './mach-tour.js?v=1300';     // 12/11：「自動講解」播放器（和曳引機共用）
-import * as TT from './car-tour.js?v=1300';      // 汽車的講解腳本（先做第 1 章：1.1、1.2）
-import { createCarEngineSteps } from './car-engine-steps.js?v=1300';   // 12/11：2.1、2.2 一步一步組 V12（小步、曲軸角拖桿、即時小圖；同曳引機 engine-steps.js）
+import * as EN from './car-engine.js?v=1310';
+import * as CD from './car-drive.js?v=1310';
+import * as BD from './car-body.js?v=1310';
+import * as LOOK from './mach-look.js?v=1310';   // 分色／實際外觀切換（和曳引機共用）
+import * as MP from './mach-pick.js?v=1310';     // 零件點選與零件介紹面板（和曳引機共用）
+import * as MI from './mach-intro.js?v=1310';    // 讀取進度、就緒淡入、開場運鏡（和曳引機共用）
+import * as ML from './mach-light.js?v=1310';   // 12/11：均勻打光、地面陰影
+import * as MS from './mach-settings.js?v=1310';   // 12/10：「顯示設定」浮動面板（和曳引機共用）
+import * as MO from './mach-orbit.js?v=1310';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和曳引機共用）
+import { carFlow } from './car-flow.js?v=1310';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、齒輪油
+import * as MT from './mach-tour.js?v=1310';     // 12/11：「自動講解」播放器（和曳引機共用）
+import * as TT from './car-tour.js?v=1310';      // 汽車的講解腳本（先做第 1 章：1.1、1.2）
+import { createCarEngineSteps } from './car-engine-steps.js?v=1310';   // 12/11：2.1、2.2 一步一步組 V12（小步、曲軸角拖桿、即時小圖；同曳引機 engine-steps.js）
 
 const $ = id => document.getElementById(id);
 const canvas = $('carcanvas'), stage = canvas.parentElement, info = $('carinfo');
@@ -364,7 +364,7 @@ const DF = { muR: 1.0, tbr: 2.5, need: 0.25 };                                  
 function diffCalc() {
   const N = VEH.rearShare * mTot() * g0 / 2, lsd = LAB.dk === 'lsd', Fopen = 2 * LAB.muL * N, Flsd = Math.min((LAB.muL + DF.muR) * N, LAB.muL * N * (1 + DF.tbr));
   const F = lsd ? Flsd : Fopen, need = DF.need * mTot() * g0, slip = F < need;
-  return { N, Fopen, Flsd, F, need, slip, kL: !slip ? 1 : lsd ? 1.5 : 2, kR: !slip ? 1 : lsd ? 0.5 : 0 };
+  return { N, Fopen, Flsd, F, need, slip, kL: slip ? 2 : 1, kR: slip ? 0 : 1 };
 }
 // 3.5 佈局：動力總成質量與位置（離後軸的距離 m，往前為正；估計值），其餘車重的重心由「Countach 後軸 58%」反推
 const LAYM = { eng: 250, gb: 60, xEng: CD.EX / 10, xGb: { cnt: 1.12, std: -0.45 } };
@@ -635,7 +635,7 @@ const STEPS = [
     ${res([['r-vmax', '極速（估計值）', '取兩者較小'], ['r-t100', '0–100 km/h（估計值）', '7,000 rpm 換檔'], ['r-t200', '0–200 km/h（估計值）', ''], ['r-vpow', '功率打平的車速', ''], ['r-vrev', '5 檔 8,000 rpm 的車速', '']])}
     <canvas class="anim" id="cv-perf" style="height:150px" aria-label="各檔驅動功率與行駛阻力功率對車速"></canvas>
     ${gloss([['P', '最大功率（max power，kW）280（375 bhp，lambocars）。'], ['η', '傳動效率 0.9（估計值）。'], ['C<sub>rr</sub>', '滾動阻力係數（rolling resistance coefficient）0.015（估計值）。'], ['A', '迎風面積（frontal area，m²）1.7（估計值；全寬 1.89 m × 全高 1.07 m × 約 0.85）。'], ['輪胎', 'LP400 原廠 205/70 VR14（前），後輪來源記為 205/70 或 215/70 VR14；滾動半徑 0.32 m（估計值）。V 表示可跑 210 km/h 以上。'], ['宣稱值', 'lambocars 寫極速 316 km/h（原廠宣稱，常被認為偏高，推測）。']])}
-    <ul class="simple small"><li>加速用簡單模型逐步算：引擎扭力曲線、齒比、後輪抓地力上限、每次換檔 0.3 s 沒有動力；沒有算離合器起步打滑與重量轉移。</li></ul>
+    <ul class="simple small"><li>汽車胎和曳引機胎的差別見<a href="#tyre" data-goto="tyre:5">曳引機胎與汽車胎</a>。</li><li>加速用簡單模型逐步算：引擎扭力曲線、齒比、後輪抓地力上限、每次換檔 0.3 s 沒有動力；沒有算離合器起步打滑與重量轉移。</li></ul>
     ${src(SRC.lambo + '（最大功率、極速宣稱值）', 'C<sub>d</sub>、迎風面積與滾動阻力為估計值')}` },
   // ---- 以下是新加的節（序號 15–16；節號見 js/core/chapters.js：1.1、1.2） ----
   { t: '認識 Countach：中置 V12 跑車', e: 'Meet the Countach', s: '認識', shot: [[44, 17, 44], [13, 4, 0]], html: () => `
@@ -1005,7 +1005,7 @@ function updLab() {
       put('c-shift', `n₂ = ${fmt(LAB.nShift)} × ${fmt(i2, 3)} ÷ ${fmt(i1, 3)} = <b>${fmt(n2)} rpm</b>`); break; }
     case 9: { const s = diffCalc();
       put('r-dN', `${fmt(s.N / 1000, 2)} kN`); put('r-dF', `${fmt(s.F / 1000, 2)} kN（需要 ${fmt(s.need / 1000, 2)} kN）`, s.slip);
-      put('r-dS', !s.slip ? '不打滑' : LAB.dk === 'lsd' ? '限滑也不夠：兩輪都打滑，左輪轉得較快' : '打滑：左輪空轉、右輪不動（開放式兩側扭矩相同）', s.slip);
+      put('r-dS', !s.slip ? '不打滑' : LAB.dk === 'lsd' ? '限滑也不夠：左輪空轉、右輪不動（右輪分到的力仍小於需要）' : '打滑：左輪空轉、右輪不動（開放式兩側扭矩相同）', s.slip);
       put('c-dl', `開放式 = 2 × ${fmt(LAB.muL, 2)} × ${fmt(s.N)} = ${fmt(s.Fopen)} N；限滑 = min((μ<sub>左</sub> + μ<sub>右</sub>) N, μ<sub>左</sub> N (1 + ${DF.tbr})) = <b>${fmt(s.Flsd)} N</b>`); break; }
     case 10: { const a = layCalc('cnt'), b = layCalc('std'), c = LAB.lay === 'std' ? b : a;
       put('r-lw', `前 ${fmt((1 - c.rear) * 100)}% ／ 後 ${fmt(c.rear * 100)}%`); put('r-lcg', `後軸前方 ${fmt(c.xcg, 2)} m`);

@@ -1,12 +1,13 @@
 // 原理圖鑑｜引擎頁的 3D 舞台：一顆單缸引擎，零件依步驟裝上；姿勢（活塞高度或曲軸角）、箭頭、標籤、直接拖曳零件、鏡頭
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1300';
-import { evenLights, contactShadow } from './mach-light.js?v=1300';
-import { makeKit } from './engines-models.js?v=1300';
-import { K, u, DIM, BUILD, makePartKit, fade } from './engine-parts.js?v=1300';
-import { makeGas } from './engine-gas.js?v=1300';
-import { slider } from './engine-core.js?v=1300';
+import { limitZoom } from './zoom-limit.js?v=1310';
+import { studioEnv, studioLights } from './lab-look.js?v=1310';
+import { contactShadow } from './mach-light.js?v=1310';
+import { makeKit } from './engines-models.js?v=1310';
+import { K, u, DIM, BUILD, makePartKit, fade } from './engine-parts.js?v=1310';
+import { makeGas } from './engine-gas.js?v=1310';
+import { slider } from './engine-core.js?v=1310';
 
 const DEG = Math.PI / 180, V3 = THREE.Vector3;
 const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -15,7 +16,8 @@ export const MOBILE = () => matchMedia('(max-width: 860px)').matches;
 export function makeStage(canvas, host) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
-  const scene = new THREE.Scene(); evenLights(scene);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene(); studioEnv(renderer, scene); const lamp = studioLights(scene); lamp.fit([0, 3, 0], 16);
   const camera = new THREE.PerspectiveCamera(26, 1, 0.5, 300);
   const controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 6; controls.maxDistance = 120;
   limitZoom(controls, canvas);
@@ -27,9 +29,9 @@ export function makeStage(canvas, host) {
   const parts = {}, crankG = new THREE.Group(), pistonG = new THREE.Group(), headG = new THREE.Group(), camInv = {}; root.add(crankG, pistonG, headG);
   // 每個零件掛在哪一個運動群組、裝上時從哪個方向進來
   const PARENT = { piston: pistonG, pin: pistonG, rings: pistonG, crank: crankG, crankF: crankG, cw: crankG, fly: crankG, lid: headG, plug: headG };
-  const FROM = { floor: [0, -90, 0], lid: [0, 90, 0], plug: [0, 110, 0], piston: [0, -120, 0], pin: [0, 0, 120], rings: [0, -120, 0], rod: [0, 0, 170], crank: [0, 0, -190], crankF: [0, 0, 190], cw: [0, -160, 0], fly: [0, 0, -260], ccase: [0, -170, 0], ccase2: [0, -170, 0], glass: [0, 0, 60], liner: [0, -70, 0] };
+  const FROM = { floor: [0, -90, 0], lid: [0, 90, 0], plug: [0, 110, 0], piston: [0, -120, 0], pin: [0, 0, 120], rings: [0, -120, 0], rod: [0, 0, 170], crank: [0, 0, -190], crankF: [0, 0, 190], cw: [0, -160, 0], fly: [0, 0, -260], ccase: [0, -170, 0], stand: [0, -170, 0], ccase2: [0, -170, 0], glass: [0, 0, 60], liner: [0, -70, 0] };
   const state = {};   // name → { on, k 裝配進度 0–1 }
-  function reg(name, g, parent, from) { parts[name] = g; (parent || PARENT[name] || root).add(g); g.visible = false; if (from) FROM[name] = from; state[name] = { on: false, k: 0, home: g.position.clone() }; return g; }
+  function reg(name, g, parent, from) { if (name === 'stand') g.position.y = u(-100); parts[name] = g; (parent || PARENT[name] || root).add(g); g.visible = false; if (from) FROM[name] = from; state[name] = { on: false, k: 0, home: g.position.clone() }; return g; }
   const need = name => parts[name] || (BUILD[name] ? reg(name, pk.make(name)) : null);
   function show(list, { fresh = [], instant = false } = {}) {
     for (const n of list) need(n);
@@ -116,6 +118,11 @@ export function makeStage(canvas, host) {
   let extra = null;
   function resize() { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); const a0 = camera.aspect; camera.aspect = w / h; camera.updateProjectionMatrix(); kit.outlineMat.uniforms.res.value.set(w, h); gas.setSize(h * renderer.getPixelRatio(), camera.fov); if (view && Math.abs(a0 - camera.aspect) > 0.02) look(view, !tween); }
   new ResizeObserver(resize).observe(host); resize();
+  // 地面：y = null 時不畫；W、D、z 是陰影的寬、深與中心（mm），big = 多缸排的長度（投影範圍跟著放大）
+  let gy = null, gk = '';
+  function setGround(y, { w = 270, d = 170, z = -20, big = 0 } = {}) { shadow.visible = y != null; if (y == null) { gy = null; return; } gy = gy == null ? y : gy + (y - gy) * 0.2; if (Math.abs(gy - y) < 0.05) gy = y; const st = parts.stand && parts.stand.visible; if (st) { w = 330; d = 230; z = -52; }
+    shadow.position.set(0, u(gy) + 0.02, u(z)); shadow.scale.set(w / 270, d / 170, 1); const k = String(big); if (k !== gk) { gk = k; lamp.fit([0, 3, 0], 16 + u(big) / 2); }
+    if (st) { const H = Math.max(14, -100 - gy); parts.stand.children.forEach(m => { if (m.userData.foot) m.position.y = u(-H); else if (m.userData.leg) { m.position.y = u(-6); m.scale.y = Math.max(1, H - 11); } }); } }
   let sh = 0;
   function render(dt) {
     renderer.setClearColor(document.documentElement.dataset.mode === 'dark' ? 0x161b22 : 0xffffff, 1);
@@ -124,5 +131,5 @@ export function makeStage(canvas, host) {
     sh += dt * 70; pose.shake *= Math.exp(-dt * 7); root.position.set(u(Math.sin(sh) * pose.shake + pose.sx), u(Math.sin(sh * 1.3 + 1) * pose.shake + pose.sy), 0);
     renderer.render(scene, camera); drawLabels();
   }
-  return { renderer, scene, camera, controls, root, kit, pk, parts, state, swap, reg, need, show, pose, apply, gas, arrow, line, jet, clearMarks, labels, relabel, handles, look, resize, render, setSteps: n => { gas.vol.material.defines.STEPS = n; gas.vol.material.needsUpdate = true; }, setExtra: f => { extra = f; }, setGround: y => { shadow.position.y += (u(y) - shadow.position.y) * 0.2; }, headG, pistonG, crankG, shadow, proj, get dragging() { return drag && drag.h.id; }, get view() { return view; }, isBusy: () => !!tween };
+  return { renderer, scene, camera, controls, root, kit, pk, parts, state, swap, reg, need, show, pose, apply, gas, arrow, line, jet, clearMarks, labels, relabel, handles, look, resize, render, setSteps: n => { gas.vol.material.defines.STEPS = n; gas.vol.material.needsUpdate = true; }, setExtra: f => { extra = f; }, setGround, headG, pistonG, crankG, shadow, proj, get dragging() { return drag && drag.h.id; }, get view() { return view; }, isBusy: () => !!tween };
 }

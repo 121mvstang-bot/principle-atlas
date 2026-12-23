@@ -1,19 +1,19 @@
 // 原理圖鑑｜引擎（#engine）：同一顆單缸引擎從空桶長成完整引擎。章節、小步、說明欄、舞台按鈕、迴圈都在這裡；
 // 物理 engine-core.js、3D engine-stage.js／engine-parts.js／engine-gas.js、各章內容 engine-ch1.js…；第 5 章沿用 engines-lab.js（engine-ch5.js 接上）。
 // 連結：data-goto="engine:3.4" = 第 3 章第 4 步；舊連結 engines:N → 第 5 章第 N 型（router.js 轉過來）。
-import { makeStage, MOBILE } from './engine-stage.js?v=1300';
-import { makeChart } from './engine-chart.js?v=1300';
-import { onFirstVisit } from '../core/first-visit.js?v=1300';
-import { regGauge } from './engine-extra.js?v=1300';
-import { chapter1 } from './engine-ch1.js?v=1300';
-import { chapter2 } from './engine-ch2.js?v=1300';
-import { chapter3 } from './engine-ch3.js?v=1300';
-import { chapter4 } from './engine-ch4.js?v=1300';
-import { chapter5 } from './engine-ch5.js?v=1300';
-import { mountHead } from './engine-head.js?v=1300';
-import { loadSingle, applySingle } from './engine-cad.js?v=1300';
-import { BUILD } from './engine-parts.js?v=1300';
-import { makeCycle } from './engine-cycle.js?v=1300';
+import { makeStage, MOBILE } from './engine-stage.js?v=1310';
+import { makeChart } from './engine-chart.js?v=1310';
+import { onFirstVisit } from '../core/first-visit.js?v=1310';
+import { regGauge } from './engine-extra.js?v=1310';
+import { chapter1 } from './engine-ch1.js?v=1310';
+import { chapter2 } from './engine-ch2.js?v=1310';
+import { chapter3 } from './engine-ch3.js?v=1310';
+import { chapter4 } from './engine-ch4.js?v=1310';
+import { chapter5 } from './engine-ch5.js?v=1310';
+import { mountHead } from './engine-head.js?v=1310';
+import { loadSingle, applySingle } from './engine-cad.js?v=1310';
+import { BUILD } from './engine-parts.js?v=1310';
+import { makeCycle } from './engine-cycle.js?v=1310';
 
 const $ = id => document.getElementById(id), canvas = $('encanvas'), host = canvas && canvas.parentElement, info = $('eninfo'), sec = document.querySelector('[data-view="engine"].view');
 const ICON = { spark: '<path d="M13 3 5 13.5h5.5L10 21l8.5-11H13z"/>', reload: '<path d="M19 12a7 7 0 1 1-2.2-5.1M17 3v4.2h-4.2"/>', lid: '<path d="M4 9h16M7 9V6h10v3M6 13v6h12v-6"/>', play: '<path d="M8 5v14l11-7z"/>', pause: '<path d="M8 5v14M16 5v14"/>', stop: '<path d="M7 7h10v10H7z"/>', view: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>' };
@@ -45,7 +45,7 @@ async function init() {
 
   // ---------- 章節 ----------
   const CH = [chapter1(X), chapter2(X), chapter3(X), chapter4(X), chapter5(X)];
-  const TITLES = [['從爆炸到轉動'], ['四個行程'], ['燃燒與燃料'], ['轉得更順、更久'], ['引擎種類']];
+  const TITLES = [['爆炸與轉動'], ['四個行程'], ['燃燒與燃料'], ['轉得更順、更久'], ['引擎種類']];
   let ci = 0, si = 0, cur = null;
 
   // ---------- 舞台上的按鈕、提示 ----------
@@ -67,8 +67,8 @@ async function init() {
   function render() {
     const c = CH[ci], s = cur, last = si === c.steps.length - 1, nx = !last ? c.steps[si + 1] : CH[ci + 1] ? CH[ci + 1].steps[0] : null, pv = si ? c.steps[si - 1] : ci ? CH[ci - 1].steps[CH[ci - 1].steps.length - 1] : null;
     info.innerHTML = `${nav()}<div class="step-body en-body"><div class="step-k">第 ${ci + 1} 章　${c.name}　${ci + 1}.${si + 1}</div><h3>${s.t}</h3>
-      ${s.prob ? `<p class="en-prob"><span>問題</span>${s.prob}</p>` : ''}${s.html()}
-      ${s.concept ? window.LINK.usedIn(s.concept) : ''}${s.next ? `<p class="en-next"><span>還差一步</span>${s.next}</p>` : ''}</div>
+      ${s.prob ? `<p class="lab-open">${s.prob}</p>` : ''}${s.html()}
+      ${s.concept ? window.LINK.usedIn(s.concept) : ''}${s.next ? `<p class="en-next">${s.next}</p>` : ''}</div>
       <div class="step-nav"><button type="button" class="tool-btn" data-go="-1" ${pv ? '' : 'disabled'}>← ${pv ? pv.s : '上一步'}</button><button type="button" class="tool-btn primary" data-go="1" ${nx ? '' : 'disabled'}>${!nx ? '全部看完了' : last ? `第 ${ci + 2} 章：${TITLES[ci + 1][0]} →` : `${nx.t.split('：').pop()} →`}</button></div>`;
     info.scrollTop = 0; const b = info.querySelector('.en-steps [aria-selected="true"]'), p = b && b.parentElement; if (p && p.scrollWidth > p.clientWidth) p.scrollLeft = b.offsetLeft - p.clientWidth / 2 + b.offsetWidth / 2;
   }
@@ -115,7 +115,7 @@ async function init() {
   const frame = () => { const now = performance.now(), raw = now - last, dt = Math.min(raw / 1000, 0.05); last = now; if (document.hidden || !active() || X.freeze) return; step(dt);
     if (raw < 400) { acc += raw; if (++slowN >= 45) { if (acc / slowN > 30 && q < 3) { q++; if (q === 1) { stage.renderer.setPixelRatio(1); stage.resize(); } else stage.setSteps(q === 2 ? 16 : 11); } slowN = 0; acc = 0; } } };
   const step = X.dbg.step = dt => { if (X.ext) { if ((cT += dt) > 0.03) { cT = 0; const c = X.chart.obj; if (c) { cur.plot(c); c.draw(); } } if (X.typesLab && X.typesLab.frozen) X.typesLab.tick(dt); return; }
-    cur.tick(dt); stage.setGround(cur.ground ? cur.ground() : -102); stage.gas.tick(dt, stage.camera, X.flow || 1); relabel(); stage.render(dt); if ((cT += dt) > 0.03) { cT = 0; const c = X.chart.obj; if (c && c.draw && info.contains(info.querySelector('#en-cv'))) { cur.plot(c); if (!cur.rawPlot) c.draw(); } drawBar(); } };
+    cur.tick(dt); stage.setGround(cur.ground ? cur.ground() : -102, cur.foot ? cur.foot() : {}); stage.gas.tick(dt, stage.camera, X.flow || 1); relabel(); stage.render(dt); if ((cT += dt) > 0.03) { cT = 0; const c = X.chart.obj; if (c && c.draw && info.contains(info.querySelector('#en-cv'))) { cur.plot(c); if (!cur.rawPlot) c.draw(); } drawBar(); } };
   X.dbg.freeze = v => { X.freeze = v; if (X.typesLab) X.typesLab.frozen = v; last = performance.now(); };
-  import('./loop-guard.js?v=1300').then(m => m.guardLoop(stage.renderer, canvas, frame));
+  import('./loop-guard.js?v=1310').then(m => m.guardLoop(stage.renderer, canvas, frame));
 }

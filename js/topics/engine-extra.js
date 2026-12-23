@@ -1,9 +1,10 @@
 // 原理圖鑑｜引擎頁的附加零件：壓力表（刻度為貼圖）
 import * as THREE from 'three';
-import { u, cyl, at, merge, COL } from './engine-parts.js?v=1300';
+import { lookMat } from './lab-look.js?v=1310';
+import { u, cyl, at, merge, COL } from './engine-parts.js?v=1310';
 export function regGauge(stage) {
   const G = new THREE.Group(); G.userData.mats = [];
-  const toon = (g, c) => { const m = new THREE.MeshToonMaterial({ color: c, gradientMap: stage.kit.gradientMap }); m.userData.base = 1; G.userData.mats.push(m); const x = new THREE.Mesh(g, m), o = new THREE.Mesh(g, stage.kit.outlineMat); o.userData.outline = true; o.raycast = () => {}; x.add(o); x.userData.part = 'gauge'; G.add(x); return x; };
+  const toon = (g, c) => { const m = lookMat(c); m.userData.base = 1; G.userData.mats.push(m); const x = new THREE.Mesh(g, m), o = new THREE.Mesh(g, stage.kit.outlineMat); o.userData.outline = true; o.raycast = () => {}; x.add(o); x.userData.part = 'gauge'; G.add(x); return x; };
   const cx = 86, cy = 205, r = 20;
   toon(merge([at(cyl(3, 24, 'x', 14), 57, cy, -4), at(cyl(5, 6, 'x', 6), 50, cy, -4)]), COL.brass); toon(at(cyl(r, 9, 'z', 40), cx, cy, -4), COL.steel);
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.arc(128, 128, 126, 0, 7); g.fill(); g.strokeStyle = '#17202b'; g.fillStyle = '#17202b'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 30px "IBM Plex Mono", monospace';

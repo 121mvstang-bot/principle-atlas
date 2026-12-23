@@ -4,10 +4,11 @@
 // 模型：js/topics/engines-models.js；文字：js/topics/engines-data.js；網址 #engines、data-goto="engines:N"（N = TYPES 索引）。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1300';
-import { evenLights, contactShadow } from './mach-light.js?v=1300';
-import { makeKit, recip, steam, rotary, SPECS, PARTS, PH, PH_NAME, TAU, DEG } from './engines-models.js?v=1300';
-import { TYPES, SRC } from './engines-data.js?v=1300';
+import { limitZoom } from './zoom-limit.js?v=1310';
+import { contactShadow } from './mach-light.js?v=1310';
+import { studioEnv, studioLights } from './lab-look.js?v=1310';
+import { makeKit, recip, steam, rotary, SPECS, PARTS, PH, PH_NAME, TAU, DEG } from './engines-models.js?v=1310';
+import { TYPES, SRC } from './engines-data.js?v=1310';
 
 
 // 由 engine-lab.js 在第一次進第 5 章時呼叫。host：{ canvas, info（說明欄）, active() }
@@ -20,7 +21,7 @@ export function mountTypes({ canvas, info, active }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   const scene = new THREE.Scene();
-  evenLights(scene);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; studioEnv(renderer, scene); const lamp = studioLights(scene);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 200);
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 2; controls.maxDistance = 60;
@@ -45,6 +46,7 @@ export function mountTypes({ canvas, info, active }) {
   let tween = null;
   function frame(instant) {
     const T = TYPES[st.idx], d = VIEW[T.spec === 'boxer' ? 'boxer' : T.kind] || VIEW.recip, m = cur;
+    lamp.fit(m.center.toArray(), m.radius * 1.05);
     const dir = new THREE.Vector3(...d).normalize(), asp = camera.aspect || 1;
     const fit = m.radius / Math.sin(camera.fov * DEG / 2) * (asp < 1 ? 1.15 / Math.max(asp, 0.55) : 1.05);
     const p = m.center.clone().add(dir.multiplyScalar(fit)), t = m.center.clone();
@@ -205,7 +207,7 @@ export function mountTypes({ canvas, info, active }) {
     ms.forEach((m, k) => { if (k && a === b) return; const n = m.cyls.length, s = Math.cbrt(4 / n), bb = m.bounds, w = (bb.max.x - bb.min.x) * s; m.group.scale.setScalar(s); scene.add(m.group); m.setCut(st.cut); out.push({ m, s, w, n }); });
     const gap = 1.3, W = out.reduce((t, o) => t + o.w, 0) + gap * (out.length - 1); x = -W / 2; for (const o of out) { const bb = o.m.bounds; o.m.group.position.set(x - bb.min.x * o.s, -bb.min.y * o.s, -(bb.min.z + bb.max.z) / 2 * o.s); x += o.w + gap; const z = bb.getSize(new THREE.Vector3()); o.L = o.w; o.B = z.z * o.s; o.H = z.y * o.s; }
     pair = out; lab.innerHTML = ''; labs = out.map((o, k) => { const d = document.createElement('div'); d.className = 'slab eg-cn'; d.textContent = TYPES[k ? b : a].s; lab.appendChild(d); const an = new THREE.Object3D(); an.position.set((o.m.bounds.min.x + o.m.bounds.max.x) / 2, o.m.bounds.max.y + 0.4, 0); o.m.group.children.filter(c => c.userData.an).forEach(c => o.m.group.remove(c)); an.userData.an = 1; o.m.group.add(an); return { el: d, obj: an, n: -1 }; });
-    const H = Math.max(...out.map(o => o.H)); for (const o of out) twins.add(o.m.group); const asp = camera.aspect || 1, f = Math.tan(camera.fov * DEG / 2), d = Math.max(H / 2 / f, W / 2 / (f * asp)) * 1.25, t = new THREE.Vector3(0, H * 0.46, 0), p = t.clone().add(new THREE.Vector3(-0.42, 0.36, 1).normalize().multiplyScalar(d)); tween = { k: 0, p0: camera.position.clone(), t0: controls.target.clone(), p, t };
+    const H = Math.max(...out.map(o => o.H)); lamp.fit([0, H / 2, 0], Math.max(W, H) * 0.6); for (const o of out) twins.add(o.m.group); const asp = camera.aspect || 1, f = Math.tan(camera.fov * DEG / 2), d = Math.max(H / 2 / f, W / 2 / (f * asp)) * 1.25, t = new THREE.Vector3(0, H * 0.46, 0), p = t.clone().add(new THREE.Vector3(-0.42, 0.36, 1).normalize().multiplyScalar(d)); tween = { k: 0, p0: camera.position.clone(), t0: controls.target.clone(), p, t };
     return out.map(o => ({ L: o.L, B: o.B, H: o.H, n: o.n, fires: o.m.cyls.map(c => c.F / DEG) })); }
   const clock = new THREE.Clock(); let pT = 0;
   const tick = dt => {

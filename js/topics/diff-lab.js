@@ -3,11 +3,11 @@
 // 顏色：橘 = 殼與盤形齒輪（輸入）、黃 = 行星小齒輪、藍 = 左、綠 = 右。車輛左側在畫面左邊，前進方向是 −z（遠離鏡頭）。
 // 3–6 步用曳引機頁的 CAD 零件（tr-cad.js loadDrivetrain）；荷重、附著係數與曳引機 5.2 相同（tractor-lab.js VEH、dlCalc），限滑的扭矩偏配比與汽車 3.3 相同。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1300';
-import { contactShadow } from './mach-light.js?v=1300';
-import { profile } from './gear-geo.js?v=1300';
-import { hydKit, C as HC, TAU, clamp, lerp, lathe, ringG, rodG } from './hyd-kit.js?v=1300';
-import { loadDrivetrain } from './tr-cad.js?v=1300';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1310';
+import { contactShadow } from './mach-light.js?v=1310';
+import { profile } from './gear-geo.js?v=1310';
+import { hydKit, C as HC, TAU, clamp, lerp, lathe, ringG, rodG } from './hyd-kit.js?v=1310';
+import { loadDrivetrain } from './tr-cad.js?v=1310';
 
 const C = { in: '#f2a33a', in2: '#f6bf73', pl: '#f3d65c', L: '#5b8def', R: '#4dab8c', steel: '#c9d1da', dark: '#8b96a3', ink: '#5a5f68', tyre: '#4a4f57', rim: '#e9b949', bad: '#e8590c', ok: '#2f8f6c', ice: '#cfe6f5', soil: '#c9a27c', board: '#eef1f5' };
 // ---------- 規格 ----------
@@ -189,9 +189,9 @@ function init() {
     if (k === 2) return { c: [lerp(0, -1.6, s.ex), 0, 0], w: lerp(11, 19.5, s.ex), h: 9.8, dir: [0.42, 0.34, 1] }; if (k === 3) return { c: [0, 0, 0], w: 13, h: 7.6, dir: [0.3, 0.3, 1] }; if (k === 4) return { c: [0, 0, 0], w: 14, h: 8, dir: [0.42, 0.5, 1] };
     return s.type === 'worm' ? { c: [0, 0, 0], w: 10.4, h: 7.2, dir: [0.3, 0.3, 1] } : s.type === 'plate' ? { c: [0, 0, 0], w: 12.4, h: 7, dir: [0.25, 0.28, 1] } : { c: [0, 0, 0], w: 11, h: 8.8, dir: [0.4, 0.32, 1] }; }
   const scale = k => { const K = k === 2 ? 5.4 : k < 5 ? 2.9 : s.type === 'plate' ? 6.6 : 5; S3.scale.setScalar(K); };
-  function type6() { lab.put('df-tb', TTXT[s.type]); scale(5); if (s.type === 'worm') { note.textContent = '蝸輪式：齒形示意'; } else note.textContent = s.type === 'plate' ? '摩擦片間隙放大示意' : ''; floor(0, 9, s.type === 'plate' ? -3.4 : -4); if (cad) layout(); lab.frame(); }
+  function type6() { lab.put('df-tb', TTXT[s.type]); scale(5); if (s.type === 'worm') { note.textContent = '蝸輪式：齒形示意'; } else note.textContent = s.type === 'plate' ? '摩擦片間隙放大示意' : s.type === 'lock' ? '差速鎖的爪形為示意' : ''; floor(0, 9, s.type === 'plate' ? -3.4 : -4); if (cad) layout(); lab.frame(); }
   let kk = -1;
-  function enter(k) { const re = kk !== k; kk = k; G1.visible = k === 0; G2.visible = k === 1; G3.visible = k >= 2; GV.visible = k === 3 || k === 4; GR.visible = k === 4; fA.forEach(o => { o.visible = k === 4; }); LV.a.on = LV.b.on = LV.k.on = k === 4; LV.L.on = LV.R.on = LV.c.on = true; Q.lab.forEach(l => { l.on = false; }); note.textContent = ''; lab.setCut(k === 2 && s.cut === '0' ? [] : HALF); const B = (id, f, show, set) => lab.bind(id, () => s[f], show, v => { s[f] = v; if (set) set(v); });
+  function enter(k) { const re = kk !== k; kk = k; G1.visible = k === 0; G2.visible = k === 1; G3.visible = k >= 2; GV.visible = k === 3 || k === 4; GR.visible = k === 4; fA.forEach(o => { o.visible = k === 4; }); LV.a.on = LV.b.on = LV.k.on = k === 4; LV.L.on = LV.R.on = LV.c.on = true; Q.lab.forEach(l => { l.on = false; }); note.textContent = k === 4 ? '差速鎖的爪形為示意' : ''; lab.setCut(k === 2 && s.cut === '0' ? [] : HALF); const B = (id, f, show, set) => lab.bind(id, () => s[f], show, v => { s[f] = v; if (set) set(v); });
     if (k === 0) { B('df-s', 'S', v => `${fmt(v, 1)} m`); B('df-r', 'R', v => `${fmt(v, 1)} m`); lab.bindSeg('df-ax', () => s.axle, v => { s.axle = v; }); floor(0, 0, 0); hints([L1.g]); }
     if (k === 1) { if (re) { st2.x1 = st2.x2 = 0; } lab.bind('df-x', () => (st2.x1 + st2.x2) / 2 * UM, v => `${fmt(v)} mm`, setX); lab.bindSeg('df-m', () => s.mode, v => { s.mode = v; st2.x1 = st2.x2 = 0; lab.sync(); }); B('df-f', 'F', v => `${fmt(v)} N`); floor(0, 19, -r2 - 1.3); hints([L2.g, L2.g2]); }
     if (k >= 2 && !cad && !msg.on) { msg.on = true; loadDrivetrain().then(c => { build(c); msg.on = false; scale(lab.step); lab.dirty(); }).catch(e => { console.error('diff CAD', e); msg.set('零件模型讀取失敗，請重新整理。'); }); }

@@ -1,8 +1,9 @@
 // 原理圖鑑｜引擎頁的缸頭與配氣：缸頭（後半、剖開進排氣道）、氣門、彈簧、凸輪、正時鏈條；二行程的汽缸與長裙活塞
 // 樞軸：缸頭零件 = 缸頭底面中心（跟著 headG）；其餘同 engine-parts.js。
 import * as THREE from 'three';
-import { u, DIM, BUILD, COL, lathe, halfLathe, sectionCaps, cyl, box, at, merge, extrude } from './engine-parts.js?v=1300';
-import { valveLift, VT } from './engine-core.js?v=1300';
+import { lookMat } from './lab-look.js?v=1310';
+import { u, DIM, BUILD, COL, lathe, halfLathe, sectionCaps, cyl, box, at, merge, extrude } from './engine-parts.js?v=1310';
+import { valveLift, VT } from './engine-core.js?v=1310';
 const poly = p => { const s = new THREE.Shape(); p.forEach((q, i) => s[i ? 'lineTo' : 'moveTo'](u(q[0]), u(q[1]))); s.closePath(); return s; };
 const sm = (pts, n = 14) => new THREE.SplineCurve(pts.map(p => new THREE.Vector2(p[0], p[1]))).getPoints(n).map(p => [p.x, p.y]);
 const VI = DIM.valve.in, VE = DIM.valve.ex, DECK = 74;
@@ -78,7 +79,7 @@ export function mountHead(stage) {
   const CAMS = [['camI', 'in', VI.x], ['camE', 'ex', VE.x]];
   for (const [n, kind, x] of CAMS) { const inner = pk.make(n, camSpec(n, kind, null)), g = new THREE.Group(); g.add(inner); g.userData.mats = inner.userData.mats; stage.reg(n, g, headG, FROM[n]); state[n].home.set(u(x), u(DC.y), 0); cam[kind] = { inner, lobe: inner.children[0] }; }
   // 鏈條：鏈節沿兩個鏈輪的外公切線與圓弧走
-  const NMAX = 160, lm = new THREE.MeshToonMaterial({ color: COL.chain, gradientMap: stage.kit.gradientMap }), lg = new THREE.InstancedMesh(new THREE.BoxGeometry(u(6.6), u(3.4), u(6)), lm, NMAX), cg = new THREE.Group(); lg.frustumCulled = false; lg.raycast = () => {}; lm.userData.base = 1; cg.add(lg); cg.userData.mats = [lm]; stage.reg('chain', cg, root, FROM.chain);
+  const NMAX = 160, lm = lookMat(COL.chain), lg = new THREE.InstancedMesh(new THREE.BoxGeometry(u(6.6), u(3.4), u(6)), lm, NMAX), cg = new THREE.Group(); lg.frustumCulled = false; lg.raycast = () => {}; lm.userData.base = 1; cg.add(lg); cg.userData.mats = [lm]; stage.reg('chain', cg, root, FROM.chain);
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1), V = new THREE.Vector3(), O = new THREE.Vector3(1, 1, 1);
   function chainPath() { const x = VI.x, y = pose.yHead + DC.y, D = Math.hypot(x, y), t = Math.atan2(y, x), b = Math.acos((CH.rs - CH.rc) / D), s = Math.sqrt(D * D - (CH.rs - CH.rc) ** 2), top = 2 * (Math.PI - b), bot = 2 * b; return { x, y, s, nL: t + Math.PI - b, nR: t - Math.PI + b, top, bot, len: 2 * s + CH.rs * top + CH.rc * bot }; }
   const on = (a, r, x, y) => [x + r * Math.cos(a), y + r * Math.sin(a)];

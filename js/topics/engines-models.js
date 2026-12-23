@@ -2,6 +2,7 @@
 // 每個模型：build(kit) → { group, update(θ, dt), setCut(on), rows（時序圖列）, phaseAt(row, θ), span（時序圖橫軸，度）, labels, cyl（多缸資料） }
 // θ = 曲軸（偏心軸）轉角，rad，持續增加。尺寸為示意比例（同一套：曲柄半徑 0.42、連桿 1.45、缸徑 1.0），不是特定引擎的實際尺寸。
 import * as THREE from 'three';
+import { lookMat } from './lab-look.js?v=1310';
 
 export const TAU = Math.PI * 2, DEG = Math.PI / 180;
 // 行程顏色：和曳引機 2.1 相同（進氣、壓縮、動力、排氣）；蒸汽：進汽、膨脹、排汽
@@ -80,7 +81,7 @@ function partKit(kit) {
   const mats = {};
   const mat = (pk, color, o = {}) => {
     const key = pk + '|' + color + (o.ghost ? '|g' : '') + (o.side ? '|d' : '');
-    if (!mats[key]) { const m = new THREE.MeshToonMaterial({ color, gradientMap: kit.gradientMap, side: o.side ? THREE.DoubleSide : THREE.FrontSide });
+    if (!mats[key]) { const m = lookMat(color, { side: o.side ? THREE.DoubleSide : THREE.FrontSide });
       if (o.ghost) { m.transparent = true; m.opacity = 1; m.userData.ghostable = true; }
       m.userData.pk = pk; mats[key] = m; }
     return mats[key];
@@ -88,13 +89,15 @@ function partKit(kit) {
   // M：網格＋描邊；pk = 零件 key（PARTS）
   const M = (geom, pk, color, o = {}) => {
     const m = new THREE.Mesh(geom, o.material || mat(pk, color, o));
-    m.userData.pk = pk;
+    m.userData.pk = pk; if (!o.ghost && o.outline !== false) m.castShadow = m.receiveShadow = true;
     if (o.outline !== false) { const ol = new THREE.Mesh(geom, kit.outlineMat); ol.raycast = () => {}; ol.userData.outline = true; m.add(ol); }
     return m;
   };
   return { mats, mat, M };
 }
 
+// 氣體：半亮的霧面材質，顏色不被環境光洗掉
+const gasMat = (c, o = {}) => { const m = new THREE.MeshLambertMaterial({ color: c, ...o }); m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, diffuseColor.rgb, 0.6);\n#include <opaque_fragment>'); }; return m; };
 const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
 const cylX = (r, len, seg = 24) => { const g = new THREE.CylinderGeometry(r, r, len, seg); g.rotateZ(Math.PI / 2); return g; };   // 軸沿 x
 const cylZ = (r, len, seg = 24) => { const g = new THREE.CylinderGeometry(r, r, len, seg); g.rotateX(Math.PI / 2); return g; };   // 軸沿 z
@@ -129,7 +132,7 @@ export function recip(kit, spec) {
   const P = partKit(kit), { M } = P, two = spec.stroke === 2;
   const group = new THREE.Group(), crankG = new THREE.Group(); group.add(crankG);
   const cyls = spec.cyls.map(c => ({ ...c, a: c.a * DEG, F: c.F * DEG }));
-  const C = { steel: '#c3cad3', crank: '#8d99a6', piston: '#dee2e6', rod: '#adb5bd', head: '#5c7cfa', block: '#748ffc', liner: '#bac8ff', cc: '#91a7ff', valve: '#495057', cam: '#fab005', fly: '#868e96' };
+  const C = { steel: '#aeb8c3', crank: '#5b80bd', piston: '#bcc4cd', rod: '#4b9c8d', head: '#7f90a3', block: '#97a1ac', liner: '#46525f', cc: '#97a1ac', cam: '#c99a28', fly: '#66707c' };   // 和第 1–4 章同一種零件同一個顏色
   const xs = cyls.map(c => c.x), x0 = Math.min(...xs) - 0.75, x1 = Math.max(...xs) + 0.75;
   // 曲軸：主軸＋每個曲柄銷兩片曲柄臂（含配重）
   const main = M(cylX(0.15, x1 - x0 + 0.9), 'crank', C.crank); main.position.x = (x0 + x1) / 2 + 0.15; crankG.add(main);
@@ -170,7 +173,7 @@ export function recip(kit, spec) {
     // 汽缸蓋（剖切時半透明）
     const hd = M(box(bw * 0.98, 0.62, 1.3), 'head', C.head, { ghost: true }); hd.position.y = G.hb + 0.31; cg.add(hd); ghosts.push(hd);
     // 汽缸內氣體
-    const gm = new THREE.MeshToonMaterial({ color: PH.in, gradientMap: kit.gradientMap }); gm.userData.pk = 'gas';
+    const gm = gasMat(PH.in); gm.userData.pk = 'gas';
     const gg = new THREE.CylinderGeometry(G.RB - 0.04, G.RB - 0.04, 1, 28); gg.translate(0, 0.5, 0);
     const gas = new THREE.Mesh(gg, gm); gas.userData.pk = 'gas'; cg.add(gas); u.gas = gas; u.gmat = gm;
     // 火星塞與火花
@@ -180,7 +183,7 @@ export function recip(kit, spec) {
     if (!two) {
       // 氣門（進氣 +z、排氣 −z）、雙頂置凸輪軸
       u.valves = [];
-      for (const [k, z, col] of [['vin', 0.22, '#4dabf7'], ['vex', -0.22, '#868e96']]) {
+      for (const [k, z, col] of [['vin', 0.22, '#3f8fdc'], ['vex', -0.22, '#d0622f']]) {
         const vg = new THREE.Group(); vg.position.z = z; cg.add(vg);
         const st = M(new THREE.CylinderGeometry(0.035, 0.035, 0.5, 10), k, col); st.position.y = G.hb + 0.27; vg.add(st);
         const dk = M(new THREE.CylinderGeometry(0.17, 0.09, 0.06, 24), k, col); dk.position.y = G.hb + 0.03; vg.add(dk);
@@ -278,43 +281,43 @@ export function steam(kit) {
   const zc = L + Lp, z0 = zc - r - 0.22, z1 = zc + r + 0.22;     // 汽缸內部範圍
   const ghosts = [];
   // 機座、軸承座
-  const bed = M(box(1.6, 0.18, 4.4), 'bed', '#adb5bd'); bed.position.set(0.1, -1.44, 1.5); group.add(bed);
-  for (const x of [-0.55, 0.45]) { const b = M(box(0.3, 1.28, 0.6), 'bed', '#adb5bd'); b.position.set(x, -0.71, 0); group.add(b); }
+  const bed = M(box(1.6, 0.18, 4.4), 'bed', '#4e5763'); bed.position.set(0.1, -1.44, 1.5); group.add(bed);
+  for (const x of [-0.55, 0.45]) { const b = M(box(0.3, 1.28, 0.6), 'bed', '#4e5763'); b.position.set(x, -0.71, 0); group.add(b); }
   // 曲軸（單曲柄）、飛輪、偏心輪
-  { const sh = M(cylX(0.15, 2.2), 'crank', '#8d99a6'); sh.position.x = 0.05; crankG.add(sh); }
+  { const sh = M(cylX(0.15, 2.2), 'crank', '#5b80bd'); sh.position.x = 0.05; crankG.add(sh); }
   const th0 = new THREE.Group(); crankG.add(th0);
-  const pin = M(cylX(0.13, 0.28), 'crank', '#8d99a6'); pin.position.y = r; th0.add(pin);
-  for (const s of [-1, 1]) { const w = M(box(0.1, r + 0.4, 0.42), 'crank', '#8d99a6'); w.position.set(s * 0.19, (r + 0.18 - 0.22) / 2, 0); th0.add(w); }
+  const pin = M(cylX(0.13, 0.28), 'crank', '#5b80bd'); pin.position.y = r; th0.add(pin);
+  for (const s of [-1, 1]) { const w = M(box(0.1, r + 0.4, 0.42), 'crank', '#5b80bd'); w.position.set(s * 0.19, (r + 0.18 - 0.22) / 2, 0); th0.add(w); }
   const fly = new THREE.Group(); fly.position.x = -0.95; crankG.add(fly);
-  fly.add(M(new THREE.TorusGeometry(1.15, 0.1, 10, 64).rotateY(Math.PI / 2), 'flywheel', '#868e96'));
-  fly.add(M(cylX(0.22, 0.2), 'flywheel', '#868e96'));
-  for (let k = 0; k < 6; k++) { const sp = M(box(0.07, 1.1, 0.1), 'flywheel', '#868e96'); const g = new THREE.Group(); g.rotation.x = k * Math.PI / 3; sp.position.y = 0.6; g.add(sp); fly.add(g); }
+  fly.add(M(new THREE.TorusGeometry(1.15, 0.1, 10, 64).rotateY(Math.PI / 2), 'flywheel', '#66707c'));
+  fly.add(M(cylX(0.22, 0.2), 'flywheel', '#66707c'));
+  for (let k = 0; k < 6; k++) { const sp = M(box(0.07, 1.1, 0.1), 'flywheel', '#66707c'); const g = new THREE.Group(); g.rotation.x = k * Math.PI / 3; sp.position.y = 0.6; g.add(sp); fly.add(g); }
   const ecc = M(cylX(0.24, 0.1), 'ecc', '#fab005'); ecc.position.set(-0.32, 0.12, 0); crankG.add(ecc);
   // 導軌、十字頭、活塞桿、活塞
   for (const y of [-0.24, 0.24]) { const gd = M(box(0.34, 0.06, 1.25), 'guide', '#adb5bd'); gd.position.set(0, y, (L - r + L + r) / 2); group.add(gd); }
   const xh = M(box(0.3, 0.36, 0.3), 'xhead', '#fab005'); group.add(xh);
   const prod = M(cylZ(0.055, Lp), 'prod', '#c3cad3'); group.add(prod);
-  const pis = M(cylZ(R - 0.02, 0.24, 32), 'piston', '#dee2e6'); group.add(pis);
+  const pis = M(cylZ(R - 0.02, 0.24, 32), 'piston', '#bcc4cd'); group.add(pis);
   // 汽缸（剖切：半筒）、前後缸蓋
-  const scyl = M(new THREE.CylinderGeometry(R + 0.04, R + 0.04, z1 - z0, 36, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), 'scyl', '#bac8ff', { side: true });
+  const scyl = M(new THREE.CylinderGeometry(R + 0.04, R + 0.04, z1 - z0, 36, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), 'scyl', '#97a1ac', { side: true });
   scyl.position.z = (z0 + z1) / 2; group.add(scyl);
-  const scylFull = M(cylZ(R + 0.06, z1 - z0, 36), 'scyl', '#748ffc'); scylFull.position.z = (z0 + z1) / 2; group.add(scylFull);
-  for (const z of [z0 - 0.05, z1 + 0.05]) { const cv = M(cylZ(R + 0.1, 0.1, 36), 'scyl', '#748ffc'); cv.position.z = z; group.add(cv); }
-  const gland = M(cylZ(0.12, 0.16), 'scyl', '#748ffc'); gland.position.z = z0 - 0.18; group.add(gland);
+  const scylFull = M(cylZ(R + 0.06, z1 - z0, 36), 'scyl', '#97a1ac'); scylFull.position.z = (z0 + z1) / 2; group.add(scylFull);
+  for (const z of [z0 - 0.05, z1 + 0.05]) { const cv = M(cylZ(R + 0.1, 0.1, 36), 'scyl', '#97a1ac'); cv.position.z = z; group.add(cv); }
+  const gland = M(cylZ(0.12, 0.16), 'scyl', '#97a1ac'); gland.position.z = z0 - 0.18; group.add(gland);
   // 兩側汽室氣體
-  const gmA = new THREE.MeshToonMaterial({ color: PH.st, gradientMap: kit.gradientMap }), gmB = gmA.clone();
+  const gmA = gasMat(PH.st), gmB = gasMat(PH.st);
   const gGeo = new THREE.CylinderGeometry(R - 0.04, R - 0.04, 1, 28); gGeo.translate(0, 0.5, 0); gGeo.rotateX(Math.PI / 2);
   const gasH = new THREE.Mesh(gGeo, gmA), gasC = new THREE.Mesh(gGeo, gmB); gasH.userData.pk = gasC.userData.pk = 'gas'; group.add(gasH, gasC);
   // 汽門室、滑閥、通道
-  const chest = M(box(0.62, 0.42, 1.3), 'chest', '#5c7cfa', { ghost: true }); chest.position.set(0, R + 0.3, zc); group.add(chest); ghosts.push(chest);
+  const chest = M(box(0.62, 0.42, 1.3), 'chest', '#7f90a3', { ghost: true }); chest.position.set(0, R + 0.3, zc); group.add(chest); ghosts.push(chest);
   const slide = M(box(0.4, 0.16, 0.42), 'slide', '#fab005'); group.add(slide);
-  for (const z of [z0 + 0.12, z1 - 0.12]) { const pt = M(box(0.3, 0.28, 0.12), 'chest', '#5c7cfa'); pt.position.set(0, R + 0.04, z); group.add(pt); }
+  for (const z of [z0 + 0.12, z1 - 0.12]) { const pt = M(box(0.3, 0.28, 0.12), 'chest', '#7f90a3'); pt.position.set(0, R + 0.04, z); group.add(pt); }
   // 鍋爐（剖切看得到水、火管）、爐膛、火焰、煙囪
   const BX = -2.5, BY = 0.15, BR = 0.82, BZ0 = -0.4, BZ1 = 3.2;
-  const shellCut = M(new THREE.CylinderGeometry(BR, BR, BZ1 - BZ0, 40, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), 'boiler', '#e03131', { side: true });
+  const shellCut = M(new THREE.CylinderGeometry(BR, BR, BZ1 - BZ0, 40, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), 'boiler', '#a94a3c', { side: true });
   shellCut.position.set(BX, BY, (BZ0 + BZ1) / 2); group.add(shellCut);
-  const shell = M(cylZ(BR + 0.02, BZ1 - BZ0, 40), 'boiler', '#c92a2a'); shell.position.copy(shellCut.position); group.add(shell);
-  for (const z of [BZ0, BZ1]) { const e = M(cylZ(BR + 0.05, 0.08, 40), 'boiler', '#c92a2a'); e.position.set(BX, BY, z); group.add(e); }
+  const shell = M(cylZ(BR + 0.02, BZ1 - BZ0, 40), 'boiler', '#a94a3c'); shell.position.copy(shellCut.position); group.add(shell);
+  for (const z of [BZ0, BZ1]) { const e = M(cylZ(BR + 0.05, 0.08, 40), 'boiler', '#a94a3c'); e.position.set(BX, BY, z); group.add(e); }
   const ws = new THREE.Shape(), wy = 0.22;   // 水：截面為水面以下的圓缺
   const aw = Math.asin(wy / BR); ws.absarc(0, 0, BR - 0.03, aw, Math.PI - aw, true); ws.lineTo(Math.cos(aw) * (BR - 0.03), wy);
   const wg = new THREE.ExtrudeGeometry(ws, { depth: BZ1 - BZ0 - 0.1, bevelEnabled: false, curveSegments: 32 });
@@ -324,9 +327,9 @@ export function steam(kit) {
   const flames = [];
   for (let k = 0; k < 5; k++) { const f = M(new THREE.ConeGeometry(0.14, 0.5, 10), 'fire', k % 2 ? '#ffa94d' : '#ff6b35', { outline: false }); f.position.set(BX - 0.45 + k * 0.22, -1.15, 2.4 + (k % 2 ? 0.2 : -0.2)); group.add(f); flames.push(f); }
   const ch = M(cylY(0.2, 2.2), 'chimney', '#343a40'); ch.position.set(BX, BY + 1.7, BZ0 + 0.3); group.add(ch);
-  const dome = M(new THREE.CylinderGeometry(0.22, 0.26, 0.4, 20), 'boiler', '#c92a2a'); dome.position.set(BX, BY + BR + 0.1, 1.6); group.add(dome);
+  const dome = M(new THREE.CylinderGeometry(0.22, 0.26, 0.4, 20), 'boiler', '#a94a3c'); dome.position.set(BX, BY + BR + 0.1, 1.6); group.add(dome);
   const spPts = [[BX, BY + BR + 0.3, 1.6], [BX, 1.55, 1.75], [-1.2, 1.5, 2.3], [-0.2, 1.2, zc], [0, R + 0.5, zc]];
-  group.add(M(tube(spPts, 0.08), 'spipe', '#e64980'));
+  group.add(M(tube(spPts, 0.08), 'spipe', '#b9803f'));
   const exPts = [[0.2, R + 0.5, zc + 0.3], [0.25, 1.4, zc + 0.35], [0.25, 2.1, zc + 0.35]];
   group.add(M(tube(exPts, 0.09), 'exstack', '#868e96'));
   const flows = [flow(group, curve(spPts), '#c2255c', 9, 0.06), flow(group, curve([[0, R + 0.3, zc], ...exPts.slice(1)]), '#495057', 6, 0.06)];
@@ -340,8 +343,8 @@ export function steam(kit) {
     m.raycast = () => {}; m.userData = { o: new THREE.Vector3(x, y, z), s: k / 6 }; group.add(m); puffs.push(m); }
   // 連桿
   const rg = new THREE.Group(); group.add(rg);
-  const body = M(box(0.12, L - 0.3, 0.15), 'rod', '#adb5bd'); body.position.y = L / 2; rg.add(body);
-  rg.add(M(cylX(0.2, 0.14), 'rod', '#adb5bd')); const se = M(cylX(0.12, 0.13), 'rod', '#adb5bd'); se.position.y = L; rg.add(se);
+  const body = M(box(0.12, L - 0.3, 0.15), 'rod', '#4b9c8d'); body.position.y = L / 2; rg.add(body);
+  rg.add(M(cylX(0.2, 0.14), 'rod', '#4b9c8d')); const se = M(cylX(0.12, 0.13), 'rod', '#4b9c8d'); se.position.y = L; rg.add(se);
 
   let cut = true;
   function setCut(on) { cut = on; scyl.visible = on; scylFull.visible = !on; gasH.visible = gasC.visible = on; shellCut.visible = water.visible = on; shell.visible = !on;
@@ -383,11 +386,11 @@ export function rotary(kit) {
   outer.moveTo(-W, -Hh); outer.lineTo(W, -Hh); outer.lineTo(W, Hh); outer.lineTo(-W, Hh); outer.lineTo(-W, -Hh);
   const hole = new THREE.Path(); for (let k = 0; k <= 160; k++) { const p = troch(k / 160 * TAU); k ? hole.lineTo(p.x, p.y) : hole.moveTo(p.x, p.y); } outer.holes.push(hole);
   const hg = new THREE.ExtrudeGeometry(outer, { depth: D + 0.04, bevelEnabled: false, curveSegments: 4 }); hg.translate(0, 0, -(D + 0.04) / 2);
-  group.add(M(hg, 'housing', '#91a7ff'));
+  group.add(M(hg, 'housing', '#97a1ac'));
   // 後側殼（一直顯示）、前側殼（不剖切時）
   const sideG = new THREE.BoxGeometry(2 * W, 2 * Hh, 0.12);
-  const back = M(sideG, 'side', '#bac8ff'); back.position.z = -(D + 0.04) / 2 - 0.06; group.add(back);
-  const front = M(sideG, 'side', '#5c7cfa'); front.position.z = (D + 0.04) / 2 + 0.06; group.add(front);
+  const back = M(sideG, 'side', '#7f8c99'); back.position.z = -(D + 0.04) / 2 - 0.06; group.add(back);
+  const front = M(sideG, 'side', '#7f8c99'); front.position.z = (D + 0.04) / 2 + 0.06; group.add(front);
   // 轉子
   const rotG = new THREE.Group(); group.add(rotG);
   const apexAng = [90, 210, 330].map(d => d * DEG), ap = apexAng.map(t => new THREE.Vector2(R * Math.cos(t), R * Math.sin(t)));
@@ -400,7 +403,7 @@ export function rotary(kit) {
   const gearR = 3 * e;   // 內齒圈節圓半徑 = 3e，固定齒輪 = 2e（齒數比 3:2）
   rs.holes.push(new THREE.Path().absarc(0, 0, gearR + 0.05, 0, TAU, true));
   const rg = new THREE.ExtrudeGeometry(rs, { depth: D - 0.04, bevelEnabled: false, curveSegments: 24 }); rg.translate(0, 0, -(D - 0.04) / 2);
-  rotG.add(M(rg, 'rotor', '#dee2e6'));
+  rotG.add(M(rg, 'rotor', '#bcc4cd'));
   for (const p of ap) { const s = M(box(0.07, 0.07, D - 0.02), 'apex', '#e8590c'); s.position.set(p.x * 0.985, p.y * 0.985, 0); rotG.add(s); }
   const gear = (rp, n, h, internal) => { const s = new THREE.Shape(); for (let i = 0; i <= n * 4; i++) { const t = i / (n * 4) * TAU, q = i % 4, rr = rp + (internal ? -1 : 1) * (q === 1 || q === 2 ? h / 2 : -h / 2); const x = rr * Math.cos(t), y = rr * Math.sin(t); i ? s.lineTo(x, y) : s.moveTo(x, y); } return s; };
   const ringS = new THREE.Shape(); ringS.absarc(0, 0, gearR + 0.06, 0, TAU, false); const inner = gear(gearR, 30, 0.05, true); ringS.holes.push(new THREE.Path(inner.getPoints()));
@@ -408,9 +411,9 @@ export function rotary(kit) {
   const stat = M(new THREE.ExtrudeGeometry(gear(2 * e, 20, 0.05, false), { depth: 0.16, bevelEnabled: false }), 'stat', '#f08c00'); stat.position.z = -(D - 0.04) / 2 - 0.02; group.add(stat);
   // 偏心軸
   const shG = new THREE.Group(); group.add(shG);
-  const shaft = M(cylZ(0.1, 1.7), 'eshaft', '#8d99a6'); shaft.position.z = -0.4; shG.add(shaft);
-  const lobe = M(cylZ(gearR - 0.12, D - 0.2, 32), 'eshaft', '#adb5bd'); lobe.position.set(e, 0, 0.06); shG.add(lobe);
-  const pul = M(cylZ(0.42, 0.12, 32), 'eshaft', '#8d99a6'); pul.position.z = -1.0; shG.add(pul);
+  const shaft = M(cylZ(0.1, 1.7), 'eshaft', '#5b80bd'); shaft.position.z = -0.4; shG.add(shaft);
+  const lobe = M(cylZ(gearR - 0.12, D - 0.2, 32), 'eshaft', '#7a98cb'); lobe.position.set(e, 0, 0.06); shG.add(lobe);
+  const pul = M(cylZ(0.42, 0.12, 32), 'eshaft', '#5b80bd'); pul.position.z = -1.0; shG.add(pul);
   const mk = M(box(0.12, 0.12, 0.06), 'eshaft', '#fab005'); mk.position.set(0.32, 0, -1.08); shG.add(mk);
   // 火星塞（上方短軸兩側）、進氣口（右下）、排氣口（左下）
   for (const d of [80, 100]) { const t = d * DEG, p = troch(t), pl = M(cylY(0.05, 0.7, 12), 'rplug', '#f1f3f5'); pl.position.set(p.x * 1.0, p.y + 0.38, 0); pl.rotation.z = (90 - d) * DEG * -0.6; group.add(pl); }
@@ -422,7 +425,7 @@ export function rotary(kit) {
   const fin = flow(group, curve([...inPts].reverse().concat([[pi.x - 0.2, pi.y + 0.25, 0.2]])), '#1971c2', 6, 0.06);
   const fex = flow(group, curve([[pe.x + 0.2, pe.y + 0.25, 0.2], ...exPts]), '#495057', 6, 0.06);
   // 三個工作室：每格重建（殼體弧 + 轉子面）
-  const chMats = [0, 1, 2].map(() => { const m = new THREE.MeshToonMaterial({ color: PH.in, gradientMap: kit.gradientMap, side: THREE.DoubleSide }); m.userData.pk = 'chamber'; return m; });
+  const chMats = [0, 1, 2].map(() => { const m = gasMat(PH.in, { side: THREE.DoubleSide }); m.userData.pk = 'chamber'; return m; });
   const chambers = chMats.map(m => { const me = new THREE.Mesh(new THREE.BufferGeometry(), m); me.userData.pk = 'chamber'; me.position.z = 0.02; group.add(me); return me; });
   const phase = beta => { const q = mod(beta - 270 * DEG, TAU) / (Math.PI / 2); return ['in', 'comp', 'pow', 'ex'][Math.floor(q) % 4]; };
   // 面 k 的中線方向（相位）：α_mid = θ/3 + 頂點角 + 60°

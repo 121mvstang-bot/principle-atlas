@@ -1,10 +1,10 @@
 // 原理圖鑑｜引擎 第 2 章「四個行程」：親手換氣 → 四行程 → 凸輪軸 → 氣門正時 → 二行程
-import { Shot, G, P0, R, RAD, VT, slider, solveCycle, valveLift, cv, sample } from './engine-core.js?v=1300';
-import { STROKES } from './engine-cycle.js?v=1300';
-import { PATHS } from './engine-head.js?v=1300';
+import { Shot, G, P0, R, RAD, VT, slider, solveCycle, valveLift, cv, sample } from './engine-core.js?v=1310';
+import { STROKES } from './engine-cycle.js?v=1310';
+import { PATHS } from './engine-head.js?v=1310';
 const bar = p => p / 1e5, mod = (a, b) => ((a % b) + b) % b;
 const SRC = { hey: 'Heywood, J. B.（2018）<i>Internal Combustion Engine Fundamentals</i>, 2nd ed., McGraw-Hill' };
-const BASE = ['liner', 'glass', 'piston', 'rings', 'pin', 'rod', 'crank', 'ccase', 'fly', 'head', 'plug', 'vin', 'vex', 'sprI', 'sprE'], CAM = ['camP', 'camI', 'camE', 'cspr', 'chain'];
+const BASE = ['liner', 'glass', 'piston', 'rings', 'pin', 'rod', 'crank', 'ccase', 'fly', 'stand', 'head', 'plug', 'vin', 'vex', 'sprI', 'sprE'], CAM = ['camP', 'camI', 'camE', 'cspr', 'chain'];
 const ZONES = STROKES.map(([t, c], i) => [i * 180, i * 180 + 180, c, t]), AX = { xl: '曲軸角度（轉兩圈）', x: [0, 720], xt: [0, 180, 360, 540, 720], fmtX: v => v + '°' };
 
 export function chapter2(X) {
@@ -42,7 +42,7 @@ export function chapter2(X) {
   const steps = [
     // ---------------------------------------------------------------- 2.1
     { s: '換氣', t: '換氣：親手做一次循環', prob: '第 1 章假設每圈自動換新氣。其實燒完之後，廢氣還留在缸裡，再點火也沒有反應。',
-      parts: BASE, fresh: ['head', 'vin', 'vex', 'sprI', 'sprE'], ground: () => -134, view: { at: [0, 104, -10], az: 18, el: 9, h: 480, w: 420, hm: 470, wm: 300, atm: [0, 92, 0] },
+      parts: BASE, fresh: ['head', 'vin', 'vex', 'sprI', 'sprE'], ground: () => -134, view: { at: [0, 104, -10], az: 18, el: 9, h: 490, w: 420, hm: 520, wm: 300, atm: [0, 104, 0] },
       html: () => `<p>把蓋子換成<b>汽缸蓋</b>（cylinder head），上面開兩個洞，各用一支<b>氣門</b>（valve）塞住：藍的管進氣、橘的管排氣。</p>
         <p>現在由你當引擎：一邊開關氣門，一邊轉曲軸，讓活塞像打氣筒一樣把廢氣推出去、把新鮮混合氣吸進來。</p>
         <ol class="en-task" id="e-task"></ol>
@@ -69,7 +69,7 @@ export function chapter2(X) {
 
     // ---------------------------------------------------------------- 2.2
     { s: '四行程', concept: 'four-stroke', t: '四行程循環', prob: '換氣、壓縮、點火要照順序來，而且要不停重複。',
-      parts: BASE, ground: () => -134, view: { at: [0, 104, -10], az: 18, el: 9, h: 480, w: 420, hm: 470, wm: 300, atm: [0, 92, 0] },
+      parts: BASE, ground: () => -134, view: { at: [0, 104, -10], az: 18, el: 9, h: 490, w: 420, hm: 520, wm: 300, atm: [0, 104, 0] },
       html: () => `<p>活塞從一端走到另一端叫一個<b>行程</b>（stroke）。<b>進氣、壓縮、動力、排氣</b>，四個行程走完，曲軸轉兩圈，這就是<b>四行程循環</b>（four-stroke cycle）。</p>
         <p>只有動力行程在出力，其餘三個都靠飛輪帶著走。先壓縮再點火，壓力從第 1 章的幾 bar 變成幾十 bar。</p>
         ${strip()}${ui.seg('e-g', [['pv', '壓力–容積'], ['pa', '壓力–角度'], ['tq', '扭矩']], X.g22 || 'pv')}
@@ -123,7 +123,7 @@ export function chapter2(X) {
 
     // ---------------------------------------------------------------- 2.5
     { s: '二行程', t: '每圈都出力：二行程', prob: '四行程兩圈才推一次，一半以上的時間在換氣。',
-      parts: ['liner2', 'glass', 'piston2', 'rings', 'pin', 'rod', 'crank', 'ccase2', 'fly', 'lid', 'plug', 'reed'], fresh: ['liner2', 'piston2', 'reed', 'lid'], ground: () => -134, view: { at: [-8, 90, -10], az: 14, el: 8, h: 420, w: 420, hm: 420, wm: 300, atm: [-4, 82, 0] },
+      parts: ['liner2', 'glass', 'piston2', 'rings', 'pin', 'rod', 'crank', 'ccase2', 'fly', 'stand', 'lid', 'plug', 'reed'], fresh: ['liner2', 'piston2', 'reed', 'lid'], ground: () => -134, view: { at: [-8, 90, -10], az: 14, el: 8, h: 420, w: 420, hm: 420, wm: 300, atm: [-4, 82, 0] },
       html: () => `<p>拿掉氣門，改在汽缸壁上開洞，讓活塞自己當開關。活塞往下，先露出右邊的<b>排氣口</b>，再露出左邊的<b>掃氣口</b>；新鮮混合氣衝進來，順便把廢氣趕出去，叫<b>掃氣</b>（scavenging）。</p>
         <p>新鮮氣先被吸進曲軸箱，活塞下行時壓一下，才有力氣衝上去。每圈都出力，零件又少；代價是一部分新鮮混合氣直接從排氣口溜走。</p>
         ${ui.chart('兩圈之內的汽缸壓力：二行程與四行程', 170)}${ui.res([['e-r1', '每兩圈出力'], ['e-r2', '直接溜走的混合氣']])}

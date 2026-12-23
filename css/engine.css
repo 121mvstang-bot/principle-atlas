@@ -53,7 +53,7 @@
 .en-prob, .en-next { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; font-size: .92rem; line-height: 1.7; }
 .enlab .step-body > p.en-prob { font-weight: 600; }
 .en-prob span, .en-next span { flex: none; padding: 0 7px; border: 1px solid var(--accent); border-radius: 2px; color: var(--accent); font: 500 .7rem/1.7 var(--font-body); }
-.enlab .step-body > p.en-next { margin: 16px 0 4px; padding-top: 12px; border-top: 1px solid var(--line); font-weight: 600; }
+.enlab .step-body > p.en-next { margin: 16px 0 4px; padding-top: 12px; border-top: 1px solid var(--line); font-weight: 500; }
 .en-fig { margin: 10px 0 8px; padding: 8px 8px 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
 .en-fig figcaption { padding: 0 2px 2px; font-size: .78rem; color: var(--muted); }
 .en-fig canvas { width: 100%; display: block; }

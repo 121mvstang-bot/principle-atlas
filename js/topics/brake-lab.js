@@ -4,10 +4,10 @@
 // 3–6 步的鼓煞用曳引機頁的 CAD 零件（tr-cad.js loadMisc），姿態算法與 tr-trc.js pose() 相同。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1300';
-import { gearParts } from './gear-geo.js?v=1300';
-import { contactShadow } from './mach-light.js?v=1300';
-import { loadMisc } from './tr-cad.js?v=1300';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1310';
+import { gearParts } from './gear-geo.js?v=1310';
+import { contactShadow } from './mach-light.js?v=1310';
+import { loadMisc } from './tr-cad.js?v=1310';
 
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, G9 = 9.81;
 const C = { rot: '#5b8def', rot2: '#8fb1f5', hot: '#b4bfcb', op: '#9a8fd0', op2: '#b9b1de', lin: '#5a5f68', spr: '#4dab8c', dark: '#8b96a3', steel: '#c9d1da', force: '#e8590c', heat: '#f08c4a', oil: '#e9b949', shoe: '#c3c9d1', tyre: '#5c6570', wood: '#c79a62', body: '#e9a15a' };
@@ -52,7 +52,7 @@ const STEPS = [
       <ul class="simple"><li>3D 的方塊邊長是車速，面積代表動能：<b>車速加倍，面積變 4 倍</b>。車重只改變厚度。</li><li>煞停距離也跟著車速平方增加；減速度固定時，和車重無關。</li></ul>`,
     adv: { has: '進階：公式、符號表', html: () => `<div class="fx"><span class="main">E = ½ m v²　　d = v² ÷ (2a)</span></div>${gloss([['E', '動能（kinetic energy，J）。'], ['m', '車重（mass，kg）；預設值：曳引機 1,420 kg（Fiat 312R），汽車 1,140 kg（Countach 加乘員，估計值）。'], ['v', '車速（speed，m/s）。'], ['a', '減速度（deceleration，m/s²）：本步固定 4（估計值）。'], ['d', '煞停距離（stopping distance，m），不含反應時間。']])}` } },
   { s: '摩擦', t: '壓在輪緣上的木塊', prob: '輪子還在轉，手直接去抓抓不住，也會燙傷。', src: ['輪緣半徑 30 cm、槓桿長 60 cm、轉動慣量 2 kg·m² 為示例值；摩擦係數為估計值', SRC.shig],
-    html: () => `<p class="lead">拿一塊木頭壓住輪緣，<b>摩擦</b>（friction）就會拖慢輪子。再用一支<b>槓桿</b>（lever），小小的腳力也能壓得很緊。</p>
+    html: () => `<p class="lead">拿一塊木頭壓住輪緣，<a href="#friction" data-goto="friction:0">摩擦</a>（friction）就會拖慢輪子。再用一支<b>槓桿</b>（lever），小小的腳力也能壓得很緊。</p>
       ${box(ctl('bk-f', '腳踩的力', 0, 200, 2) + ctl('bk-a', '木塊到支點的距離', 10, 40, 1) + seg('bk-mu', '接觸面', [['dry', '乾燥'], ['wet', '濕'], ['oil', '沾油']]))}
       ${res([['bk-n', '木塊壓緊力'], ['bk-t', '煞車力矩']])}
       ${cv('bk-cv2', '輪子轉速隨時間變化')}

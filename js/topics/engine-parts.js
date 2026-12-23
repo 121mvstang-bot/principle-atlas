@@ -2,6 +2,7 @@
 // 之後 CAD 單缸零件到位時，只要用同名、同樞軸的幾何取代 BUILD[name]，其他程式不用改（交接規格：ENGINE_CAD_REQUEST.md）。
 // 座標：曲軸中心 = 原點，曲軸沿 z（+z 朝讀者）、汽缸沿 +y、進氣在 −x、排氣在 +x；剖切面 z = 0，前半（z > 0）拿掉。長度單位 mm，乘 K 變成場景單位。
 import * as THREE from 'three';
+import { lookMat, sectionMat } from './lab-look.js?v=1310';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 export const K = 0.05, u = v => v * K;
 export const DIM = {
@@ -53,7 +54,7 @@ const S = () => new THREE.Shape();
 const arcPts = (cx, cy, r, a, b, n = 20) => Array.from({ length: n + 1 }, (_, i) => { const t = (a + (b - a) * i / n) * Math.PI / 180; return [cx + r * Math.cos(t), cy + r * Math.sin(t)]; });
 
 // ---------- 零件幾何：每一項回傳 [{ g 幾何, c 顏色 key, o 選項 }…]，樞軸寫在註解 ----------
-export const COL = { iron: '#97a1ac', rod: '#4b9c8d', inner: '#dfe4e9', bore: '#2b343f', sec: '#cd8f84', alu: '#bcc4cd', aluD: '#9ea8b3', ring: '#2f3843', steel: '#7f90a3', crank: '#5b80bd', cw: '#3f649f', fly: '#66707c', lid: '#7d8ea1', plug: '#d3d8de', brass: '#c59a35', vin: '#3f8fdc', vex: '#d0622f', cam: '#c99a28', spring: '#4d5a68', chain: '#46525f', head: '#7f90a3', oil: '#c9851f', fuel: '#f0b429', water: '#4aa6e0', inj: '#6d8298' };
+export const COL = { iron: '#97a1ac', rod: '#4b9c8d', inner: '#dfe4e9', bore: '#2b343f', sec: '#cd8f84', alu: '#bcc4cd', aluD: '#9ea8b3', ring: '#2f3843', steel: '#7f90a3', crank: '#5b80bd', cw: '#3f649f', fly: '#66707c', lid: '#7d8ea1', plug: '#d3d8de', brass: '#c59a35', vin: '#3f8fdc', vex: '#d0622f', cam: '#c99a28', spring: '#4d5a68', chain: '#46525f', head: '#7f90a3', oil: '#c9851f', fuel: '#f0b429', water: '#4aa6e0', inj: '#6d8298', stand: '#4e5763' };
 
 export const BUILD = {
   // 汽缸套（後半）；樞軸：原點
@@ -122,6 +123,17 @@ export const BUILD = {
       { g: merge([shapeOf(L), shapeOf(Rr)].map(s => new THREE.ShapeGeometry(s).translate(0, 0, u(0.15)))), c: 'sec', o: { outline: false, flat: true } }]; },
   // 玻璃缸頭用的整圈缸壁上緣（從上往下看時，前半也看得到汽缸邊界）
   ringF() { return [{ g: lathe([[40.2, 186], [47, 186], [47, 209], [56, 209], [56, 218], [40.2, 218]], { a0: Math.PI, a1: Math.PI * 2, seg: 40 }), c: 'iron' }]; },
+  // 從上往下看時用的整圈汽缸：上面的法蘭與缸壁是一整件，沒有前後半的接縫；y = 186 以下仍是後半剖
+  linerT() { const R = 40, f = S(); f.absarc(0, 0, u(56), 0, Math.PI * 2); const h = new THREE.Path(); h.absarc(0, 0, u(R + 0.6), 0, Math.PI * 2, true); f.holes.push(h);
+    for (const a of [22, 65, 115, 158, 202, 245, 295, 338]) { const t = a * Math.PI / 180, b = new THREE.Path(); b.absarc(u(51 * Math.cos(t)), u(51 * Math.sin(t)), u(2.6), 0, Math.PI * 2, true); f.holes.push(b); }
+    return [{ g: extrude(f, 9, { bevel: 0.7, curve: 72 }).rotateX(-Math.PI / 2).translate(0, u(209), 0), c: 'iron' },
+      { g: lathe([[R + 0.6, 186], [47, 186], [47, 209.2], [R + 0.6, 209.2]], { seg: 80 }), c: 'iron' }, { g: halfLathe([[R + 0.6, 86], [46, 86], [47, 87], [47, 186], [R + 0.6, 186]], { seg: 40 }), c: 'iron' },
+      { g: merge([lathe([[R + 0.62, 186], [R + 0.62, 217.4], [R, 217.4], [R, 186]], { seg: 80 }), lathe([[R + 0.62, 86], [R + 0.62, 186], [R, 186], [R, 86]], { a0: 0, a1: Math.PI, seg: 40 })]), c: 'bore', o: { outline: false } },
+      { g: sectionCaps([[R, 86], [47, 86], [47, 186], [R, 186]]), c: 'sec', o: { outline: false, flat: true } }]; },
+  // 試車台的兩座鑄鐵腳座；樞軸：機座底面（y = −100）。中段（userData.leg）依離地高度伸縮
+  stand() { return [-1, 1].flatMap(s => { const X = s * 92, slab = (w, d, t, y) => { const r = S(), a = 4; r.moveTo(u(-w / 2 + a), u(-d / 2)); r.lineTo(u(w / 2 - a), u(-d / 2)); r.quadraticCurveTo(u(w / 2), u(-d / 2), u(w / 2), u(-d / 2 + a)); r.lineTo(u(w / 2), u(d / 2 - a)); r.quadraticCurveTo(u(w / 2), u(d / 2), u(w / 2 - a), u(d / 2)); r.lineTo(u(-w / 2 + a), u(d / 2)); r.quadraticCurveTo(u(-w / 2), u(d / 2), u(-w / 2), u(d / 2 - a)); r.lineTo(u(-w / 2), u(-d / 2 + a)); r.quadraticCurveTo(u(-w / 2), u(-d / 2), u(-w / 2 + a), u(-d / 2)); return at(extrude(r, t, { bevel: 0.8 }).rotateX(-Math.PI / 2), X, y, -28); };
+      const leg = merge([-50, -28, -6].map(z => at(box(30, 1, 7), X, -0.5, z)).concat([at(box(9, 1, 52), X, -0.5, -28)]));
+      return [{ g: slab(40, 66, 7, -7), c: 'stand' }, { g: slab(50, 78, 6, 0), c: 'stand', o: { foot: true } }, { g: leg, c: 'stand', o: { leg: true } }, { g: merge([-58, 2].map(z => at(cyl(4, 4, 'y', 6), X + s * 16, 8, z))), c: 'steel', o: { foot: true } }]; }); },
   ccase2() { return BUILD.ccase(); },   // 二行程曲軸箱：CAD 版多了進氣開口與掃氣通道，程序版沿用同一個
   // 透明前壁（汽缸套的前半，讓讀者知道這裡是封住的）
   glassS() { return [{ g: lathe([[40.4, 160], [47, 160], [47, 218], [40.4, 218]], { a0: Math.PI, a1: Math.PI * 2, seg: 32 }), c: 'glass', o: { glass: true } }]; },
@@ -136,11 +148,11 @@ export function makePartKit(kit) {
     for (const { g, c, o = {} } of spec) {
       let m;
       if (o.glass) m = new THREE.MeshBasicMaterial({ color: '#9ec5ea', transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide });
-      else if (o.flat) m = new THREE.MeshBasicMaterial({ color: COL[c], side: THREE.DoubleSide });
-      else m = new THREE.MeshToonMaterial({ color: COL[c], gradientMap: kit.gradientMap });
+      else if (o.flat) m = c === 'sec' ? sectionMat({ side: THREE.DoubleSide, color: '#dea698' }) : new THREE.MeshBasicMaterial({ color: COL[c], side: THREE.DoubleSide });
+      else m = lookMat(COL[c]);
       if (o.ghost) { m.transparent = true; m.opacity = o.ghost; m.depthWrite = false; }
       m.userData.base = m.opacity; m.userData.c0 = new THREE.Color(m.color); mats.add(m); G.userData.mats.push(m);
-      const mesh = new THREE.Mesh(g, m); mesh.userData.part = name; mesh.userData.ghost = !!(o.ghost || o.glass); if (o.glass || o.ghost) mesh.renderOrder = 6;
+      const mesh = new THREE.Mesh(g, m); if (!o.ghost && !o.glass && !o.flat) mesh.castShadow = mesh.receiveShadow = true; mesh.userData.part = name; mesh.userData.foot = o.foot; mesh.userData.leg = o.leg; mesh.userData.ghost = !!(o.ghost || o.glass); if (o.glass || o.ghost) mesh.renderOrder = 6;
       if (o.outline !== false && !o.ghost && !o.glass) { const ol = new THREE.Mesh(o.hull || g, kit.outlineMat); ol.raycast = () => {}; ol.userData.outline = true; mesh.add(ol); }
       if (o.ghost) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 40), new THREE.LineBasicMaterial({ color: '#4b5b6d', transparent: true, opacity: 0.45 })); e.raycast = () => {}; e.renderOrder = 7; mesh.add(e); }
       G.add(mesh);

@@ -1,6 +1,6 @@
-// 原理圖鑑｜引擎 第 1 章「從爆炸到轉動」：密閉燃燒 → 活塞 → 活塞環 → 連桿與曲軸 → 飛輪
-import { Shot, Runner, leakArea, G, P0, RAD, GAS, PHI_MIN, slider } from './engine-core.js?v=1300';
-import { tempColor } from './engine-gas.js?v=1300';
+// 原理圖鑑｜引擎 第 1 章「爆炸與轉動」：密閉燃燒 → 活塞 → 活塞環 → 連桿與曲軸 → 飛輪
+import { Shot, Runner, leakArea, G, P0, RAD, GAS, PHI_MIN, slider } from './engine-core.js?v=1310';
+import { tempColor } from './engine-gas.js?v=1310';
 import { Color } from 'three';
 const jc = new Color();
 const bar = p => p / 1e5, N0 = 260;
@@ -37,17 +37,17 @@ export function chapter1(X) {
 
   const steps = [
     // ---------------------------------------------------------------- 1.1
-    { s: '燃燒', t: '密閉空間裡的燃燒', prob: '燃料裡有能量，但火焰本身推不動任何東西。',
+    { s: '燃燒', t: '密閉空間裡的燃燒', prob: '一個鐵罐，容積大約是三分之一瓶礦泉水，裡面裝著空氣和 16 mg 的汽油蒸氣，換成液體還不到一滴。',
       ground: () => 158, parts: ['linerS', 'glassS', 'floor', 'lid', 'plug', 'gauge'], view: { at: [14, 212, 0], az: 22, el: 15, h: 170, w: 240, hm: 176, wm: 190, atm: [14, 214, 0] },
-      html: () => `<p>把汽油的蒸氣和空氣關進一個小空間，用火花點燃。氣體在幾十毫秒內燒到兩千多度，想要膨脹卻出不去，<b>壓力</b>（pressure）就往四面八方頂。</p>
-        <p>打開蓋子再點一次：一樣的火、一樣的熱，但氣體往外衝掉，壓力幾乎沒有上升。<b>封住，才有壓力。</b></p>
+      html: () => `<p>按「點火」。氣體在幾十毫秒內燒到兩千多度，想膨脹，四面卻都是牆，只好用力往外頂。旁邊的錶會衝到 7 bar 多（平常的大氣大約 1 bar），光是蓋子就被頂了三百多公斤的力。平均到每一塊面積上，這個力叫<b>壓力</b>（pressure）。</p>
+        <p>接著把蓋子打開，再點一次。火一樣大，也一樣燙，可是氣體從上面跑掉了，指針幾乎沒動。</p>
         ${ui.ctl('e-fuel', '燃料量', 6, 30, 1, fuel, v => v + ' mg')}
-        ${ui.chart('壓力隨時間變化')}${ui.res([['e-r1', '最高壓力'], ['e-r2', '頂在蓋子上的力']])}
+        ${ui.chart('罐子裡的壓力')}${ui.res([['e-r1', '最高壓力'], ['e-r2', '頂在蓋子上的力']])}
         ${adv(`<ul class="simple small"><li>容積 201 cm³、一開始 1 bar 與 25 °C，裡面約有 0.24 g 空氣。汽油完全燒掉每 1 g 需要 14.7 g 空氣，所以 16 mg 左右剛好；再多加，氧氣不夠，燒不完。</li>
           <li>定容燃燒的理論壓力約 9–10 bar；這裡算出約 7.5 bar，因為火焰還沒走到底，熱已經從牆壁散掉一部分。</li>
           <li>氣體定律：定容時壓力和絕對溫度成正比，p₂ ÷ p₁ = T₂ ÷ T₁。</li>
           <li>火焰前緣速度＝層流火焰速度 × 氣體膨脹倍率，靜止氣體約 2–3 m/s；火焰速度公式與汽油係數見下方來源。點得著的範圍約是理論混合比的 0.6–1.75 倍（估計值）。</li></ul>`, '進階：容積、理論壓力與火焰速度')}${chk(SRC.forte)}${src(SRC.hey, '散熱係數為估計值；粒子顆數為示意')}`,
-      next: '蓋子和底板都頂得很用力，但沒有東西會動。力氣要怎麼拿出來？',
+      next: '蓋子和底板都被頂得很用力，卻沒有一樣東西在動。下一步把底板換成可以滑的。',
       labels: () => [['火星塞', [6 + pose.lid * 110, pose.yHead + 46 + pose.lid * 34, 0]], ['蓋子', [-54 + pose.lid * 96, 226 + pose.lid * 70, 0], 'l'], ['密閉容器', [-47, 184, 0], 'l']],
       enter() { old = null; reload(base({ mode: 'fixed' }), false); pose.mode = 'free'; pose.gap = 0; pose.lid = lidT = 0; flush = 0; gas.S.paths = null; X.chart.set(PT()); steps[0].cards(); },
       input: { 'e-fuel': v => { fuel = v; const open = !s.lid; reload(base({ lid: !open })); steps[0].cards(); } },
@@ -61,13 +61,13 @@ export function chapter1(X) {
       plot(c) { c.lines = [old && { pts: old, c: '#9aa5b1', w: 1.6 }, { pts: trace, c: '#e8590c', w: 2.4 }]; c.dots = [{ x: Math.min(150, s.t * 1e3), y: bar(s.p) }]; } },
 
     // ---------------------------------------------------------------- 1.2
-    { s: '活塞', t: '會動的牆：活塞', prob: '壓力頂著每一面牆，但牆都固定住，沒有東西會動。',
+    { s: '活塞', t: '活塞', prob: '剛才的底板鎖得死死的。這次換上一塊剛好塞進汽缸、可以上下滑的圓柱。',
       ground: () => 84, parts: ['liner', 'glass', 'lid', 'plug', 'gauge', 'piston'], fresh: ['liner', 'piston'], view: { at: [10, 178, 0], az: 22, el: 12, h: 236, w: 260, hm: 236, wm: 190, atm: [12, 180, 0] },
-      html: () => `<p>把底板換成一塊可以滑動的圓柱，它就是<b>活塞</b>（piston）。先用手拖它：壓小，粒子變擠，壓力升高，還會把你的手推回來。</p>
-        <p>再點火。壓力推著活塞往下跑，<b>推力乘上走過的距離就是功</b>（work）。活塞一退，空間變大，壓力也跟著降下來：氣體的能量變成了活塞的動作。</p>
+      html: () => `<p>這塊圓柱叫<b>活塞</b>（piston），先用手拖拖看。往上壓，粒子擠在一起，壓力升高，一放手它就彈回來，跟堵住針筒的口再去推它一樣。</p>
+        <p>然後點火。燃氣推著活塞往下跑，空間變大，壓力也跟著掉。推力乘上走過的距離叫<b>功</b>（work），圖上曲線底下塗橘色的面積，就是這一次做了多少功。</p>
         ${ui.chart('壓力與容積（p–V 圖）', 178)}${ui.res([['e-r1', '目前的推力'], ['e-r2', '對活塞做的功']])}
         ${adv(`<ul class="simple small"><li>推力 = (汽缸壓力 − 大氣壓力) × 活塞面積。缸徑 80 mm，面積 50.3 cm²，每 1 bar 壓差約 500 N。</li><li>p–V 圖上，曲線往右走所蓋住的面積就是做的功：W = ∫ p dV。</li><li>同樣 16 mg 燃料，活塞會動的時候最高壓力比上一步低，因為火還在燒，空間已經變大。</li><li>用手拖活塞時以絕熱壓縮計算：p V<sup>1.36</sup> 為定值。活塞與負載合計 3 kg、阻力 250 N（設定值），這一步先當作完全不漏氣。</li></ul>`, '進階：推力與功的算法')}${src(SRC.hey)}`,
-      next: '活塞要能滑動，就得比汽缸小一點點。這圈縫隙會漏氣。',
+      next: '活塞要滑得動，就得做得比汽缸小一點。只是多了這圈縫，氣體會從旁邊漏掉。',
       labels: () => [['活塞', [-39, pose.crown - 34, 14], 'l'], ['汽缸', [-47, 206, 0], 'l']],
       enter() { old = null; reload(base({ mode: 'free', fuel: 16 }), false); pose.mode = 'free'; pose.gap = 0; pose.lid = 0; flush = 0; X.chart.set({ x: [0, 520], y: [0, 7], xl: '容積（cm³）', yl: '壓力（bar）', xt: [0, 130, 260, 390, 520], yt: [0, 2, 4, 6] }); steps[1].cards(); },
       bar: () => [s.stop || s.burnt ? { id: 'load', label: '推回去，換新的混合氣', icon: 'reload', primary: true } : { id: 'fire', label: '點火', icon: 'spark', primary: true, off: s.lit }],
@@ -81,15 +81,15 @@ export function chapter1(X) {
       plot(c) { const pts = trace, V = G.A * s.h * 1e6, a = []; if ((live || s.burnt) && pts.length > 2) a.push({ pts: [...pts, [pts[pts.length - 1][0], 1.013], [pts[0][0], 1.013]], c: 'transparent', fill: 'rgba(232,89,12,.16)', w: 0 }); c.lines = [old && { pts: old, c: '#9aa5b1', w: 1.6 }, ...a, { pts, c: '#e8590c', w: 2.4 }]; c.dots = [{ x: V, y: bar(s.p) }]; } },
 
     // ---------------------------------------------------------------- 1.3
-    { s: '活塞環', t: '封住縫隙：活塞環', prob: '活塞比汽缸小一點才滑得動，高壓氣體就從這圈縫隙溜走。',
-      ground: () => 84, parts: ['liner', 'glass', 'lid', 'plug', 'gauge', 'piston', 'rings'], fresh: ['rings'], view: { at: [6, 156, 0], az: 16, el: 9, h: 200, w: 210, hm: 200, wm: 150, atm: [2, 160, 0] },
-      html: () => `<p>在活塞側面切幾道溝，裝上有彈性的<b>活塞環</b>（piston ring）。環自己往外撐，貼著汽缸壁滑動，把縫隙封起來。</p>
-        <p>拆掉環再點一次火：熱氣從活塞旁邊往下竄，最高壓力變低，活塞走不到底。裝回去，漏氣幾乎消失。</p>
+    { s: '活塞環', t: '活塞環', prob: '這圈縫大約 0.08 mm，差不多一張紙的厚度。對燃燒中的高壓氣體來說，已經夠它鑽了。',
+      ground: () => 84, parts: ['liner', 'glass', 'lid', 'plug', 'gauge', 'piston', 'rings'], fresh: ['rings'], view: { at: [6, 176, 0], az: 16, el: 9, h: 234, w: 230, hm: 226, wm: 172, atm: [6, 176, 0] },
+      html: () => `<p>先選「拆掉活塞環」點一次火。熱氣沿著活塞旁邊往下竄，壓力上不去，等活塞走到底，氣體已經漏掉三分之一，做的功剩不到一半。</p>
+        <p>裝回去再試一次。活塞側面的幾道溝裡，各有一個留了缺口的金屬圈，叫<b>活塞環</b>（piston ring）。它做得比汽缸大一點，塞進去以後一直想撐開，所以會貼著缸壁滑，把縫補起來。圖上的灰線是前一次的結果，兩次可以對著看。</p>
         ${ui.seg('e-ring', [['1', '裝上活塞環'], ['0', '拆掉活塞環']], '1')}
         ${ui.ctl('e-gap', '活塞與汽缸的間隙', 0.03, 0.15, 0.01, 0.08, v => v.toFixed(2) + ' mm')}
-        ${ui.chart('壓力隨時間變化', 150)}${ui.res([['e-r1', '漏掉的氣體'], ['e-r2', '對活塞做的功']])}
+        ${ui.chart('汽缸裡的壓力（灰線：前一次）', 150)}${ui.res([['e-r1', '漏掉的氣體'], ['e-r2', '對活塞做的功']])}
         ${adv(`<ul class="simple small"><li>3D 的縫隙放大約 35 倍（示意）；實際間隙約是缸徑的千分之一上下，金屬受熱膨脹時才不會卡死。</li><li>上面兩道是<b>壓縮環</b>（compression ring）。燃燒氣體會鑽進環的背後，把它更用力壓向汽缸壁，壓力越高封得越緊。</li><li>最下面較寬的一道是<b>油環</b>（oil ring），把汽缸壁上多餘的機油刮回去。</li><li>環要裝得進溝裡，所以留一個小開口（端隙，ring gap，約 0.3 mm，估計值）。各環開口錯開，讓漏氣的路變長。漏到下面的氣體叫<b>竄氣</b>（blow-by）。</li><li>漏氣量以孔口的壅塞流計算，流量係數為估計值。</li></ul>`, '進階：環的種類、端隙與竄氣')}${src(SRC.hey)}`,
-      next: '活塞只能直直走一趟，走到底就停了。輪子和螺旋槳要的是一直轉。',
+      next: '現在一次燃燒可以把活塞推到底了，不過推到底就停住。車輪需要的是一直轉。',
       labels: () => [[X.ring === 0 ? '空的環槽' : '壓縮環', [40, pose.crown - 6, 0]], [X.ring === 0 ? '' : '油環', X.ring === 0 ? null : [40, pose.crown - 21, 0]], ['間隙（放大）', [-40, pose.crown - 30, 0], 'l']],
       enter() { old = null; X.ring = 1; X.gap = 0.08; reload(base({ mode: 'free', fuel: 16, leak: leakArea(0.08, 1) }), false); pose.mode = 'free'; pose.gap = 0.08 * 35; pose.lid = 0; flush = 0; X.chart.set(PT(120, 5)); steps[2].cards(); },
       re() { X.stageParts(X.ring ? steps[2].parts : steps[2].parts.filter(n => n !== 'rings'), X.ring ? ['rings'] : []); pose.gap = X.gap * 35; reload(base({ mode: 'free', fuel: 16, leak: leakArea(X.gap, X.ring) })); steps[2].cards(); ui.bar(); },
@@ -103,15 +103,15 @@ export function chapter1(X) {
       plot(c) { c.lines = [old && { pts: old, c: '#9aa5b1', w: 1.6 }, { pts: trace, c: '#e8590c', w: 2.4 }]; c.dots = [{ x: Math.min(120, s.t * 1e3), y: bar(s.p) }]; } },
 
     // ---------------------------------------------------------------- 1.4
-    { s: '曲軸', t: '直線變旋轉：連桿與曲軸', prob: '活塞走到底就停了，而機器要的是一直轉。',
-      parts: ['liner', 'glass', 'lid', 'plug', 'gauge', 'piston', 'rings', 'pin', 'rod', 'crank', 'ccase'], ground: () => -102, fresh: ['ccase', 'crank', 'rod', 'pin'], view: { at: [0, 76, 0], az: 22, el: 10, h: 400, w: 330, hm: 420, wm: 240, atm: [0, 64, 0] },
-      html: () => `<p>用<b>連桿</b>（connecting rod）把活塞接到一根彎曲的軸上，這根軸就是<b>曲軸</b>（crankshaft）。活塞往下推，曲軸就被推著轉，像踩腳踏車。</p>
-        <p>拖曲軸到不同角度再點火。連桿正好和曲柄成直線時，推得再用力也只是頂著軸心，<b>轉不動</b>；這兩個位置叫<b>上死點</b>（top dead center）與<b>下死點</b>（bottom dead center）。力臂最長的地方在上死點後 70 多度。</p>
+    { s: '曲軸', t: '連桿與曲軸', prob: '踩腳踏車的時候，膝蓋只是上下動，輪子卻會轉，靠的是踏板那支曲柄。引擎也是這樣做。',
+      parts: ['liner', 'glass', 'lid', 'plug', 'gauge', 'piston', 'rings', 'pin', 'rod', 'crank', 'ccase'], ground: () => -102, fresh: ['ccase', 'crank', 'rod', 'pin'], view: { at: [0, 88, 0], az: 22, el: 10, h: 424, w: 330, hm: 440, wm: 240, atm: [0, 78, 0] },
+      html: () => `<p>活塞下面接一支<b>連桿</b>（connecting rod），連桿的另一頭套在一根彎曲的軸上，那根軸叫<b>曲軸</b>（crankshaft）。先按 75° 再點火，看曲軸被推著轉過去。</p>
+        <p>再按「上死點」試一次。這時連桿和曲柄排成一直線，活塞推得再大力，也只是頂著軸心，曲軸動都不動。上死點是活塞走到最高的位置，最低的叫下死點，兩個地方都推不動。3D 裡那條橘線是力臂，轉過上死點 70 多度時最長。</p>
         <div class="viz-row en-chips" id="e-ang">${[0, 30, 75, 120, 180].map(a => `<button type="button" class="tool-btn" data-ang="${a}">${a === 0 ? '上死點' : a === 180 ? '下死點' : a + '°'}</button>`).join('')}</div>
-        ${ui.chart('力臂隨曲軸角度變化', 150)}${ui.res([['e-r1', '目前的力臂'], ['e-r2', '這次的最大扭矩']])}
+        ${ui.chart('曲軸轉到各角度時的力臂', 150)}${ui.res([['e-r1', '目前的力臂'], ['e-r2', '這次的最大扭矩']])}
         ${window.LINK.pills ? window.LINK.pills(['torque']) : ''}
-        ${adv(`<ul class="simple small"><li>扭矩（torque，N·m）= 活塞推力 × 有效力臂。圖上的紅點是目前角度，負值代表會把曲軸往回推。</li><li>有效力臂 = r sin φ [1 + r cos φ ÷ √(L² − r² sin² φ)]；曲柄半徑 r = 40 mm、連桿長 L = 130 mm，最大值約 42 mm，出現在 74° 左右。</li><li>活塞走過的距離叫<b>行程</b>（stroke），等於曲柄半徑的兩倍：80 mm。</li><li>每次點火前，汽缸裡都是 1 bar 的新鮮混合氣，所以靠近上死點時氣體較少（設定）。</li><li>3D 省略了前側的曲柄臂與主軸承，讓連桿和曲柄銷露出來。</li></ul>`, '進階：扭矩、力臂公式與行程')}${src(SRC.hey)}`,
-      next: '點一次火只推半圈，之後就停在下死點附近，自己過不去。',
+        ${adv(`<ul class="simple small"><li>上死點（top dead center, TDC）、下死點（bottom dead center, BDC）：活塞換方向的兩個位置。</li><li>扭矩（torque，N·m）= 活塞推力 × 有效力臂。圖上的紅點是目前角度，負值代表會把曲軸往回推。</li><li>有效力臂 = r sin φ [1 + r cos φ ÷ √(L² − r² sin² φ)]；曲柄半徑 r = 40 mm、連桿長 L = 130 mm，最大值約 42 mm，出現在 74° 左右。</li><li>活塞走過的距離叫<b>行程</b>（stroke），等於曲柄半徑的兩倍：80 mm。</li><li>每次點火前，汽缸裡都是 1 bar 的新鮮混合氣，所以靠近上死點時氣體較少（設定）。</li><li>3D 省略了前側的曲柄臂與主軸承，讓連桿和曲柄銷露出來。</li></ul>`, '進階：扭矩、力臂公式與行程')}${src(SRC.hey)}`,
+      next: '點一次火，曲軸轉不到半圈就停了，自己過不了下死點。',
       labels: () => [['活塞銷', [12, pose.yPin, 24]], ['連桿', [Math.sin(pose.th) * 22 + 8, 85, 8]], ['曲柄', [Math.sin(pose.th) * 12 + 26, Math.cos(pose.th) * 12 - 22, 0]], ['曲軸箱', [-84, -40, 0], 'l']],
       enter(prev) { old = null; X.maxT = 0; const th = 60 * RAD; reload({ mode: 'crank', th, turb: 1.6, Tfric: 4 }, false); pose.mode = 'crank'; pose.hc = 0.010; pose.gap = 0; pose.lid = 0; flush = 0; X.chart.set({ x: [0, 360], y: [-50, 50], xl: '曲軸角度', yl: '力臂（mm）', xt: [0, 90, 180, 270, 360], yt: [-40, -20, 0, 20, 40], fmtX: v => v + '°' }); arm = Array.from({ length: 121 }, (_, i) => [i * 3, slider(i * 3 * RAD).d * 1000]); steps[3].cards(); },
       bar: () => [fireBtn()],
@@ -128,14 +128,14 @@ export function chapter1(X) {
       plot(c) { const d = ((s.th / RAD) % 360 + 360) % 360; c.lines = [{ pts: arm, c: '#1971c2', w: 2 }]; c.marks = [{ x: 74, t: '力臂最長', dy: 74 }]; c.dots = [{ x: d, y: slider(s.th).d * 1000, t: Math.round(d) + '°' }]; } },
 
     // ---------------------------------------------------------------- 1.5
-    { s: '飛輪', t: '撐過死點：飛輪', prob: '點一次火只推半圈，剩下半圈沒有人推。',
-      parts: ['liner', 'glass', 'lid', 'plug', 'piston', 'rings', 'pin', 'rod', 'crank', 'ccase', 'fly'], ground: () => -Math.max(102, pose.fly * 100 + 4), fresh: ['fly'], view: { at: [0, 42, -30], az: 38, el: 12, h: 490, w: 470, hm: 460, wm: 370, atm: [0, 42, -30] },
-      html: () => `<p>在曲軸尾端裝一個又大又重的輪子：<b>飛輪</b>（flywheel）。有火推的時候它把能量存起來，沒火推的時候靠慣性繼續轉，帶著活塞過死點、回到上面等下一次點火。</p>
-        <p>按「啟動」讓它每圈點火一次（<b>先假設每圈都自動換上新鮮混合氣</b>）。把飛輪調小，轉速忽快忽慢；再小一點，撐不到下一次點火就停了。轉動中關掉點火，看它能滑行多久。</p>
+    { s: '飛輪', t: '飛輪', prob: '前半圈有火在推，後半圈沒有。得先存一點力氣，留到後半圈用。',
+      parts: ['liner', 'glass', 'lid', 'plug', 'piston', 'rings', 'pin', 'rod', 'crank', 'ccase', 'fly', 'stand'], ground: () => -Math.max(116, pose.fly * 100 + 4), fresh: ['fly', 'stand'], view: { at: [0, 42, -30], az: 38, el: 12, h: 500, w: 470, hm: 510, wm: 370, atm: [0, 56, -30] },
+      html: () => `<p>曲軸尾端裝上一個又大又重的輪子，叫<b>飛輪</b>（flywheel）。按「啟動」：有火的時候飛輪被推快一點，沒火的時候它靠慣性繼續轉，把活塞帶回上面，等下一次點火。</p>
+        <p>把外徑調小，轉速會開始忽快忽慢，太小的話撐不到下一次點火就熄了。跑到一半也可以關掉點火，看它還能滑多久。這裡先假設每轉一圈，缸裡就自動換成新鮮的混合氣。</p>
         ${ui.ctl('e-fly', '飛輪外徑', 120, 360, 10, X.flyD || 260, v => v + ' mm')}
-        ${ui.chart('轉速隨時間變化', 160)}${ui.res([['e-r1', '轉速範圍'], ['e-r2', '轉動慣量']])}
+        ${ui.chart('轉速', 160)}${ui.res([['e-r1', '轉速範圍'], ['e-r2', '轉動慣量']])}
         ${adv(`<ul class="simple small"><li>轉動慣量（moment of inertia，kg·m²）：飛輪抵抗轉速改變的程度，I = ½ m R²。厚度固定 40 mm 時和外徑的四次方成正比，外徑加倍就是 16 倍。</li><li>儲存的動能 = ½ I ω²；每次燃燒多出來的功越小於這個數字，轉速越平穩。</li><li>這一步先假設有人在每圈開頭把廢氣換成新鮮混合氣，不先壓縮就點火。1860 年 Lenoir 的燃氣引擎就是這樣運轉，能轉，但很耗燃料。</li><li>負載含摩擦約 5 N·m，另有隨轉速平方增加的部分（設定值）。飛輪以實心鋼盤計算。</li></ul>`, '進階：轉動慣量、儲存的能量與假設')}${src(SRC.hey, SRC.len, '負載與摩擦為設定值')}`,
-      next: '每圈自動換氣是假設出來的。真的引擎，燒過的廢氣要怎麼出去，新鮮空氣要怎麼進來？',
+      next: '真的引擎不會自動換氣，廢氣要自己推出去，新鮮空氣要自己吸進來。第 2 章由你開關氣門，親手做一次。',
       labels: () => [['飛輪', [Math.sin(0.9) * pose.fly * 92, Math.cos(0.9) * pose.fly * 92, -50]]],
       enter() { X.flyD = X.flyD || 260; X.run = new Runner({ Rf: X.flyD / 2000 }); s = X.run.s; s.th = 0.35; s.fill(); X.on = false; X.fireOn = true; trace = []; old = null; X.tE = 0; pose.mode = 'crank'; pose.hc = 0.01; pose.gap = 0; pose.lid = 0; pose.fly = X.flyD / 200; X.goA = null; gas.fill(1, 170); X.chart.set({ x: [0, 1.6], y: [0, 900], xl: '時間（秒）', yl: '轉速（rpm）', xt: [0, 0.4, 0.8, 1.2, 1.6], yt: [0, 300, 600, 900], pad: 40 }); steps[4].cards(); },
       input: { 'e-fly': v => { X.flyD = v; const w = s.w; X.run.setFly(v / 2000); pose.fly = v / 200; if (!X.on) steps[4].cards(); } },
@@ -153,5 +153,5 @@ export function chapter1(X) {
       plot(c) { c.lines = [old && { pts: old, c: '#9aa5b1', w: 1.6 }, { pts: trace, c: '#e8590c', w: 2.4 }]; c.dots = trace.length ? [{ x: trace[trace.length - 1][0], y: trace[trace.length - 1][1] }] : []; } },
   ];
   let arm = [];
-  return { n: 1, name: '從爆炸到轉動', slow: { 0: '1/40', 1: '1/40', 2: '1/40', 3: '1/40', 4: '1/13' }, steps };
+  return { n: 1, name: '爆炸與轉動', slow: { 0: '1/40', 1: '1/40', 2: '1/40', 3: '1/40', 4: '1/13' }, steps };
 }

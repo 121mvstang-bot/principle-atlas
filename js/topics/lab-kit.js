@@ -9,9 +9,9 @@
 // plot(canvas, {…})：說明欄的折線圖
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1300';
-import { evenLights } from './mach-light.js?v=1300';
-import { guardLoop } from './loop-guard.js?v=1300';
+import { limitZoom } from './zoom-limit.js?v=1310';
+import { studioEnv, studioLights, lookMat, sectionMat } from './lab-look.js?v=1310';
+import { guardLoop } from './loop-guard.js?v=1310';
 
 export const fmt = (x, d = 0) => (+x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 // 說明欄常用片段
@@ -22,8 +22,8 @@ export const seg = (id, label, opts) => `<div class="lab-seg"><span>${label}</sp
 export const gloss = rows => `<table class="gloss lab-gloss">${rows.map(([s, d]) => `<tr><th>${s}</th><td>${d}</td></tr>`).join('')}</table>`;
 export const term = (id, t) => `<span class="term" data-hl="${id}" title="對應的控制">${t}</span>`;   // 內文提到可調的量：點了讓控制項亮一下
 
-export const prob = t => `<p class="lab-prob"><span>問題</span><b>${t}</b></p>`;   // 每一小步的第一行：這一步要解決什麼
-export { onFirstVisit as firstVisit } from '../core/first-visit.js?v=1300';
+export const prob = t => `<p class="lab-open">${t}</p>`;   // 每一小步的開頭：從讀者看得到的情況講起，不加標籤
+export { onFirstVisit as firstVisit } from '../core/first-visit.js?v=1310';
 const C2D = { ink: '#17202b', muted: '#5b6573', line: '#e1e4e9' };
 // plot(canvas, { x: [最小, 最大], y: […], xt, yt: 刻度, xl, yl: 軸名, area: [[x0, x1, 顏色, 文字]], s: [{ p: [[x, y]…], c: 顏色, w, dash }], dots: [[x, y, 顏色]], v: 目前 x })
 export function plot(cv, { x, y, xt = [], yt = [], xl = '', yl = '', area = [], s = [], dots = [], v = null }) {
@@ -48,32 +48,32 @@ export function createLab(o) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch (e) { info.innerHTML = '<div class="step-body"><p>這個瀏覽器無法顯示 3D 畫面。</p></div>'; throw e; }
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.localClippingEnabled = true;
-  const scene = new THREE.Scene(); evenLights(scene);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene(); studioEnv(renderer, scene); const lights = studioLights(scene);
   const camera = new THREE.PerspectiveCamera(18, 1, 0.1, 400), controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true; controls.dampingFactor = 0.1; controls.minDistance = 4; controls.maxDistance = 200; limitZoom(controls, canvas);
 
-  // ---------- 材質：toon＋描邊 ----------
-  const gradientMap = new THREE.DataTexture(new Uint8Array([112, 150, 178]), 3, 1, THREE.RedFormat); gradientMap.minFilter = gradientMap.magFilter = THREE.NearestFilter; gradientMap.needsUpdate = true;
-  const outline = new THREE.ShaderMaterial({ uniforms: { color: { value: new THREE.Color('#1c2a3a') }, px: { value: 1.1 }, res: { value: new THREE.Vector2(1, 1) } }, side: THREE.BackSide,
+  // ---------- 材質（lab-look.js）＋細描邊 ----------
+  const outline = new THREE.ShaderMaterial({ uniforms: { color: { value: new THREE.Color('#27313d') }, px: { value: 0.8 }, res: { value: new THREE.Vector2(1, 1) } }, side: THREE.BackSide,
     vertexShader: `uniform float px; uniform vec2 res; void main() { vec4 c = projectionMatrix * modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal);
       c.xy += normalize((projectionMatrix * vec4(n, 0.0)).xy + 1e-6) * px * 2.0 / res * c.w; gl_Position = c; }`,
     fragmentShader: 'uniform vec3 color; void main() { gl_FragColor = vec4(color, 1.0); }' });
   // 剖切：同一組平面共用；正面照常畫，背面用淺紅色平塗，看起來就是實心切面
-  const cutP = [], clip = { clippingPlanes: cutP, clipIntersection: true }, cutFace = new THREE.MeshBasicMaterial({ color: '#e59a8b', side: THREE.BackSide, ...clip });
+  const cutP = [], clip = { clippingPlanes: cutP, clipIntersection: true }, cutFace = sectionMat(clip);
   const outlineCut = new THREE.ShaderMaterial({ uniforms: outline.uniforms, side: THREE.BackSide, clipping: true, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 6, ...clip,
     vertexShader: '#include <clipping_planes_pars_vertex>\n' + outline.vertexShader.replace('vec4 c = projectionMatrix * modelViewMatrix * vec4(position, 1.0);', 'vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); vec4 c = projectionMatrix * mvPosition;\n#if NUM_CLIPPING_PLANES > 0\nvClipPosition = -mvPosition.xyz;\n#endif\n'),
     fragmentShader: `uniform vec3 color;\n#include <clipping_planes_pars_fragment>\nvoid main() {\n#include <clipping_planes_fragment>\ngl_FragColor = vec4(color, 1.0); }` });
-  const cutMats = {}, matCut = c => cutMats[c] || (cutMats[c] = new THREE.MeshToonMaterial({ color: c, gradientMap, ...clip }));
+  const cutMats = {}, matCut = c => cutMats[c] || (cutMats[c] = lookMat(c, { clipShadows: true, ...clip }));
   const cutX = [], cutExtra = m => { m.clippingPlanes = cutP; m.clipIntersection = true; cutX.push(m); };   // clone 出來的剖切材質要登記
   const setCut = p => { cutP.length = 0; cutP.push(...p); for (const m of [cutFace, outlineCut, ...Object.values(cutMats), ...cutX]) m.needsUpdate = true; };
-  const mats = {}, mat = (color, op = 1) => mats[color + op] || (mats[color + op] = new THREE.MeshToonMaterial({ color, gradientMap, transparent: op < 1, opacity: op, depthWrite: op === 1, side: op < 1 ? THREE.DoubleSide : THREE.FrontSide }));
+  const mats = {}, mat = (color, op = 1) => mats[color + op] || (mats[color + op] = lookMat(color, { transparent: op < 1, opacity: op, depthWrite: op === 1, side: op < 1 ? THREE.DoubleSide : THREE.FrontSide }));
   // 描邊要用平滑法線：同一位置的頂點合併後重算（userData.flatFront：拉伸件的正面不進描邊，避免端蓋三角化的細縫變成黑線）
   function hull(g) { const skip = g.userData.flatFront, nz = g.attributes.normal, p = g.attributes.position, ix = g.index ? g.index.array : null, n = ix ? ix.length : p.count, map = new Map(), id = [], out = [];
     for (let i = 0; i < p.count; i++) { const k = Math.round(p.getX(i) * 2e3) + ',' + Math.round(p.getY(i) * 2e3) + ',' + Math.round(p.getZ(i) * 2e3); let j = map.get(k); if (j === undefined) { j = out.length / 3; map.set(k, j); out.push(p.getX(i), p.getY(i), p.getZ(i)); } id[i] = j; }
     const t = []; for (let i = 0; i < n; i += 3) { const a = id[ix ? ix[i] : i], b = id[ix ? ix[i + 1] : i + 1], c = id[ix ? ix[i + 2] : i + 2]; if (a === b || b === c || a === c || (skip && nz.getZ(ix ? ix[i] : i) > 0.99)) continue; const P = j => new THREE.Vector3(out[3 * j], out[3 * j + 1], out[3 * j + 2]), A = P(a), B = P(b).sub(A), Q = P(c).sub(A), e = Math.max(B.length(), Q.length(), B.distanceTo(Q)); if (B.cross(Q).length() / e > 2e-3) t.push(a, b, c); }   // 極細的三角形會翻面成黑線，略過
     const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(out, 3)); h.setIndex(t); h.computeVertexNormals(); return h; }
   // mesh(幾何, 顏色, { op 不透明度, line 描邊, parent, hull 現成的描邊幾何 })
-  function mesh(g, color, { op = 1, line = op === 1, parent = scene, hull: hg, cut = false } = {}) { const m = new THREE.Mesh(g, cut ? matCut(color) : mat(color, op)); if (cut) { const b = new THREE.Mesh(g, cutFace); b.raycast = () => {}; m.add(b); } if (line) { const l = new THREE.Mesh(hg || hull(g), cut ? outlineCut : outline); l.raycast = () => {}; l.userData.line = true; m.add(l); } parent.add(m); return m; }
+  function mesh(g, color, { op = 1, line = op === 1, parent = scene, hull: hg, cut = false } = {}) { const m = new THREE.Mesh(g, cut ? matCut(color) : mat(color, op)); m.castShadow = op === 1; m.receiveShadow = op === 1; if (cut) { const b = new THREE.Mesh(g, cutFace); b.raycast = () => {}; m.add(b); } if (line) { const l = new THREE.Mesh(hg || hull(g), cut ? outlineCut : outline); l.raycast = () => {}; l.userData.line = true; m.add(l); } parent.add(m); return m; }
   const swap = (m, g) => { m.geometry.dispose(); m.geometry = g; const l = m.children.find(c => c.userData.line); if (l) { l.geometry.dispose(); l.geometry = hull(g); } };   // 換幾何（齒數改變時）
 
   // ---------- 標籤 ----------
@@ -101,7 +101,7 @@ export function createLab(o) {
   // o.shot(步驟) → { c: 中心, w, h: 要看到的寬高, dir: 方向 }
   let tw = null, userCam = false;
   controls.addEventListener('start', () => { userCam = true; });
-  function frame(instant) { const s = o.shot(lab.step, lab), dir = new THREE.Vector3(...(s.dir || [0.25, 0.2, 1])).normalize(), t = Math.tan(camera.fov * Math.PI / 360), asp = camera.aspect || 1;
+  function frame(instant) { const s = o.shot(lab.step, lab); lights.fit(s.c, Math.max(s.w, s.h) * 0.75); const dir = new THREE.Vector3(...(s.dir || [0.25, 0.2, 1])).normalize(), t = Math.tan(camera.fov * Math.PI / 360), asp = camera.aspect || 1;
     const d = Math.max(s.h / 2 / t, s.w / 2 / t / asp) * 1.17, p1 = new THREE.Vector3(...s.c); p1.y += d * t * (stage.clientWidth < 620 ? -0.06 : 0.1);   // 上方留給標題，手機改留給下方工具列
     const p = p1.clone().addScaledVector(dir, d); userCam = false;
     if (instant || reduce) { camera.position.copy(p); controls.target.copy(p1); tw = null; } else tw = { k: 0, a: camera.position.clone(), b: p, c: controls.target.clone(), d: p1 }; dirty(); }

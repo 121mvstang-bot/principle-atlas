@@ -3,10 +3,10 @@
 // 只用磁鐵、銅線、鐵粉示範；電刷、繞組、換相在 #motor。單位：1 場景單位 = 1 cm（第 5 步另計）。
 // 顏色：紅 = N、藍 = S、紫 = 磁場、黃 = 電流、綠 = 受力、橘 = 可以拖的東西。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1390';
-import * as G from './part-geo.js?v=1390';
-import { bent, wire } from './motor-geo.js?v=1390';
-import { contactShadow } from './mach-light.js?v=1390';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1400';
+import * as G from './part-geo.js?v=1400';
+import { bent, wire } from './motor-geo.js?v=1400';
+import { contactShadow } from './mach-light.js?v=1400';
 
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, MU0 = 4e-7 * Math.PI;
 const C = { N: '#e5484d', S: '#3b8fd6', B: '#7048e8', I: '#f2c12e', F: '#2f9e44', cu: '#c9793f', steel: '#c9d1da', cast: '#59616c', bed: '#aab4bf', wood: '#c79a62', wood2: '#a87c4a', brass: '#c79a3c', hand: '#e8590c', iron: '#4a525d', core: '#8a94a0', paper: '#f4f5f3' };

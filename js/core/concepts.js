@@ -18,8 +18,11 @@
       { topic: 'tractor', num: '2.2', label: '配氣機構：凸輪、推桿與氣門（OHV）', goto: 'machinery:2' },
       { topic: 'car', num: '2.2', label: '配氣：雙頂置凸輪軸 DOHC', goto: 'car:2' },
     ] },
-    { id: 'diesel', layer: 2, name: '柴油與壓燃', en: 'Compression Ignition', page: 'engine:3.6', 出現處: [
+    { id: 'diesel', layer: 2, name: '柴油與壓燃', en: 'Compression Ignition', page: 'engine:diesel', 出現處: [
       { topic: 'tractor', num: '2.3', label: '燃油與進氣：噴油與壓縮點火（預燃室柴油）', goto: 'machinery:3' },
+    ] },
+    { id: 'fuel-feed', layer: 2, name: '化油器與噴射', en: 'Carburettor & Fuel Injection', page: 'engine:carb', theory: ['pressure', 'magnet'], 出現處: [
+      { topic: 'car', num: '2.3', label: '燃油與進氣', goto: 'car:3', short: '燃油' },
     ] },
     { id: 'cooling', layer: 2, name: '水冷', en: 'Liquid Cooling', page: 'engine:4.4', theory: ['energy'], 出現處: [
       { topic: 'tractor', num: '2.4', label: '冷卻：散熱器、水泵與風扇', goto: 'machinery:4' },

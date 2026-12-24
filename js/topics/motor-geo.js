@@ -1,7 +1,7 @@
 // 原理圖鑑｜馬達類零件幾何（馬達頁、爆炸圖、電變頁共用）。單位＝馬達頁的場景單位，軸沿 +y。
 // 外轉子無刷：R = 剖面圖的半徑（motor-lab.js 的 RW），尺寸比例和 EM.drawSection 的剖面圖一致。
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1390';
+import * as PG from './part-geo.js?v=1400';
 const TAU = Math.PI * 2, { merge, alongY, turned, plate, circle, poly, at } = PG;
 const pol = (r, a) => [r * Math.cos(a), r * Math.sin(a)];
 // part-geo 的倒角是照 1 單位左右的零件設計的：小零件放大 10 倍做，再縮回來

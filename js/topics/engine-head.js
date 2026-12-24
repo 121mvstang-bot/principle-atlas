@@ -1,9 +1,9 @@
 // 原理圖鑑｜引擎頁的缸頭與配氣：缸頭（後半、剖開進排氣道）、氣門、彈簧、凸輪、正時鏈條；二行程的汽缸與長裙活塞
 // 樞軸：缸頭零件 = 缸頭底面中心（跟著 headG）；其餘同 engine-parts.js。
 import * as THREE from 'three';
-import { lookMat } from './lab-look.js?v=1390';
-import { u, DIM, BUILD, COL, lathe, halfLathe, sectionCaps, cyl, box, at, merge, extrude } from './engine-parts.js?v=1390';
-import { valveLift, VT } from './engine-core.js?v=1390';
+import { lookMat } from './lab-look.js?v=1400';
+import { u, DIM, BUILD, COL, lathe, halfLathe, sectionCaps, cyl, box, at, merge, extrude } from './engine-parts.js?v=1400';
+import { valveLift, VT } from './engine-core.js?v=1400';
 const poly = p => { const s = new THREE.Shape(); p.forEach((q, i) => s[i ? 'lineTo' : 'moveTo'](u(q[0]), u(q[1]))); s.closePath(); return s; };
 const sm = (pts, n = 14) => new THREE.SplineCurve(pts.map(p => new THREE.Vector2(p[0], p[1]))).getPoints(n).map(p => [p.x, p.y]);
 const VI = DIM.valve.in, VE = DIM.valve.ex, DECK = 74;
@@ -30,14 +30,7 @@ Object.assign(BUILD, {
     const S = s => { const p = poly(out.map(([x, y]) => [s * x, y])), h = new THREE.Path(); w.forEach(([x, y], i) => h[i ? 'lineTo' : 'moveTo'](u(s * x), u(y))); h.closePath(); p.holes.push(h); return p; };
     return [{ g: merge([halfLathe([[67, 86], [74, 86], [74, 218], [67, 218]]), halfLathe([[40.6, 86], [49, 86], [49, 218], [40.6, 218]])]), c: 'iron' }, { g: merge([lathe([[40.5, 86], [40.5, 218], [40, 218], [40, 86]], { a0: 0, a1: Math.PI, seg: 40 })]), c: 'bore', o: { outline: false } },
       { g: merge([S(1), S(-1)].map(p => new THREE.ShapeGeometry(p).translate(0, 0, u(0.15)))), c: 'sec', o: { outline: false, flat: true } }]; },
-  // 供油：化油器（喉管＋浮筒室）與歧管噴射（直管＋噴油嘴），接在進氣道左邊；柴油噴油嘴、預燃室缸頭
-  carb() { const t = [[-64, 60], [-84, 60], [-100, 56.5], [-112, 53.5], [-126, 58], [-140, 64], [-176, 64], [-176, 70], [-64, 66]], b = [[-64, 35], [-84, 35], [-100, 38.5], [-112, 41.5], [-126, 37], [-140, 31], [-176, 31], [-176, 25], [-134, 25], [-134, -14], [-92, -14], [-92, 28], [-64, 29]];
-    const B = poly(b), h = new THREE.Path(); [[-129, 26], [-129, -8], [-97, -8], [-97, 26]].forEach((q, i) => h[i ? 'lineTo' : 'moveTo'](u(q[0]), u(q[1]))); h.closePath(); B.holes.push(h);
-    return [{ g: merge([extrude(poly(t), 14, { z: -14 }), extrude(B, 14, { z: -14 }), extrude(poly([[-64, 29], [-176, 25], [-176, 70], [-64, 66]]), 4, { z: -18 }), extrude(poly([[-134, -14], [-92, -14], [-92, 28], [-134, 28]]), 4, { z: -18 })]), c: 'alu' }, { g: merge([poly(t), B].map(p => new THREE.ShapeGeometry(p).translate(0, 0, u(0.15)))), c: 'sec', o: { outline: false, flat: true } },
-      { g: at(box(31, 24, 10), -113, 4.5, -7), c: 'fuel' }, { g: merge([at(cyl(1.5, 44, 'y', 10), -112, 24, -5), at(cyl(3, 4, 'y', 10), -112, 46, -5)]), c: 'brass' }]; },
-  pfi() { const t = [[-64, 60], [-176, 64], [-176, 70], [-64, 66]], b = [[-64, 35], [-176, 31], [-176, 25], [-64, 29]], tilt = (g, x, y) => g.rotateZ(0.6).translate(u(x), u(y), u(-6));
-    return [{ g: merge([extrude(poly(t), 14, { z: -14 }), extrude(poly(b), 14, { z: -14 }), extrude(poly([[-64, 29], [-176, 25], [-176, 70], [-64, 66]]), 4, { z: -18 })]), c: 'alu' }, { g: merge([t, b].map(p => new THREE.ShapeGeometry(poly(p)).translate(0, 0, u(0.15)))), c: 'sec', o: { outline: false, flat: true } },
-      { g: merge([tilt(cyl(5.5, 26, 'y', 18), -92, 78), tilt(cyl(3, 14, 'y', 14), -82, 63)]), c: 'brass' }, { g: tilt(cyl(7.5, 9, 'y', 18), -99, 89), c: 'ring' }]; },
+  // 柴油噴油嘴、預燃室缸頭（化油器與汽油噴射在 engine-fuel.js）
   inj() { return [{ g: lathe([[0, -2], [2.4, -1.2], [3.4, 2], [3.4, 26], [8, 28], [8, 62], [5, 66], [5, 78], [0, 78]], { seg: 22 }), c: 'inj' }, { g: at(cyl(3, 12, 'y', 14), 0, 84, 0), c: 'brass' }]; },   // 柴油噴油嘴；樞軸：噴孔
   headP() { const c = [22, 27], R = 14, circ = (r, a, b, n) => Array.from({ length: n + 1 }, (_, i) => { const t = (a + (b - a) * i / n) * Math.PI / 180; return [c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)]; });
     const L = [[-64, 0], [6, 0], [13.5, 15], ...circ(R, 232, 106, 14), [18, 74], [-64, 74]], Rr = [[64, 0], [13, 0], [19, 13.6], ...circ(R, 258, 434, 20), [26, 74], [64, 74]], W = [[[-54, 12], [-46, 9], [-8, 9], [-4, 14], [-4, 58], [-10, 64], [-48, 64], [-54, 58]], [[42, 12], [46, 9], [52, 9], [55, 13], [55, 58], [51, 64], [45, 64], [42, 58]]], cut = (p, w) => { const s = poly(p), h = new THREE.Path(); w.forEach((q, i) => h[i ? 'lineTo' : 'moveTo'](u(q[0]), u(q[1]))); h.closePath(); s.holes.push(h); return s; }, SS = [cut(L, W[0]), cut(Rr, W[1])];
@@ -71,7 +64,7 @@ export function mountHead(stage) {
   for (const n of ['sprI', 'sprE']) state[n].home.y = u(DECK);
   stage.reg('cspr', pk.make('cspr'), crankG, FROM.cspr); state.cspr.home.z = u(CH.z);
   stage.reg('block', pk.make('block'), root, [0, 0, -140]);
-  for (const n of ['carb', 'pfi', 'inj', 'headP']) stage.reg(n, pk.make(n), headG, { carb: [-120, 0, 0], pfi: [-120, 0, 0], inj: [0, 110, 0], headP: [0, 110, 0] }[n]);
+  for (const n of ['inj', 'headP']) stage.reg(n, pk.make(n), headG, { inj: [0, 110, 0], headP: [0, 110, 0] }[n]);
   stage.reg('liner2', pk.make('liner2'), root, FROM.liner2); stage.reg('piston2', pk.make('piston2'), stage.pistonG, FROM.piston2); stage.reg('reed', pk.make('reed'), root, FROM.reed);
   // 凸輪輪廓一律由 lobeShape 依正時產生；軸、齒輪、鏈輪有 CAD 就用 CAD
   const cam = {}, camSpec = (n, kind, cad, vt) => { const lobe = { g: extrude(lobeShape(kind, vt), DC.w, { z: -DC.w / 2 }), c: kind === 'in' ? 'vin' : 'vex' }; if (cad) return [lobe, ...cad.spec(n, cad.names(n).filter(x => !/^lobe_/.test(x)))];

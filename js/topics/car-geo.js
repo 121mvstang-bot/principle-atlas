@@ -1,6 +1,6 @@
 // 原理圖鑑｜汽車頁程序零件的輕量幾何（三角形少，整車一起畫才跑得動）。需要細緻倒角的件用 part-geo.js（PG）。
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1390';
+import * as PG from './part-geo.js?v=1400';
 export const merge = PG.merge;
 const V = p => new THREE.Vector3(...p), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 export const box = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);

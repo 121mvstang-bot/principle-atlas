@@ -25,7 +25,7 @@
   <aside class="info mpanel"><div class="info-scroll" id="clinfo" aria-live="polite"></div></aside>
 </section>
 <!-- … -->
-<script type="module" src="js/topics/clutch-lab.js?v=1390"></script>
+<script type="module" src="js/topics/clutch-lab.js?v=1400"></script>
 ```
 
 外部模型或照片另外登錄在 `js/core/credits.js`。
@@ -34,7 +34,7 @@
 
 ```js
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, gloss } from './lab-kit.js?v=1390';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, gloss } from './lab-kit.js?v=1400';
 
 const s = { F: 200 };                               // 全頁狀態
 const STEPS = [{

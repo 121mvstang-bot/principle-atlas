@@ -22,7 +22,7 @@
       history.replaceState(null, '', '#' + REDIRECT[base]); h = REDIRECT[base]; }
     else if (!VIEWS.includes(h) && !TODO[h]) {
       if (VIEWS.includes(base)) { h = base;   // #tyre:3 這類章節網址：換成現在的頁面與步驟
-        if (/:\d+(\.\d+)?$/.test(raw)) { const [v, st] = window.LINK.at(base + raw.slice(base.length)); h = v; try { sessionStorage.setItem('link:' + v, JSON.stringify({ step: +st })); } catch (e) {} history.replaceState(null, '', '#' + v); } }
+        if (/:(\d+(\.\d+)?|[a-z]+)$/.test(raw)) { const [v, st] = window.LINK.at(base + raw.slice(base.length)); h = v; try { sessionStorage.setItem('link:' + v, JSON.stringify({ step: +st })); } catch (e) {} history.replaceState(null, '', '#' + v); } }
       else { toast(`找不到「#${raw}」這個頁面，已回到首頁。`); history.replaceState(null, '', '#home'); h = 'home'; }
     }
     const view = TODO[h] ? 'todo' : (ALIAS[h] || h);

@@ -3,11 +3,12 @@
 // 佈局（Wikipedia：Lamborghini Countach）：引擎縱置中置，曲軸前端經離合器直接接變速箱；變速箱在兩個座椅之間；
 //   傳動軸從變速箱往後穿過引擎油底殼，到後方的差速器 —— 動力先往前、再折返往後。
 // 齒比（lambocars）：2.256／1.769／1.310／0.990／0.775，倒檔 2.134，最終傳動比 4.091；離合器 Fichtel & Sachs 乾式單片、液壓操作、片徑 241.3 mm。
-// 示意（推測）：變速箱畫成兩軸式（輸入軸與曲軸同軸、輸出軸在下方並直接往後延伸成傳動軸）；盤形齒輪無偏置；差速器為限滑式（lambocars、supercarnostalgia），離合器片的片數與排法為示意。
+// 兩軸式（LP400 零件手冊第 16 節：primary shaft ×1、secondary shaft ×1、同步器轂 ×3、同步環 ×6）；檔位是狗腿式，上排 R 2 4、下排 1 3 5。
+// 示意（推測）：輸出軸直接往後延伸成傳動軸（手冊另有一對 31／26 齒的傳動齒輪，位置不明，沒有畫）；盤形齒輪無偏置；差速器為限滑式（lambocars、supercarnostalgia），離合器片的片數與排法為示意。
 import * as THREE from 'three';
-import { gearGeo } from './tractor-drive.js?v=1390';
-import * as PG from './part-geo.js?v=1390';
-import { merge, box, cyX, cyY, cyZ, seg, pipe, hex } from './car-geo.js?v=1390';
+import { gearGeo } from './tractor-drive.js?v=1400';
+import * as PG from './part-geo.js?v=1400';
+import { merge, box, cyX, cyY, cyZ, seg, pipe, hex } from './car-geo.js?v=1400';
 
 export const GEAR_I = { '1': 2.256, '2': 1.769, '3': 1.310, '4': 0.990, '5': 0.775, R: -2.134, N: 0 };
 export const FINAL = 4.091;
@@ -105,7 +106,7 @@ export function buildCarDrive(parent, mk) {
   for (const y of [CR.y, OUT.y]) for (const x of [9.0, 13.5]) K.add(mk(bearing(0.12, 0.26, 0.12).translate(x, y, 0), '#c9ced5', '滾珠軸承', 'gearbox', NL));
   sec.push(box(4.62, 0.075, 0.012, 11.31, 5.383, 0), box(4.62, 0.075, 0.012, 11.31, 1.72, 0), box(0.14, 0.16, 0.012, 8.07, CR.y + 1.64, 0), box(0.6, 0.1, 0.012, 8.44, CR.y + 1.55, 0), box(0.14, 0.16, 0.012, 8.07, CR.y - 1.64, 0), box(0.6, 0.1, 0.012, 8.44, CR.y - 1.55, 0));
   for (const x of [9.06, 13.56]) sec.push(box(0.12, 0.7, 0.012, x, 5.02, 0), box(0.12, 0.98, 0.012, x, (CR.y + OUT.y) / 2, 0), box(0.12, 0.92, 0.012, x, 2.18, 0));
-  // ==================== 排檔桿：一檔在左後的狗腿式排列（推測），桿子經選檔指推撥叉軸 ====================
+  // ==================== 排檔桿：一檔在左後的狗腿式排列，桿子經選檔指推撥叉軸 ====================
   const GP = { x: 13.0, y: 5.95, dz: 0.24 }; H.GP = GP;
   K.add(mk(merge(cyY(0.34, 5.36, 5.62, GP.x, 0, 18, 0.26), box(0.5, 0.05, 0.8, GP.x, 5.42, -0.05)), '#5b6270', '排檔桿座', 'gearbox'));
   { const T = PG.rect(1.0, 1.3, 0.1); T.holes = [PG.poly([[-0.29, 0.5], [-0.19, 0.5], [-0.19, 0.05], [-0.05, 0.05], [-0.05, 0.5], [0.05, 0.5], [0.05, 0.05], [0.19, 0.05], [0.19, 0.5], [0.29, 0.5], [0.29, -0.5], [0.19, -0.5], [0.19, -0.05], [0.05, -0.05], [0.05, -0.5], [-0.05, -0.5], [-0.05, -0.05], [-0.19, -0.05], [-0.19, -0.5], [-0.29, -0.5]], 0)];
@@ -146,7 +147,7 @@ export function buildCarDrive(parent, mk) {
   K.add(mk(merge(sec), '#c4604a', '剖切面', 'gearbox', NL));
   Object.assign(H, { engS, inS, outS });
   // 姿態：a* 為角度（rad，正 = 曲軸轉向；沿 x 的軸 rotation.x = a）；車輪前進為 rotation.z 減少
-  // 排檔槽 [橫向, 前後]：1 檔左後、R 左前（推測的狗腿式排列）；車身座標 z < 0 是左，x > 0 是前
+  // 排檔槽 [橫向, 前後]：1 檔左後、R 左前（狗腿式）；車身座標 z < 0 是左，x > 0 是前
   const GATE = { R: [-1, 1], '1': [-1, -1], '2': [0, 1], '3': [0, -1], '4': [1, 1], '5': [1, -1], N: [0, 0] };
   H.pose = ({ aEng, aIn, aOut, aHL, aHR, clutch = 1, gear = 'N', shift = 1 }) => {
     engS.rotation.x = aEng; inS.rotation.x = aIn; outS.rotation.x = aOut;

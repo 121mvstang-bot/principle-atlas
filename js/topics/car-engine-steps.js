@@ -21,7 +21,7 @@ const armOf = φ => Rr * Math.sin(φ) * (1 + Rr * Math.cos(φ) / Math.sqrt(Lr * 
 const COL = { pow: '#ff6b35', ex: '#9aa1a9', in: '#74c0fc', comp: '#4c6ef5' }, TXT = { pow: '動力', ex: '排氣', in: '進氣', comp: '壓縮' };
 const stroke = ψ => ψ < 180 ? 'pow' : ψ < 360 ? 'ex' : ψ < 540 ? 'in' : 'comp';
 const MAG = 5;           // 2.1 第 5 小步：3D 燃燒室高度放大倍數
-const TOOTH = 18;        // 正時鏈錯一齒的曲軸角（凸輪軸鏈輪 40 齒，估計值：360° ÷ 40 × 2）
+const TOOTH = 18;        // 正時鏈錯一齒的曲軸角（凸輪軸鏈輪、半速鏈輪都是 40 齒，估計值：360° ÷ 40 × 2）
 const FRIC = 30;         // 摩擦扭矩 N·m（估計值）
 const N = 12;
 
@@ -137,12 +137,12 @@ export function createCarEngineSteps(host) {
         <p>拖動曲軸角到「進氣」，看藍色氣門打開，最多約 9.5 mm（估計值）。曳引機的凸輪軸裝在缸體裡，中間還隔著推桿和搖臂。凸輪的形狀怎麼決定氣門開多久，見<a href="#engine" data-goto="engine:2.3">引擎 2.3 凸輪軸</a>。</p>
         ${scrub()}${cv(150, '凸輪、挺桿與氣門升程')}`,
         labels: () => [['進氣凸輪', camAt(0, 'in', c1.z)], ['排氣凸輪', camAt(0, 'ex', c1.z)], ['進氣門', valveAt(0, 'in')], ['排氣門', valveAt(0, 'ex')]] },
-      { s: '正時鏈', t: '一條鏈帶 4 支軸', full: true, park: 330, shot: [[-5.5, 9.4, 8.6], [2.2, 5.8, 0.6]], hl: 'p:v12:正時鏈', show: () => null, body: () => `
-        <p>引擎靠車尾這一端，鏈條從曲軸的小鏈輪出發，繞過 4 個大鏈輪再回來。曲軸轉兩圈，凸輪軸轉一圈。左半邊的鏈室蓋留著，右半邊打開給你看。一條鏈繞完 4 支軸是簡化畫法，實車怎麼排還沒查證。</p>
-        <p>裝鏈條時如果對錯一齒，氣門會早或晚約 ${TOOTH}°（估計值）。試試早 3 齒，圖上的進氣門就會撞到上來的活塞。</p>
+      { s: '正時鏈', t: '一排缸頭一條鏈', full: true, open: true, park: 330, shot: [[-10.4, 9.4, 4.4], [1.6, 5.7, 0.75]], hl: null, show: () => null, body: () => `
+        <p>引擎靠車尾這一端，蓋子和皮帶先拿掉。曲軸端的小齒輪同時帶兩個大齒輪，大齒輪的齒數是兩倍，所以慢一半，轉向也相反。兩個大齒輪各掛一條鏈，左邊那條帶左排兩支凸輪軸，右邊那條帶右排（Hagerty）。黃色小齒輪把鏈條壓緊。</p>
+        <p>拖動曲軸角，曲軸轉兩圈，凸輪軸轉一圈。右邊那條鏈如果裝錯一齒，右排的氣門會早或晚約 ${TOOTH}°（估計值），左排不受影響。試試早 3 齒，圖上的進氣門就會撞到上來的活塞。</p>
         ${seg('ce-shift', [[-3, '早3'], [-2, '早2'], [-1, '早1'], [0, '正確'], [1, '晚1'], [2, '晚2'], [3, '晚3']], st.shift)}
         ${scrub()}${cv(150, '上死點附近：活塞與氣門的距離')}`,
-        labels: () => [['正時鏈', P(C0.x, C0.y + 1.9, zc)], ['曲軸鏈輪', P(C0.x, C0.y - 0.3, zc)], ['凸輪軸鏈輪', camAt(1, 'ex', zc)]] },
+        labels: () => [['左排的鏈', P(C0.x - 1.75, C0.y + 1.2, zc)], ['右排的鏈', P(C0.x + 1.85, C0.y + 1.35, zc)], ['曲軸小齒輪', P(C0.x, C0.y - 0.42, zc)], ['半速齒輪', P(C0.x + EN.HALF[1].x + 0.5, C0.y + EN.HALF[1].y - 0.32, zc)], ['張緊齒輪', P(C0.x + E.chains[1].t.x + 0.42, C0.y + E.chains[1].t.y - 0.2, zc)], ['凸輪軸鏈輪', P(C0.x + 2.35, C0.y + 2.55, zc)]] },
       { s: '開關時機', t: '氣門的開關時機', full: true, shot: [[9.9, 15, 8.6], [5.7, 6.8, -0.4]], hl: null, show: () => null, ovl: true, body: () => `
         <p>看右排的藍色和褐色氣門。活塞接近頂端時，排氣門還沒關完，進氣門已經先開，兩邊同時開著的這一段叫<b>氣門重疊</b>（valve overlap）。這台車設成 64°（估計值），是為高轉速調的。</p>
         <p>把滑桿拉到 0，再拉到 60°，比較圖上橘色那一塊。重疊大，高轉速換氣快，怠速時引擎卻會抖。原因見<a href="#engine" data-goto="engine:2.4">引擎 2.4 氣門正時</a>。</p>
@@ -249,8 +249,8 @@ export function createCarEngineSteps(host) {
     }
     if (key === '2:1' && st.shift) {   // 正時鏈錯齒：凸輪軸和氣門照錯開後的角度
       const th = cs.theta - st.shift * TOOTH;   // 早（負）＝ 凸輪軸超前
-      for (const cm of E.cams) cm.g.rotation.z = -th / 2 * D2R;
-      for (const v of E.valves) { const l = EN.liftOf(EN.phaseOf(v.c, th), v.k) * EN.U(VT.lift) * VT.show; v.vg.position.set(v.base.x - v.d.x * l, v.base.y - v.d.y * l, v.base.z); }
+      for (const cm of E.cams) if (cm.b === 1) cm.g.rotation.z = th / 2 * D2R;   // 一排一條鏈：只有右排錯開
+      for (const v of E.valves) if (v.c.b === 1) { const l = EN.liftOf(EN.phaseOf(v.c, th), v.k) * EN.U(VT.lift) * VT.show; v.vg.position.set(v.base.x - v.d.x * l, v.base.y - v.d.y * l, v.base.z); }
     }
   }
 
@@ -382,5 +382,5 @@ export function createCarEngineSteps(host) {
     put('c-chain', st.shift ? `錯 ${Math.abs(st.shift)} 齒 → 氣門${st.shift < 0 ? '早' : '晚'} <b>${fmt(Math.abs(st.shift) * TOOTH)}°</b>（曲軸角）` : '沒有錯齒：<b>0°</b>');
   }
   function labels(step) { const s = cur(step); if (!s) return null; try { return s.labels(); } catch (e) { return null; } }
-  return { full: () => { const s = st.cur == null ? null : cur(st.cur); return !!(s && s.full); },  html, frame, draw, labels, shot: step => (cur(step) || {}).shot, get cur() { return st.cur; }, subs: SUBS, state: st };
+  return { open: () => { const s = st.cur == null ? null : cur(st.cur); return !!(s && s.open); }, full: () => { const s = st.cur == null ? null : cur(st.cur); return !!(s && s.full); },  html, frame, draw, labels, shot: step => (cur(step) || {}).shot, get cur() { return st.cur; }, subs: SUBS, state: st };
 }

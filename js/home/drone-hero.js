@@ -1,7 +1,7 @@
 // 首頁「無人機」背景：線稿風格的四旋翼，螺旋槳轉動、機身懸停微晃
 import * as THREE from 'three';
-import { evenLights } from '../topics/mach-light.js?v=1390';
-import { simple as quadModel, prepare } from '../drone/quad-model.js?v=1390';
+import { evenLights } from '../topics/mach-light.js?v=1400';
+import { simple as quadModel, prepare } from '../drone/quad-model.js?v=1400';
 
 const canvas = document.getElementById('dcanvas');
 const img = document.getElementById('heroDrone');

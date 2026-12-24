@@ -52,6 +52,7 @@
     hydraulic: ['pressure:1', 0, 1, 2, 3, 4, 'machinery:10'],   // 0 兩個活塞 → 流體壓力；6 整機舉升 → 曳引機 4.2
     torque: [0, 1, 2, 3, 'machinery:7'],     // 4 曳引機 1 檔 → 曳引機 3.2
     motor: [3, 4, 5, 5, 6, 7, 9, 0, 1, 2, 10, 11, 8],   // 0–6 原本是無刷的七步；7 有刷第一步（連到整頁用 motor:7）、8 換向器、9 負載、10 伺服、11 步進、12 發熱
+    engine: { 3.3: 3.6, 3.4: 3.7, 3.5: 3.8, 3.6: 3.9, atkinson: 3.1, carb: 3.3, inject: 3.4, efi: 3.5, spark: 3.6, knock: 3.7, octane: 3.8, diesel: 3.9 },   // 第 3 章插進化油器、噴射三步：舊網址 3.3–3.6 往後移；站內連結用名稱
     brake: ['energy:1', 'friction:0', 0, 1, 2, 3],   // 0 動能 → 能量與熱；1 木塊 → 摩擦；連到整頁用 brake:2
     vtx: [0, 1, 2, 'comms:3', 3],           // 3 發射功率與距離 → 通訊與定位「傳得到多遠」
   };
@@ -72,8 +73,8 @@
       own: [['點火系統', '2.6', 'car:6'], ['縱置中置佈局', '3.5', 'car:10'], ['懸吊', '6.2', 'car:12']] },
     { id: 'engine', layer: 2, name: '引擎', en: 'Engine', domain: 'vehicle', status: 'ok', hash: '#engine', thumb: 'img/topics/engines.webp',
       blurb: '從一次燃燒開始，一件一件組出單缸引擎：四行程、壓縮比、爆震、辛烷值與柴油，最後比較九種引擎。', meta: '5 章 27 小步',
-      keys: 'engine types steam two-stroke four-stroke inline v8 v12 boxer wankel rotary diesel octane knock piston crankshaft flywheel cam valve 蒸汽機 外燃機 內燃機 二行程 四行程 直列 對臥 轉子 點火順序 活塞 曲軸 飛輪 凸輪軸 辛烷值 爆震 壓縮比 混合比 柴油 十六烷值 預燃室 潤滑 平衡重',
-      own: [['爆震', '3.4', 'engine:3.4'], ['辛烷值', '3.5', 'engine:3.5'], ['二行程', '2.5', 'engine:2.5'], ['點火順序', '4.3', 'engine:4.3'], ['轉子引擎', '5.4', 'engine:5.4'], ['蒸汽機（外燃機）', '5.5', 'engine:5.5']] },
+      keys: 'atkinson 阿特金森 晚關 engine types steam two-stroke four-stroke inline v8 v12 boxer wankel rotary diesel octane knock piston crankshaft flywheel cam valve 蒸汽機 外燃機 內燃機 二行程 四行程 直列 對臥 轉子 點火順序 活塞 曲軸 飛輪 凸輪軸 辛烷值 爆震 壓縮比 混合比 化油器 噴油嘴 噴射 直噴 歧管噴射 氧感知器 carburettor carburetor injection injector efi 柴油 十六烷值 預燃室 潤滑 平衡重',
+      own: [['化油器', '3.3', 'engine:carb'], ['汽油噴射', '3.4', 'engine:inject'], ['爆震', '3.7', 'engine:knock'], ['辛烷值', '3.8', 'engine:octane'], ['二行程', '2.5', 'engine:2.5'], ['點火順序', '4.3', 'engine:4.3'], ['轉子引擎', '5.4', 'engine:5.4'], ['蒸汽機（外燃機）', '5.5', 'engine:5.5']] },
     { id: 'clutch', layer: 2, name: '離合器', en: 'Clutch', domain: 'vehicle', status: 'ok', hash: '#clutch', thumb: 'img/topics/clutch.webp',
       blurb: '從兩片壓緊的圓盤開始，一件一件組成乾式單片離合器，再看起步打滑與四種型式。', meta: '6 小步',
       keys: 'clutch friction disc pressure plate diaphragm spring dual two-stage wet multi-plate slip 摩擦片 壓板 來令片 膜片彈簧 半離合 打滑 濕式 踏板 分離軸承' },

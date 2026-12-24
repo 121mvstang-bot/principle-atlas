@@ -1,12 +1,12 @@
 // 原理圖鑑｜馬達頁的四個 3D 模型：有刷直流（教學用）、無刷外轉子 12N14P、RC 伺服、NEMA 17 步進。
 // 零件幾何在 motor-geo.js，材質與描邊在 drone-kit.js；動作與說明欄在 motor-lab.js。
 import * as THREE from 'three';
-import { plastic, lamMat } from './drone-kit.js?v=1390';
-import * as MG from './motor-geo.js?v=1390';
-import * as PG from './part-geo.js?v=1390';
-import * as EM from './motor-em.js?v=1390';
-import { sectionMat } from './lab-look.js?v=1390';
-import { pcb, addPcb } from './pcb-geo.js?v=1390';
+import { plastic, lamMat } from './drone-kit.js?v=1400';
+import * as MG from './motor-geo.js?v=1400';
+import * as PG from './part-geo.js?v=1400';
+import * as EM from './motor-em.js?v=1400';
+import { sectionMat } from './lab-look.js?v=1400';
+import { pcb, addPcb } from './pcb-geo.js?v=1400';
 
 export const C = { N: '#e5484d', S: '#3b8fd6', steel: '#c3cad3', dark: '#5b6573', copper: '#e39b4f', shaft: '#a7b0ba', yellow: '#f6c445', white: '#f4f6f8', orange: '#ff8a3d' };
 export const DCC = { B: '#7048e8', I: '#ffd43b', F: '#2f9e44', wire: '#8d5b3e' };

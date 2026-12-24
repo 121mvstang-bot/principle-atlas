@@ -1,6 +1,6 @@
 // 原理圖鑑｜引擎頁第 2–4 章共用：把 solveCycle 算好的一個循環放進 3D（活塞、氣門、氣體、粒子、火花），可播放、可拖曲軸
-import { solveCycle, sample, valveLift, flameRadius, VT, G, R, P0, RAD, DA } from './engine-core.js?v=1390';
-import { PATHS } from './engine-head.js?v=1390';
+import { solveCycle, sample, valveLift, flameRadius, VT, G, R, P0, RAD, DA } from './engine-core.js?v=1400';
+import { PATHS } from './engine-head.js?v=1400';
 const N0 = 230, MREF = P0 / (R * 298) * G.Vd, mod = (a, b) => ((a % b) + b) % b;
 export const STROKES = [['進氣', '#4dabf7'], ['壓縮', '#7c6ff0'], ['動力', '#e8590c'], ['排氣', '#868e96']];
 export function makeCycle(X) {
@@ -36,7 +36,7 @@ export function makeCycle(X) {
     if (c > 345 && c < 420 && s.xb > 0.02 && C.play) stage.pose.shake = Math.max(stage.pose.shake, 0.35);
     X.flow = Math.max(0.6, Math.min(4, (C.play ? C.rpm : 24) / 24)); C.last = C.c; return s; };
   // 進氣：有供油裝置時，燃料從噴油點加入，不和空氣一起從頭走
-  function feedPaths(yH) { const sh = p => [p[0], p[1] + yH, p[2]], In = PATHS.in, S = gas.S; S.paths.inA = [[-190, 47, -8], [-150, 47, -8], [-112, 47.5, -8], [-80, 48, -8], ...In.slice(1)].map(sh); S.paths.inF = [...(C.feed === 'carb' ? [[-112, 8, -6], [-112, 44, -6], [-92, 48, -8]] : [[-80, 60, -6], [-60, 50, -7]]), ...In.slice(2)].map(sh); }
+  function feedPaths(yH) { const sh = p => [p[0], p[1] + yH, p[2]], In = PATHS.in, S = gas.S; S.paths.inA = [[-190, 47, -8], [-150, 47, -8], [-112, 47.5, -8], [-80, 48, -8], ...In.slice(1)].map(sh); S.paths.inF = C.feedP ? C.feedP.map(sh) : [[-80, 60, -6], [-60, 50, -7], ...In.slice(2)].map(sh); }
   function addIn(n, phi) { if (!C.feed) return gas.add(n, phi, 'in');
     const f = phi / 5 / (1 + phi / 5); for (let i = 0; i < n; i++) Math.random() < f ? gas.add(1, 1e6, 'inF') : gas.add(1, 0, 'inA'); }
   // 爆震與柴油噴霧

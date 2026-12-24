@@ -4,7 +4,7 @@
 //   land(父物件, 輪胎, { x0, x1, front, back, H, cut, slope }) → set(地面, 壓縮量, 下陷, 地面後移距離)：會變形的土壤或路面
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as G from './part-geo.js?v=1390';
+import * as G from './part-geo.js?v=1400';
 
 const TAU = Math.PI * 2, G9 = 9.81, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 export const U = 3;

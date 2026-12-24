@@ -2,7 +2,7 @@
 // 每一小步只點亮一段油路（FUEL_ROUTE，tr-tra.js 的示意走線）：粗一圈的亮管＋沿流向前進的亮點；高壓油管只在該缸噴油時亮。
 // 小步的切換、按鈕、鏡頭沿用 engine-steps.js（SUBS[3]）；這裡只放內容、3D 疊層與路線圖。壓力與油量為估計值；第 2 步旁邊的放大柱塞為示意。
 import * as THREE from 'three';
-import { FUEL_ROUTE, FUEL_COL, INJ_X, PLG_X, filletCurve } from './tr-tra.js?v=1390';
+import { FUEL_ROUTE, FUEL_COL, INJ_X, PLG_X, filletCurve } from './tr-tra.js?v=1400';
 
 const D2R = Math.PI / 180, OFF = [0, 540, 180, 360], RHO = 0.84;   // 各缸點火角；柴油密度 kg/L（估計值）
 const COL = { lp: '#ffb000', hp: '#ff2fa0', ret: '#35c46f' };
@@ -67,7 +67,7 @@ export function createFuelSteps(host) {
         labels: () => [['第 1 缸柱塞', [PLG_X[0], -0.72, 1.5]], ['第 4 缸柱塞', [PLG_X[3], -0.95, 1.5]], ['進油（示意）', [-4.2, -0.88, 1.4]], ['放大的柱塞（示意）', [-2.32, -0.02, 2.0]]] },
       { k: 'inj', s: '噴油嘴', t: '噴油嘴與預燃室', shot: [[-2.2, 0.6, 6.4], [-3.75, -0.05, 0.8]], hl: null, body: () => `
         <p>泵頂接出四支桃紅色的高壓油管，把約 175 bar 的柴油（估計值）送到缸頭上的<b>噴油嘴</b>（injector）。輪到哪一缸，那支管子就亮一下。</p>
-        <p>油先噴進缸頭裡剖開的小球室，叫<b>預燃室</b>（pre-chamber，推測），燒起來以後再衝進汽缸。噴油嘴滲出來的一點油，沿綠色的管子流回油箱。柴油為什麼不用火星塞，見<a href="#engine" data-goto="engine:3.6">柴油與壓燃</a>。</p>
+        <p>油先噴進缸頭裡剖開的小球室，叫<b>預燃室</b>（pre-chamber，推測），燒起來以後再衝進汽缸。噴油嘴滲出來的一點油，沿綠色的管子流回油箱。柴油為什麼不用火星塞，見<a href="#engine" data-goto="engine:diesel">柴油與壓燃</a>。</p>
         ${route(2)}${scrub()}${res([['es-r1', '每缸每秒噴油次數'], ['es-r2', '正在噴油']])}`,
         labels: () => [...INJ_X.map((x, i) => [`${i + 1}`, [x, 0.42, 0.57]]), ['預燃室（推測）', [INJ_X[1], DECK + 0.16, 0.62]], ['回油管', [-2.6, 0.5, 0.75]]] },
     ]; }

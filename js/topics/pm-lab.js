@@ -4,12 +4,12 @@
 //   板上另有電壓分壓器、電流放大器、5 V 降壓轉換器（BEC）與接往飛控的 6-pin 線。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1380';
-import * as PG from './part-geo.js?v=1380';
-import { droneKit, plastic } from './drone-kit.js?v=1380';
-import { pcb, addPcb, PACK, PCB } from './pcb-geo.js?v=1380';
-import { BC, place, flat, block, ecap, inductor, solder, lead, xt60, jstHeader, jstPlug, silk, pour } from './board-kit.js?v=1380';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1380';
+import { limitZoom } from './zoom-limit.js?v=1390';
+import * as PG from './part-geo.js?v=1390';
+import { droneKit, plastic } from './drone-kit.js?v=1390';
+import { pcb, addPcb, PACK, PCB } from './pcb-geo.js?v=1390';
+import { BC, place, flat, block, ecap, inductor, solder, lead, xt60, jstHeader, jstPlug, silk, pour } from './board-kit.js?v=1390';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1390';
 
 const $ = id => document.getElementById(id);
 const canvas = $('pmcanvas'), stage = canvas.parentElement, info = $('pminfo');
@@ -56,7 +56,7 @@ const padPos = DG.map(([sx, sz]) => { const dx = d1(sx), dz = d1(sz), px = -dz, 
 const BP = [-0.3, 1.5], BN = [0.3, 1.5], RM = 1.52;
 const matP = plastic(COL.cuP, { roughness: 0.42, metalness: 0.25 }), matN = plastic(COL.cuN, { roughness: 0.42, metalness: 0.25 });
 { const qc = (x, z, k = 7, r = 0) => ['c', x, -z, 0, k, r], qr = (x, z, k = 6, r = 0) => ['r', x, -z, 0, k, r], H = Math.PI / 2;
-  const b = addPcb(board, pcb({ w: B, h: B, t: 0.16, r: 0.24, holes: HOLES.map(([x, z]) => [x, -z, 0.165]), tw: 0.022,
+  const b = addPcb(board, pcb({ w: B, h: B, t: 0.16, r: 0.24, holes: HOLES.map(([x, z]) => [x, -z, 0.125]), tw: 0.022,
     parts: [qc(-1.0, -0.47, 8), qc(-1.0, 0.44, 8), qc(-1.0, 0.56, 8), qr(-1.2, -0.27, 5, H), qr(-0.83, -0.27, 4, H), ['soic', 0.27, -1.03, 6, 3.4, H], qc(0.27, 0.86, 5), qr(0.09, 1.2, 4), qr(0.44, 1.2, 4), qr(0.62, 0.95, 7, H), qr(0.62, 1.17, 7, H), qr(1.02, 0.5, 5), qr(1.02, 0.6, 5), qc(1.02, -0.5, 5), qc(1.02, -0.6, 5), qr(0.95, -0.72, 5)],
     traces: [[[0.4, -1.05], [0.52, -1.05], [0.52, -1.06], [0.62, -1.06]], [[0.62, -0.83], [0.8, -0.72], [0.86, -0.3], [0.9, -0.2]], [[0.36, -0.95], [0.5, -0.86], [0.8, -0.56], [0.92, -0.5]], [[-1.0, 0.25], [-1.2, 0.18], [-1.29, 0.05], [-1.29, -0.3], [-1.1, -0.44]]] }), M, { mask: COL.mask, trace: '#41505f' });
   b.rotation.x = -Math.PI / 2; b.position.y = Y; }

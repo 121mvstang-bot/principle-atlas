@@ -2,9 +2,9 @@
 // 依據（lambocars、Wikipedia）：鋼管車架；前輪不等長雙 A 臂；後輪上橫向連桿＋下反向 A 臂＋縱向臂、每側兩組彈簧避震器、前後防傾桿（conceptcarz）；40 mm 圓鋼管車架（lambocars）；四輪碟煞 267 mm、單一真空助力器、前後兩路（lambocars、supercarnostalgia）；齒條齒輪、滿舵 3.1 圈。
 // 管子的走法、樞軸位置、臂長、碟盤厚度與卡鉗尺寸、踏板與主缸位置都是推測（照這種形式的常見做法畫）。
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1380';
-import { merge, box, cyX, cyY, cyZ, seg, pipe, hex } from './car-geo.js?v=1380';
-import { DIM, SW } from './car-body.js?v=1380';
+import * as PG from './part-geo.js?v=1390';
+import { merge, box, cyX, cyY, cyZ, seg, pipe, hex } from './car-geo.js?v=1390';
+import { DIM, SW } from './car-body.js?v=1390';
 
 const TAU = Math.PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0), F0 = DIM.WB;
 const latZ = (pts, n = 24, o = {}) => PG.alongZ(PG.turned(pts, 0, { n, ...o }));

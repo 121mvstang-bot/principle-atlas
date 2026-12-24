@@ -5,9 +5,9 @@
 // 齒比（lambocars）：2.256／1.769／1.310／0.990／0.775，倒檔 2.134，最終傳動比 4.091；離合器 Fichtel & Sachs 乾式單片、液壓操作、片徑 241.3 mm。
 // 示意（推測）：變速箱畫成兩軸式（輸入軸與曲軸同軸、輸出軸在下方並直接往後延伸成傳動軸）；盤形齒輪無偏置；差速器為限滑式（lambocars、supercarnostalgia），離合器片的片數與排法為示意。
 import * as THREE from 'three';
-import { gearGeo } from './tractor-drive.js?v=1380';
-import * as PG from './part-geo.js?v=1380';
-import { merge, box, cyX, cyY, cyZ, seg, pipe, hex } from './car-geo.js?v=1380';
+import { gearGeo } from './tractor-drive.js?v=1390';
+import * as PG from './part-geo.js?v=1390';
+import { merge, box, cyX, cyY, cyZ, seg, pipe, hex } from './car-geo.js?v=1390';
 
 export const GEAR_I = { '1': 2.256, '2': 1.769, '3': 1.310, '4': 0.990, '5': 0.775, R: -2.134, N: 0 };
 export const FINAL = 4.091;

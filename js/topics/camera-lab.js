@@ -3,12 +3,12 @@
 // 相機前方畫出視野錐（view frustum），遠處放幾棵樹與房子當參考。說明欄的「預覽」是 2D 畫布模擬的相機畫面。
 // 1 單位 = 10 mm。換步驟只移動鏡頭、開關圖層。
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1380';
-import { droneKit } from './drone-kit.js?v=1380';
-import { realQuad, farSkip, treeGeo, house as makeHouse, turf, lat as lathe, up, SPIN } from './drone-scene.js?v=1380';
+import * as PG from './part-geo.js?v=1390';
+import { droneKit } from './drone-kit.js?v=1390';
+import { realQuad, farSkip, treeGeo, house as makeHouse, turf, lat as lathe, up, SPIN } from './drone-scene.js?v=1390';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1380';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1380';
+import { limitZoom } from './zoom-limit.js?v=1390';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1390';
 
 const $ = id => document.getElementById(id);
 const canvas = $('camcanvas'), stage = canvas.parentElement, info = $('caminfo');
@@ -21,15 +21,6 @@ const TAU = Math.PI * 2, D2R = Math.PI / 180;
 const SENS = { s23: ['1/2.3 吋', 6.17, 4.55], s1: ['1 吋', 13.2, 8.8], s43: ['4/3 吋', 17.3, 13.0], ff: ['全片幅', 36, 24] };
 const EV_SCENE = 13;   // 陰天戶外的曝光值（EV100，估計值）
 const ss = { step: 0, sens: 's1', f: 9, shut: 'roll', tr: 20, vf: 120, damp: 0, t: 500, iso: 100, N: 4, gon: 1, bp: 15, br: 0, kp: 6, gust: 1, cam: 'fpv' };
-
-// 每一步的等級、白話與先備（js/core/prereq.js 的 ADV.layer 讀這張表）
-if (window.LAYERS) window.LAYERS.camera = [
-  { lv: 'b', pre: [], easy: '鏡頭把光聚到感光元件上。感光元件越大、焦距越短，拍到的範圍越寬。' },
-  { lv: 'b', pre: [], easy: '多數相機不是一次拍下整張畫面，而是由上往下一列一列讀出。讀的期間相機在抖，每一列就錯開一點，畫面像果凍一樣晃。' },
-  { lv: 'b', pre: [], easy: '快門開多久、光圈開多大、感光度調多高，三者一起決定畫面亮度。每一項都有代價：模糊、景深變淺或雜訊。' },
-  { lv: 'b', pre: ['step'], easy: '雲台用小感測器量相機歪了多少，再用三顆無刷馬達往反方向轉回去，讓相機一直保持水平。' },
-  { lv: 'b', pre: [], easy: 'FPV 相機給飛手即時看，要快；空拍相機負責錄影，要清楚。兩者的取捨完全不同。' },
-];
 
 // ---------- 渲染器與材質 ----------
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });

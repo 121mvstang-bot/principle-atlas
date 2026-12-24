@@ -95,22 +95,14 @@ details.adv > summary::before { content: "＋ "; color: var(--accent); }
 details.adv[open] > summary::before { content: "－ "; }
 details.adv > summary:hover { color: var(--ink); }
 .adv-in { padding-bottom: 6px; }
-.pre-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 12px; }
-.pre-k { font-size: .7rem; color: var(--muted); letter-spacing: .08em; }
-button.pre { padding: 1px 9px; border: 1px dotted var(--muted); border-radius: 999px; background: none; color: var(--ink); font: inherit; font-size: .76rem; cursor: help; }
-button.pre:hover, button.pre[aria-expanded="true"] { border-style: solid; border-color: var(--accent); }
-.pre-card { position: fixed; z-index: 60; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.16); padding: 12px 14px 10px; font-size: .84rem; line-height: 1.65; max-height: 70vh; overflow: auto; }
-.pre-card.sheet { left: 0; right: 0; bottom: 0; border-radius: 12px 12px 0 0; max-height: 60vh; }
-.pre-card p { margin: 6px 0; }
-.pre-h { display: flex; align-items: baseline; gap: 8px; }
-.pre-h code { font-family: var(--font-mono); font-size: .74rem; color: var(--muted); }
-.pre-x { margin-left: auto; border: 0; background: none; color: var(--muted); font-size: 1.2rem; line-height: 1; cursor: pointer; }
-.pre-use { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); font-size: .74rem; color: var(--muted); }
 .easy { margin: 0 0 10px; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--panel); font-size: .88rem; }
 
 /* 表格第一欄（迴路名稱等短詞）不換行 */
 .step-body table.steps td:first-child, .step-body table.steps th:first-child { white-space: nowrap; }
 /* 原理頁左上標題：拉近時可能壓在深色模型上，加一圈底色光暈 */
+/* 陸上動力頁近看零件時模型會伸到標題後面：左上角鋪一塊往外淡掉的底色（沒有框線），標題與路徑才讀得清楚 */
+.trlab.open .stage-title::before { content: ""; position: absolute; z-index: -1; left: -32px; top: -24px; width: 460px; height: 250px; pointer-events: none;
+  background: radial-gradient(ellipse 100% 100% at 0 0, color-mix(in srgb, var(--stage-bg) 94%, transparent) 0, color-mix(in srgb, var(--stage-bg) 90%, transparent) 42%, color-mix(in srgb, var(--stage-bg) 55%, transparent) 64%, color-mix(in srgb, var(--stage-bg) 16%, transparent) 85%, transparent 100%); }
 .mstage .stage-title h1, .mstage .stage-title .eyebrow { text-shadow: 0 0 6px var(--bg), 0 0 12px var(--bg), 0 0 18px var(--bg); }
 /* 手機版（放在檔尾，才能蓋過上面的基本規則） */
 @media (max-width: 860px) {
@@ -226,12 +218,11 @@ ol.tl .ph-thumb { margin-top: 6px; max-width: 220px; }
   .mpanel .step-body { padding-top: 10px; }
   .mpanel .step-body h3 .en { display: none; }
   .mpanel .step-body h3 { font-size: 1.12rem; margin-bottom: 6px; }
-  .mpanel .pre-row { margin-bottom: 8px; }
   .trlab .mpanel .step-body > p.lead { font-size: .92rem; line-height: 1.75; margin-bottom: 8px; }
   .mpanel .step-body h3 { margin-top: 0; }
   .mpanel .tr-ctl-lab { margin: 6px 0 10px; }
   /* 先備與共用原理標記在手機移到操作框之後（prereq.js），和上下文留一點距離 */
-  .mpanel .step-body > .tr-ctl-lab ~ .pre-row, .mpanel .step-body > .tr-ctl-lab ~ .shared-badge { margin-top: 4px; }
+  .mpanel .step-body > .tr-ctl-lab ~ .shared-badge { margin-top: 4px; }
   /* 「顯示設定」在手機移到正文之後 */
   .trlab .info-scroll > .tr-disp { margin: 0 16px 8px; }
 }

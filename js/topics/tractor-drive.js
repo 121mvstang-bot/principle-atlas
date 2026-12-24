@@ -11,8 +11,8 @@ const MOD = 0.03;                                   // 畫齒用的模數（場�
 export const Y0 = -2.41, YC = -2.99, CD = Y0 - YC;  // 主軸／輸入軸高度、副軸高度、兩軸中心距 0.58
 export const R_IN = CD * 15 / 37, R_CM = CD * 22 / 37, K = R_CM / R_IN;   // 常嚙合齒輪：輸入軸 → 副軸（0.235、0.345；比例同原本 0.30 : 0.44）
 export const BEVEL = 4, FINAL = 6;                  // 盤形齒輪 ÷ 小齒輪 = 4；最終減速大齒圈 ÷ 小齒輪 = 6
-export { GEAR_I, GEAR_KEYS, GEAR_NAME, gearPath, cntRatio, clampK, EX as TRB_EX } from './tr-trb.js?v=1380';   // 12/22：6 前進 2 倒（3 速 × 高低速段，估計值），見 tr-trb.js
-import { buildClutch, buildGearbox, GEAR_I, EX as TRB_EX } from './tr-trb.js?v=1380';
+export { GEAR_I, GEAR_KEYS, GEAR_NAME, gearPath, cntRatio, clampK, EX as TRB_EX } from './tr-trb.js?v=1390';   // 12/22：6 前進 2 倒（3 速 × 高低速段，估計值），見 tr-trb.js
+import { buildClutch, buildGearbox, GEAR_I, EX as TRB_EX } from './tr-trb.js?v=1390';
 export const AX_X = -12.83, AX_Y = -2.405;          // 後軸（車輪）中心
 // 最終減速（教具照片：右後輪拆下後看得到綠色下垂殼體內的大齒圈）：半軸末端小齒輪 → 輪軸大齒圈，正齒輪外嚙合
 // 12/03 幫手 R2（教具影片 walk2_t18–20）：最終減速殼是「下垂式」（drop box）：喇叭管從後橋殼往外、往下接進圓形殼體上方，

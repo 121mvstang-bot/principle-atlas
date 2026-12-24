@@ -3,10 +3,10 @@
 // 顏色：藍 = 跟車輪轉（會示範發熱的輪緣、鼓、碟用鋼灰，變紅才看得清楚）、紫 = 不轉的操縱件、深灰 = 來令片（發熱時變紅）、綠 = 彈簧、橘 = 力、琥珀 = 煞車油。煞車的軸沿 z（朝讀者）。
 // 鼓煞用曳引機頁的 CAD 零件（tr-cad.js loadMisc），姿態算法與 tr-trc.js pose() 相同。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1380';
-import * as G from './part-geo.js?v=1380';
-import { contactShadow } from './mach-light.js?v=1380';
-import { loadMisc } from './tr-cad.js?v=1380';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1390';
+import * as G from './part-geo.js?v=1390';
+import { contactShadow } from './mach-light.js?v=1390';
+import { loadMisc } from './tr-cad.js?v=1390';
 
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, G9 = 9.81;
 const C = { rot: '#5b8def', rot2: '#8fb1f5', hot: '#b4bfcb', op: '#9a8fd0', op2: '#b9b1de', lin: '#5a5f68', spr: '#4dab8c', dark: '#8b96a3', steel: '#c9d1da', force: '#e8590c', heat: '#f08c4a', oil: '#e9b949', shoe: '#c3c9d1', tyre: '#5c6570', wood: '#c79a62', body: '#e9a15a', cast: '#59616c', rub: '#3a3f47', bed: '#aab4bf', brass: '#c79a3c' };

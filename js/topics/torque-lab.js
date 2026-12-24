@@ -1,11 +1,11 @@
 // 原理圖鑑｜力矩與傳動比（第 3 層理論頁，#torque、data-goto="torque:步驟"）
-// 1 力臂與力矩（扳手）→ 2 齒數比 → 3 扭矩與轉速的交換（砝碼）→ 4 多級減速。曳引機整串減速的模型在 train-model.js（給曳引機第 3 章用）
+// 1 力臂與力矩（扳手）→ 2 齒數比 → 3 扭矩與轉速的交換（砝碼）→ 4 多級減速。曳引機整串減速用真車模型，在曳引機 3.2
 // 單位：1 場景單位 = 0.1 m。齒輪：gear-geo.js（漸開線，即時產生）；其他零件：part-geo.js。
 import * as THREE from 'three';
-import { createLab, firstVisit, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1380';
-import * as G from './part-geo.js?v=1380';
-import { gearParts, pair, meshPhase, radii } from './gear-geo.js?v=1380';
-import { contactShadow } from './mach-light.js?v=1380';
+import { createLab, firstVisit, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1390';
+import * as G from './part-geo.js?v=1390';
+import { gearParts, pair, meshPhase, radii } from './gear-geo.js?v=1390';
+import { contactShadow } from './mach-light.js?v=1390';
 
 const TAU = Math.PI * 2, D = Math.PI / 180, M = 0.1, G9 = 9.81;
 const C = { force: '#e8590c', arm: '#1971c2', in: '#f2a33a', out: '#5b8def', mid: '#4dab8c', steel: '#c9d1da', dark: '#8b96a3', board: '#eef1f5', bolt: '#dfe4ea', load: '#59616c', cast: '#59616c' };

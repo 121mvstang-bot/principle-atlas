@@ -1,8 +1,8 @@
 // 原理圖鑑｜無人機元件頁（圖傳、相機、通訊、控制）共用的實物模型：FPV 四旋翼（實色）、遠處的簡化四旋翼、飛手頭模＋眼鏡、遙控器、樹、房子、草地
 // 場景單位：1 = 0.1 m（四旋翼、頭模、遙控器都照實際大小；樹和房子為了入鏡縮小，示意）。機頭與臉朝 +x。
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1380';
-import * as QM from '../drone/quad-model.js?v=1380';
+import * as PG from './part-geo.js?v=1390';
+import * as QM from '../drone/quad-model.js?v=1390';
 
 const TAU = Math.PI * 2, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const { merge, poly, rect, circle, slab, turned, alongY, alongZ, loft, plate } = PG;

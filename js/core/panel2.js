@@ -72,7 +72,7 @@ const bar = subBar(info), h4 = info.querySelector('.es-h'), on = bar && [...bar.
   function dress(info, o) {
     const body = info.querySelector('.step-body'); if (!body) return; info.classList.add('p2');
     info.querySelectorAll(':scope > .ph, :scope > .step-nav').forEach(e => e.remove());
-    body.querySelectorAll('.step-k, .step-kr, .shared-badge, .pre-row, :scope > .lk-row, :scope > .en-next').forEach(e => e.remove());
+    body.querySelectorAll('.step-k, .step-kr, .shared-badge, :scope > .lk-row, :scope > .en-next').forEach(e => e.remove());
     body.insertAdjacentHTML('beforebegin', `<div class="ph p2-head">${ladder(o)}${o.chap ? `<details class="p2-chap"><summary>第 ${o.chap.i + 1} 章　${esc(o.chap.list[o.chap.i])}</summary><div class="p2-pop">${o.chap.list.map((t, i) => `<button type="button" data-p2c="${i}" ${i === o.chap.i ? 'aria-current="true"' : ''}>${i + 1}　${esc(t)}</button>`).join('')}</div></details>` : ''}</div>`);
     { const x = info.querySelector(':scope > .panel-close'); if (x) info.querySelector('.p2-head').appendChild(x); }
     if (o.chap) info.querySelector('.p2-chap').onclick = e => { const b = e.target.closest('[data-p2c]'); if (b) { e.stopPropagation(); o.chap.go(+b.dataset.p2c); } };

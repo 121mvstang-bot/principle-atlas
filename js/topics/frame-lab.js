@@ -2,11 +2,14 @@
 // 整機模型（js/drone/quad-model.js）放在原點；x = 40 處是可切換構型的示意機架，x = −40 處是單支機臂的懸臂樑。
 // 場景 1 單位 = 0.1 m。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1380';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { simple as quadModel } from '../drone/quad-model.js?v=1380';
-import { limitZoom } from './zoom-limit.js?v=1380';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1380';
+import { group as quadModel, driveGeo, matOf } from '../drone/quad-model.js?v=1390';
+import { limitZoom } from './zoom-limit.js?v=1390';
+import * as PG from './part-geo.js?v=1390';
+import { droneKit, plastic } from './drone-kit.js?v=1390';
+import { pcb, addPcb } from './pcb-geo.js?v=1390';
+import { BC, flat } from './board-kit.js?v=1390';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1390';
 
 const $ = id => document.getElementById(id);
 const canvas = $('frcanvas'), stage = canvas.parentElement, info = $('frinfo');
@@ -27,36 +30,20 @@ function base() { const o = droneOps(); const m = (o && o.mass ? o.mass : 1195) 
   const T40 = o && o.T40 ? o.T40 : 7.1, uhD = o && o.uhD ? o.uhD : 0.30, d40 = o && o.d40 ? o.d40 : 0.6, twrI = o && o.twrIdeal ? o.twrIdeal : 8.0;
   return { m, Tmax, T40, uhD, d40, twrI, n, nf, D, live: !!o }; }
 
-// ---------- 渲染器與材質 ----------
+// ---------- 渲染器與材質（攝影棚光、描邊、投影在 drone-kit.js） ----------
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 const scene = new THREE.Scene();
-evenLights(scene);   // 四面均勻打光（mach-light.js）
 const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 400);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 0.5; controls.maxDistance = 120;
 limitZoom(controls, canvas);   // 12/10：限制往外拉的距離、降低滾輪靈敏度（zoom-limit.js）
-const gradientMap = new THREE.DataTexture(new Uint8Array([140, 210, 255]), 3, 1, THREE.RedFormat);
-gradientMap.minFilter = gradientMap.magFilter = THREE.NearestFilter; gradientMap.needsUpdate = true;
-const outlineMat = new THREE.ShaderMaterial({
-  uniforms: { color: { value: new THREE.Color('#1c2a3a') }, px: { value: 1.0 }, res: { value: new THREE.Vector2(1, 1) } },
-  vertexShader: `uniform float px; uniform vec2 res;
-    void main() { vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      vec3 vn = normalize(normalMatrix * normal); vec2 dir = normalize((projectionMatrix * vec4(vn, 0.0)).xy + 1e-6);
-      clip.xy += dir * px * 2.0 / res * clip.w; gl_Position = clip; }`,
-  fragmentShader: `uniform vec3 color; void main() { gl_FragColor = vec4(color, 1.0); }`,
-  side: THREE.BackSide,
-});
-const toon = (c, o = {}) => new THREE.MeshToonMaterial(Object.assign({ color: c, gradientMap }, o));
-function M(geom, color, outline = true) {
-  const m = new THREE.Mesh(geom, typeof color === 'string' ? toon(color) : color);
-  if (outline) m.add(new THREE.Mesh(geom, outlineMat));
-  return m;
-}
+const { M, outlineMat, lamp, shade } = droneKit(renderer, scene, { c: [0, 0, 0], r: 4, y: -0.5, w: 7, d: 7, opacity: 0.4 });
+const { merge, at, poly, rect, circle } = PG;
 const put3 = (par, m, x, y, z) => { m.position.set(x, y, z); par.add(m); return m; };
 function arrow(par, from, len, color, r = 0.05) {
   const g = new THREE.Group(); g.position.set(...from); par.add(g);
-  const sh = M(new THREE.CylinderGeometry(r, r, 1, 10), color, false), hd = M(new THREE.ConeGeometry(r * 2.6, r * 6, 14), color, false);
+  const mat = plastic(color, { roughness: 0.5 }), sh = M(new THREE.CylinderGeometry(r, r, 1, 18), mat, false), hd = M(PG.alongY(PG.turned([[0, -r * 3], [r * 2.5, -r * 3], [0, r * 3.2]], r * 0.25, { n: 24 })), mat, false);
   g.add(sh); g.add(hd); g.userData = { sh, hd, r }; setLen(g, len); return g;
 }
 function setLen(g, len) { const hl = g.userData.r * 6, L = Math.max(0.001, Math.abs(len) - hl); g.visible = Math.abs(len) > 0.03;
@@ -65,7 +52,6 @@ function setLen(g, len) { const hl = g.userData.r * 6, L = Math.max(0.001, Math.
 // ---------- 整機模型 ----------
 const body = new THREE.Group(); scene.add(body);
 const MOTORS = []; let battery = null, batHome = null, wbModel = FRAME.wb;
-const SYS_COL = { frame: '#495057', motor: '#f08c00', prop: '#ced4da', power: '#e03131', fc: '#868e96', comms: '#1c7ed6', fpv: '#1a9fa6' };
 let modelTried = false;
 function sysOf(o) { for (let n = o; n; n = n.parent) if (n.userData && n.userData.sys) return n.userData; return {}; }
 function loadModel() {   // 整機模型由程式產生（js/drone/quad-model.js）；機頭轉到 −x
@@ -76,11 +62,10 @@ function build(model) {
   model.updateMatrixWorld(true);
   const c = new THREE.Box3().setFromObject(model).getCenter(new THREE.Vector3());
   const holder = new THREE.Group(); holder.scale.setScalar(10); holder.position.copy(c).multiplyScalar(-10); body.add(holder); holder.add(model);
-  const ms = [], mp = []; model.traverse(o => { if (o.isMesh) ms.push(o); });
-  ms.forEach(o => { const ud = sysOf(o), sys = ud.sys || 'frame';
-    o.material = toon(SYS_COL[sys] || '#adb5bd', sys === 'prop' ? { transparent: true, opacity: 0.4 } : {});
-    if (ud.hull && sys !== 'prop') o.add(new THREE.Mesh(ud.hull, outlineMat));
-    if (ud.part === 'motor' && !ud.wire) mp.push(new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3())); });
+  const ms = [], mp = [], by = new Map(); model.traverse(o => { if (o.isMesh) ms.push(o); });
+  ms.forEach(o => { const ud = sysOf(o); if (ud.part === 'motor' && !ud.wire) mp.push(new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()));
+    const k = [o.parent.uuid, o.material.uuid, o.userData.line ? 1 : 0].join(); if (!by.has(k)) by.set(k, []); by.get(k).push(o); });
+  for (const l of by.values()) { const o = l[0], par = o.parent; l.forEach(x => par.remove(x)); par.add(M(l.length > 1 ? merge(l.map(x => x.geometry)) : o.geometry, o.material, !!o.userData.line)); }   // 同一群組、同材質併成一個網格
   const groups = {}; mp.forEach(p => { const k = (p.x < c.x ? 'F' : 'B') + (p.z < c.z ? 'R' : 'L'); (groups[k] ||= []).push(p); });
   for (const k of ['FR', 'BL', 'FL', 'BR']) { const g = groups[k]; if (!g) continue; const p = g.reduce((a, b) => a.add(b), new THREE.Vector3()).multiplyScalar(1 / g.length).sub(c).multiplyScalar(10); MOTORS.push({ k, p }); }
   if (MOTORS.length === 4) { const a = MOTORS.find(m => m.k === 'FR').p, b = MOTORS.find(m => m.k === 'BL').p; wbModel = Math.hypot(a.x - b.x, a.z - b.z) * 100; }
@@ -108,46 +93,76 @@ function layout(type, wb) {
   else if (type === 'dc') { P.push({ x: R * 0.5, z: R * 0.87, dir: -1, arm: [0, 0] }, { x: R * 0.5, z: -R * 0.87, dir: 1, arm: [0, 0] }, { x: -R * 0.74, z: R * 0.67, dir: 1, arm: [0, 0] }, { x: -R * 0.74, z: -R * 0.67, dir: -1, arm: [0, 0] }); }
   return P;
 }
+// 機臂：由機身往外收窄，到馬達座再放寬；中間鏤空、馬達座有軸孔與四個螺絲孔（毫米 → ×0.01）
+const U = 0.01, armShape = L => { const h = [[6, -8.5], [Math.min(34, L * 0.4), -8], [L - 34, -6.8], [L - 13, -15], [L + 9, -15.5], [L + 18, -7.5]]; return poly([...h, ...h.slice().reverse().map(([x, y]) => [x, -y])].map(v => v.map(c => c * U)), 0.03); };
+const armPlate = L => flat(armShape(L), 0, 0.06, { b: 0.006, holes: [circle(0.04, L * U, 0, 18), ...[0, 1, 2, 3].map(i => circle(0.017, L * U + Math.cos(i * TAU / 4 + TAU / 8) * 0.095, Math.sin(i * TAU / 4 + TAU / 8) * 0.095, 10)), ...(L > 100 ? [rect((L - 86) * U, 0.05, 0.024, (L / 2 + 14) * U, 0)] : [])] });
+const PARTS3 = {}, geoOf = () => { if (!PARTS3.m) { const g = driveGeo(), k = f => f.clone().scale(U, U, U); PARTS3.m = Object.fromEntries(Object.entries(g.motor).map(([n, f]) => [n, k(f)])); PARTS3.ccw = k(g.ccw); PARTS3.cw = k(g.cw); PARTS3.mat = {}; } return PARTS3; };
+const MM = { gun: 'gun', dark: 'dark', copper: 'copper', bell: 'gun', silver: 'silver', steel: 'steel', nut: 'alu', ring: 'tpu' }, qmat = n => (geoOf().mat[n] ||= matOf({ mat: n }));
+const CARB = plastic(BC.carbon, { roughness: 0.4 }), CARB2 = plastic('#383e47', { roughness: 0.45 }), BLADE = plastic('#4a525d', { roughness: 0.35 });
+// 機身：下板、主板、鋁柱、上板、飛控堆疊、前方相機（機頭 +x）；lx、lz 是長寬
+function hull3(lx, lz) {
+  const g = new THREE.Group(), q = (a, b, c) => poly([[-a, -b + c], [-a + c, -b], [a - c, -b], [a, -b + c], [a, b - c], [a - c, b], [-a + c, b], [-a, b - c]], 0.05), a = lx / 2, b = lz / 2, n = lx > 2 ? 3 : 2;
+  const post = Array.from({ length: n * 2 }, (_, i) => [(-1 + (i >> 1) * 2 / (n - 1)) * (a - 0.13), (i % 2 ? 1 : -1) * (b - 0.12)]), hl = post.map(([x, z]) => circle(0.018, x, -z, 12)), slot = lx > 2 ? [-1, 1].map(s => rect(lx * 0.2, lz * 0.4, 0.05, s * lx * 0.24, 0)) : [-1, 1].map(s => rect(0.16, lz * 0.5, 0.05, s * 0.42, 0));
+  g.add(M(merge(flat(q(a * 0.86, b * 0.92, 0.14), -0.03, 0, { b: 0.004 }), flat(q(a, b, 0.16), 0.06, 0.09, { b: 0.005, holes: hl })), CARB2), M(flat(q(a, b * 0.82, 0.16), 0.44, 0.465, { b: 0.005, holes: [...slot] }), CARB2));
+  g.add(M(merge(post.map(([x, z]) => at(PG.alongY(PG.turned([[0, 0.09], [0.028, 0.09], [0.028, 0.44], [0, 0.44]], 0.005, { n: 16 })), x, 0, z * (0.82 * b - 0.09) / (b - 0.12)))), '#aeb7c2'), M(merge(post.map(([x, z]) => at(PG.alongY(PG.capScrew(0.045)), x, 0.465, z * (0.82 * b - 0.09) / (b - 0.12)))), '#7d8794', false));
+  const pb = addPcb(g, pcb({ w: 0.36, h: 0.36, t: 0.016, r: 0.03, parts: [['qfn', 0, 0, 0.1], ['soic', 0.11, 0.08, 8, 1.2], ['soic', -0.11, -0.08, 8, 1.2], ['c', 0.1, -0.1, 0, 1], ['c', -0.1, 0.1, 0, 1]] }), M); pb.rotation.x = -Math.PI / 2; pb.position.y = 0.26;
+  const pe = addPcb(g, pcb({ w: 0.42, h: 0.42, t: 0.02, r: 0.03, parts: [-1, 1].flatMap(s => [-0.13, -0.05, 0.05, 0.13].flatMap(x => [['fet', x, s * 0.14, 0, 1.2]])) }), M, { mask: '#1f2a36' }); pe.rotation.x = -Math.PI / 2; pe.position.y = 0.16;
+  g.add(M(merge([-1, 1].flatMap(s => [-1, 1].map(t => at(PG.alongY(PG.rod(0.018, 0.09, 0.29, 0.004, { n: 10 })), s * 0.15, 0, t * 0.15)))), '#c9a24a', false));
+  // 相機：兩片側板夾住機身，鏡筒與玻璃
+  const cx = a + 0.02; g.add(M(merge([-1, 1].map(s => at(PG.block(0.2, 0.34, 0.02, 0.05, 0.004), cx - 0.02, 0.265, s * 0.125)), at(PG.block(0.17, 0.19, 0.19, 0.03, 0.012), cx + 0.02, 0.27, 0), at(PG.turned([[0, 0.1], [0.075, 0.1], [0.075, 0.13], [0.058, 0.135], [0.062, 0.2], [0.045, 0.2], [0.04, 0.17], [0, 0.17]], 0.006, { n: 28 }), cx, 0.27, 0)), plastic('#23272d')), M(at(PG.turned([[0, 0.166], [0.042, 0.166], [0, 0.185]], 0.004, { n: 24 }), cx, 0.27, 0), plastic('#3d6ea8', { roughness: 0.12 }), false));
+  // 上板的機頭箭頭
+  g.add(M(flat(poly([[a - 0.36, -0.09], [a - 0.24, -0.09], [a - 0.24, -0.17], [a - 0.05, 0], [a - 0.24, 0.17], [a - 0.24, 0.09], [a - 0.36, 0.09]], 0.012), 0.465, 0.472, { b: 0 }), plastic('#c92a2a', { roughness: 0.7, envMapIntensity: 0.3 }), false));
+  return g;
+}
+const spin = [];
 function buildDemo() {
-  while (demo.children.length) demo.remove(demo.children[0]);
-  const P = layout(fs.type, fs.wb), Rp = fs.pin * 0.0254 / 2 * 10, B = base();
-  const plate = M(new THREE.BoxGeometry(fs.type === 'h' ? fs.wb * 0.0062 + 0.3 : 1.4, 0.12, fs.type === 'h' ? 0.9 : 1.0), '#495057'); demo.add(plate);
-  let overlap = false;
+  demo.traverse(o => { if (o.geometry) o.geometry.dispose(); }); while (demo.children.length) demo.remove(demo.children[0]); spin.length = 0;
+  const P = layout(fs.type, fs.wb), Rp = fs.pin * 0.0254 / 2 * 10, G3 = geoOf(), hh = fs.type === 'h';
+  demo.add(hull3(hh ? fs.wb * 0.0062 + 0.42 : fs.type === 'dc' ? 1.7 : 1.36, hh ? 0.62 : 0.86));
+  let overlap = false; const arms = [], put = [];
   P.forEach((p, i) => {
-    const mx = p.x * 10, mz = p.z * 10, ax = p.arm[0] * 10, az = p.arm[1] * 10, L = Math.hypot(mx - ax, mz - az);
-    const arm = M(new THREE.BoxGeometry(L, 0.08, 0.16), '#343a40'); arm.position.set((mx + ax) / 2, 0, (mz + az) / 2); arm.rotation.y = -Math.atan2(mz - az, mx - ax); demo.add(arm);
-    const lv = p.coax ? [0.32, -0.32] : [0.18];
-    lv.forEach((y, j) => { const dir = p.coax ? (j ? -p.dir : p.dir) : p.dir;
-      put3(demo, M(new THREE.CylinderGeometry(0.16, 0.16, 0.2, 18), '#f08c00'), mx, y - Math.sign(y) * 0.05, mz);
-      // 槳盤：與相鄰非同軸槳盤重疊者標紅
-      const hit = P.some((q, k) => k !== i && Math.hypot((q.x - p.x) * 10, (q.z - p.z) * 10) < 2 * Rp - 1e-6);
-      overlap = overlap || hit;
-      const disc = new THREE.Mesh(new THREE.CircleGeometry(Rp, 48), new THREE.MeshBasicMaterial({ color: hit ? '#e03131' : (dir > 0 ? '#1c7ed6' : '#f08c00'), transparent: true, opacity: hit ? 0.35 : 0.22, side: THREE.DoubleSide, depthWrite: false }));
-      disc.rotation.x = -Math.PI / 2; disc.position.set(mx, y + 0.08 * Math.sign(y), mz); demo.add(disc);
-      const rim = new THREE.Mesh(new THREE.RingGeometry(Rp - 0.02, Rp, 48), new THREE.MeshBasicMaterial({ color: hit ? '#e03131' : '#495057', side: THREE.DoubleSide })); rim.rotation.x = -Math.PI / 2; rim.position.copy(disc.position); demo.add(rim);
-      // 轉向箭頭
-      const arc = M(new THREE.TorusGeometry(Rp * 0.55, 0.025, 6, 24, Math.PI * 0.8), dir > 0 ? '#1c7ed6' : '#f08c00', false); arc.rotation.x = -Math.PI / 2; arc.rotation.z = dir > 0 ? 0 : Math.PI; arc.position.copy(disc.position).add(new THREE.Vector3(0, 0.02, 0)); demo.add(arc);
-    }); });
-  put3(demo, M(new THREE.ConeGeometry(0.18, 0.4, 12), '#e03131', false), 1.3, 0.3, 0).rotation.z = -Math.PI / 2;
+    const mx = p.x * 10, mz = p.z * 10, ax = p.arm[0] * 10, az = p.arm[1] * 10, L = Math.hypot(mx - ax, mz - az) * 100, an = -Math.atan2(mz - az, mx - ax);
+    arms.push(armPlate(L).rotateY(an).translate(ax, 0, az));
+    for (const low of p.coax ? [0, 1] : [0]) { const dir = low ? -p.dir : p.dir, y = low ? -0.26 : 0.32, hit = P.some((q, k) => k !== i && Math.hypot((q.x - p.x) * 10, (q.z - p.z) * 10) < 2 * Rp - 1e-6);
+      put.push(new THREE.Matrix4().compose(new THREE.Vector3(mx, low ? 0 : 0.06, mz), new THREE.Quaternion().setFromEuler(new THREE.Euler(low ? Math.PI : 0, an, 0, 'YXZ')), new THREE.Vector3(1, 1, 1)));
+      overlap = overlap || hit;                                         // 與相鄰（非同軸）槳盤重疊就標紅
+      const c = hit ? '#e03131' : dir > 0 ? '#1c7ed6' : '#f08c00', o = new THREE.Group(); o.position.set(mx, y, mz); demo.add(o);
+      const b = M(dir > 0 ? G3.cw : G3.ccw, BLADE); b.scale.setScalar(fs.pin / 8); b.rotation.y = i * 1.3 + low * 0.8; o.add(b); spin.push({ m: b, s: -dir });
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(Rp, 64), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: hit ? 0.3 : 0.16, side: THREE.DoubleSide, depthWrite: false })); disc.rotation.x = -Math.PI / 2; o.add(disc);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(Rp, 0.012, 8, 90), new THREE.MeshBasicMaterial({ color: c })); rim.rotation.x = Math.PI / 2; o.add(rim);
+      // 轉向箭頭：弧線加箭頭尖（dir < 0 為俯視逆時針）
+      const mat = plastic(c, { roughness: 0.5 }), rr = Rp * 0.6, A = Math.PI * 0.55, s = -dir, a0 = 0.5, pt = u => { const a = a0 + s * A * u; return [Math.cos(a) * rr, 0.05, -Math.sin(a) * rr]; }, e = pt(1), t = a0 + s * A;
+      o.add(M(PG.tubeAlong([0, 0.2, 0.4, 0.6, 0.8, 1].map(pt), 0.02, 30, 8), mat, false)); const hd = M(PG.turned([[0, -0.02], [0.062, -0.02], [0, 0.16]], 0.006, { n: 20 }), mat, false); hd.position.set(...e); hd.rotation.y = t + s * Math.PI / 2; o.add(hd); } });
+  const am = M(merge(arms), CARB); demo.add(am);
+  for (const [n, g] of Object.entries(G3.m)) { const line = n === 'bell'; if (line) { put.forEach(m => { const o = M(g, qmat(MM[n])); m.decompose(o.position, o.quaternion, o.scale); demo.add(o); }); continue; }
+    const I = new THREE.InstancedMesh(g, qmat(MM[n]), put.length); put.forEach((m, k) => I.setMatrixAt(k, m)); I.castShadow = I.receiveShadow = true; I.frustumCulled = false; demo.add(I); }
   demo.userData = { P, overlap, Rp };
 }
 
-// ---------- 單支機臂懸臂樑（x = −40，放大 2 倍） ----------
+// ---------- 單支機臂懸臂樑（x = −40，放大 2 倍）：機臂根部夾在台座上，另一端裝馬達與槳 ----------
 const AX = -40, ASC = 20;   // 1 m = 20 單位
 const armG = new THREE.Group(); armG.position.set(AX, 0, 0); scene.add(armG);
-const clamp = put3(armG, M(new THREE.BoxGeometry(0.8, 1.4, 1.4), '#868e96'), -0.4, 0, 0);
-const SEG = 16; let armSegs = [], tipMotor = null, tipArrow = null, armMat = toon('#343a40');
+const jawT = new THREE.Group(), jawB = new THREE.Group(); armG.add(jawT, jawB);
+{ const F = 1.25, hb = (x, z) => at(PG.alongY(PG.bolt(0.15, 0)), x, 0.3, z), B4 = [[-0.62, -0.46], [-0.62, 0.46], [-0.2, -0.46], [-0.2, 0.46]];
+  jawT.add(M(at(PG.slab(poly([[-0.41, 0], [0.41, 0], [0.41, 0.2], [0.31, 0.3], [-0.31, 0.3], [-0.41, 0.2]], 0.03), -0.66, 0.66, { b: 0.025, seg: 2 }), -0.41, 0, 0), '#9aa4b0'), M(merge(B4.map(([x, z]) => hb(x, z))), '#c9d0d8'));
+  jawB.add(M(at(PG.slab(poly([[-0.41, 0], [0.41, 0], [0.41, -0.34], [0.5, -F + 0.2, -0.06], [0.72, -F + 0.12], [0.72, -F], [-0.72, -F], [-0.72, -F + 0.12], [-0.5, -F + 0.2, -0.06], [-0.41, -0.34]], 0.03), -0.66, 0.66, { b: 0.025, seg: 2 }), -0.41, 0, 0), '#7f8a97'));
+  jawB.add(M(merge([[-0.99, -0.42], [-0.99, 0.42], [0.19, -0.42], [0.19, 0.42]].map(([x, z]) => at(PG.alongY(PG.bolt(0.12, 0)), x, -F + 0.12, z))), '#c9d0d8', false));
+  jawB.add(M(PG.slab(poly([[-1.35, -F], [5.1, -F], [5.1, -F - 0.2], [-1.35, -F - 0.2]], 0.04), -1.0, 1.0, { b: 0.03, seg: 2 }), '#5d6875')); }
+const refLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(1, 0, 0)]), new THREE.LineDashedMaterial({ color: '#8b95a1', dashSize: 0.1, gapSize: 0.07 })); armG.add(refLine);
+let beam = null, tipMotor = null, tipArrow = null, tipProp = null;
 function buildArm() {
-  armSegs.forEach(s => armG.remove(s)); armSegs = [];
-  const L = fs.L / 1000 * ASC, w = fs.w / 1000 * ASC, t = Math.max(0.03, fs.t / 1000 * ASC);
-  armMat.color.set(MATS[fs.mat][3]);
-  for (let i = 0; i < SEG; i++) { const s = M(new THREE.BoxGeometry(L / SEG * 1.02, t, w), armMat); s.position.set((i + 0.5) * L / SEG, 0, 0); armG.add(s); armSegs.push(s); }
-  if (!tipMotor) { tipMotor = M(new THREE.CylinderGeometry(0.36, 0.36, 0.42, 24), '#f08c00'); armG.add(tipMotor); tipArrow = arrow(armG, [0, 0, 0], 1, '#2f9e44', 0.06); }
+  if (beam) armG.remove(beam.m);
+  const L = fs.L / 1000 * ASC, w = fs.w / 1000 * ASC, t = Math.max(0.03, fs.t / 1000 * ASC), pad = Math.max(w * 0.5, 0.32), secs = [], N = 44, c = Math.min(t * 0.16, 0.02);
+  for (let i = 0; i <= N; i++) { const x = -0.8 + (L + 1.16) * (i / N) , u = x - (L - 0.62), e = L + 0.36 - x, k = Math.max(0, Math.min(1, u / 0.34)), h = (w / 2 + (pad - w / 2) * k * k * (3 - 2 * k)) * (e < 0.3 ? Math.sqrt(Math.max(0.12, 1 - ((0.3 - e) / 0.3) ** 2)) : 1), y = t / 2; secs.push([[x, -y + c, -h], [x, -y, -h + c], [x, -y, h - c], [x, -y + c, h], [x, y - c, h], [x, y, h - c], [x, y, -h + c], [x, y - c, -h]]); }
+  const col = MATS[fs.mat][3], g = PG.loft(secs, { fold: 0.5 }), m = M(g, fs.mat === 'al' ? '#c3cad3' : plastic(col, { roughness: 0.42 })), gs = [m.geometry]; m.traverse(o => { if (o.geometry && !gs.includes(o.geometry)) gs.push(o.geometry); });
+  beam = { m, L, gs: gs.map(q => [q, q.attributes.position.array.slice()]) }; armG.add(m); jawT.position.y = t / 2; jawB.position.y = -t / 2;
+  refLine.geometry.setFromPoints([new THREE.Vector3(0, 0, 0.4), new THREE.Vector3(L + 0.6, 0, 0.4)]); refLine.computeLineDistances();
+  if (!tipMotor) { const G3 = geoOf(); tipMotor = new THREE.Group(); const s = new THREE.Group(); s.scale.setScalar(2); tipMotor.add(s); for (const [n, f] of Object.entries(G3.m)) s.add(M(f, qmat(MM[n]), n === 'bell')); tipProp = M(G3.ccw, BLADE); tipProp.position.y = 0.26; tipProp.rotation.y = 1.15; s.add(tipProp); armG.add(tipMotor); tipArrow = arrow(armG, [0, 0, 0], 1, '#2f9e44', 0.06); }
 }
-function bendArm(tipY) {
-  const L = fs.L / 1000 * ASC;
-  armSegs.forEach((s, i) => { const x = (i + 0.5) / SEG, y = tipY * (3 * x * x - x * x * x) / 2, d = tipY * (6 * x - 3 * x * x) / 2 / L; s.position.y = y; s.rotation.z = Math.atan(d); });
-  tipMotor.position.set(L * 0.95, tipY + 0.3, 0); tipArrow.position.set(L * 0.95, tipY + 0.55, 0);
+function bendArm(tipY) {   // 懸臂樑受端點集中力的撓曲線
+  const L = beam.L, t = Math.max(0.03, fs.t / 1000 * ASC), Y = u => u <= 0 ? 0 : u >= 1 ? tipY + tipY * 1.5 * (u - 1) : tipY * (3 * u * u - u * u * u) / 2;
+  for (const [g, o] of beam.gs) { const a = g.attributes.position, p = a.array; for (let i = 0; i < p.length; i += 3) p[i + 1] = o[i + 1] + Y(o[i] / L); a.needsUpdate = true; }
+  tipMotor.position.set(L, tipY + t / 2, 0); tipMotor.rotation.z = Math.atan(1.5 * tipY / L); tipArrow.position.set(L, tipY + 0.85, 0);
 }
 
 // ---------- 標籤 ----------
@@ -273,18 +288,21 @@ const STEPS = [
 
 // ---------- 鏡頭 ----------
 const SHOT = [
-  { t: [0, 0, 0], d: [0.6, 0.75, 0.7], r: 3.6 },
-  { t: [FX, 0, 0], d: [0.45, 1, 0.55], r: 3.4 },
-  { t: [FX, 0, 0], d: [0.1, 1, 0.15], r: 3.8 },
-  { t: [AX + 1.8, 0, 0], d: [0.15, 0.35, 1], r: 2.4 },
-  { t: [AX + 1.8, 0, 0], d: [0.15, 0.35, 1], r: 2.4 },
-  { t: [0, 0, 0], d: [0.05, 0.45, 1], r: 3.4 },
-  { t: [0, 0, 0], d: [0.6, 0.75, 0.7], r: 3.6 },
-  { t: [0, 0, 0], d: [0.6, 0.5, 0.7], r: 3.6 },
+  { t: [0, 0, 0], d: [-0.55, 0.62, 0.7], r: 2.95 },
+  { t: [FX, 0, 0], d: [0.5, 0.85, 0.6], r: 3.15 },
+  { t: [FX, 0, 0], d: [0.1, 1, 0.15], r: 3.65 },
+  { t: [AX + 1.75, 0.2, 0], d: [0.2, 0.32, 1], r: 3.05 },
+  { t: [AX + 1.75, 0.2, 0], d: [0.2, 0.32, 1], r: 3.05 },
+  { t: [0, 0.35, 0], d: [0.05, 0.4, 1], r: 2.8 },
+  { t: [0, 0, 0], d: [-0.55, 0.62, 0.7], r: 3.2 },
+  { t: [0, 0.35, 0], d: [-0.55, 0.45, 0.7], r: 2.9 },
 ];
+const sizeR = () => Math.max(1.7, 3.65 * (fs.wb / 2 + fs.pin * 12.7) / 285);   // 第 3 步：鏡頭距離跟著軸距與槳徑
+let lastR = 3.65;
+function followSize() { const r = sizeR(); SHOT[2].r = r; if (fs.step === 2 && !tween && active()) { camera.position.sub(controls.target).multiplyScalar(r / lastR).add(controls.target); shade.scale.set(r * 1.75, r * 1.75, 1); lamp.fit(SHOT[2].t, r * 1.3); } lastR = r; }
 let tween = null;
 function goShot(instant) {
-  const s = SHOT[fs.step], tn = Math.tan(camera.fov * Math.PI / 360), dist = Math.max(s.r * 0.75 / tn, s.r / (tn * camera.aspect)) * 1.08;
+  const s = SHOT[fs.step], G = s.t[0] > 20 ? [FX, -0.5, s.r * 1.75, s.r * 1.75] : s.t[0] < -20 ? [AX + 1.85, -1.55, 8.5, 4] : [0, -0.62, 6, 6]; shade.position.set(G[0], G[1], 0); shade.scale.set(G[2], G[3], 1); lamp.fit(s.t, s.r * 1.3); const tn = Math.tan(camera.fov * Math.PI / 360), dist = Math.max(s.r * 0.75 / tn, s.r / (tn * camera.aspect)) * 1.08;
   const t = new THREE.Vector3(...s.t), p = new THREE.Vector3(...s.d).normalize().multiplyScalar(dist).add(t);
   if (instant) { camera.position.copy(p); controls.target.copy(t); controls.update(); tween = null; return; }
   tween = { p0: camera.position.clone(), t0: controls.target.clone(), p, t, s: performance.now() };
@@ -294,9 +312,9 @@ const BW = v => body.localToWorld(v.clone()).toArray();
 const mLab = f => MOTORS.map(m => [f(m), BW(m.p.clone().add(new THREE.Vector3(0, 0.7, 0)))]);
 const LABELS = [
   () => [['軸距 ' + FRAME.wb + ' mm', [0, 0.75, 0]], ['機頭', BW(new THREE.Vector3(-2.3, 0.3, 0))]],
-  () => [[TYPES[fs.type][0], [FX, 0.9, 0]], ['機頭', [FX + 1.6, 0.5, 0]]],
+  () => [[TYPES[fs.type][0], [FX, 0.9, 0]], ['機頭', demo.localToWorld(new THREE.Vector3(1.15, 0.45, 0)).toArray()]],
   () => [[`軸距 ${fs.wb} mm、${fs.pin}″ 槳`, [FX, 0.6, 0]]],
-  () => [[MATS[fs.mat][0] + ' 機臂', [AX + 1.2, 0.5, 0.4]], ['機身夾持', [AX - 0.4, 0.9, 0]], ['馬達＋槳', [AX + fs.L / 1000 * ASC, 0.9, 0]]],
+  () => [[MATS[fs.mat][0] + ' 機臂', [AX + 1.2, 0.5, 0.4]], ['機身夾持', [AX - 0.4, 0.75, 0]], ['馬達＋槳', [AX + fs.L / 1000 * ASC + 0.6, tipMotor ? tipMotor.position.y + 0.35 : 0.5, 0]]],
   () => [['第一彎曲模態（放大）', [AX + 1.2, 0.8, 0.4]]],
   () => [['重心', cgMark.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.35, 0)).toArray()], ['機頭', BW(new THREE.Vector3(-2.3, 0.3, 0))]],
   () => mLab(() => '槳下機臂'),
@@ -320,7 +338,7 @@ function update() {
   // 1
   put("t-wb", `${FRAME.wb} mm`);   /* 12/10：不再並列模型量測值（370 mm），避免同頁兩個數字 */ put('t-prop', `${B.D}″ × ${(window.PARTS && window.PARTS.prop && window.PARTS.prop.p) || 3.8}，${(window.PARTS && window.PARTS.prop && window.PARTS.prop.blades) || 2} 葉`); put('t-m', fmt(B.m * 1000) + ' g' + (B.live ? '' : '（預設）'));
   // 2、3 示意機架
-  const dk = [fs.type, fs.wb, fs.pin].join(); if (dk !== demoKey) { buildDemo(); demoKey = dk; }
+  const dk = [fs.type, fs.wb, fs.pin].join(); if (dk !== demoKey) { buildDemo(); demoKey = dk; followSize(); }
   const P = demo.userData.P || [], nPos = P.length, nMot = TYPES[fs.type][1];
   put('r-n', nMot + ' 顆'); put('r-red', nMot >= 6 ? '可（需容錯混控）' : '不能完整控制', nMot < 6); put('r-ovl', demo.userData.overlap ? '重疊！' : '無', demo.userData.overlap);
   let dmin = Infinity; P.forEach((p, i) => P.forEach((q2, j) => { if (j > i) dmin = Math.min(dmin, Math.hypot(p.x - q2.x, p.z - q2.z) * 1000); }));
@@ -347,10 +365,10 @@ function update() {
       { pts: [[2 * arm.fm, -40], [2 * arm.fm, 40]], c: '#e03131', w: 1, dash: [3, 3] }, { pts, c: '#7048e8', w: 2 }],
       { x0: 0, x1: fx1, y0: -40, y1: 40, fy: v => v + ' dB', xl: `頻率 0 – ${fx1} Hz：機臂響應（阻尼比 0.03，估計值）`, L: 40 }); }
   // 6 重心
-  const mb = 0.43, a = FRAME.wb / 2 / Math.SQRT2 / 1000, xcg = mb * fs.shift / 1000 / B.m, Tf = W * (a + xcg) / (4 * a), Tr = W * (a - xcg) / (4 * a);
+  const mg = (window.PARTS && window.PARTS.battery && window.PARTS.battery.g) || 510, mb = mg / 1000, a = FRAME.wb / 2 / Math.SQRT2 / 1000, xcg = mb * fs.shift / 1000 / B.m, Tf = W * (a + xcg) / (4 * a), Tr = W * (a - xcg) / (4 * a);
   put('o-f-shift', (fs.shift > 0 ? '+' : '') + fmt(fs.shift) + ' mm'); put('r-xcg', fmt(xcg * 1000, 1) + ' mm'); put('r-tf', fmt(Tf, 2) + ' N'); put('r-tr', fmt(Tr, 2) + ' N');
   const dF = B.uhD * Math.sqrt(Tf / (W / 4)); put('r-head', fmt(dF * 100) + '%', dF > 0.8 * B.d40);
-  put('c-cg', `= 430 g × ${fmt(fs.shift)} mm ÷ ${fmt(B.m * 1000)} g = <b>${fmt(xcg * 1000, 1)} mm</b>`);
+  put('c-cg', `= ${fmt(mg)} g × ${fmt(fs.shift)} mm ÷ ${fmt(B.m * 1000)} g = <b>${fmt(xcg * 1000, 1)} mm</b>`);
   put('c-tf', `a = ${fmt(a * 1000)} mm：T<sub>前</sub> = <b>${fmt(Tf, 2)} N</b>，T<sub>後</sub> = <b>${fmt(Tr, 2)} N</b>（差 ${fmt((Tf - Tr) / (W / 4) * 100)}%）`);
   thrust = { Tf, Tr, xcg };
   // 7 遮擋
@@ -399,6 +417,7 @@ function tick(dt) {
   if (arm) { const ex = 0.18 / Math.max(arm.dM, 1e-4) * 0.0012;
     const tip = st === 4 ? 0.35 * Math.sin(tt * TAU * Math.min(3, arm.f1 / 40)) : Math.min(1.2, arm.dH * ASC * 60);
     bendArm(st === 4 ? tip : tip); setLen(tipArrow, st === 3 ? 0.9 : 0.01); }
+  if (demo.visible) spin.forEach(q => { q.m.rotation.y += q.s * dt * (reduceMotion ? 0 : 1.6); });
   demo.rotation.y = st === 1 ? Math.sin(tt * 0.4) * 0.25 : 0;
 }
 

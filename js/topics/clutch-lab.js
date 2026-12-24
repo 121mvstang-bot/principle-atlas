@@ -3,12 +3,12 @@
 // 顏色：橘 = 跟引擎轉、藍 = 跟變速箱轉、灰紫 = 不轉的分離機構、綠 = 彈簧。軸沿 x，引擎在左。
 // 3–5 步用曳引機頁的 CAD 零件（tr-cad.js），尺寸與計算方式和曳引機 3.1（tr-trb-steps.js）相同；其餘由本檔程序建立。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, seg, gloss } from './lab-kit.js?v=1380';
-import { contactShadow } from './mach-light.js?v=1380';
-import { GEAR_I, CLP, clampK, LEVER } from './tr-trb.js?v=1380';
-import { BEVEL, FINAL } from './tractor-drive.js?v=1380';
-import { loadDrivetrain } from './tr-cad.js?v=1380';
-import * as G from './part-geo.js?v=1380';
+import { createLab, firstVisit, plot, fmt, ctl, box, seg, gloss } from './lab-kit.js?v=1390';
+import { contactShadow } from './mach-light.js?v=1390';
+import { GEAR_I, CLP, clampK, LEVER } from './tr-trb.js?v=1390';
+import { BEVEL, FINAL } from './tractor-drive.js?v=1390';
+import { loadDrivetrain } from './tr-cad.js?v=1390';
+import * as G from './part-geo.js?v=1390';
 
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 const C = { eng: '#f2a33a', eng2: '#f6bf73', out: '#5b8def', out2: '#8fb1f5', spr: '#4dab8c', rel: '#9a8fd0', steel: '#c9d1da', dark: '#8b96a3', lin: '#5a5f68', force: '#e8590c', oil: '#e9b949', pto: '#3f9d7c', cast: '#59616c', rub: '#3a3f47', brass: '#c79a3c', mot: '#6f8a96', st2: '#aab4bf', st3: '#dfe4ea' };

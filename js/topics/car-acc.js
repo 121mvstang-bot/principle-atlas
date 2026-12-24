@@ -1,8 +1,8 @@
 // 原理圖鑑｜汽車：引擎周邊（左右水箱與電動風扇、水管、油箱與汽油泵、電瓶與電線）。車身座標：+x 車頭、+y 上、+z 右；1 單位 = 0.1 m
 // 依據：水箱在引擎左右兩側、電動風扇（Wikipedia）。水箱尺寸、管路走向、油箱與電瓶位置都是推測。
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1380';
-import { merge, box, cyZ, cyX, cyY, hex, flange, pipe, seg, lathe } from './car-geo.js?v=1380';
+import * as PG from './part-geo.js?v=1390';
+import { merge, box, cyZ, cyX, cyY, hex, flange, pipe, seg, lathe } from './car-geo.js?v=1390';
 
 const tag = (m, name, pid) => { m.userData.pk = [name, pid || null]; return m; };
 // 水管：curves[2k] = 熱水（引擎 → 水箱）、[2k + 1] = 冷水（水箱 → 水泵）；k = 0 左、1 右

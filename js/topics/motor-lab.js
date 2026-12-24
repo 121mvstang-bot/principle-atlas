@@ -3,13 +3,13 @@
 // 電流生磁、導線受力、反電動勢在 #magnet；換相怎麼由電晶體做到在 #esc。模型在 motor-models.js，剖面圖與效率地圖在 motor-em.js。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { droneKit, tint } from './drone-kit.js?v=1380';
-import { motorModels, C, DCC, RW, LAM } from './motor-models.js?v=1380';
-import * as EM from './motor-em.js?v=1380';
-import { limitZoom } from './zoom-limit.js?v=1380';
-import { guardLoop } from './loop-guard.js?v=1380';
-import { initExplode } from './motor-explode.js?v=1380';
-import { plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1380';
+import { droneKit, tint } from './drone-kit.js?v=1390';
+import { motorModels, C, DCC, RW, LAM } from './motor-models.js?v=1390';
+import * as EM from './motor-em.js?v=1390';
+import { limitZoom } from './zoom-limit.js?v=1390';
+import { guardLoop } from './loop-guard.js?v=1390';
+import { initExplode } from './motor-explode.js?v=1390';
+import { plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1390';
 
 const TAU = Math.PI * 2, $ = id => document.getElementById(id), canvas = $('mcanvas'), stage = canvas.parentElement, info = $('minfo');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches, active = () => document.body.dataset.view === 'motor';

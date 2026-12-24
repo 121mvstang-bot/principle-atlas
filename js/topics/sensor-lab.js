@@ -2,11 +2,14 @@
 // 飛控板（Pixhawk 6C Mini，1 單位 = 10 mm）放在原點；右側依序排著放大的 MEMS 加速度計、MEMS 陀螺儀、氣壓計剖面，
 // 左側是 GPS 磁力計與電源線。換步驟只移動鏡頭、開關圖層。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1380';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { group as quadGroup } from '../drone/quad-model.js?v=1380';
-import { limitZoom } from './zoom-limit.js?v=1380';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1380';
+import { group as quadGroup } from '../drone/quad-model.js?v=1390';
+import { limitZoom } from './zoom-limit.js?v=1390';
+import * as PG from './part-geo.js?v=1390';
+import { droneKit, plastic } from './drone-kit.js?v=1390';
+import { pcb, addPcb, PACK } from './pcb-geo.js?v=1390';
+import { BC, place, flat, block, lead, jstHeader, silk } from './board-kit.js?v=1390';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1390';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scanvas'), stage = canvas.parentElement, info = $('sninfo');
@@ -25,38 +28,21 @@ const droneOps = () => { try { return window.droneMotorOps ? window.droneMotorOp
 function hoverI() { const o = droneOps(); return o ? o.hover.Ibat : null; }   // 懸停電池電流（共用工作點）
 const hoverRpm = () => { const o = droneOps(); return o ? o.hover.n : null; };
 
-// ---------- 渲染器與材質 ----------
+// ---------- 渲染器與材質（攝影棚光、描邊、投影在 drone-kit.js） ----------
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 const scene = new THREE.Scene();
-evenLights(scene);   // 四面均勻打光（mach-light.js）
 const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 200);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 0.5; controls.maxDistance = 40;
 limitZoom(controls, canvas);   // 12/10：限制往外拉的距離、降低滾輪靈敏度（zoom-limit.js）
-const gradientMap = new THREE.DataTexture(new Uint8Array([140, 210, 255]), 3, 1, THREE.RedFormat);
-gradientMap.minFilter = gradientMap.magFilter = THREE.NearestFilter; gradientMap.needsUpdate = true;
-const outlineMat = new THREE.ShaderMaterial({
-  uniforms: { color: { value: new THREE.Color('#1c2a3a') }, px: { value: 1.0 }, res: { value: new THREE.Vector2(1, 1) } },
-  vertexShader: `uniform float px; uniform vec2 res;
-    void main() { vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      vec3 vn = normalize(normalMatrix * normal); vec2 dir = normalize((projectionMatrix * vec4(vn, 0.0)).xy + 1e-6);
-      clip.xy += dir * px * 2.0 / res * clip.w; gl_Position = clip; }`,
-  fragmentShader: `uniform vec3 color; void main() { gl_FragColor = vec4(color, 1.0); }`,
-  side: THREE.BackSide,
-});
-const toon = (c, o = {}) => new THREE.MeshToonMaterial(Object.assign({ color: c, gradientMap }, o));
-function M(geom, color, outline = true) {
-  const m = new THREE.Mesh(geom, typeof color === 'string' ? toon(color) : color);
-  if (outline) m.add(new THREE.Mesh(geom, outlineMat));
-  return m;
-}
-const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
+const { M, outlineMat, lamp, shade } = droneKit(renderer, scene, { c: [0, 0, 0], r: 4, y: -0.1, w: 10, d: 10, opacity: 0.45 });
+const { merge, at, poly, rect, circle } = PG, HP = Math.PI / 2;
 const put3 = (par, m, x, y, z) => { m.position.set(x, y, z); par.add(m); return m; };
 function arrow(par, from, dir, len, color, r = 0.04) {
-  const g = new THREE.Group(); g.position.set(...from); par.add(g);
-  const sh = M(new THREE.CylinderGeometry(r, r, 1, 10), color, false); g.add(sh);
-  const hd = M(new THREE.ConeGeometry(r * 2.6, r * 6, 14), color, false); g.add(hd);
+  const g = new THREE.Group(); g.position.set(...from); par.add(g); const mat = plastic(color, { roughness: 0.5 });
+  const sh = M(new THREE.CylinderGeometry(r, r, 1, 18), mat, false); g.add(sh);
+  const hd = M(PG.alongY(PG.turned([[0, -r * 3], [r * 2.5, -r * 3], [0, r * 3.2]], r * 0.25, { n: 24 })), mat, false); g.add(hd);
   g.userData = { sh, hd, r };
   setArrow(g, dir, len); return g;
 }
@@ -69,94 +55,124 @@ function setArrow(g, dir, len) {
 // ---------- 飛控板（x 前、z 右、y 上） ----------
 const fcRoot = new THREE.Group(); scene.add(fcRoot);
 const fc = new THREE.Group(); fcRoot.add(fc);
-const YB = 0.08, YC = YB + 0.06;
-fc.add(M(box(5.3, 0.16, 3.9), '#1f4d3a'));
-const mcu = put3(fc, M(box(1.4, 0.12, 1.4), '#2b2f36'), -0.2, YC, 0);
-const icm = put3(fc, M(box(0.3, 0.1, 0.3), '#2b2f36'), 1.3, YC - 0.01, -1.0);
-const bmi = put3(fc, M(box(0.45, 0.1, 0.3), '#2b2f36'), 1.3, YC - 0.01, 1.0);
-const ms = put3(fc, M(box(0.5, 0.1, 0.3), '#ced4da'), -1.7, YC - 0.01, 1.1);
-const foam = put3(fc, M(box(0.9, 0.25, 0.7), toon('#ffd43b', { transparent: true, opacity: 0.55 }), false), -1.7, YC + 0.12, 1.1);
-for (let i = 0; i < 5; i++) put3(fc, M(box(0.3, 0.2, 0.55), '#f1f3f5'), -2.45, YC + 0.04, -1.5 + i * 0.75);
-for (let i = 0; i < 4; i++) put3(fc, M(box(0.5, 0.18, 0.25), '#f1f3f5'), -0.9 + i * 0.75, YC + 0.03, -1.75);
+const YB = 0.08, FH = [[-2.42, -1.72], [2.42, -1.72], [-2.42, 1.72], [2.42, 1.72]];
+{ const c = (x, z, r = 0, k = 5.5) => ['c', x, -z, 0, k, r], r_ = (x, z, r = 0, k = 5) => ['r', x, -z, 0, k, r], ring = [];   // 處理器四周的去耦電容
+  for (let i = -3; i <= 3; i++) { ring.push(c(-0.2 + i * 0.2, -0.92, HP), c(-0.2 + i * 0.2, 0.92, HP)); if (Math.abs(i) < 3) ring.push(c(-1.12, i * 0.2), c(0.72, i * 0.2)); }
+  const im = (x, z) => [c(x + 0.34, z - 0.1, HP, 4.5), c(x + 0.34, z + 0.12, HP, 4.5), r_(x - 0.36, z + 0.05, HP, 4)];
+  const b = addPcb(fc, pcb({ w: 5.3, h: 3.9, t: 0.16, r: 0.32, tw: 0.022, holes: FH.map(([x, z]) => [x, -z, 0.13]), parts: [...ring, ...im(1.3, -0.95), ...im(1.3, 1.0), ['xtal', -1.35, 0.72, 0, 8, HP], ['soic', 2.05, 0.95, 8, 6.5], ['soic', 0.25, -1.48, 8, 5.5, HP], ['qfn', 2.0, -1.05, 0.3, 1], ['qfn', -0.75, -1.45, 0.26, 1], r_(2.35, -0.6), r_(2.35, -0.45), c(1.75, -0.35), c(1.75, 0.35), c(0.72, 1.45), r_(0.72, 1.6), r_(-0.35, 1.5), r_(-0.35, 1.35)],
+    traces: [[[0.55, 0.28], [0.86, 0.28], [1.12, 0.6], [1.12, 0.78]], [[0.55, 0.22], [0.9, 0.22], [1.2, 0.52], [1.2, 0.78]], [[0.55, 0.16], [0.94, 0.16], [1.28, 0.46], [1.28, 0.78]], [[0.55, -0.28], [0.86, -0.28], [1.12, -0.6], [1.12, -0.82]], [[0.55, -0.22], [0.9, -0.22], [1.2, -0.52], [1.2, -0.82]], [[0.55, -0.16], [0.94, -0.16], [1.28, -0.46], [1.28, -0.82]], [[-0.9, -0.5], [-1.2, -0.8], [-1.45, -0.95]], [[-0.9, -0.43], [-1.24, -0.72], [-1.5, -0.8]], [[0.5, 0.05], [1.9, 0.05], [2.1, 0.02]], [[0.5, -0.02], [1.9, -0.02], [2.1, -0.02]], [[-0.9, 0.3], [-1.6, 0.3], [-1.8, 0.1]], [[-0.9, 0.36], [-1.7, 0.36], [-1.9, 0.2]]] }), M); b.rotation.x = -HP; b.position.y = YB; }
+const chip = (x, z, w, h, k, name, size, col = '#262b32', d = w) => { const Q = PACK.qfn(1, h, k), H = 0.014 * k, g = put3(fc, new THREE.Group(), x, YB, z), f = q => q.rotateX(-HP).scale(w / k, 1, d / k);
+  g.add(M(f(Q.body), plastic(col, { roughness: 0.55 })), M(f(Q.tin), BC.tin, false)); silk(g, w, d, H + 0.007, c => { c.fillStyle = col === '#262b32' ? '#aeb6bf' : '#4b525c'; c.beginPath(); c.arc(-w * 0.38, d * 0.36, w * 0.035, 0, TAU); c.fill(); name.split('|').forEach((s, i, a) => c.txt(s, 0, (i - (a.length - 1) / 2) * size * 1.25, size)); }, 900 / Math.max(w, 0.7)); return g; };
+const mcu = chip(-0.2, 0, 1.4, 22, 9, 'STM32|H743', 0.2), icm = chip(1.3, -0.95, 0.32, 5, 7, 'ICM|42688', 0.06), bmi = chip(1.3, 1.0, 0.45, 6, 7, 'BMI055', 0.075, '#262b32', 0.3);
+const ms = chip(-1.6, 1.05, 0.5, 4, 7, '', 0.05, '#c9ced4', 0.32);   // 氣壓計：金屬蓋上有通氣孔
+fc.add(M(at(flat(circle(0.045, 0, 0, 20), 0, 0.004, { b: 0 }), -1.5, YB + 0.0995, 1.05), '#23272d', false));
+const foam = put3(fc, M(flat(rect(0.86, 0.68, 0.09), -0.13, 0.17, { b: 0.05, seg: 3 }), plastic('#8b8f95', { transparent: true, opacity: 0.5, roughness: 1, depthWrite: false }), false), -1.6, YB + 0.13, 1.05);
+// 接頭：後緣三個六芯、左緣四個四芯、前緣 USB-C
+const jst = (n, x, z, a) => place(fc, M, jstHeader(n, 0.115), { pos: [x, YB, z], rotY: a });
+for (const z of [-1.0, -0.06, 0.88]) if (z < 0.5) jst(6, -2.33, z, Math.PI); jst(4, -2.33, 0.75, Math.PI);
+for (let i = 0; i < 4; i++) jst(4, -1.25 + i * 0.86, -1.6, HP);
+place(fc, M, { tin: merge(PG.slab(rect(0.9, 0.32, 0.155, 0, 0.17), 0, 0.72, { b: 0.012, holes: [rect(0.8, 0.22, 0.11, 0, 0.17)] }).rotateY(HP), [-1, 1].flatMap(s => [0.15, 0.5].map(x => at(block(0.14, 0.05, 0.12, 0.01, 0.006), x, 0.03, s * 0.47)))), rubber: at(block(0.5, 0.07, 0.66, 0.03, 0.01), 0.38, 0.17, 0), back: at(block(0.04, 0.28, 0.84, 0.01, 0.006), 0.03, 0.17, 0) }, { pos: [2.03, YB, 0], map: { back: '#aab2bb' } });
+silk(fc, 5.2, 3.8, YB + 0.003, g => { g.lineWidth = 0.018; g.strokeRect(0.86, -1.2, 0.92, 0.56); g.strokeRect(0.86, 0.68, 0.92, 0.64); g.txt('IMU 1', 1.32, -0.55, 0.11); g.txt('IMU 2', 1.32, 1.45, 0.11); g.txt('BARO', -1.6, 1.57, 0.11); g.txt('USB', 2.35, 0.62, 0.1); ['GPS', 'CAN', 'PWM', 'RC'].forEach((s, i) => g.txt(s, -1.25 + i * 0.86, -1.33, 0.09)); g.beginPath(); g.moveTo(2.0, 1.55); g.lineTo(2.2, 1.45); g.lineTo(2.0, 1.35); g.closePath(); g.fill(); }, 330);
 // 機體座標軸（FRD：x 前、y 右、z 下）
-const AX = [arrow(fc, [0, 0.3, 0], [1, 0, 0], 2.3, '#e03131'), arrow(fc, [0, 0.3, 0], [0, 0, 1], 1.9, '#2f9e44'), arrow(fc, [0, 0.3, 0], [0, -1, 0], 1.3, '#1c7ed6')];
+const AX = [arrow(fc, [0, 0.6, 0], [1, 0, 0], 2.9, '#e03131'), arrow(fc, [0, 0.6, 0], [0, 0, 1], 2.4, '#2f9e44'), arrow(fc, [0, 1.75, 0], [0, -1, 0], 1.1, '#1c7ed6')];
 // 減震球與下方機架板（第 8 步）
 const damp = new THREE.Group(); fcRoot.add(damp);
-for (const [x, z] of [[2.2, 1.5], [2.2, -1.5], [-2.2, 1.5], [-2.2, -1.5]]) put3(damp, M(new THREE.SphereGeometry(0.22, 18, 12), '#7048e8'), x, -0.3, z);
-put3(damp, M(box(6.2, 0.12, 4.8), '#495057'), 0, -0.58, 0);
+{ const ball = PG.alongY(PG.turned([[0.07, -0.5], [0.24, -0.5], [0.24, -0.44], [0.13, -0.4], [0.13, -0.35], [0.24, -0.3, -0.05], [0.29, -0.2, -0.08], [0.24, -0.1, -0.05], [0.13, -0.05], [0.13, 0.12], [0.22, 0.14], [0.2, 0.2], [0.07, 0.2]], 0.015, { n: 32, fold: 1.1 }));
+  damp.add(M(merge(FH.map(([x, z]) => at(ball, x, 0, z))), plastic('#7a63cf', { roughness: 0.85 })));
+  const cut = [poly([[-1.5, -0.35], [1.5, -0.35], [1.5, 0.35], [-1.5, 0.35]], 0.3), rect(1.4, 0.34, 0.16, 0, 1.35), rect(1.4, 0.34, 0.16, 0, -1.35), ...FH.map(([x, z]) => circle(0.13, x, -z, 24)), ...[-1, 1].flatMap(s => [-1, 1].map(t => circle(0.09, s * 2.95, t * 1.0, 18)))];
+  damp.add(M(flat(poly([[-3.3, -1.5], [-2.7, -2.2], [2.7, -2.2], [3.3, -1.5], [3.3, 1.5], [2.7, 2.2], [-2.7, 2.2], [-3.3, 1.5]], 0.3), -0.64, -0.44, { b: 0.025, seg: 2, holes: cut }), plastic(BC.carbon, { roughness: 0.4 })), M(merge([-1, 1].flatMap(s => [-1, 1].map(t => at(PG.alongY(PG.capScrew(0.16)), s * 2.95, -0.44, t * 1.0)))), '#8d96a3')); }
 
 // ---------- 飛控外殼：和無人機頁同一個模型（js/drone/quad-model.js），拆下來放在電路板旁 ----------
-const caseG = new THREE.Group(); caseG.position.set(0, 0.7, -4.9); caseG.visible = false; fcRoot.add(caseG);
+const caseG = new THREE.Group(); caseG.position.set(0, 0, -4.9); caseG.visible = false; fcRoot.add(caseG);
 let caseTried = false;
 function loadCase() {
   if (caseTried) return; caseTried = true;
   setTimeout(() => {
     try {
       const src = quadGroup(), ms = [], hold = new THREE.Group(); src.traverse(o => { if (o.isMesh && o.userData.kase) ms.push(o); });
-      ms.forEach(o => { hold.add(o); o.material = toon('#' + o.material.color.getHexString()); if (o.userData.line) o.add(new THREE.Mesh(o.geometry, outlineMat)); });
-      hold.scale.setScalar(100); hold.position.y = -3.2; hold.rotation.y = -Math.PI / 2; caseG.add(hold);   // m → 1 單位 = 10 mm；機頭（−z）轉到機體 x
+      ms.forEach(o => { const m = M(o.geometry, plastic('#' + o.material.color.getHexString(), { roughness: 0.6 }), !!o.userData.line); m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale); hold.add(m); });
+      hold.scale.setScalar(100); hold.rotation.y = -Math.PI / 2; hold.updateMatrixWorld(true); hold.position.y = -0.08 - new THREE.Box3().setFromObject(hold).min.y; caseG.add(hold);   // m → 1 單位 = 10 mm；機頭（−z）轉到機體 x；底面貼地
     } catch (e) { console.warn('外殼模型建立失敗', e); }
   }, 50);
 }
 
+// ---------- 矽結構共用：晶片基板、錨點、帶蝕刻孔的質量塊、彎折梁 ----------
+const SI = '#7d8a9c', SI2 = '#98a4b4', MASS = '#5fb0f2', ELEC = '#ee8a10', T0 = 0.24, T1 = 0.38;                // 懸浮結構層的上下面高度
+const holes = (w, d, nx, nz, s) => Array.from({ length: nx * nz }, (_, i) => rect(s, s, s * 0.2, (i % nx - (nx - 1) / 2) * w, (Math.floor(i / nx) - (nz - 1) / 2) * d));
+const layer = (s, o) => flat(s, T0, T1, { b: 0.012, ...o }), foot = (w, d, x, z) => at(flat(rect(w, d, 0.03), 0.06, T1, { b: 0.014 }), x, 0, z);
+function die(par, w, d) {   // 矽基板＋氧化層＋外圈封蓋的接合環
+  par.add(M(flat(rect(w, d, 0.06), -0.3, 0, { b: 0.02 }), plastic(SI, { roughness: 0.35, metalness: 0.35 })), M(flat(rect(w - 0.08, d - 0.08, 0.05), 0, 0.03, { b: 0 }), plastic('#5d5a86', { roughness: 0.3, metalness: 0.2 }), false), M(flat(rect(w - 0.12, d - 0.12, 0.08), 0.03, 0.11, { b: 0.01, holes: [rect(w - 0.42, d - 0.42, 0.06)] }), plastic(SI2, { roughness: 0.35, metalness: 0.35 }), true)); }
+const wire2 = (pts, w = 0.06) => merge(pts.slice(1).map((q, i) => { const p = pts[i], L = Math.hypot(q[0] - p[0], q[1] - p[1]); return flat(rect(L + w, w, 0.02), 0.03, 0.042, { b: 0 }).rotateY(-Math.atan2(q[1] - p[1], q[0] - p[0])).translate((p[0] + q[0]) / 2, 0, (p[1] + q[1]) / 2); }));
+function meander(n, amp, w) { const o = [], h = T1 - T0, X = i => i / n; for (let i = 0; i < n; i++) { const a = i % 2 ? -1 : 1, x = X(i + 0.5); o.push(at(block(1 / n + w, h, w, 0.004, 0.004), x, 0, i === 0 || i === n - 1 ? 0 : a * amp)); if (i < n - 1) { const z0 = i === 0 ? 0 : a * amp, b = i + 1 === n - 1 ? 0 : -a * amp; o.push(at(block(w, h, Math.abs(b - z0) + w, 0.004, 0.004), X(i + 1), 0, (b + z0) / 2)); } } return merge(o); }
+
 // ---------- MEMS 加速度計（放大示意，x = 12） ----------
 const AXG = new THREE.Group(); AXG.position.set(12, 0, 0); scene.add(AXG);
-const axTilt = new THREE.Group(); AXG.add(axTilt);
-axTilt.add(M(box(4.4, 0.12, 3.2), '#adb5bd'));
-for (const x of [-1.95, 1.95]) put3(axTilt, M(box(0.3, 0.3, 0.5), '#868e96'), x, 0.2, 0);
-const proof = new THREE.Group(); proof.position.y = 0.3; axTilt.add(proof);
-proof.add(M(box(1.8, 0.14, 1.0), '#74c0fc'));
-const FING = 7;
-for (let i = 0; i < FING; i++) { const x = -0.75 + i * 0.25; for (const s of [-1, 1]) proof.add(put3(new THREE.Group(), M(box(0.07, 0.1, 0.45), '#74c0fc'), x, 0, s * 0.72)); }
-for (const s of [-1, 1]) { put3(axTilt, M(box(2.2, 0.16, 0.18), '#f08c00'), 0, 0.3, s * 1.2);
-  for (let i = 0; i < FING + 1; i++) put3(axTilt, M(box(0.07, 0.1, 0.45), '#f08c00'), -0.875 + i * 0.25, 0.3, s * 0.9); }
+const axTilt = new THREE.Group(); AXG.add(axTilt); die(axTilt, 5.0, 3.6);
+const proof = new THREE.Group(); axTilt.add(proof);
+const FP = 0.44;                                                                                               // 梳齒間距
+{ const f = [-2, -1, 0, 1, 2].flatMap(i => [-1, 1].map(s => layer(rect(0.07, 0.62, 0.02, i * FP, s * 0.79)))); proof.add(M(merge(layer(rect(2.1, 1.04, 0.04), { holes: holes(0.28, 0.27, 7, 3, 0.1) }), f), plastic(MASS, { roughness: 0.4, metalness: 0.15 }))); }
+{ const g = []; for (const s of [-1, 1]) { g.push(at(flat(rect(2.75, 0.2, 0.04), 0.06, T1, { b: 0.014 }), 0, 0, s * 1.32)); for (let i = -3; i < 3; i++) g.push(layer(rect(0.07, 0.6, 0.02, (i + 0.5) * FP, s * 0.95))); } axTilt.add(M(merge(g), plastic(ELEC, { roughness: 0.45 }))); }
+axTilt.add(M(merge(foot(0.36, 0.62, -1.98, 0), foot(0.36, 0.62, 1.98, 0)), plastic(SI2, { roughness: 0.35, metalness: 0.35 })), M(merge(wire2([[1.3, 1.32], [1.72, 1.32], [1.98, 1.1]]), wire2([[1.3, -1.32], [1.72, -1.32], [1.98, -1.1]]), wire2([[1.98, 0.3], [1.98, 0.62]]), [1.0, -1.0, 0.68].map(z => flat(rect(0.3, 0.26, 0.03, 1.98, z), 0.03, 0.05, { b: 0 }))), BC.gold, false));
 // 折疊彈簧（左右各一，隨質量塊伸縮）
-function zig(n, len, amp) { const pts = []; for (let i = 0; i <= n; i++) pts.push(new THREE.Vector3(i / n * len, 0, i === 0 || i === n ? 0 : (i % 2 ? amp : -amp))); return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0), n * 8, 0.025, 6); }
-const springs = [-1, 1].map(s => { const g = new THREE.Group(); g.add(M(zig(8, 1, 0.22), '#495057', false)); g.position.set(s * 1.8, 0.3, 0); g.rotation.y = s > 0 ? Math.PI : 0; axTilt.add(g); return { g, s }; });
-const gArrow = arrow(AXG, [0, 1.8, 0], [0, -1, 0], 1.1, '#1c7ed6', 0.05);
-const fArrow = arrow(axTilt, [0, 0.55, 0], [1, 0, 0], 1, '#e03131', 0.05);
+const springs = [-1, 1].map(s => { const g = new THREE.Group(); g.add(M(meander(7, 0.3, 0.05), plastic(SI2, { roughness: 0.35, metalness: 0.35 }), true)); g.position.set(s * 1.8, (T0 + T1) / 2, 0); g.rotation.y = s > 0 ? Math.PI : 0; axTilt.add(g); return { g, s }; });
+const gArrow = arrow(AXG, [0, 2.0, 0], [0, -1, 0], 1.2, '#1c7ed6', 0.05);
+const fArrow = arrow(axTilt, [0, 0.62, 0], [1, 0, 0], 1, '#e03131', 0.05);
 
 // ---------- MEMS 陀螺儀（x = 24） ----------
 const GYG = new THREE.Group(); GYG.position.set(24, 0, 0); scene.add(GYG);
-const gyPlat = new THREE.Group(); GYG.add(gyPlat);
-gyPlat.add(M(box(4.4, 0.12, 3.6), '#adb5bd'));
-const drive = new THREE.Group(); drive.position.y = 0.3; gyPlat.add(drive);
-for (const [w, d, x, z] of [[2.4, 0.14, 0, -0.95], [2.4, 0.14, 0, 0.95], [0.14, 1.9, -1.15, 0], [0.14, 1.9, 1.15, 0]]) put3(drive, M(box(w, 0.14, d), '#f08c00'), x, 0, z);
-const sense = put3(drive, M(box(1.5, 0.14, 1.0), '#74c0fc'), 0, 0, 0);
-for (const s of [-1, 1]) { put3(gyPlat, M(box(0.25, 0.3, 0.9), '#868e96'), s * 1.95, 0.2, 0); put3(gyPlat, M(box(0.9, 0.3, 0.22), '#868e96'), 0, 0.2, s * 1.6); }
-const vArrow = arrow(drive, [0, 0.3, 0], [1, 0, 0], 1, '#f08c00', 0.05);
-const cArrow = arrow(drive, [0, 0.3, 0], [0, 0, 1], 1, '#e03131', 0.05);
-const omRing = new THREE.Group(); omRing.position.set(0, 1.6, 0); GYG.add(omRing);
-omRing.add(M(new THREE.TorusGeometry(0.55, 0.035, 8, 40, Math.PI * 1.5), '#7048e8', false)); omRing.children[0].rotation.x = Math.PI / 2;
-const omHead = M(new THREE.ConeGeometry(0.09, 0.22, 12), '#7048e8', false); omHead.position.set(0, 0, -0.55); omHead.rotation.z = Math.PI / 2; omRing.add(omHead);
-omRing.add(put3(new THREE.Group(), M(new THREE.CylinderGeometry(0.03, 0.03, 1.2, 8), '#7048e8', false), 0, -0.3, 0));
+const gyPlat = new THREE.Group(); GYG.add(gyPlat); die(gyPlat, 5.0, 4.2);
+const drive = new THREE.Group(); gyPlat.add(drive);
+const siM = plastic(SI2, { roughness: 0.35, metalness: 0.35 }), GC = [-2, -1, 0, 1, 2];
+drive.add(M(merge(layer(rect(2.44, 2.04, 0.05), { holes: [rect(2.12, 1.72, 0.04)] }), [-1, 1].flatMap(s => GC.map(i => layer(rect(0.44, 0.06, 0.02, s * 1.43, i * 0.22))))), plastic(ELEC, { roughness: 0.45 })));
+const sense = new THREE.Group(); drive.add(sense); sense.add(M(layer(rect(1.4, 1.0, 0.04), { holes: holes(0.2, 0.2, 6, 4, 0.085) }), plastic(MASS, { roughness: 0.4, metalness: 0.15 })));
+gyPlat.add(M(merge([-1, 1].flatMap(s => [foot(0.28, 1.3, s * 2.05, 0), ...[-1, 0, 1, 2].map(i => layer(rect(0.44, 0.06, 0.02, s * 1.71, (i - 0.5) * 0.22)))]), [-1, 1].flatMap(s => [-1, 1].map(t => foot(0.42, 0.2, s * 0.85, t * 1.62)))), siM));
+gyPlat.add(M(merge([-1, 1].flatMap(t => [-1, 1].map(s => merge(wire2([[s * 0.85, t * 1.62], [s * 1.5, t * 1.62], [s * 1.7, t * 1.62]]), flat(rect(0.3, 0.2, 0.03, s * 1.85, t * 1.62), 0.03, 0.05, { b: 0 }))))), BC.gold, false));
+// 細梁：一端固定、另一端跟著質量塊走（撓性方向：驅動沿 x、感測沿 z）
+const beamG = block(1, T1 - T0, 0.035, 0.004, 0.003).translate(0.5, 0, 0), beams = [];
+const beam = (par, a, b, axis) => { const m = M(beamG, siM, false); m.position.set(a[0], (T0 + T1) / 2, a[1]); par.add(m); beams.push({ m, a, b, axis }); };
+for (const s of [-1, 1]) for (const t of [-1, 1]) { for (const o of [-0.1, 0.1]) beam(gyPlat, [s * 0.85 + o, t * 1.54], [s * 0.85 + o, t * 1.0], 'x'); for (const o of [0.32, 0.42]) beam(drive, [s * 1.08, t * o], [s * 0.68, t * o], 'z'); }
+const setBeams = (dx, dz) => beams.forEach(q => { const x = q.b[0] + (q.axis === 'x' ? dx : 0) - q.a[0], z = q.b[1] + (q.axis === 'z' ? dz : 0) - q.a[1]; q.m.rotation.y = -Math.atan2(z, x); q.m.scale.x = Math.hypot(x, z); });
+const vArrow = arrow(drive, [0, 0.62, 0], [1, 0, 0], 1, '#f08c00', 0.05);
+const cArrow = arrow(drive, [0, 0.62, 0], [0, 0, 1], 1, '#e03131', 0.05);
+const omRing = new THREE.Group(); omRing.position.set(0, 1.7, 0); GYG.add(omRing);
+{ const m = plastic('#7048e8', { roughness: 0.5 }), a = M(new THREE.TorusGeometry(0.55, 0.035, 12, 60, Math.PI * 1.5), m, false); a.rotation.x = HP; const h = M(PG.turned([[0, 0.12], [0.1, -0.12], [0, -0.12]], 0.01, { n: 22 }), m, false); h.position.set(0, 0, -0.55); h.rotation.y = 0; omRing.add(a, h, M(at(new THREE.CylinderGeometry(0.028, 0.028, 1.2, 14), 0, -0.3, 0), m, false)); }
 
-// ---------- 氣壓計剖面（x = 36）：真空腔上方的矽薄膜 ----------
+// ---------- 氣壓計剖面（x = 36）：真空腔上方的矽薄膜，沿 z = ZC 剖開 ----------
 const BAG = new THREE.Group(); BAG.position.set(36, 0, 0); scene.add(BAG);
-BAG.add(put3(new THREE.Group(), M(box(3.2, 0.4, 2.4), '#868e96'), 0, -0.6, 0));
-for (const [w, d, x, z] of [[0.6, 2.4, -1.3, 0], [0.6, 2.4, 1.3, 0], [3.2, 0.5, 0, -0.95]]) put3(BAG, M(box(w, 0.8, d), '#adb5bd'), x, 0, z);
-const memGeo = new THREE.PlaneGeometry(2.0, 1.9, 24, 24); memGeo.rotateX(-Math.PI / 2);
-const mem0 = memGeo.attributes.position.array.slice();
-const memb = M(memGeo, toon('#74c0fc', { side: THREE.DoubleSide }), false); memb.position.y = 0.4; BAG.add(memb);
-for (const [x, z] of [[-0.95, 0], [0.95, 0], [0, -0.9], [0, 0.85]]) put3(BAG, M(box(0.14, 0.04, 0.14), '#e03131'), x, 0.43, z);
-const pArrows = [-0.6, 0, 0.6].flatMap(x => [-0.4, 0.4].map(z => arrow(BAG, [x, 1.6, z], [0, -1, 0], 0.8, '#1c7ed6', 0.035)));
+const ZC = 0.3, CZ = [new THREE.Plane(new THREE.Vector3(0, 0, -1), ZC)], cutO = { planes: CZ };
+BAG.add(M(flat(rect(3.3, 2.5, 0.05), -0.78, -0.4, { b: 0.02 }), '#a9bccb', true, cutO), M(flat(rect(3.3, 2.5, 0.05), -0.4, 0.4, { b: 0.02, holes: [rect(2.0, 1.9, 0.05)] }), '#8f9bab', true, cutO));   // 玻璃底座、矽框
+const memGeo = new THREE.BoxGeometry(2.04, 0.075, 1.94, 28, 1, 26), mem0 = memGeo.attributes.position.array.slice();
+const memMat = plastic(MASS, { roughness: 0.35, metalness: 0.15, side: THREE.DoubleSide }); memMat.clippingPlanes = CZ;
+const memb = M(memGeo, memMat, false); memb.position.y = 0.3625; BAG.add(memb);
+const lipGeo = new THREE.BoxGeometry(2.04, 0.075, 0.012, 28, 1, 1), lip0 = lipGeo.attributes.position.array.slice(), lip = M(lipGeo, plastic('#e8703a', { roughness: 0.6 }), false); lip.position.set(0, 0.3625, ZC); BAG.add(lip);
+// 壓阻：貼在薄膜邊緣、彎彎折折的電阻條；金線路接到焊墊，再打線到封裝底板
+{ const zr = [], L = 0.2; for (let i = 0; i < 4; i++) { zr.push(at(block(L, 0.016, 0.028, 0.006, 0.003), 0, 0, (i - 1.5) * 0.062)); if (i < 3) zr.push(at(block(0.028, 0.016, 0.09, 0.006, 0.003), (i % 2 ? -1 : 1) * L / 2, 0, (i - 1) * 0.062)); }
+  const r = merge(zr); BAG.add(M(merge(at(r, -0.86, 0.41, -0.15), at(r, 0.86, 0.41, -0.15), at(r.clone().rotateY(HP), 0, 0.41, -0.84)), plastic('#e03131', { roughness: 0.5 }), false));
+  const y = 0.37, w = pts => wire2(pts, 0.045).translate(0, y, 0), P = [[-1.42, -0.15], [1.42, -0.15], [-0.6, -1.1], [0.6, -1.1], [-1.42, -0.8], [1.42, -0.8]];
+  BAG.add(M(merge(w([[-0.98, -0.15], [-1.42, -0.15]]), w([[0.98, -0.15], [1.42, -0.15]]), w([[-0.05, -0.96], [-0.05, -1.1], [-0.6, -1.1]]), w([[0.05, -0.96], [0.05, -1.1], [0.6, -1.1]]), w([[-1.42, -0.15], [-1.42, -0.8]]), w([[1.42, -0.15], [1.42, -0.8]]), P.map(([x, z]) => flat(rect(0.2, 0.18, 0.03, x, -z), 0.4, 0.418, { b: 0 }))), BC.gold, false));
+  const pk = [[-2.15, -0.15], [2.15, -0.15], [-0.75, -1.72], [0.75, -1.72], [-2.15, -0.95], [2.15, -0.95]];
+  BAG.add(M(merge(P.map(([x, z], i) => { const [u, v] = pk[i]; return PG.tubeAlong([[x, 0.42, z], [x + (u - x) * 0.12, 0.72, z + (v - z) * 0.12], [x + (u - x) * 0.55, 0.62, z + (v - z) * 0.55], [u, -0.77, v]], 0.018, 24, 8); }), P.map(([x, z]) => at(PG.alongY(PG.turned([[0, 0], [0.05, 0], [0.045, 0.03], [0, 0.05]], 0.008, { n: 14 })), x, 0.418, z)), pk.map(([x, z]) => flat(rect(0.3, 0.26, 0.04, x, -z), -0.8, -0.775, { b: 0 }))), BC.gold, false));
+  BAG.add(M(flat(rect(5.2, 4.2, 0.18), -1.02, -0.8, { b: 0.03, seg: 2 }), plastic('#4d5662', { roughness: 0.6 })), M(flat(rect(3.6, 1.75, 0.06, 0, 0.55), -0.8, -0.785, { b: 0 }), '#b99a55', false)); }
+const pArrows = [-0.6, 0, 0.6].flatMap(x => [-0.55, 0.05].map(z => arrow(BAG, [x, 1.6, z], [0, -1, 0], 0.8, '#1c7ed6', 0.035)));
 
 // ---------- 磁力計（x = −14）：GPS 天線盒、電源線、磁場 ----------
 const MGG = new THREE.Group(); MGG.position.set(-14, 0, 0); scene.add(MGG);
-MGG.add(M(box(4.5, 0.1, 3.0), '#495057'));
 const PY = 2.2;
-put3(MGG, M(new THREE.CylinderGeometry(0.05, 0.05, PY, 10), '#adb5bd'), 0, PY / 2, 0);
-const puck = put3(MGG, M(new THREE.CylinderGeometry(0.8, 0.85, 0.3, 32), '#343a40'), 0, PY + 0.15, 0);
-const needle = new THREE.Group(); needle.position.set(0, PY + 0.32, 0); MGG.add(needle);
-needle.add(put3(new THREE.Group(), M(new THREE.ConeGeometry(0.1, 0.6, 4), '#e03131', false), 0, 0, 0)); needle.children[0].rotation.z = -Math.PI / 2; needle.children[0].position.x = 0.3;
-needle.add(put3(new THREE.Group(), M(new THREE.ConeGeometry(0.1, 0.6, 4), '#f1f3f5', false), 0, 0, 0)); needle.children[1].rotation.z = Math.PI / 2; needle.children[1].position.x = -0.3;
+{ const bolts = [-1, 1].flatMap(s => [-1, 1].map(t => [s * 1.95, t * 1.2])), scr = PG.alongY(PG.capScrew(0.16));
+  MGG.add(M(flat(poly([[-2.3, -1.1], [-1.9, -1.55], [1.9, -1.55], [2.3, -1.1], [2.3, 1.1], [1.9, 1.55], [-1.9, 1.55], [-2.3, 1.1]], 0.2), -0.1, 0.06, { b: 0.02, seg: 2, holes: [rect(0.5, 1.6, 0.2, 1.25, 0), rect(0.5, 1.6, 0.2, -1.25, 0)] }), plastic(BC.carbon, { roughness: 0.4 })), M(merge(bolts.map(([x, z]) => at(scr, x, 0.06, z)), [0, 1, 2].map(k => at(PG.alongY(PG.capScrew(0.11)), Math.cos(k * TAU / 3) * 0.33, 0.13, Math.sin(k * TAU / 3) * 0.33))), '#8d96a3', false));
+  // 支桿：底座、束環、鋁管；天線盒：上下蓋、接縫、三顆螺絲
+  MGG.add(M(PG.alongY(PG.turned([[0, 0.06], [0.48, 0.06], [0.48, 0.13], [0.24, 0.15], [0.17, 0.3, -0.03], [0.17, 0.5], [0, 0.5]], 0.015, { n: 48 })), plastic('#2b2f36')), M(PG.alongY(PG.tube(0.05, 0.095, 0.3, PY - 0.02, 0.01, { n: 30 })), '#c3cad3'), M(PG.alongY(PG.tube(0.09, 0.165, 0.5, 0.62, 0.02, { n: 30 })), '#8d96a3'));
+  MGG.add(M(PG.alongY(PG.turned([[0, PY - 0.12], [0.17, PY - 0.12], [0.2, PY - 0.02], [0.72, PY - 0.02], [0.86, PY + 0.05, -0.04], [0.86, PY + 0.14], [0, PY + 0.14]], 0.015, { n: 72 })), plastic('#343a42', { roughness: 0.6 })), M(PG.alongY(PG.turned([[0, PY + 0.155], [0.86, PY + 0.155], [0.86, PY + 0.24, -0.04], [0.8, PY + 0.3], [0, PY + 0.3]], 0.015, { n: 72 })), plastic('#3b424b', { roughness: 0.6 }))); }
+silk(MGG, 1.6, 1.6, PY + 0.304, g => { g.lineWidth = 0.012; g.beginPath(); g.arc(0, 0, 0.72, 0, TAU); g.stroke(); for (let i = 0; i < 36; i++) { const a = i * TAU / 36, l = i % 9 ? (i % 3 ? 0.04 : 0.07) : 0.1; g.beginPath(); g.moveTo(Math.cos(a) * 0.72, Math.sin(a) * 0.72); g.lineTo(Math.cos(a) * (0.72 - l), Math.sin(a) * (0.72 - l)); g.stroke(); } g.txt('N', 0.53, 0, 0.15, HP); g.txt('S', -0.53, 0, 0.12, HP); g.txt('E', 0, 0.53, 0.12, HP); g.txt('W', 0, -0.53, 0.12, HP); }, 420);
+const needle = new THREE.Group(); needle.position.set(0, PY + 0.36, 0); MGG.add(needle);
+for (const [s, c] of [[1, '#e03131'], [-1, '#e9ecef']]) needle.add(M(flat(poly([[0, -0.1], [s * 0.62, 0], [0, 0.1]].slice()[s > 0 ? 'slice' : 'reverse'](), 0.004), -0.02, 0.02, { b: 0.012 }), plastic(c, { roughness: 0.4 })));
+needle.add(M(PG.alongY(PG.turned([[0, -0.06], [0.05, -0.06], [0.05, 0.03], [0.03, 0.055], [0, 0.055]], 0.008, { n: 22 })), BC.gold, false));
 const wireG = new THREE.Group(); MGG.add(wireG);
-const wires = [M(new THREE.CylinderGeometry(0.06, 0.06, 4.4, 10), '#e03131', false), M(new THREE.CylinderGeometry(0.06, 0.06, 4.4, 10), '#2b2f36', false)];
-wires.forEach(w => { w.rotation.z = Math.PI / 2; wireG.add(w); });
-const rings = [0.25, 0.45, 0.7].map(r => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.012, 6, 48), new THREE.MeshBasicMaterial({ color: '#f08c00', transparent: true, opacity: 0.6 })); m.rotation.y = Math.PI / 2; wireG.add(m); return m; });
-const eArrow = arrow(MGG, [0, PY + 0.7, 0], [1, 0, 0], 1.4, '#1c7ed6', 0.04);
-const wArrow = arrow(MGG, [0, PY + 0.7, 0], [0, 0, 1], 0.5, '#f08c00', 0.04);
-const tArrow = arrow(MGG, [0, PY + 0.7, 0], [1, 0, 0], 1.4, '#7048e8', 0.05);
+const wires = [BC.red, BC.black].map(c => { const w = lead([[-2.35, 0, 0], [-1, 0, 0], [1, 0, 0], [2.35, 0, 0]], 0.085, { a: 0.16, b: 0.16, n: 20, m: 16 }), m = M(w.skin, plastic(c)); m.add(M(w.copper, BC.copper, false)); wireG.add(m); return m; });
+const rings = [0.25, 0.45, 0.7].map(r => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.012, 8, 60), new THREE.MeshBasicMaterial({ color: '#f08c00', transparent: true, opacity: 0.6 })); m.rotation.y = Math.PI / 2; wireG.add(m); return m; });
+const eArrow = arrow(MGG, [0, PY + 0.75, 0], [1, 0, 0], 1.4, '#1c7ed6', 0.04);
+const wArrow = arrow(MGG, [0, PY + 0.75, 0], [0, 0, 1], 0.5, '#f08c00', 0.04);
+const tArrow = arrow(MGG, [0, PY + 0.75, 0], [1, 0, 0], 1.4, '#7048e8', 0.05);
 
 // ---------- 標籤 ----------
 const labLayer = document.createElement('div'); labLayer.className = 'stage-labels'; stage.appendChild(labLayer);
@@ -297,32 +313,33 @@ const STEPS = [
 
 // ---------- 鏡頭 ----------
 const SHOT = [
-  { t: [0, 0.4, -2.45], d: [0.8, 1.0, 0.5], r: 5.0 },
-  { t: [12, 0.3, 0], d: [0.25, 0.9, 1], r: 2.7 },
-  { t: [24, 0.4, 0], d: [0.25, 1, 0.9], r: 2.8 },
-  { t: [0.6, 0.2, -0.3], d: [0.5, 1, 0.6], r: 2.0 },
-  { t: [0, 0, 0], d: [1, 0.45, 0.25], r: 3.0 },
-  { t: [36, 0.3, 0], d: [0.15, 0.55, 1], r: 2.1 },
-  { t: [-14, 1.5, 0], d: [0.75, 0.45, 1], r: 2.8 },
-  { t: [0, -0.15, 0], d: [0.35, 0.3, 1], r: 3.6 },
+  { t: [0, 0.3, -2.4], d: [0.8, 1.0, 0.5], r: 5.0 },
+  { t: [12, 0.35, 0], d: [0.25, 0.9, 1], r: 2.9 },
+  { t: [24, 0.45, 0], d: [0.25, 1, 0.9], r: 3.0 },
+  { t: [0.4, 0.2, 0], d: [0.5, 1, 0.6], r: 2.5 },
+  { t: [0, 0, 0], d: [1, 0.55, 0.35], r: 3.2 },
+  { t: [36, 0.2, -0.3], d: [0.15, 0.6, 1], r: 2.45 },
+  { t: [-14, 1.4, 0], d: [0.75, 0.55, 1], r: 2.8 },
+  { t: [0, -0.15, 0], d: [0.35, 0.42, 1], r: 3.7 },
 ];
+const GROUND = [[0, -0.1, -2.4, 9.5, 12], [12, -1.35, 0, 7.5, 6], [24, -0.32, 0, 9, 9], [0, -0.95, 0, 8.5, 7], [0, -2.0, 0, 8.5, 7], [36, -1.04, 0, 8, 7], [-14, -0.12, 0, 7, 5.5], [0, -0.66, 0, 9.5, 7]];   // 接觸陰影：每步的位置與大小
 let tween = null;
 function goShot(instant) {
-  const s = SHOT[ss.step], tn = Math.tan(camera.fov * Math.PI / 360), dist = Math.max(s.r * 0.75 / tn, s.r / (tn * camera.aspect)) * 1.08;
+  const s = SHOT[ss.step], f = GROUND[ss.step]; shade.position.set(f[0], f[1], f[2]); shade.scale.set(f[3], f[4], 1); lamp.fit(s.t, s.r * 1.25); const tn = Math.tan(camera.fov * Math.PI / 360), dist = Math.max(s.r * 0.75 / tn, s.r / (tn * camera.aspect)) * 1.08;
   const t = new THREE.Vector3(...s.t), p = new THREE.Vector3(...s.d).normalize().multiplyScalar(dist).add(t);
   if (instant) { camera.position.copy(p); controls.target.copy(t); controls.update(); tween = null; return; }
   tween = { p0: camera.position.clone(), t0: controls.target.clone(), p, t, s: performance.now() };
 }
 controls.addEventListener('start', () => { tween = null; });
 const LABELS = [
-  () => [['Pixhawk 6C Mini 外殼', [0, 1.75, -4.9]], ['拆開後的電路板（示意）', [-2.4, 0.5, 1.9]], ['STM32H743 處理器', wp(mcu, 0, 0.1, 0)], ['ICM-42688-P', wp(icm, 0, 0.1, 0)], ['BMI055', wp(bmi, 0, 0.1, 0)], ['MS5611 氣壓計', wp(foam, 0, 0.15, 0)], ['x 前', wp(fc, 2.4, 0.3, 0), 'x'], ['y 右', wp(fc, 0, 0.3, 2.0)], ['z 下', wp(fc, 0, -1.0, 0)]],
-  () => [['質量塊', wp(proof, 0, 0.12, 0)], ['彈簧', wp(springs[0].g, 0.4, 0.15, 0)], ['固定電極', wp(axTilt, 0, 0.45, 1.25)], ['重力 g', [12, 1.3, 0.1]], ['比力讀值', wp(axTilt, 0.6, 0.75, 0)]],
-  () => [['驅動框（x 振動）', wp(drive, 0, 0.15, -0.95)], ['感測質量', wp(sense, 0, 0.12, 0)], ['科氏力', wp(drive, 0, 0.45, 0.6)], ['機體角速度 Ω', [24, 2.3, 0]]],
+  () => [['Pixhawk 6C Mini 外殼', [0, 1.75, -4.9]], ['拆開後的電路板（示意）', [-2.4, 0.5, 1.9]], ['STM32H743 處理器', wp(mcu, 0.75, 0.1, -0.55)], ['ICM-42688-P', wp(icm, 0, 0.1, 0)], ['BMI055', wp(bmi, 0, 0.1, 0)], ['MS5611 氣壓計', wp(foam, 0, 0.15, 0)], ['x 前', wp(fc, 2.9, 0.75, 0), 'x'], ['y 右', wp(fc, 0, 0.75, 2.2)], ['z 下', wp(fc, 0, 1.85, 0)]],
+  () => [['質量塊', wp(proof, -0.55, 0.45, 0.3)], ['彈簧', wp(springs[0].g, 0.5, 0.1, 0.45)], ['固定電極', wp(axTilt, 0, 0.3, 1.5)], ['重力 g', [12, 1.3, 0.1]], ['比力讀值', wp(axTilt, 0.6, 0.75, 0)]],
+  () => [['驅動框（x 振動）', wp(drive, 0, 0.45, -1.1)], ['梳狀電極', wp(gyPlat, 2.05, 0.45, 0.7)], ['感測質量', wp(sense, -0.4, 0.45, 0.3)], ['科氏力', wp(drive, 0, 0.45, 0.6)], ['機體角速度 Ω', [24, 2.3, 0]]],
   () => [['ICM-42688-P', wp(icm, 0, 0.1, 0)], ['BMI055', wp(bmi, 0, 0.1, 0)], [`只靠陀螺儀算出的傾角：${driftDeg.toFixed(1)}°（實際 0°，示意放大 3 倍）`, wp(fc, 0, 0.9, 0)]],
   () => [['滾轉 θ', wp(fc, 0, 0.5, 1.9)]],
-  () => [['矽薄膜', [36, 0.6, -0.4]], ['真空腔', [36, -0.05, 0.7]], ['壓阻', [36.95, 0.55, 0]], ['大氣壓力', [36, 1.8, 0.4]]],
+  () => [['矽薄膜', [35.5, 0.45, -0.5]], ['真空腔', [36, -0.1, 0.3]], ['壓阻', [36.95, 0.55, -0.15]], ['玻璃底座', [36, -0.6, 0.3]], ['金線', [38.0, 0.5, -0.5]], ['大氣壓力', [36, 1.8, 0.4]]],
   () => [['GPS／磁力計', [-14, PY + 0.45, 0.8]], ['電源線', [-15.6, wireG.position.y + 0.15, 0]], ['地磁（北）', [-12.8, PY + 0.9, 0]], ['合成場', wp(tArrow, 0, 1.2, 0)]],
-  () => [['減震球', wp(damp.children[0], 0, 0.25, 0)], ['機架', [2.8, -0.5, 2.2]], ['IMU', wp(icm, 0, 0.1, 0)]],
+  () => [['減震球', wp(damp, 2.42, -0.2, 2.0)], ['機架', [2.8, -0.5, 2.2]], ['IMU', wp(icm, 0, 0.1, 0)]],
 ];
 
 // ---------- 說明欄 ----------
@@ -412,22 +429,22 @@ function tick(dt) {
   fc.rotation.x = st === 4 ? -truth(tt % 20) * D2R : st === 3 ? -driftDeg * 3 * D2R : 0;
   fc.position.y = st === 7 ? (ss.damp ? 0.012 : 0.05) * Math.sin(tt * TAU * 9) : 0;
   // 加速度計：整組隨俯仰傾斜，質量塊往低處偏（放大示意）
-  axTilt.rotation.z = ss.tilt * D2R; const dx = -0.32 * Math.sin(ss.tilt * D2R);
+  axTilt.rotation.z = ss.tilt * D2R; const dx = -0.14 * Math.sin(ss.tilt * D2R);
   proof.position.x = dx;
-  springs[0].g.scale.x = 0.9 + dx; springs[1].g.scale.x = 0.9 - dx;
+  springs[0].g.scale.x = 0.77 + dx; springs[1].g.scale.x = 0.77 - dx;
   { const sn = Math.sin(ss.tilt * D2R); setArrow(fArrow, [sn >= 0 ? 1 : -1, 0, 0], 1.2 * Math.abs(sn)); }
   // 陀螺儀：驅動振動 + 科氏力擺動（放慢到 1 Hz 示意）
   const ph = tt * TAU * 1.0, vx = -Math.sin(ph), cor = ss.rate / 500;
-  drive.position.x = 0.3 * Math.cos(ph); sense.position.z = -0.22 * cor * vx;
+  drive.position.x = 0.17 * Math.cos(ph); sense.position.z = -0.2 * cor * vx; setBeams(drive.position.x, sense.position.z);
   setArrow(vArrow, [Math.sign(vx) || 1, 0, 0], 0.9 * Math.abs(vx)); setArrow(cArrow, [0, 0, -Math.sign(cor * vx) || 1], 1.0 * Math.abs(cor * vx));
   gyPlat.rotation.y += dt * k * ss.rate * D2R * 0.05; omRing.rotation.y = gyPlat.rotation.y; omRing.scale.y = ss.rate < 0 ? -1 : 1;
   // 氣壓計薄膜
-  const a = memGeo.attributes.position, arr = a.array;
-  for (let i = 0; i < arr.length; i += 3) { const x = mem0[i] / 1.0, z = mem0[i + 2] / 0.95; arr[i + 1] = mem0[i + 1] - memDef * Math.max(0, (1 - x * x) * (1 - z * z)); }
-  a.needsUpdate = true; memGeo.computeVertexNormals();
+  for (const [g, o, z0] of [[memGeo, mem0, 0], [lipGeo, lip0, ZC]]) { const a = g.attributes.position, arr = a.array;
+    for (let i = 0; i < arr.length; i += 3) { const x = Math.min(1, Math.abs(o[i])), z = Math.min(1, Math.abs(o[i + 2] + z0) / 0.95), u = 1 - x * x, v = 1 - z * z; arr[i + 1] = o[i + 1] - memDef * u * u * v * v; }   // 四邊夾持的薄板
+    a.needsUpdate = true; g.computeVertexNormals(); }
   pArrows.forEach(g => setArrow(g, [0, -1, 0], 0.3 + 0.55 * (memDef - 0.18) / 0.32));
   // 磁力計
-  wireG.position.y = PY - (0.25 + ss.r * 0.06); wires[0].position.z = ss.pair ? -0.05 : -0.5; wires[1].position.z = ss.pair ? 0.05 : 0.5;
+  wireG.position.y = PY - (0.25 + ss.r * 0.06); wires[0].position.z = ss.pair ? -0.19 : -0.6; wires[1].position.z = ss.pair ? 0.19 : 0.6;
   rings.forEach((m, i) => { m.position.z = wires[0].position.z; m.material.opacity = Math.min(0.8, ss.I / 60) * (ss.pair ? 0.35 : 1); });
   const wl = Math.min(1.6, 1.4 * magB / HEARTH);
   setArrow(wArrow, [0, 0, 1], wl); const tl = Math.hypot(1.4, wl), ang = Math.atan2(wl, 1.4);

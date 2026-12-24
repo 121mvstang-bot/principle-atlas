@@ -1,7 +1,7 @@
 // 原理圖鑑｜液壓元件頁第 5 步（油缸型式與液壓馬達）；由 hydraulic-lab.js 載入。比例 30 mm／單位
 import * as THREE from 'three';
-import { C, TAU, clamp, ringG, rodG, springG } from './hyd-kit.js?v=1380';
-import { turned, tubeT, rodT, rbox, slab, holeP, hexTube, merge, placed, nutG } from './lab-parts.js?v=1380';
+import { C, TAU, clamp, ringG, rodG, springG } from './hyd-kit.js?v=1390';
+import { turned, tubeT, rodT, rbox, slab, holeP, hexTube, merge, placed, nutG } from './lab-parts.js?v=1390';
 
 const NAMES = { single: '單動', double: '雙動', tele: '伸縮', motor: '馬達' };
 const KN = 20, SPR = 0.9;                                    // 6：水平負載 20 kN、回位彈簧約 0.9 kN（教學模型）

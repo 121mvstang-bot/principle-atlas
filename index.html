@@ -15,32 +15,32 @@ try {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=1400">
-<link rel="stylesheet" href="css/home.css?v=1400">
-<link rel="stylesheet" href="css/labs.css?v=1400">
-<link rel="stylesheet" href="css/drone.css?v=1400">
+<link rel="stylesheet" href="css/base.css?v=1410">
+<link rel="stylesheet" href="css/home.css?v=1410">
+<link rel="stylesheet" href="css/labs.css?v=1410">
+<link rel="stylesheet" href="css/drone.css?v=1410">
 <link rel="stylesheet" href="css/toc.css">
-<link rel="stylesheet" href="css/lessons.css?v=1400">
-<link rel="stylesheet" href="css/explode.css?v=1400">
-<link rel="stylesheet" href="css/lightbox.css?v=1400">
-<link rel="stylesheet" href="css/panel.css?v=1400">
-<link rel="stylesheet" href="css/tractor.css?v=1400">
-<link rel="stylesheet" href="css/car.css?v=1400">
-<link rel="stylesheet" href="css/engines.css?v=1400">
-<link rel="stylesheet" href="css/engine.css?v=1400">
-<link rel="stylesheet" href="css/lab-kit.css?v=1400">
-<link rel="stylesheet" href="css/tour.css?v=1400">
-<link rel="stylesheet" href="css/panel2.css?v=1400">
+<link rel="stylesheet" href="css/lessons.css?v=1410">
+<link rel="stylesheet" href="css/explode.css?v=1410">
+<link rel="stylesheet" href="css/lightbox.css?v=1410">
+<link rel="stylesheet" href="css/panel.css?v=1410">
+<link rel="stylesheet" href="css/tractor.css?v=1410">
+<link rel="stylesheet" href="css/car.css?v=1410">
+<link rel="stylesheet" href="css/engines.css?v=1410">
+<link rel="stylesheet" href="css/engine.css?v=1410">
+<link rel="stylesheet" href="css/lab-kit.css?v=1410">
+<link rel="stylesheet" href="css/tour.css?v=1410">
+<link rel="stylesheet" href="css/panel2.css?v=1410">
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
 } }
 </script>
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#home">原理圖鑑<small>v1.39</small></a>
+  <a class="brand" href="#home">原理圖鑑<small>v1.40</small></a>
   <nav class="top" aria-label="主選單">
     <a class="toc-btn" href="#home" data-nav="home">首頁</a>
     <button type="button" class="toc-btn" data-toc>目錄</button>
@@ -339,6 +339,15 @@ try {
   <aside class="info mpanel"><div class="info-scroll" id="nginfo" aria-live="polite"></div></aside>
 </section>
 
+<!-- 元件層：油電變速（js/topics/ecvt-lab.js） -->
+<section class="view mlab" data-view="ecvt">
+  <div class="stage mstage">
+    <canvas id="eccanvas" class="lab-canvas" aria-label="油電變速 3D 模型：行星齒輪組、MG1 與三根轉速柱，球可以拖曳"></canvas>
+    <div class="stage-title"><h1>油電變速</h1></div>
+  </div>
+  <aside class="info mpanel"><div class="info-scroll" id="ecinfo" aria-live="polite"></div></aside>
+</section>
+
 <!-- 理論層：電磁力（js/topics/magnet-lab.js） -->
 <section class="view mlab" data-view="magnet">
   <div class="stage mstage">
@@ -368,58 +377,60 @@ try {
 </section>
 </main>
 
-<script src="js/core/gl-pool.js?v=1400"></script>
-<script src="js/core/asset-load.js?v=1400"></script>
-<script src="js/data/topics.js?v=1400"></script>
-<script src="js/core/links.js?v=1400"></script>
-<script src="js/core/panel2.js?v=1400"></script>
-<script src="js/core/chapters.js?v=1400"></script>
-<script src="js/core/concepts.js?v=1400"></script>
-<script src="js/core/router.js?v=1400"></script>
-<script src="js/data/parts.js?v=1400"></script>
-<script src="js/data/photos.js?v=1400"></script>
-<script src="js/data/mach-parts.js?v=1400"></script>
-<script src="js/core/lightbox.js?v=1400"></script>
-<script src="js/core/toc.js?v=1400"></script>
-<script src="js/core/panel-fold.js?v=1400"></script>
-<script src="js/core/prereq.js?v=1400"></script>
-<script src="js/core/credits.js?v=1400"></script>
+<script src="js/core/gl-pool.js?v=1410"></script>
+<script src="js/core/smooth.js?v=1410"></script>
+<script src="js/core/asset-load.js?v=1410"></script>
+<script src="js/data/topics.js?v=1410"></script>
+<script src="js/core/links.js?v=1410"></script>
+<script src="js/core/panel2.js?v=1410"></script>
+<script src="js/core/chapters.js?v=1410"></script>
+<script src="js/core/concepts.js?v=1410"></script>
+<script src="js/core/router.js?v=1410"></script>
+<script src="js/data/parts.js?v=1410"></script>
+<script src="js/data/photos.js?v=1410"></script>
+<script src="js/data/mach-parts.js?v=1410"></script>
+<script src="js/core/lightbox.js?v=1410"></script>
+<script src="js/core/toc.js?v=1410"></script>
+<script src="js/core/panel-fold.js?v=1410"></script>
+<script src="js/core/prereq.js?v=1410"></script>
+<script src="js/core/credits.js?v=1410"></script>
 <script src="js/home/hero-img.js"></script>
-<script src="js/home/home.js?v=1400"></script>
-<script type="module" src="js/topics/engine-lab.js?v=1400"></script>
-<script type="module" src="js/topics/clutch-lab.js?v=1400"></script>
-<script type="module" src="js/topics/gearbox-lab.js?v=1400"></script>
-<script type="module" src="js/topics/brake-lab.js?v=1400"></script>
-<script type="module" src="js/topics/tyre-lab.js?v=1400"></script>
-<script type="module" src="js/topics/diff-lab.js?v=1400"></script>
-<script type="module" src="js/topics/hydraulic-lab.js?v=1400"></script>
-<script type="module" src="js/topics/pressure-lab.js?v=1400"></script>
-<script type="module" src="js/topics/steering-lab.js?v=1400"></script>
-<script type="module" src="js/topics/torque-lab.js?v=1400"></script>
-<script type="module" src="js/topics/friction-lab.js?v=1400"></script>
-<script type="module" src="js/topics/energy-lab.js?v=1400"></script>
-<script type="module" src="js/topics/magnet-lab.js?v=1400"></script>
+<script src="js/home/home.js?v=1410"></script>
+<script type="module" src="js/topics/engine-lab.js?v=1410"></script>
+<script type="module" src="js/topics/clutch-lab.js?v=1410"></script>
+<script type="module" src="js/topics/gearbox-lab.js?v=1410"></script>
+<script type="module" src="js/topics/brake-lab.js?v=1410"></script>
+<script type="module" src="js/topics/tyre-lab.js?v=1410"></script>
+<script type="module" src="js/topics/diff-lab.js?v=1410"></script>
+<script type="module" src="js/topics/hydraulic-lab.js?v=1410"></script>
+<script type="module" src="js/topics/pressure-lab.js?v=1410"></script>
+<script type="module" src="js/topics/steering-lab.js?v=1410"></script>
+<script type="module" src="js/topics/torque-lab.js?v=1410"></script>
+<script type="module" src="js/topics/friction-lab.js?v=1410"></script>
+<script type="module" src="js/topics/energy-lab.js?v=1410"></script>
+<script type="module" src="js/topics/magnet-lab.js?v=1410"></script>
+<script type="module" src="js/topics/ecvt-lab.js?v=1410"></script>
 <script type="module" src="js/drone/three.js"></script>
-<script defer src="js/drone/scene.js?v=1400"></script>
-<script defer src="js/drone/legend.js?v=1400"></script>
+<script defer src="js/drone/scene.js?v=1410"></script>
+<script defer src="js/drone/legend.js?v=1410"></script>
 <script defer src="js/drone/pick.js"></script>
-<script defer src="js/drone/panels/prop.js?v=1400"></script>
+<script defer src="js/drone/panels/prop.js?v=1410"></script>
 <script defer src="js/drone/sim.js"></script>
-<script defer src="js/drone/panels/common.js?v=1400"></script>
-<script defer src="js/drone/panels/motor.js?v=1400"></script>
-<script defer src="js/drone/panels/esc.js?v=1400"></script>
-<script defer src="js/drone/panels/battery.js?v=1400"></script>
-<script defer src="js/drone/panels/fc.js?v=1400"></script>
-<script defer src="js/drone/panels/gps.js?v=1400"></script>
-<script defer src="js/drone/panels/rx.js?v=1400"></script>
+<script defer src="js/drone/panels/common.js?v=1410"></script>
+<script defer src="js/drone/panels/motor.js?v=1410"></script>
+<script defer src="js/drone/panels/esc.js?v=1410"></script>
+<script defer src="js/drone/panels/battery.js?v=1410"></script>
+<script defer src="js/drone/panels/fc.js?v=1410"></script>
+<script defer src="js/drone/panels/gps.js?v=1410"></script>
+<script defer src="js/drone/panels/rx.js?v=1410"></script>
 <script defer src="js/drone/panels/telem.js"></script>
-<script defer src="js/drone/panels/frame-pm.js?v=1400"></script>
-<script defer src="js/drone/panels/intro.js?v=1400"></script>
+<script defer src="js/drone/panels/frame-pm.js?v=1410"></script>
+<script defer src="js/drone/panels/intro.js?v=1410"></script>
 <script defer src="js/drone/optimize.js"></script>
-<script defer src="js/drone/panel.js?v=1400"></script>
-<script defer src="js/drone/fpv.js?v=1400"></script>
-<script defer src="js/drone/main.js?v=1400"></script>
+<script defer src="js/drone/panel.js?v=1410"></script>
+<script defer src="js/drone/fpv.js?v=1410"></script>
+<script defer src="js/drone/main.js?v=1410"></script>
 <!-- 各頁的 3D 程式第一次進到那一頁才載入 -->
-<script type="module" src="js/core/lazy-views.js?v=1400"></script>
+<script type="module" src="js/core/lazy-views.js?v=1410"></script>
 </body>
 </html>

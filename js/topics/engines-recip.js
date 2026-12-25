@@ -2,10 +2,10 @@
 // 活塞、環、連桿、氣門、彈簧、火星塞、飛輪直接用第 1–4 章那顆單缸引擎的零件（BUILD，有 CAD 就是 CAD），縮小 0.21 倍、轉成曲軸沿 x。
 // 幾何都先在 mm 座標（曲軸沿 z、汽缸 +y、進氣 −x）做好，再用 bk() 換到這一章的座標（曲軸沿 x、進氣 +z）。
 import * as THREE from 'three';
-import { BUILD, COL, u, lathe, halfLathe, sectionCaps, cyl, box, at, merge, extrude } from './engine-parts.js?v=1400';
-import { lobeShape, sprocket } from './engine-head.js?v=1400';
-import { valveLift } from './engine-core.js?v=1400';
-import { TAU, DEG, PH, partKit, gasMat, flow, tube, curve, dirYZ, mod, slider, stroke2, stroke4, T2, G, Q } from './engines-models.js?v=1400';
+import { BUILD, COL, u, lathe, halfLathe, sectionCaps, cyl, box, at, merge, extrude } from './engine-parts.js?v=1410';
+import { lobeShape, sprocket } from './engine-head.js?v=1410';
+import { valveLift } from './engine-core.js?v=1410';
+import { TAU, DEG, PH, partKit, gasMat, flow, tube, curve, dirYZ, mod, slider, stroke2, stroke4, T2, G, Q } from './engines-models.js?v=1410';
 
 const SC = Q / 0.05, DECK = 74, CAM = 128, YB = 218;
 export const bk = g => { const c = g.clone(); c.rotateY(Math.PI / 2); return c.scale(SC, SC, SC); };

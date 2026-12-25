@@ -8,10 +8,10 @@
 // 座標的出處寫在各段；tractor-model.js／tractor-lab.js 改了幾何時要一起改。
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { createFlow, crankClock, valveFlow } from './mach-flow.js?v=1400';
-import * as DT from './tractor-drive.js?v=1400';
-import { FUEL_ROUTE as FR, TANK_TAP, filletCurve } from './tr-tra.js?v=1400';   // 12/22 tra：燃油示意走線
-import { LIFT as LIFT_M } from './tractor-model.js?v=1400';   // 輸油泵位置（同一份模組，曳引機頁已載入）；低壓油管實體點 FUEL_PIPES 只作參考（12/04 F3 改成示意路線）
+import { createFlow, crankClock, valveFlow } from './mach-flow.js?v=1410';
+import * as DT from './tractor-drive.js?v=1410';
+import { FUEL_ROUTE as FR, TANK_TAP, filletCurve } from './tr-tra.js?v=1410';   // 12/22 tra：燃油示意走線
+import { LIFT as LIFT_M } from './tractor-model.js?v=1410';   // 輸油泵位置（同一份模組，曳引機頁已載入）；低壓油管實體點 FUEL_PIPES 只作參考（12/04 F3 改成示意路線）
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // 流體顏色（12/03 F2 重整）：七種色相分開（黃、藍、紅→灰、青綠、棕、橘、紫），明度相近，淺色背景上都清楚。
@@ -75,8 +75,8 @@ export function tractorFlow(ctx) {
     ...PX.map((x, i) => ({ curve: filletCurve([[x, PY0, PZ], ...FR.hp[i], [INJ[i], 0.12, 0.57]], 0.08), r: 0.016, sp: 'hp' + i })),              // 柱塞 → 高壓油管 → 噴油嘴（每缸一段：噴油時才流）
     { curve: filletCurve([[INJ[0], 0.22, 0.6], [INJ[0], 0.3, 0.75], ...FR.ret.slice(1), [-2.6, 0.85, 0.75]], 0.07), r: 0.012, sp: 'fuelRet', minor: true, arrows: false },   // 回油管（細；只在聚焦燃油時顯示）
   ], fills: [
-    // 油箱（tractor-model.js：RoundedBox 3.3 × 0.87 × 2.7、圓角 0.3、中心 (−3.85, 1.105, 0)），內面內縮 0.05，約六分滿
-    { geo: new RoundedBoxGeometry(3.2, 0.77, 2.6, 4, 0.25).translate(-3.85, 1.105, 0), level: 1.2, opacity: 0.24 },
+    // 油箱（tractor-model.js：RoundedBox 3.27 × 0.85 × 2.7、圓角 0.3、中心 (−3.865, 1.115, 0)），內面內縮 0.05，約六分滿
+    { geo: new RoundedBoxGeometry(3.17, 0.75, 2.6, 4, 0.25).translate(-3.865, 1.115, 0), level: 1.2, opacity: 0.24 },
   ], st: [{ t: '油箱', at: [-2.6, 1.45, 1.1], main: true }, { t: '輸油泵', at: [LIFT.x, LIFT.y - 0.1, LIFT.z + 0.15] }, { t: '柴油濾清器', at: [-3.96, -1.75, -1.75] },
     { t: '噴油泵', at: [-3.4, -1.05, PZ + 0.1], main: true }, { t: '噴油嘴', at: [INJ[1], 0.3, 0.6] }, { t: '回油管', at: [-3.6, 0.42, 0.75] }] });
   // ---- 進氣：進氣斗 → 頂蓋 → 中央管往下衝到油面 → 轉向往上穿過濾網 → 出口 → 進氣管橫過引擎前端 → 左側進氣歧管 → 各缸進氣門 ----

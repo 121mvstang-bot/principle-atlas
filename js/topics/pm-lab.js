@@ -4,12 +4,12 @@
 //   板上另有電壓分壓器、電流放大器、5 V 降壓轉換器（BEC）與接往飛控的 6-pin 線。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1400';
-import * as PG from './part-geo.js?v=1400';
-import { droneKit, plastic } from './drone-kit.js?v=1400';
-import { pcb, addPcb, PACK, PCB } from './pcb-geo.js?v=1400';
-import { BC, place, flat, block, ecap, inductor, solder, lead, xt60, jstHeader, jstPlug, silk, pour } from './board-kit.js?v=1400';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1400';
+import { limitZoom } from './zoom-limit.js?v=1410';
+import * as PG from './part-geo.js?v=1410';
+import { droneKit, plastic } from './drone-kit.js?v=1410';
+import { pcb, addPcb, PACK, PCB } from './pcb-geo.js?v=1410';
+import { BC, place, flat, block, ecap, inductor, solder, lead, xt60, jstHeader, jstPlug, silk, pour } from './board-kit.js?v=1410';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1410';
 
 const $ = id => document.getElementById(id);
 const canvas = $('pmcanvas'), stage = canvas.parentElement, info = $('pminfo');

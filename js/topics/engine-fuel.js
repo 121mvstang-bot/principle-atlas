@@ -1,11 +1,11 @@
 // 原理圖鑑｜引擎 3.3 化油器、3.4 噴油嘴、3.5 三種噴射：剖開的模型、流動粒子、供油的計算（第一次進到這三步才載入模型）
 // 模型 js/data/engine-fuel-cad.js（單位 mm × 0.05）。3.3、3.4 是單獨的零件（掛在 root），3.5 接在同一顆單缸引擎的缸頭上（掛在 headG）。
 import * as THREE from 'three';
-import { u, COL, BUILD } from './engine-parts.js?v=1400';
-import { loadSet } from './engine-cad.js?v=1400';
-import { G } from './engine-core.js?v=1400';
-import { lookMat } from './lab-look.js?v=1400';
-import { pcb, addPcb } from './pcb-geo.js?v=1400';
+import { u, COL, BUILD } from './engine-parts.js?v=1410';
+import { loadSet } from './engine-cad.js?v=1410';
+import { G } from './engine-core.js?v=1410';
+import { lookMat } from './lab-look.js?v=1410';
+import { pcb, addPcb } from './pcb-geo.js?v=1410';
 
 Object.assign(COL, { copper: '#c9793f', copS: '#e8a873', brassS: '#e6cb87', seci: '#c0b3bd', secD: '#69717c', gasket: '#2b2f36' });
 const V = (x, y, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, RND = Math.random, TAU = Math.PI * 2;
@@ -41,7 +41,7 @@ export function fuelBench(X) {
   const wrap = (name, build, parent) => { const g = new THREE.Group(); g.userData.mats = []; build(g); g.traverse(o => { if (o.isMesh && o.material && !o.userData.outline) { o.userData.part = name; if (o.material.userData.base === undefined) o.material.userData.base = o.material.opacity; if (!g.userData.mats.includes(o.material)) g.userData.mats.push(o.material); } }); stage.reg(name, g, parent, [0, 0, 0]); return g; };
   const Y3 = 200, Y4 = 205;                                                                                 // 3.3、3.4 的模型擺在舞台的高度（mm）
 
-  B.load = () => job || (job = loadSet('../data/engine-fuel-cad.js?v=1400').then(cad => {
+  B.load = () => job || (job = loadSet('../data/engine-fuel-cad.js?v=1410').then(cad => {
     for (const k of cad.keys) { BUILD[k] = () => cad.spec(k); if (!/^sx/.test(k)) { stage.reg(k, stage.pk.make(k), root, [0, 0, 0]); stage.state[k].home.set(0, u(k[0] === 'c' ? Y3 : Y4), 0); } else if (k !== 'sxInj') stage.reg(k, stage.pk.make(k), headG, [0, 0, 0]); }
     const S = stage.state; S.cbFloat.home.set(u(-19), u(Y3 + 16), 0); S.cbNeedle.home.set(u(-52), u(Y3 + 39), 0); S.cbThr.home.set(u(40), u(Y3 - 36), 0); S.cbChoke.home.set(u(40), u(Y3 + 48), 0);
     wrap('cbFuel', g => { g.bowl = liquid(g, -26.6, -0.5); g.well = liquid(g, -4.4, -0.3); }, root); S.cbFuel.home.set(0, u(Y3), 0);

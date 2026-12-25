@@ -1,12 +1,12 @@
 // 原理圖鑑｜引擎頁第 2–4 章共用：把 solveCycle 算好的一個循環放進 3D（活塞、氣門、氣體、粒子、火花），可播放、可拖曲軸
-import { solveCycle, sample, valveLift, flameRadius, VT, G, R, P0, RAD, DA } from './engine-core.js?v=1400';
-import { PATHS } from './engine-head.js?v=1400';
+import { solveCycle, sample, valveLift, flameRadius, VT, G, R, P0, RAD, DA } from './engine-core.js?v=1410';
+import { PATHS } from './engine-head.js?v=1410';
 const N0 = 230, MREF = P0 / (R * 298) * G.Vd, mod = (a, b) => ((a % b) + b) % b;
 export const STROKES = [['進氣', '#4dabf7'], ['壓縮', '#7c6ff0'], ['動力', '#e8590c'], ['排氣', '#868e96']];
 export function makeCycle(X) {
   const { stage } = X, { gas, pose, arrow } = stage, C = { c: 200, play: true, rpm: 24, opt: {}, vt: VT, res: null, n: 0, slowAt: true };
   C.set = (o, merge = true) => { C.opt = merge ? { ...C.opt, ...o } : { ...o }; C.vt = C.opt.vt || VT; C.res = solveCycle(C.opt); X.head.setTiming(C.vt); pose.hc = C.res.hc; return C.res; };
-  C.lift = c => valveLift(mod(c, 720), C.vt);
+  C.press = { in: 0, ex: 0 }; C.lift = c => { const l = valveLift(mod(c, 720), C.vt); if (C.press.in > l.in) l.in = C.press.in; if (C.press.ex > l.ex) l.ex = C.press.ex; return l; };   // press：用手壓開的氣門（m）
   C.stroke = () => Math.floor(mod(C.c, 720) / 180);
   C.state = (c = C.c) => { const r = C.res, xb = sample(r.xb, c), T = sample(r.T, c), Tu = xb < 1 && xb > 0 ? sample(r.Tu, c) : T, p = sample(r.p, c), h = sample(r.V, c) / G.A, Tb = xb > 0.01 ? Math.max(T, Math.min(2950, (T - (1 - xb) * Tu) / xb)) : 800;
     const vb = xb <= 0 ? 0 : xb >= 0.999 ? 1 : xb * Tb / (xb * Tb + (1 - xb) * Tu); return { xb, T, Tu, Tb, p, h, m: sample(r.m, c), rf: xb <= 0 ? 0 : flameRadius(vb * G.A * h, h) }; };
@@ -52,6 +52,9 @@ export function makeCycle(X) {
       gas.S.Tu = s.T; if (s.xb > 0.01) { gas.S.rf = s.xb > 0.97 ? 0.09 : 0; gas.S.Tb = Math.max(1000, s.T); gas.S.xb = s.xb > 0.97 ? 1 : 0.001; } }
     else U.sLen.value = 0; }
   C.hand = { id: 'crk', kind: 'rot', tip: '拖曲軸', parts: ['crank', 'rod', 'cw', 'fly', 'piston'], at: () => [Math.sin(pose.th) * 74, Math.cos(pose.th) * 74, 26], down() { X.hold = true; C.play = false; C.go = null; X.ui.bar(); }, move(d) { C.c += d / RAD; }, up() { X.hold = false; } };
+  // 直接按氣門：往下壓就開，放手彈簧推回去
+  C.valveHand = (k, x) => ({ id: 'v' + k, kind: 'y', left: k === 'in', tip: k === 'in' ? '壓進氣門' : '壓排氣門', parts: k === 'in' ? ['vin', 'sprI'] : ['vex', 'sprE'], at: () => [x, pose.yHead + 112, 14], down() { C.pressing = k; C.play = false; X.ui.bar(); }, move(d) { C.press[k] = Math.max(0, Math.min(0.009, C.press[k] - d / 1000)); }, up() { C.pressing = null; } });
+  C.springBack = dt => { for (const k of ['in', 'ex']) if (C.pressing !== k && C.press[k]) { C.press[k] *= Math.exp(-dt * 22); if (C.press[k] < 5e-5) C.press[k] = 0; } };
   C.playBtn = () => ({ id: 'play', label: C.play ? '暫停' : '播放', icon: C.play ? 'pause' : 'play', primary: !C.play });
   C.toggle = () => { C.play = !C.play; C.go = null; };
   // 圖：p–V、壓力–角度

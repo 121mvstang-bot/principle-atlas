@@ -2,11 +2,11 @@
 // 沿用無人機頁的整機模型（js/drone/quad-model.js）。
 // 場景 1 單位 = 0.1 m；衛星與地面站距離不依比例，只表示方向。
 import * as THREE from 'three';
-import { droneKit } from './drone-kit.js?v=1400';
-import { realQuad, satellite, groundStation, landingPad, turf, SPIN } from './drone-scene.js?v=1400';
+import { droneKit } from './drone-kit.js?v=1410';
+import { realQuad, satellite, groundStation, landingPad, turf, SPIN } from './drone-scene.js?v=1410';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1400';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1400';
+import { limitZoom } from './zoom-limit.js?v=1410';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1410';
 
 const $ = id => document.getElementById(id);
 const canvas = $('cmcanvas'), stage = canvas.parentElement, info = $('cminfo');

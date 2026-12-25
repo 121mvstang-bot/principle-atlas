@@ -1,19 +1,20 @@
 // 原理圖鑑｜引擎（#engine）：同一顆單缸引擎從空桶長成完整引擎。章節、小步、說明欄、舞台按鈕、迴圈都在這裡；
 // 物理 engine-core.js、3D engine-stage.js／engine-parts.js／engine-gas.js、各章內容 engine-ch1.js…；第 5 章沿用 engines-lab.js（engine-ch5.js 接上）。
 // 連結：data-goto="engine:4.3" = 第 4 章第 3 步，第 3 章後半用名稱（engine:knock…，對照表在 js/data/topics.js 的 STEPS）；舊連結 engines:N → 第 5 章第 N 型（router.js 轉過來）。
-import { makeStage, MOBILE } from './engine-stage.js?v=1400';
-import { makeChart } from './engine-chart.js?v=1400';
-import { onFirstVisit } from '../core/first-visit.js?v=1400';
-import { regGauge } from './engine-extra.js?v=1400';
-import { chapter1 } from './engine-ch1.js?v=1400';
-import { chapter2 } from './engine-ch2.js?v=1400';
-import { chapter3 } from './engine-ch3.js?v=1400';
-import { chapter4 } from './engine-ch4.js?v=1400';
-import { chapter5 } from './engine-ch5.js?v=1400';
-import { mountHead } from './engine-head.js?v=1400';
-import { loadSingle, applySingle } from './engine-cad.js?v=1400';
-import { BUILD } from './engine-parts.js?v=1400';
-import { makeCycle } from './engine-cycle.js?v=1400';
+import { makeStage, MOBILE } from './engine-stage.js?v=1410';
+import { makeChart } from './engine-chart.js?v=1410';
+import { onFirstVisit } from '../core/first-visit.js?v=1410';
+import { regGauge } from './engine-extra.js?v=1410';
+import { regProps } from './engine-props.js?v=1410';
+import { chapter1 } from './engine-ch1.js?v=1410';
+import { chapter2 } from './engine-ch2.js?v=1410';
+import { chapter3 } from './engine-ch3.js?v=1410';
+import { chapter4 } from './engine-ch4.js?v=1410';
+import { chapter5 } from './engine-ch5.js?v=1410';
+import { mountHead } from './engine-head.js?v=1410';
+import { loadSingle, applySingle } from './engine-cad.js?v=1410';
+import { BUILD } from './engine-parts.js?v=1410';
+import { makeCycle } from './engine-cycle.js?v=1410';
 
 const $ = id => document.getElementById(id), canvas = $('encanvas'), host = canvas && canvas.parentElement, info = $('eninfo'), sec = document.querySelector('[data-view="engine"].view');
 const ICON = { spark: '<path d="M13 3 5 13.5h5.5L10 21l8.5-11H13z"/>', reload: '<path d="M19 12a7 7 0 1 1-2.2-5.1M17 3v4.2h-4.2"/>', lid: '<path d="M4 9h16M7 9V6h10v3M6 13v6h12v-6"/>', play: '<path d="M8 5v14l11-7z"/>', pause: '<path d="M8 5v14M16 5v14"/>', stop: '<path d="M7 7h10v10H7z"/>', view: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>' };
@@ -26,17 +27,21 @@ async function init() {
   info.innerHTML = '<p class="en-wait" role="status">載入引擎模型…</p>';
   const job = loadSingle().catch(e => { console.warn('單缸引擎 CAD 載入失敗，改用程序幾何', e); return null; }), cad = await Promise.race([job, new Promise(ok => setTimeout(ok, window.ENGINE_CAD_WAIT ?? 1500))]);
   if (cad) applySingle(BUILD, cad);
-  const stage = makeStage(canvas, host); regGauge(stage);
+  const stage = makeStage(canvas, host); regGauge(stage); regProps(stage);
   const X = { stage, hold: false }; X.head = mountHead(stage); if (cad) { X.head.useCad(cad); X.cad = cad; } else job.then(c => { X.late = c; }); X.cyc = makeCycle(X);
   // ---------- 說明欄小元件 ----------
-  const fmts = {};
+  const fmts = {}, els = new Map(), el = id => { let e = els.get(id); if (!e || !e.isConnected) { e = info.querySelector('#' + id); els.set(id, e); } return e; };   // 找過的元素留著，每幀不重找
   const ui = X.ui = {
     ctl(id, label, min, max, step, val, fmt = v => v) { fmts[id] = fmt; return `<div class="ctl"><label for="${id}">${label}</label><output id="${id}-o">${fmt(+val)}</output><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"></div>`; },
     seg: (id, list, cur) => `<div class="seg en-seg" id="${id}" role="group" style="grid-template-columns:repeat(${list.length},1fr)">${list.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${t}</button>`).join('')}</div>`,
     chart: (label, h = 168) => `<figure class="en-fig"><figcaption>${label}</figcaption><canvas id="en-cv" style="height:${h}px" aria-label="${label}"></canvas></figure>`,
     res: list => `<div class="res">${list.map(([id, t]) => `<div><span>${t}</span><b id="${id}">—</b></div>`).join('')}</div>`,
-    set(id, h) { const e = info.querySelector('#' + id); if (e && e._h !== h) { e._h = h; e.innerHTML = h; } },
-    say(t) { msg.textContent = t || ''; msg.hidden = !t; },
+    set(id, h) { const e = el(id); if (e && e._h !== h) { e._h = h; e.innerHTML = h; } },
+    say(t) { t = t || ''; if (msg._t === t) return; msg._t = t; msg.textContent = t; msg.hidden = !t; },
+    // 3D 裡拖了零件：把滑桿帶到同一個值（範圍與刻度由滑桿決定），走同一條 input 路徑
+    put(id, v) { const e = el(id); if (!e) return v; const o = e.value; e.value = v; if (e.value !== o) e.dispatchEvent(new Event('input', { bubbles: true })); return +e.value; },
+    pick(id, v) { const b = info.querySelector(`#${id} [data-v="${v}"]`); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); },
+    goal(t, ok) { t = t || ''; if (goalEl._t !== t) { goalEl._t = t; goalEl.lastChild.textContent = t; goalEl.hidden = !t; } if (goalEl._k !== !!ok) { goalEl._k = !!ok; goalEl.classList.toggle('ok', !!ok); } },
     bar: () => drawBar(),
     jump: (id, t) => `<button type="button" class="en-jump" data-jump="${id}">${t}</button>`,
   };
@@ -46,11 +51,12 @@ async function init() {
   // ---------- 章節 ----------
   const CH = [chapter1(X), chapter2(X), chapter3(X), chapter4(X), chapter5(X)];
   const TITLES = [['爆炸與轉動'], ['四個行程'], ['燃燒與燃料'], ['平順與耐用'], ['引擎種類']];
-  let ci = 0, si = 0, cur = null;
+  let ci = 0, si = 0, cur = null, wake = performance.now();
 
   // ---------- 舞台上的按鈕、提示 ----------
   const barEl = document.createElement('div'); barEl.className = 'en-bar'; barEl.setAttribute('role', 'group'); barEl.setAttribute('aria-label', '操作'); host.appendChild(barEl);
   const msg = document.createElement('div'); msg.className = 'en-msg'; msg.setAttribute('role', 'status'); msg.hidden = true; host.appendChild(msg);
+  const goalEl = document.createElement('div'); goalEl.className = 'en-goal'; goalEl.setAttribute('role', 'status'); goalEl.innerHTML = '<i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 12.500 4 4 8-9"/></svg></i><span></span>'; goalEl.hidden = true; host.appendChild(goalEl);   // 小目標：做到了，圓圈變綠
   const slow = document.createElement('div'); slow.className = 'en-slow'; host.appendChild(slow);
   const rv = document.createElement('button'); rv.type = 'button'; rv.className = 'tool-btn en-view'; rv.title = '重設視角'; rv.setAttribute('aria-label', '重設視角'); rv.innerHTML = svg('view') + '<span>重設視角</span>'; host.appendChild(rv); rv.addEventListener('click', () => stage.look(cur.getView ? cur.getView() : cur.view));
   let barKey = '';
@@ -73,13 +79,13 @@ async function init() {
     info.querySelectorAll('.en-fig + .res').forEach(r => r.previousElementSibling.appendChild(r));   // 數字放進同一張圖裡，一步只有一塊結果
     if (window.PANEL) window.PANEL.dress(info, { layer: 2, concept: s.concept || window.CONCEPTS.list.filter(x => /^engine/.test(x.page || '')).map(x => x.id), here: `引擎 ${ci + 1}.${si + 1}`, steps: c.steps.map(x => x.t), k: si, go: i => go(ci, i), chap: { list: TITLES.map(t => t[0]), i: ci, go: i => go(i, 0) },
       prev: !si && pv && { t: pv.t, go: () => go(ci - 1, 99) }, next: last && nx && { t: nx.t, s: `第 ${ci + 2} 章`, go: () => go(ci + 1, 0) } });
-    info.scrollTop = 0;
+    info.scrollTop = 0; els.clear();
   }
   function go(c, s, { instant = false } = {}) {
     c = Math.max(0, Math.min(CH.length - 1, c)); s = Math.max(0, Math.min(CH[c].steps.length - 1, s));
     const fwd = !instant && cur && (c === ci && s === si + 1 || c === ci + 1 && s === 0), prev = cur; if (prev && prev.leave) prev.leave();
     if (X.late) { X.cad = X.late; X.late = null; applySingle(BUILD, X.cad); stage.swap(Object.keys(stage.parts).filter(n => X.cad.keys.includes(n) && !/^cam[IE]$|^chain$/.test(n))); X.head.useCad(X.cad); if (X.onSwap) X.onSwap(); }
-    ci = c; si = s; cur = CH[c].steps[s]; X.hold = false; X.flow = 1; stage.gas.S.box = null; stage.clearMarks(); ui.say(''); barKey = ''; stage.gas.S.flash = 0; stage.gas.U.shock.value = 0; stage.gas.U.auto1.value = 0; stage.gas.U.sLen.value = 0; stage.gas.S.pAlpha = 1; stage.pose.sx = stage.pose.sy = 0;
+    ci = c; si = s; cur = CH[c].steps[s]; X.hold = false; X.flow = 1; stage.gas.S.box = null; stage.clearMarks(); ui.say(''); barKey = ''; stage.gas.S.flash = 0; stage.gas.U.shock.value = 0; stage.gas.U.auto1.value = 0; stage.gas.U.sLen.value = 0; stage.gas.S.pAlpha = 1; stage.gas.S.soot = 0; X.sk = -1; wake = performance.now(); ui.goal(''); stage.pose.sx = stage.pose.sy = 0;
     render(); stage.show(cur.parts, { fresh: fwd ? cur.fresh || [] : [], instant: !fwd }); ui.say(''); cur.enter(prev); stage.apply(); { const cv = info.querySelector('#en-cv'); if (cv) cv.classList.toggle('scrub', !!cur.scrub); }
     X.chart.obj = info.querySelector('#en-cv') ? X.chart.obj : null; sec.classList.toggle('types', !!X.ext); stage.labels(cur.labels ? cur.labels() : []); labFn = cur.labels; stage.handles(cur.hands ? cur.hands() : []); stage.look(cur.getView ? cur.getView() : cur.view, instant);
     slow.textContent = CH[c].slow && CH[c].slow[s] ? '慢動作 ' + CH[c].slow[s] : ''; slow.hidden = !slow.textContent; drawBar(); if (window.MSHEET) window.MSHEET.shown();
@@ -112,13 +118,17 @@ async function init() {
   addEventListener('hashchange', () => setTimeout(() => take(false), 0));
   take(true);
   let last = performance.now(), cT = 0;
+  // 停著、也沒有人碰：不重畫。busy() 由每一步自己說；碰一下（拖、滑桿、按鈕、轉視角）就醒來
+  const awake = X.wake = () => { wake = performance.now(); }; stage.onWake = awake; for (const [e, t] of [[host, 'pointerdown'], [host, 'wheel'], [info, 'pointerdown'], [info, 'input'], [info, 'click'], [host, 'click'], [window, 'resize'], [window, 'hashchange'], [document, 'visibilitychange'], [host, 'keydown'], [info, 'keydown']]) e.addEventListener(t, awake, { passive: true, capture: true });
+  host.addEventListener('pointermove', e => { if (e.buttons) awake(); }, { passive: true }); new MutationObserver(awake).observe(document.documentElement, { attributes: true }); new ResizeObserver(awake).observe(host);
+  const busy = now => X.ext || stage.isBusy() || (cur.busy ? cur.busy() : cur.act && cur.act.play ? X.cyc.play || X.cyc.go != null : true) || now - wake < (cur.amb || 1400);
   X.dbg = { go, get cur() { return cur; }, stage, X }; window.ENGINE_DBG = X.dbg;
   // 畫質自動調整：連續 45 幀平均超過 30 ms 就先降解析度、再減少體積步數
   let slowN = 0, acc = 0, q = 0;
-  const frame = () => { const now = performance.now(), raw = now - last, dt = Math.min(raw / 1000, 0.05); last = now; if (document.hidden || !active() || X.freeze) return; step(dt);
+  const frame = () => { const now = performance.now(), raw = now - last, dt = Math.min(raw / 1000, 0.05); last = now; if (document.hidden || !active() || X.freeze || !busy(now)) return; step(dt);
     if (raw < 400) { acc += raw; if (++slowN >= 45) { if (acc / slowN > 30 && q < 3) { q++; if (q === 1) { stage.renderer.setPixelRatio(1); stage.resize(); } else stage.setSteps(q === 2 ? 16 : 11); } slowN = 0; acc = 0; } } };
   const step = X.dbg.step = dt => { if (X.ext) { if ((cT += dt) > 0.03) { cT = 0; const c = X.chart.obj; if (c) { cur.plot(c); c.draw(); } } if (X.typesLab && X.typesLab.frozen) X.typesLab.tick(dt); return; }
-    cur.tick(dt); stage.setGround(cur.ground ? cur.ground() : -102, cur.foot ? cur.foot() : {}); stage.gas.tick(dt, stage.camera, X.flow || 1); relabel(); stage.render(dt); if ((cT += dt) > 0.03) { cT = 0; const c = X.chart.obj; if (c && c.draw && info.contains(info.querySelector('#en-cv'))) { cur.plot(c); if (!cur.rawPlot) c.draw(); } drawBar(); } };
+    cur.tick(dt); if (cur.goal) { const g = cur.goal(); ui.goal(g[0], g[1]); } stage.setGround(cur.ground ? cur.ground() : -102, cur.foot ? cur.foot() : {}); stage.gas.tick(dt, stage.camera, X.flow || 1); relabel(); stage.render(dt); if ((cT += dt) > 0.03) { cT = 0; const c = X.chart.obj; if (c && c.draw && info.contains(info.querySelector('#en-cv'))) { cur.plot(c); if (!cur.rawPlot) c.draw(); } drawBar(); } };
   X.dbg.freeze = v => { X.freeze = v; if (X.typesLab) X.typesLab.frozen = v; last = performance.now(); };
-  import('./loop-guard.js?v=1400').then(m => m.guardLoop(stage.renderer, canvas, frame));
+  import('./loop-guard.js?v=1410').then(m => m.guardLoop(stage.renderer, canvas, frame));
 }

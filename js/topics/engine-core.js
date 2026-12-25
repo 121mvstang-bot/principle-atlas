@@ -152,11 +152,12 @@ const wiebe = (u, m = 2, a = 5) => u <= 0 ? 0 : u >= 1 ? 1 : 1 - Math.exp(-a * M
 // Douaud–Eyzat 的係數乘上這個常數，讓 RON 95、壓縮比 10、最佳點火時機剛好在爆震邊緣（本模型的校正，估計值）
 const KNOCK_K = 2.9;
 export const DA = 0.5;   // 輸出取樣（度）
+// 預設每 0.5° 積分一次、跑 3 個循環：拖滑桿時約 10 ms；和 0.125°、5 個循環比，扭矩與壓力差不到 1%
 // o：cr 壓縮比、rpm、phi、spark（上死點前，度）、on（辛烷值 RON）、pin（進氣歧管壓力 Pa）、vt（氣門正時）
 //    diesel: true 時 inj（噴油開始，上死點前）、cn（十六烷值）、phi 為整體當量比；motored: true 不燃燒
 export function solveCycle(o = {}) {
-  const q = Object.assign({ cr: 10, rpm: 2000, phi: 1.0, spark: 24, on: 95, pin: P0 * 0.98, vt: VT, diesel: false, inj: 10, cn: 50, idi: false, motored: false, burn: 1, ideal: false, knockOff: false }, o);
-  const F = q.diesel ? DIESEL : GAS, hc = clearance(q.cr), Vc = hc * G.A, w = q.rpm * 2 * Math.PI / 60, dps = q.rpm * 6, dA = 0.125, n = 720 / dA, dt = dA / dps;
+  const q = Object.assign({ cr: 10, rpm: 2000, phi: 1.0, spark: 24, on: 95, pin: P0 * 0.98, vt: VT, diesel: false, inj: 10, cn: 50, idi: false, motored: false, burn: 1, ideal: false, knockOff: false, da: 0.5, nc: 3 }, o);
+  const F = q.diesel ? DIESEL : GAS, hc = clearance(q.cr), Vc = hc * G.A, w = q.rpm * 2 * Math.PI / 60, dps = q.rpm * 6, dA = q.da, NC = q.nc, n = 720 / dA, dt = dA / dps;
   const Sp = 2 * G.S * q.rpm / 60, k = Math.round(DA / dA), N = 720 / DA;
   const out = { q, p: new Float32Array(N + 1), T: new Float32Array(N + 1), Tu: new Float32Array(N + 1), xb: new Float32Array(N + 1), V: new Float32Array(N + 1), tq: new Float32Array(N + 1), lin: new Float32Array(N + 1), lex: new Float32Array(N + 1), mi: new Float32Array(N + 1), me: new Float32Array(N + 1), m: new Float32Array(N + 1), Vc, hc };
   // 燃燒長度：火焰速度越慢、轉速越高（以角度計）越長（估計值，2000 rpm、理論混合比約 52°）
@@ -166,8 +167,8 @@ export function solveCycle(o = {}) {
   let m, T, p, pp = q.pin, mr = 0, bf = 0.06, mfresh = 0;
   { const V = Vc; p = 1.05 * P0; T = 900; m = p * V / (R * T); }
   let ivcM = 0, res = {};
-  for (let cyc = 0; cyc < 5; cyc++) {
-    const last = cyc === 4; let kn = 0, Tu = 0, pu0 = 0, Tu0 = 0, xb = 0, xk = 0, xbk = 1, fresh = 0, back = 0, short = 0, Wg = 0, Wp = 0, Qw = 0, pmax = 0, pmaxA = 360, Tmax = 0, Qin = 0, soc = null, idA = 0, idI = 0, pre = 0, mAir = 0, Tcmp = 0, pcmp = 0, dpm = 0, pPrev = p, kA = null, m50 = null;
+  for (let cyc = 0; cyc < NC; cyc++) {
+    const last = cyc === NC - 1; let kn = 0, Tu = 0, pu0 = 0, Tu0 = 0, xb = 0, xk = 0, xbk = 1, fresh = 0, back = 0, short = 0, Wg = 0, Wp = 0, Qw = 0, pmax = 0, pmaxA = 360, Tmax = 0, Qin = 0, soc = null, idA = 0, idI = 0, pre = 0, mAir = 0, Tcmp = 0, pcmp = 0, dpm = 0, pPrev = p, kA = null, m50 = null;
     const resid = m * 1;
     for (let i = 0; i <= n; i++) {
       const c = i * dA, a = c * RAD, s = slider(a), V = Vc + G.A * s.x, dV = G.A * s.d * dA * RAD, L = valveLift(c, q.vt);

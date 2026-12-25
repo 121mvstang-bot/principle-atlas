@@ -6,9 +6,9 @@
 // 主軸承數查無（本頁畫 7 道，同 Miura 的同系列引擎，推測）。
 // 推測／估計值：連桿長 150 mm、缸距 96 mm、曲柄排列（同直列 6 缸：0°、240°、120°、120°、240°、0°）與點火順序 1-7-5-11-3-9-6-12-2-8-4-10、氣門正時與升程、點火提前角。
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1400';
-import { merge, box, cyZ, cyY, hex, ext, lathe, loopPath } from './car-geo.js?v=1400';
-import { buildCastings } from './car-engine-cast.js?v=1400';
+import * as PG from './part-geo.js?v=1410';
+import { merge, box, cyZ, cyY, hex, ext, lathe, loopPath } from './car-geo.js?v=1410';
+import { buildCastings } from './car-engine-cast.js?v=1410';
 const TAU = Math.PI * 2, at_ = PG.at;
 
 export const ENG = { cyl: 12, bore: 0.082, stroke: 0.062, rod: 0.150, vee: 60, kW: 280, rated: 8000, idle: 900, crank: 150, cr: 10.5, Tmax: 365, nTmax: 5000, mains: 7 };   // kW = 375 bhp × 0.7457；idle、crank 為估計值

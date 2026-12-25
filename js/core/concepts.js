@@ -55,6 +55,7 @@
       { topic: 'tractor', num: '5.1', label: '轉向機構', goto: 'machinery:11' },
       { topic: 'car', num: '5.1', label: '轉向機構：齒條齒輪與阿克曼', goto: 'car:11' },
     ] },
+    { id: 'ecvt', layer: 2, name: '油電變速', en: 'e-CVT Power Split', page: 'ecvt:0', theory: ['torque', 'magnet', 'energy'], 出現處: [] },
     { id: 'brake', layer: 2, name: '煞車', en: 'Brakes', page: 'brake:2', theory: ['friction', 'energy', 'pressure', 'torque'], 出現處: [
       { topic: 'tractor', num: '3.4', label: '最終減速與煞車', goto: 'machinery:9' },
       { topic: 'tractor', num: '5.2', label: '左右煞車踏板與單邊煞車', goto: 'machinery:12', short: '踏板' },

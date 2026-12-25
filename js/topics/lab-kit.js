@@ -9,9 +9,9 @@
 // plot(canvas, {…})：說明欄的折線圖
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1400';
-import { studioEnv, studioLights, lookMat, sectionMat } from './lab-look.js?v=1400';
-import { guardLoop } from './loop-guard.js?v=1400';
+import { limitZoom } from './zoom-limit.js?v=1410';
+import { studioEnv, studioLights, lookMat, sectionMat } from './lab-look.js?v=1410';
+import { guardLoop } from './loop-guard.js?v=1410';
 
 export const fmt = (x, d = 0) => (+x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 // 說明欄常用片段
@@ -23,9 +23,9 @@ export const gloss = rows => `<table class="gloss lab-gloss">${rows.map(([s, d])
 export const term = (id, t) => `<span class="term" data-hl="${id}" title="對應的控制">${t}</span>`;   // 內文提到可調的量：點了讓控制項亮一下
 
 export const prob = t => `<p class="lab-open">${t}</p>`;   // 每一小步的開頭：從讀者看得到的情況講起，不加標籤
-export { onFirstVisit as firstVisit } from '../core/first-visit.js?v=1400';
+export { onFirstVisit as firstVisit } from '../core/first-visit.js?v=1410';
 const C2D = { ink: '#17202b', muted: '#5b6573', line: '#e1e4e9' };
-// plot(canvas, { x: [最小, 最大], y: […], xt, yt: 刻度, xl, yl: 軸名, area: [[x0, x1, 顏色, 文字]], s: [{ p: [[x, y]…], c: 顏色, w, dash }], dots: [[x, y, 顏色]], v: 目前 x })
+// plot(canvas, { x: [最小, 最大], y: […], xt, yt: 刻度, xl, yl: 軸名, area: [[x0, x1, 顏色, 文字]], s: [{ p: [[x, y]…], c: 顏色, w, dash, fill 填滿多邊形的顏色（可以沒有 c） }], dots: [[x, y, 顏色]], v: 目前 x })
 export function plot(cv, { x, y, xt = [], yt = [], xl = '', yl = '', area = [], s = [], dots = [], v = null }) {
   if (!cv || !cv.clientWidth) return; const r = Math.min(devicePixelRatio, 2), W = cv.clientWidth, H = cv.clientHeight; if (cv.width !== Math.round(W * r) || cv.height !== Math.round(H * r)) { cv.width = Math.round(W * r); cv.height = Math.round(H * r); }
   const g = cv.getContext('2d'), cs = getComputedStyle(document.documentElement), col = k => cs.getPropertyValue('--' + k).trim() || C2D[k]; g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H); g.font = '11px "IBM Plex Mono", "Noto Sans TC", monospace';
@@ -37,7 +37,7 @@ export function plot(cv, { x, y, xt = [], yt = [], xl = '', yl = '', area = [], 
   g.textAlign = 'left'; g.fillText(yl, 4, 12); g.textAlign = 'right'; g.fillText(xl, W - 4, 12);
   g.textAlign = 'center'; for (const [a, b, , t] of area) if (t) g.fillText(t, X((a + b) / 2), T + 12);
   g.save(); g.beginPath(); g.rect(L, T - 3, w + 4, h + 6); g.clip(); g.lineJoin = 'round';
-  for (const k of s) { g.strokeStyle = k.c; g.lineWidth = k.w || 2.2; g.setLineDash(k.dash || []); g.beginPath(); k.p.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](X(a), Y(b))); g.stroke(); } g.setLineDash([]);
+  for (const k of s) { if (k.fill) { g.fillStyle = k.fill; g.beginPath(); k.p.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](X(a), Y(b))); g.closePath(); g.fill(); if (!k.c) continue; } g.strokeStyle = k.c; g.lineWidth = k.w || 2.2; g.setLineDash(k.dash || []); g.beginPath(); k.p.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](X(a), Y(b))); g.stroke(); } g.setLineDash([]);
   if (v !== null) { g.strokeStyle = col('ink'); g.lineWidth = 1; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), T + h); g.stroke(); g.setLineDash([]); } g.restore();
   for (const [a, b, c] of dots) { g.fillStyle = c; g.beginPath(); g.arc(X(a), Y(b), 4.5, 0, 7); g.fill(); g.strokeStyle = col('bg'); g.lineWidth = 1.5; g.stroke(); }
 }

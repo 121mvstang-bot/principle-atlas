@@ -7,8 +7,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { TRACK_DZ } from './tractor-drive.js?v=1400';
-import { fuelLines, dropGlbFuelPipes, coolGlbCut } from './tr-tra.js?v=1400';   // 12/22 幫手 tra：燃油管示意走線
+import { TRACK_DZ } from './tractor-drive.js?v=1410';
+import { fuelLines, dropGlbFuelPipes, coolGlbCut } from './tr-tra.js?v=1410';   // 12/22 幫手 tra：燃油管示意走線
 export const UNIT = 0.1535;
 let promise = null;
 function loadScript(src) { if (window.ASSET) return window.ASSET.script(src);   // 有讀取進度（js/core/asset-load.js），曳引機頁的讀取進度條用
@@ -133,7 +133,9 @@ function dress(root) {
   // 頂面 1.58 已貼著關閉的引擎蓋內面，所以不能整個抬高：改成高 0.9（底 0.67、頂 1.57，估計值），加油口跟著下移
   // 12/02 幫手 K：引擎蓋完全關閉時（蓋內面在 z −0.35 約 y 1.66、z 0 約 1.70、z ±1.0 約 1.62），加油口蓋頂（1.67）頂到蓋內面。
   // 油箱頂降 0.03（高 0.87、頂 1.54，底仍 0.67）、加油口蓋改矮（高 0.09、頂 1.62），蓋頂離蓋內面約 0.04（照片 a551b94a：油箱頂緊貼在蓋下）
-  const tank = new THREE.Mesh(new RoundedBoxGeometry(3.3, 0.87, 2.7, 4, 0.3).translate(-3.85, 1.105, 0), ORANGE);
+  // 12/25 使用者：油箱與托架一帶有破圖。原本箱底（0.67）和托架橫樑頂同一個平面、離缸體加油蓋與空濾只有 0.003～0.006。
+  // 箱底抬到 0.69、前端縮 0.03（頂面不動）；托架、油管接頭都改成停在箱皮外面（量測：arch_work/gap.js、pen.js）
+  const tank = new THREE.Mesh(new RoundedBoxGeometry(3.27, 0.85, 2.7, 4, 0.3).translate(-3.865, 1.115, 0), ORANGE);
   // 12/03 幫手 R2（教具影片 walk1_t06–08、walk2_t32–33、t52）：加油口蓋在油箱頂的後半、靠右側（開窗正上方，窗裡看得到下面的綠色加油管）
   const TCAP = { x: -4.45, z: 0.62 };
   const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.09, 20).translate(TCAP.x, 1.575, TCAP.z), STEEL);
@@ -142,15 +144,17 @@ function dress(root) {
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.42, 20, 1, true).translate(TCAP.x, 1.29, TCAP.z), TIN);
   const baffle = new THREE.Mesh(mergeGeometries([new THREE.BoxGeometry(0.03, 0.56, 0.9).translate(-4.05, 1.03, -0.67), new THREE.BoxGeometry(0.03, 0.56, 0.9).translate(-4.05, 1.03, 0.67),
     new THREE.BoxGeometry(0.03, 0.26, 0.44).translate(-4.05, 0.88, 0)]), TIN);   // 隔板：兩片＋中間下半（上半缺口讓油流通）
-  const pick = new THREE.Mesh(mergeGeometries([new THREE.CylinderGeometry(0.16, 0.16, 0.02, 20).translate(-4.85, 0.72, 0.15),
+  const pick = new THREE.Mesh(mergeGeometries([new THREE.CylinderGeometry(0.16, 0.16, 0.02, 20).translate(-4.85, 0.735, 0.15),
     new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-4.85, 0.74, 0.15], [-4.6, 0.75, 0.35], [-4.2, 0.76, 0.55], [-3.95, 0.82, 0.9]].map(p => new THREE.Vector3(...p))), 16, 0.035, 8)]), TIN);
   // 油箱降低高度後底面離缸頭約 0.24：前後各加一付橘色托架（兩支腳＋橫樑）立在缸頭兩側，避免看起來懸空（托架形式推測，照片看不到）
   const brk = [];
-  for (const x of [-2.75, -5.15]) {   // 腳立在缸頭頂面（y 0.13，z ±0.6，搖臂蓋兩側）；橫樑頂住油箱底（0.67）
-    brk.push(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 1.5).translate(x, 0.64, 0), ORANGE));
-    for (const z of [-0.6, 0.62]) brk.push(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.45, 0.08).translate(x, 0.39, z), ORANGE));   // 底 0.165：左腳落在搖臂蓋頂（0.16）、右腳落在缸頭頂（0.13）
+  const pads = [];
+  for (const x of [-2.75, -5.15]) {   // 腳立在缸頭頂面（y 0.13，z ±0.6，搖臂蓋兩側）；橫樑頂 0.64，上面兩塊黑色橡膠墊托住箱底（墊頂 0.672、箱底 0.69）
+    brk.push(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 1.5).translate(x, 0.61, 0), ORANGE));
+    for (const z of [-0.6, 0.62]) { const y0 = z < 0 ? 0.14 : 0.12; brk.push(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.6 - y0, 0.08).translate(x, (0.6 + y0) / 2, z), ORANGE)); }   // 腳插進搖臂蓋頂（0.16）、缸頭頂（0.13）一點，窄一點才不會和橫樑側面同平面
+    for (const z of [-0.42, 0.42]) pads.push(new THREE.BoxGeometry(0.16, 0.05, 0.34).translate(x, 0.647, z));
   }
-  group(root, 'tank', [tank, cap]); group(root, 'tank_brk', brk); group(root, 'tank_in', [neck, baffle, pick]);   // 托架另成一組：tractor-lab 以 tank 的外框量開窗範圍
+  group(root, 'tank', [tank, cap]); brk.push(new THREE.Mesh(mergeGeometries(pads), mat('Noir mat', lin(0.02, 0.02, 0.02)))); group(root, 'tank_brk', brk); group(root, 'tank_in', [neck, baffle, pick]);   // 托架另成一組：tractor-lab 以 tank 的外框量開窗範圍
   // 引擎蓋後緣與儀表板之間的車身開口（x -6.42～-5.72、z ±0.42，頂面 y 1.67）：原模型的舊油箱（tank_old，在儀表板前下方）頂面從這裡露出來，
   // 舊油箱拿掉後從上方看得到下面的離合器殼。補一片橘色蓋板，頂面略低於車身頂面，邊緣被車身蓋住。
   // 這段車身頂面連同蓋板，在 tractor-lab.js（SPLITS）與 tractor-hero.js（splitDeck）拆出來併入引擎蓋，跟著掀開
@@ -410,7 +414,7 @@ function batteries(root, ORANGE) {
       wn.push(new THREE.CylinderGeometry(0.05, 0.05, 0.012, 14).rotateX(Math.PI / 2).translate(x, y, z + 0.006));
       wn.push(new THREE.CylinderGeometry(0.028, 0.032, 0.045, 10).rotateX(Math.PI / 2).translate(x, y, z + 0.034));
       wn.push(new THREE.BoxGeometry(0.15, 0.032, 0.012).rotateZ(0.35).translate(x, y + 0.01, z + 0.05)); }
-    const label = new THREE.PlaneGeometry(xc - X0 - 0.2, Y1 - CY - 0.06).translate((X0 + xc) / 2, (Y1 + CY) / 2, ZO + 0.003);
+    const label = new THREE.PlaneGeometry(xc - X0 - 0.2, Y1 - CY - 0.06).translate((X0 + xc) / 2, (Y1 + CY) / 2, ZO + 0.008);
     const defs = [[caseG, YEL], [tray, ORANGE], [cover, ORANGE], [lid, YEL], [edge, RED, 'cutOnly'], [mergeGeometries(pl), LEAD], [mergeGeometries(sp), SEP],
       [posts, GRIS], [bar, GRIS], [mergeGeometries(jb), CHR], [mergeGeometries(ws), WASH], [mergeGeometries(wn), CHR], [label, mat('FIAMM', 0xffffff, { map: fiammTexture() })], [closeG, YEL, 'cutCloser']];
     const ms = defs.map(([g, m, flag]) => { if (side === 'L') g.applyMatrix4(new THREE.Matrix4().makeTranslation(xm, 0, 0).multiply(new THREE.Matrix4().makeRotationY(Math.PI)).multiply(new THREE.Matrix4().makeTranslation(-xm, 0, 0)));

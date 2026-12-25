@@ -3,14 +3,14 @@
 // 電流路徑粒子、三相橋電路卡、訊號線上的 DShot 位元、MOSFET 溫度。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import * as EM from './motor-em.js?v=1400';
-import * as PG from './part-geo.js?v=1400';
-import * as MG from './motor-geo.js?v=1400';
-import { droneKit, plastic, lamMat } from './drone-kit.js?v=1400';
-import { pcb, addPcb, PACK, PCB } from './pcb-geo.js?v=1400';
-import { BC, place, flat, ecap, solder, lead, xt60, jstHeader, jstPlug, silk, pour } from './board-kit.js?v=1400';
-import { limitZoom } from './zoom-limit.js?v=1400';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1400';
+import * as EM from './motor-em.js?v=1410';
+import * as PG from './part-geo.js?v=1410';
+import * as MG from './motor-geo.js?v=1410';
+import { droneKit, plastic, lamMat } from './drone-kit.js?v=1410';
+import { pcb, addPcb, PACK, PCB } from './pcb-geo.js?v=1410';
+import { BC, place, flat, ecap, solder, lead, xt60, jstHeader, jstPlug, silk, pour } from './board-kit.js?v=1410';
+import { limitZoom } from './zoom-limit.js?v=1410';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1410';
 
 const $ = id => document.getElementById(id);
 const canvas = $('ecanvas2'), stage = canvas.parentElement, info = $('einfo');

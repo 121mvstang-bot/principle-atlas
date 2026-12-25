@@ -2,12 +2,12 @@
 // 沿用無人機頁的整機模型（js/drone/quad-model.js）。滾轉軸的串級 PID 以 1 kHz 數值模擬，
 // 3D 機體依模擬結果滾轉，四顆馬達上方的箭頭長度即推力。
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1400';
-import { droneKit } from './drone-kit.js?v=1400';
-import { realQuad, helipad, lat as lathe, SPIN } from './drone-scene.js?v=1400';
+import * as PG from './part-geo.js?v=1410';
+import { droneKit } from './drone-kit.js?v=1410';
+import { realQuad, helipad, lat as lathe, SPIN } from './drone-scene.js?v=1410';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1400';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1400';
+import { limitZoom } from './zoom-limit.js?v=1410';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1410';
 
 const $ = id => document.getElementById(id);
 const canvas = $('ctcanvas'), stage = canvas.parentElement, info = $('ctinfo');

@@ -18,16 +18,25 @@
 .en-view span { font-size: .85rem; }
 .en-slow { position: absolute; right: 16px; top: 20px; z-index: 3; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--muted); font: .74rem/1.6 var(--font-mono); pointer-events: none; }
 .en-slow[hidden] { display: none; }
-.en-msg { position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%); z-index: 5; max-width: min(88%, 460px); padding: 7px 14px; border-radius: 6px; background: var(--ink); color: var(--bg); font-size: .86rem; line-height: 1.5; text-align: center; }
+.en-msg { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 5; max-width: min(88%, 460px); padding: 7px 14px; border-radius: 6px; background: var(--ink); color: var(--bg); font-size: .86rem; line-height: 1.5; text-align: center; }
 .en-msg[hidden] { display: none; }
 /* 拖曳把手：第一次用過就縮成小圓點 */
 .en-hand { position: absolute; left: 0; top: 0; z-index: 4; display: flex; align-items: center; gap: 6px; margin: -20px 0 0 -20px; padding: 0; border: 0; background: none; color: var(--ink); cursor: grab; touch-action: none; }
-.en-hand i { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--bg); border: 2px solid var(--accent); color: var(--accent); box-shadow: 0 2px 10px rgba(0,0,0,.18); }
-.en-hand span { padding: 2px 9px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: .78rem; font-weight: 600; white-space: nowrap; }
+.en-hand i { width: 40px; height: 40px; display: grid; place-items: center; color: #ff7a1a; }
+.en-hand svg { width: 34px; height: 34px; stroke-width: 3; overflow: visible; filter: drop-shadow(0 0 1.500px #fff) drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+.en-hand span { padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: .78rem; font-weight: 600; white-space: nowrap; }
+.en-hand.l span { position: absolute; right: calc(100% + 4px); }
 .en-hand:not(.used) i { animation: enPulse 1.6s ease-in-out infinite; }
-.en-hand.used span { display: none; }
+.en-hand.mini { margin: -15px 0 0 -15px; } .en-hand.mini i { width: 30px; height: 30px; } .en-hand.mini svg { width: 22px; height: 22px; }
+/* 用過就收起來（和汽車頁相同）；滑過零件、用鍵盤移到它時再出現 */
+.en-hand.used span, .en-hand.mini span { display: none; } .en-hand.used i { opacity: 0; transition: opacity .15s; }
+.en-hand.used:hover i, .en-hand.used:focus-visible i, .en-hand.hot i, .en-hand.on i { opacity: 1; }
+.en-goal { position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 8px; max-width: min(92%, 520px); padding: 5px 14px 5px 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--ink); font-size: .88rem; line-height: 1.4; transition: border-color .25s; pointer-events: none; }
+.en-goal[hidden] { display: none; }
+.en-goal i { flex: none; width: 22px; height: 22px; display: grid; place-items: center; border: 2px solid var(--muted); border-radius: 50%; color: transparent; transition: background .25s, border-color .25s; } .en-goal svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.en-goal.ok { border-color: #2f9e44; } .en-goal.ok i { background: #2f9e44; border-color: #2f9e44; color: #fff; }
 .en-hand.used i { opacity: .78; } .en-hand.on i, .en-hand:hover i { opacity: 1; background: var(--accent); color: var(--accent-ink); }
-@keyframes enPulse { 50% { box-shadow: 0 0 0 9px rgba(217,72,15,.16); } }
+@keyframes enPulse { 50% { transform: scale(1.16); } }
 .en-labels .slab { margin: -10px 0 0 6px; }
 .en-labels .slab.l { margin-left: 0; }
 /* 章與小步 */
@@ -67,11 +76,11 @@
   .en-bar { bottom: 10px; gap: 6px; } .en-bar .tool-btn { padding: 6px 12px; min-height: 40px; font-size: .84rem; } .en-bar .tool-btn.go { padding: 6px 18px; }
   .en-view { top: 8px; right: 8px; bottom: auto; min-height: 34px; padding: 6px 8px; } .en-view span { display: none; }
   .en-slow { left: 8px; right: auto; top: 10px; font-size: .66rem; }
-  .en-msg { bottom: 58px; font-size: .78rem; width: max-content; }
+  .en-goal { bottom: 56px; font-size: .78rem; width: max-content; padding: 3px 11px 3px 4px; } .en-msg { bottom: 96px; font-size: .78rem; width: max-content; }
   .en-ch { margin: 2px 0 6px; } .en-ch button { min-height: 30px; font-size: .8rem; }
   aside.info .en-ph .eyebrow { display: none; }
   .en-steps button { min-width: 62px; }
-  .enlab.msheet-on[data-sheet="full"] .en-bar, .enlab.msheet-on[data-sheet="full"] .en-msg { display: none; }
+  .enlab.msheet-on[data-sheet="full"] .en-bar, .enlab.msheet-on[data-sheet="full"] .en-msg, .enlab.msheet-on[data-sheet="full"] .en-goal { display: none; }
   .en-bar input[type=range] { width: 96px; }
 }
 /* 第 2 章：四個行程的按鈕、換氣步驟 */
@@ -94,7 +103,7 @@
 .en-heat { display: flex; gap: 2px; margin: 8px 0 12px; } .en-heat i { min-width: 0; padding: 7px 8px; color: #fff; font: 500 .84rem/1.4 var(--font-mono); font-style: normal; } .en-heat b { display: block; font: 500 .72rem var(--font-body); }
 /* 第 5 章：引擎種類的舞台與說明 */
 .en-types { position: absolute; inset: 0; z-index: 6; background: var(--stage-bg); } .en-types[hidden] { display: none; }
-.enlab.types .stage-title { z-index: 7; } .enlab.types .en-bar, .enlab.types .en-view, .enlab.types .en-slow, .enlab.types .en-msg, .enlab.types .en-labels, .enlab.types .en-hand { display: none !important; }
+.enlab.types .stage-title { z-index: 7; } .enlab.types .en-bar, .enlab.types .en-view, .enlab.types .en-slow, .enlab.types .en-msg, .enlab.types .en-goal, .enlab.types .en-labels, .enlab.types .en-hand { display: none !important; }
 .enlab .pfold-btn { z-index: 8; }
 .eg-t { margin: 14px 0 6px; font-size: 1rem; }
 .enlab .eg-pick { margin: 8px 0; } .enlab .eg-pick button, #e-ca button, #e-cb button { padding: 5px 2px; font-size: .8rem; }

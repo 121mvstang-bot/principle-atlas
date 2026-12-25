@@ -23,7 +23,7 @@ export const FUEL_ROUTE = {
   // 濾清器前接頭（x −3.125）→ 沿左側往後 → 缸頭後端上方 → 右側 → 噴油泵後端進油接頭
   lp3: [[-3.12, -0.98, ZL], [-2.96, -0.98, ZL], [-2.96, -0.5, ZL], [XA, -0.5, ZL], [XA, YT, ZL], [XA, YT, ZR], [XA, -0.88, ZR], [-4.45, -0.88, ZR], [-4.45, -0.88, 1.32], [-4.2, -0.88, 1.32]],
   hp: PLG_X.map((x, i) => [[x, -0.52, 1.42], [x, -0.22, 1.42], [INJ_X[i], 0.4, 0.82], [INJ_X[i], 0.4, 0.57], [INJ_X[i], 0.24, 0.57]]),
-  ret: [[INJ_X[3], 0.3, 0.75], [-2.6, 0.3, 0.75], [-2.6, 0.72, 0.75]],   // 回油管在噴油嘴外側（搖臂蓋 |z| < 0.5），前端在油箱前托架（x −2.81～−2.69）前面往上
+  ret: [[INJ_X[3], 0.3, 0.75], [-2.6, 0.3, 0.75], [-2.6, 0.65, 0.75]],   // 回油管在噴油嘴外側（搖臂蓋 |z| < 0.5），前端在油箱前托架（x −2.81～−2.69）前面往上
 };
 // 折線 → 圓角管路：每個轉角以同一個彎曲半徑 R（短段時縮小）的圓弧近似（二次貝茲），直段保持直
 export function filletCurve(pts, R = 0.09) {
@@ -54,8 +54,10 @@ export function fuelLines() {
   for (const x of PLG_X) fit.push(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 6).translate(x, -0.6, 1.42), new THREE.CylinderGeometry(0.034, 0.034, 0.05, 6).translate(x, -0.52, 1.42));
   for (const x of INJ_X) fit.push(new THREE.CylinderGeometry(0.034, 0.034, 0.05, 6).translate(x, 0.26, 0.57), new THREE.SphereGeometry(0.03, 10, 8).translate(x, 0.3, 0.75));
   fit.push(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 10).rotateZ(Math.PI / 2).translate(-4.16, -0.88, 1.32));
-  fit.push(new THREE.CylinderGeometry(0.045, 0.045, 0.1, 10).translate(TANK_TAP[0], TANK_TAP[1] - 0.03, TANK_TAP[2]), new THREE.BoxGeometry(0.14, 0.025, 0.03).translate(TANK_TAP[0] + 0.06, TANK_TAP[1] - 0.04, TANK_TAP[2]));   // 開關＋撥桿
-  fit.push(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 8).translate(-2.6, 0.69, 0.75));
+  { // 出油開關：圓座貼著箱底後緣的圓角（圓角中心 x −5.2、y 0.99、半徑 0.3），閥身垂直往下。都停在箱皮外面 0.006，不插進油箱（開窗會看到）
+    const [tx, , tz] = TANK_TAP, dx = tx + 0.02 + 5.2, n = new THREE.Vector3(dx, -Math.sqrt(0.09 - dx * dx), 0).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
+    fit.push(new THREE.CylinderGeometry(0.05, 0.062, 0.06, 14).applyQuaternion(q).translate(-5.2 + n.x * 0.336, 0.99 + n.y * 0.336, tz), new THREE.CylinderGeometry(0.036, 0.036, 0.1, 10).translate(tx, 0.645, tz), new THREE.BoxGeometry(0.14, 0.025, 0.03).translate(tx + 0.06, 0.64, tz)); }
+  fit.push(new THREE.CylinderGeometry(0.042, 0.042, 0.05, 6).translate(-2.6, 0.657, 0.75));   // 回油接頭：頂 0.682，箱底 0.69
   const fits = new THREE.Mesh(mergeGeometries(fit), STL);
   // 管夾：右後方三管一束、左側兩處、泵下方一處（深灰色橡膠墊鋼片，示意）
   const clip = [];

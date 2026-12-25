@@ -1,12 +1,12 @@
 // 原理圖鑑｜無人機 2 螺旋槳原理：共用的 3D 舞台
 // 七個步驟都用同一顆螺旋槳。換步驟時只移動攝影機、開關圖層（流管、粒子、剖面卡、槳盤負載、聲波、地面）。
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1400';
-import { droneKit } from './drone-kit.js?v=1400';
-import { outrunner } from './motor-geo.js?v=1400';
-import { lat as lathe } from './drone-scene.js?v=1400';
+import * as PG from './part-geo.js?v=1410';
+import { droneKit } from './drone-kit.js?v=1410';
+import { outrunner } from './motor-geo.js?v=1410';
+import { lat as lathe } from './drone-scene.js?v=1410';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1400';
+import { limitZoom } from './zoom-limit.js?v=1410';
 
 const TAU = Math.PI * 2, U = 10;              // 1 m = 10 場景單位
 const COL = { acc: '#e2551b', ink: '#17202b', air: '#3f63c9', v: '#9a4fbf', lift: '#2f9e44', drag: '#e03131', muted: '#5b6573' };

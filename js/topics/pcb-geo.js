@@ -2,8 +2,8 @@
 // 板子平放在 xy 平面、元件面朝 +z；addPcb() 回傳一個 Group，自己擺位置與方向。
 //   防焊漆（板面）、銅箔走線（比板面略高、同色較亮）、鍍金焊墊、絲印、實際封裝外形；標記只寫功能，不寫廠牌。
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1410';
-import { plastic } from './drone-kit.js?v=1410';
+import * as PG from './part-geo.js?v=1420';
+import { plastic } from './drone-kit.js?v=1420';
 const { merge, slab, rect, circle } = PG;
 export const PCB = { mask: '#1f5f4a', maskDark: '#20262e', trace: '#2f7d62', gold: '#d9b24a', tin: '#d3d9e0', body: '#23282f', silk: '#eef2f4', cer: '#c9a57a' };
 const box = (w, h, d, x, y, z, b = Math.min(w, h, d) * 0.08) => slab(rect(w, h, Math.min(w, h) * 0.06, x, y), z, z + d, { b });

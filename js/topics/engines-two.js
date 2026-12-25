@@ -1,9 +1,9 @@
 // 原理圖鑑｜引擎種類：二行程（剖開的整台引擎）。鑄件由 engine-cast-two.js 提供（尺寸見 CAST_REQUEST.md）：拿掉 x > 0、z > 0 的一個象限。
 // 座標：曲軸沿 z（+z 朝讀者、飛輪在 −z），汽缸 +y，排氣 +x、簧片進氣 −x、掃氣道在前後兩側。1 mm = Q。
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1410';
-import { BUILD, COL, u, lathe, cyl, at, merge, extrude } from './engine-parts.js?v=1410';
-import { TAU, DEG, PH, partKit, gasMat, flow, mod, slider, stroke2, T2, G, Q } from './engines-models.js?v=1410';
+import * as PG from './part-geo.js?v=1420';
+import { BUILD, COL, u, lathe, cyl, at, merge, extrude } from './engine-parts.js?v=1420';
+import { TAU, DEG, PH, partKit, gasMat, flow, mod, slider, stroke2, T2, G, Q } from './engines-models.js?v=1420';
 
 const SC = Q / 0.05, CC = { ...COL, alu: '#c4cad1', alud: '#9aa4b0', iron: '#7d8792', bore: '#4a545f', inner: '#aab2bb', gask: '#c0713a', ring: '#2f3843', pipe: '#6d7680', chrome: '#eef1f4', jacket: '#7e8893', inj: '#8b97a5', brass: '#c59a35' };
 export const castMat = c => CC[c] || c;

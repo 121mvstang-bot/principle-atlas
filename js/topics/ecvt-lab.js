@@ -3,11 +3,11 @@
 // 齒數 30／23／78 與齒形、姿勢在 planet-geo.js（和 Corolla Cross 的變速驅動共用）；力矩在 #torque、馬達發電在 #magnet、功率在 #energy；整車的配置在汽車頁。
 // 顏色：橘 = 太陽與 MG1、綠 = 行星架與引擎、藍 = 環齒輪與車輪。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1410';
-import * as G from './part-geo.js?v=1410';
-import { PLANET, planetSet, planetPose, planetSpeed, toothRing } from './planet-geo.js?v=1410';
-import { coil } from './motor-geo.js?v=1410';
-import { contactShadow } from './mach-light.js?v=1410';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1420';
+import * as G from './part-geo.js?v=1420';
+import { PLANET, planetSet, planetPose, planetSpeed, toothRing } from './planet-geo.js?v=1420';
+import { coil } from './motor-geo.js?v=1420';
+import { contactShadow } from './mach-light.js?v=1420';
 
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 const C = { sun: '#ee8a3c', eng: '#3f9f63', ring: '#4d86d6', pl: '#cfd6de', steel: '#c9d1da', cast: '#59616c', dark: '#3a424d', cu: '#c9793f', bed: '#aab4bf' };

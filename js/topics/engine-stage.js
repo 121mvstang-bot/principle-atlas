@@ -1,13 +1,13 @@
 // 原理圖鑑｜引擎頁的 3D 舞台：一顆單缸引擎，零件依步驟裝上；姿勢（活塞高度或曲軸角）、箭頭、標籤、直接拖曳零件、鏡頭
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1410';
-import { studioEnv, studioLights } from './lab-look.js?v=1410';
-import { contactShadow } from './mach-light.js?v=1410';
-import { makeKit } from './engines-models.js?v=1410';
-import { K, u, DIM, BUILD, makePartKit, fade } from './engine-parts.js?v=1410';
-import { makeGas } from './engine-gas.js?v=1410';
-import { slider } from './engine-core.js?v=1410';
+import { limitZoom } from './zoom-limit.js?v=1420';
+import { studioEnv, studioLights } from './lab-look.js?v=1420';
+import { contactShadow } from './mach-light.js?v=1420';
+import { makeKit } from './engines-models.js?v=1420';
+import { K, u, DIM, BUILD, makePartKit, fade } from './engine-parts.js?v=1420';
+import { makeGas } from './engine-gas.js?v=1420';
+import { slider } from './engine-core.js?v=1420';
 
 const DEG = Math.PI / 180, V3 = THREE.Vector3;
 const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -52,7 +52,7 @@ export function makeStage(canvas, host) {
   // 換零件幾何（CAD 晚到時）：保留群組、樞軸與目前狀態，只換裡面的網格
   function swap(names) { for (const n of names) { const G = parts[n]; if (!G) continue; const N = pk.make(n); G.clear(); G.add(...N.children.slice()); G.userData.mats = N.userData.mats; state[n].a = state[n].gl = undefined; } }
   // ---------- 姿勢 ----------
-  const pose = { mode: 'free', h: 0.04, th: 0, hc: 0.010, gap: 0, fly: 1.5, lid: 0, shake: 0, sx: 0, sy: 0 };
+  const pose = { mode: 'free', h: 0.04, th: 0, hc: 0.010, gap: 0, fly: 1.5, lid: 0, shake: 0, sx: 0, sy: 0, rx: 0 };
   function apply() {
     let yPin; const Yh = pose.mode === 'crank' ? 208 + pose.hc * 1000 : 218; pose.yHead = Yh; headG.position.y = u(Yh);
     if (pose.mode === 'crank') { const s = slider(pose.th); yPin = 170 - s.x * 1000; const px = Math.sin(pose.th) * 40, py = Math.cos(pose.th) * 40; crankG.rotation.z = -pose.th;
@@ -91,18 +91,18 @@ export function makeStage(canvas, host) {
   const relabel = L => labs.forEach((l, i) => { if (!L[i]) return; l.at = L[i][1]; if (l.t !== L[i][0]) { l.t = L[i][0]; l.el.innerHTML = l.t; } });
   // 把手：{ id, kind, tip, parts 直接按在零件上也能拖, glow 發亮的零件（預設同 parts）, at() → [x,y,z], when, down, move(d), up(每秒速度), tap, c() 旋轉中心 }
   // kind：'y' 上下、'x' 左右（d = mm）、'rot' 旋轉（d = 弧度，順時針為正）、'tap' 按一下
-  const ICO = { y: '<path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/>', x: '<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/>', rot: '<path d="M19 12a7 7 0 1 1-2.2-5.1M17 3v4.2h-4.2"/>', tap: '<circle cx="12" cy="12" r="3.5" fill="currentColor"/><circle cx="12" cy="12" r="9"/>' };
+  const ICO = { y: '<path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/>', x: '<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/>', rot: '<path d="M19 12a7 7 0 1 1-2.2-5.1M17 3v4.2h-4.2"/>', xy: '<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>', tap: '<circle cx="12" cy="12" r="3.5" fill="currentColor"/><circle cx="12" cy="12" r="9"/>' };
   const lit = (h, k) => { for (const n of h.glow || h.parts || []) if (state[n]) state[n].hl = k; }; let onWake = () => {};
   function handles(list) { hands.forEach(h => { h.el.remove(); lit(h, 0); }); hov = null; hands = list.map(h => { const el = document.createElement('button'); el.type = 'button'; el.className = 'en-hand ' + h.kind; el.setAttribute('aria-label', h.tip); el.innerHTML = `<i aria-hidden="true"><svg viewBox="0 0 24 24">${ICO[h.kind]}</svg></i><span>${h.tip}</span>`; if (h.mini) el.classList.add('mini');  host.appendChild(el); const o = { ...h, el, used: !!used[h.id] }; el.classList.toggle('used', o.used); if (!o.used) for (const n of h.glow || h.parts || []) if (state[n] && state[n].on) state[n].glow = 1;
       el.addEventListener('pointerenter', () => { lit(o, 0.8); onWake(); }); el.addEventListener('pointerleave', () => { if (!drag || drag.h !== o) lit(o, 0); onWake(); });
       el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); start(o, e); }); el.addEventListener('click', e => { if (e.detail === 0 && o.tap) { o.tap(); onWake(); } });
-      el.addEventListener('keydown', e => { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (!d || !h.move) return; e.preventDefault(); onWake(); h.down && h.down(); h.move(h.kind === 'rot' ? d * 5 * DEG : d * 3); h.up && h.up(h.key ? d * h.key : 0); }); return o; }); }
+      el.addEventListener('keydown', e => { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (!d || !h.move) return; e.preventDefault(); onWake(); h.down && h.down(); if (h.kind === 'xy') h.move(d * 3, d * 3, d * 3); else h.move(h.kind === 'rot' ? d * 5 * DEG : d * 3); h.up && h.up(h.key ? d * h.key : 0); }); return o; }); }
   const used = {}, ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new V3(0, 0, 1), 0), hitP = new V3();
   let drag = null, hov = null;
   const toPlane = e => { const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera); return ray.ray.intersectPlane(plane, hitP) ? [hitP.x / K, hitP.y / K] : null; };
   const ang = (h, p) => { const c = h.c ? h.c() : [0, 0]; return Math.atan2(p[0] - c[0], p[1] - c[1]); };
   function start(h, e) { const P = h.at(); plane.constant = -u(P && P[2] || 0); const p = toPlane(e); if (!p) return; onWake(); drag = { h, p, a: ang(h, p), v: 0, t: performance.now() }; used[h.id] = 1; h.used = true; h.el.classList.add('used', 'on'); lit(h, 1); if (h.tap) h.tap(); controls.enabled = false; host.classList.add('en-drag'); h.down && h.down(); }
-  addEventListener('pointermove', e => { if (!drag) return; onWake(); const p = toPlane(e), h = drag.h; if (!p || !h.move) return; let d; if (h.kind === 'rot') { const a = ang(h, p); d = a - drag.a; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; drag.a = a; } else { d = h.kind === 'x' ? p[0] - drag.p[0] : p[1] - drag.p[1]; drag.p = p; }
+  addEventListener('pointermove', e => { if (!drag) return; onWake(); const p = toPlane(e), h = drag.h; if (!p || !h.move) return; let d; if (h.kind === 'rot') { const a = ang(h, p); d = a - drag.a; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; drag.a = a; } else if (h.kind === 'xy') { const q = drag.p; drag.p = p; h.move(p[0] - q[0], p[1] - q[1]); return; } else { d = h.kind === 'x' ? p[0] - drag.p[0] : p[1] - drag.p[1]; drag.p = p; }
     const n = performance.now(), q = Math.max(4, n - drag.t); drag.v += (d / q * 1000 - drag.v) * Math.min(1, q / 60); drag.t = n; h.move(d); });
   const stop = () => { if (!drag) return; const h = drag.h, v = drag.v, v0 = drag.t; drag = null; controls.enabled = true; host.classList.remove('en-drag'); h.el.classList.remove('on'); lit(h, 0); onWake(); h.up && h.up(performance.now() - v0 > 120 ? 0 : v); };
   addEventListener('pointerup', stop); addEventListener('pointercancel', stop);
@@ -138,7 +138,7 @@ export function makeStage(canvas, host) {
     renderer.setClearColor(document.documentElement.dataset.mode === 'dark' ? 0x161b22 : 0xffffff, 1);
     if (tween) { tween.k = Math.min(1, tween.k + dt / 1.1); const e = ease(tween.k); camera.position.lerpVectors(tween.p0, tween.p, e); controls.target.lerpVectors(tween.t0, tween.t, e); if (tween.k >= 1) tween = null; }
     partsBusy = tickParts(dt); apply(); controls.update();
-    sh += dt * 70; pose.shake *= Math.exp(-dt * 7); root.position.set(u(Math.sin(sh) * pose.shake + pose.sx), u(Math.sin(sh * 1.3 + 1) * pose.shake + pose.sy), 0);
+    sh += dt * 70; pose.shake *= Math.exp(-dt * 7); root.position.set(u(Math.sin(sh) * pose.shake + pose.sx), u(Math.sin(sh * 1.3 + 1) * pose.shake + pose.sy), 0); root.rotation.x = pose.rx;
     spk.visible = spkT > 0; if (spk.visible) { spkT -= dt; spk.quaternion.copy(camera.quaternion); spk.scale.setScalar(u(17) * Math.max(0.05, Math.sin(Math.min(1, spkT / 0.42) * Math.PI * 0.85))); }
     renderer.render(scene, camera); drawLabels();
   }

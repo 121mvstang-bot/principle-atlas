@@ -17,7 +17,7 @@
   const isLine = m => m.material && m.material.isShaderMaterial && m.material.side === 1 && !!m.material.uniforms.px;
 
   // ---------- 簡化網格（smooth-lod.js，在 Worker 裡算；Worker 被擋就在閒置時一次算一個） ----------
-  const V = '?v=1410', idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 60)), wait = new Map(); let calc = null, seq = 0, open = 0;
+  const V = '?v=1420', idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 60)), wait = new Map(); let calc = null, seq = 0, open = 0;
   const here = () => import('./smooth-lod.js' + V).then(async m => { await m.ready; calc = j => idle(() => { let r = []; try { r = m.levels(j); } catch (e) {} got(j.id, r); }); });
   function boot() {
     if (S.boot) return; S.boot = Promise.all([import('three').then(m => { T3 = m; }), new Promise((ok, bad) => { let w; try { w = new Worker(new URL('./smooth-lod.js' + V, SRC), { type: 'module' }); } catch (e) { return bad(e); }

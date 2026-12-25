@@ -2,7 +2,7 @@
 // const cad = await loadSingle(); applySingle(BUILD, cad);   // 換掉 BUILD 裡有 CAD 的零件；沒有的照舊
 import * as THREE from 'three';
 let job = null;
-export function loadSingle(url = '../data/engine-single-cad.js?v=1410') { return job || (job = import(url).then(async m => make(await unpack(m.DATA), m)).catch(e => { job = null; throw e; })); }
+export function loadSingle(url = '../data/engine-single-cad.js?v=1420') { return job || (job = import(url).then(async m => make(await unpack(m.DATA), m)).catch(e => { job = null; throw e; })); }
 const sets = {};
 // 其他零件組（同一種格式），例如第 5 章的剖開鑄件
 export const loadSet = url => sets[url] || (sets[url] = import(url).then(async m => make(await unpack(m.DATA), m)).catch(e => { delete sets[url]; throw e; }));

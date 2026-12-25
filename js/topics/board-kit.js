@@ -1,8 +1,8 @@
 // 原理圖鑑｜電路板旁邊的零件（電變、分電板、感測器頁共用）：電解電容、電感、焊點、XT60、小接頭、絞線、絲印
 // 板子平放（y 朝上）。每個函式回傳幾何或 { 名稱: 幾何 }；place() 依名稱上色並放進場景。晶片與板面在 pcb-geo.js。
 import * as THREE from 'three';
-import * as G from './part-geo.js?v=1410';
-import { plastic } from './drone-kit.js?v=1410';
+import * as G from './part-geo.js?v=1420';
+import { plastic } from './drone-kit.js?v=1420';
 const { merge, at, slab, plate, poly, rect, circle, turned, rod, tube, alongY, alongZ } = G, TAU = Math.PI * 2;
 export const BC = { sleeve: '#1f2940', stripe: '#c9d2dc', alu: '#ccd3da', score: '#8d96a1', rubber: '#2a2d32', tin: '#d5dbe1', solder: '#dfe4e9', copper: '#c9824a', yellow: '#e9b21c', yellowDark: '#c8940f', gold: '#d9b24a', ivory: '#e9e2cf', red: '#cf3329', black: '#24272c', white: '#eef0f2', ferrite: '#4b525c', carbon: '#2c3036', foam: '#6d747e', cer: '#c9a57a' };
 const SHINY = new Set(['alu', 'tin', 'solder', 'copper', 'gold', 'score', 'steel']), OUT = new Set(['sleeve', 'yellow', 'ivory', 'ferrite', 'carbon', 'rubber', 'body']);

@@ -1,11 +1,11 @@
 // 原理圖鑑｜引擎 3.3 化油器、3.4 噴油嘴、3.5 三種噴射：剖開的模型、流動粒子、供油的計算（第一次進到這三步才載入模型）
 // 模型 js/data/engine-fuel-cad.js（單位 mm × 0.05）。3.3、3.4 是單獨的零件（掛在 root），3.5 接在同一顆單缸引擎的缸頭上（掛在 headG）。
 import * as THREE from 'three';
-import { u, COL, BUILD } from './engine-parts.js?v=1410';
-import { loadSet } from './engine-cad.js?v=1410';
-import { G } from './engine-core.js?v=1410';
-import { lookMat } from './lab-look.js?v=1410';
-import { pcb, addPcb } from './pcb-geo.js?v=1410';
+import { u, COL, BUILD } from './engine-parts.js?v=1420';
+import { loadSet } from './engine-cad.js?v=1420';
+import { G } from './engine-core.js?v=1420';
+import { lookMat } from './lab-look.js?v=1420';
+import { pcb, addPcb } from './pcb-geo.js?v=1420';
 
 Object.assign(COL, { copper: '#c9793f', copS: '#e8a873', brassS: '#e6cb87', seci: '#c0b3bd', secD: '#69717c', gasket: '#2b2f36' });
 const V = (x, y, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, RND = Math.random, TAU = Math.PI * 2;
@@ -41,7 +41,7 @@ export function fuelBench(X) {
   const wrap = (name, build, parent) => { const g = new THREE.Group(); g.userData.mats = []; build(g); g.traverse(o => { if (o.isMesh && o.material && !o.userData.outline) { o.userData.part = name; if (o.material.userData.base === undefined) o.material.userData.base = o.material.opacity; if (!g.userData.mats.includes(o.material)) g.userData.mats.push(o.material); } }); stage.reg(name, g, parent, [0, 0, 0]); return g; };
   const Y3 = 200, Y4 = 205;                                                                                 // 3.3、3.4 的模型擺在舞台的高度（mm）
 
-  B.load = () => job || (job = loadSet('../data/engine-fuel-cad.js?v=1410').then(cad => {
+  B.load = () => job || (job = loadSet('../data/engine-fuel-cad.js?v=1420').then(cad => {
     for (const k of cad.keys) { BUILD[k] = () => cad.spec(k); if (!/^sx/.test(k)) { stage.reg(k, stage.pk.make(k), root, [0, 0, 0]); stage.state[k].home.set(0, u(k[0] === 'c' ? Y3 : Y4), 0); } else if (k !== 'sxInj') stage.reg(k, stage.pk.make(k), headG, [0, 0, 0]); }
     const S = stage.state; S.cbFloat.home.set(u(-19), u(Y3 + 16), 0); S.cbNeedle.home.set(u(-52), u(Y3 + 39), 0); S.cbThr.home.set(u(40), u(Y3 - 36), 0); S.cbChoke.home.set(u(40), u(Y3 + 48), 0);
     wrap('cbFuel', g => { g.bowl = liquid(g, -26.6, -0.5); g.well = liquid(g, -4.4, -0.3); }, root); S.cbFuel.home.set(0, u(Y3), 0);
@@ -62,25 +62,25 @@ export function fuelBench(X) {
   B.show = (a, d) => { if (!B.ready) return; air.I.visible = a; drop.I.visible = d; glow.I.visible = false; air.clear(); drop.clear(); glow.clear(); }; B.hide = () => { if (B.ready) { air.I.visible = drop.I.visible = glow.I.visible = false; } };
 
   // ==================== 化油器 ====================
-  const C = B.C = { thr: 0.3, rpm: 2500, mode: 'ok', choke: false, t: 0, mf: 0, hist: [], tilt: 0, thrNow: 0.3, spawn: 0, idl: 0, vis: 1 };
+  const C = B.C = { push: 0, thr: 0.3, rpm: 2500, mode: 'ok', choke: false, t: 0, mf: 0, hist: [], tilt: 0, thrNow: 0.3, spawn: 0, idl: 0, vis: 1 };
   const rBore = y => y > 40 || y < -25 ? 19.5 : y > 9 ? lerp(14, 19.2, ((y - 9) / 31) ** 1.3) : lerp(14, 19.3, ((9 - y) / 34) ** 1.3);
   C.reset = () => { C.hist = []; C.t = 0; C.mf = 0; C.tilt = 0; C.thrNow = C.thr; };
   C.tick = (dt, run) => {
     if (!B.ready) return; const d = run ? dt : 0; C.t += d; const ph = C.t % 4;
     const want = C.mode === 'stab' ? (ph < 2 ? 0.12 : 0.95) : C.thr; C.thrNow += clamp(want - C.thrNow, -d * 6, d * 6); const f = airFlow(C.thrNow, C.rpm), gx = C.mode === 'turn' ? 0.8 * Math.sin(C.t / 4 * TAU) : 0; C.tilt = lerp(C.tilt, gx, 1 - Math.exp(-8 * d));
-    const cold = C.mode === 'cold', ck = cold && C.choke, F = carbFuel(f, C.thrNow, C.tilt * 0.0324), evap = cold ? 0.55 : 1, boost = ck ? 1.85 : 1, tgt = (F.main + F.idle) * boost; if (!C.mf) C.mf = tgt; C.mf += (tgt - C.mf) * (1 - Math.exp(-d / 0.32));   // 汽油比空氣重，跟得慢（時間常數 0.32 秒，估計值）
+    const cold = C.mode === 'cold', ck = cold && C.choke, F = carbFuel(f, C.thrNow, C.tilt * 0.0324 - C.push), evap = cold ? 0.55 : 1, boost = ck ? 1.85 : 1, flood = C.push / 0.009 * f.m / 14.7 * 0.7, tgt = (F.main + F.idle) * boost + flood; if (!C.mf) C.mf = tgt; C.mf += (tgt - C.mf) * (1 - Math.exp(-d / 0.32));   // 汽油比空氣重，跟得慢（時間常數 0.32 秒，估計值）
     C.f = f; C.F = F; C.afr = clamp(f.m / Math.max(1e-7, C.mf * evap), 5, 40); if (d) { C.hist.push([C.t, C.afr]); while (C.hist.length > 2 && C.hist[0][0] < C.t - 8) C.hist.shift(); }
     // 姿勢：油面、浮筒、針閥、節氣門、阻風門
-    const P = stage.parts, lv = 3 - Math.min(1.6, C.mf * 260), slope = C.tilt * 0.9, top = x => lv - slope * (x + 40), bowl = [[-63.6, -33.6], [-16.4, -33.6], [-16.4, 21.8], [-63.6, 21.8]]; P.cbFuel.bowl.set(clipTop(bowl, top));
+    const P = stage.parts, lv = 3 - Math.min(1.6, C.mf * 260) + C.push * 800, slope = C.tilt * 0.9, top = x => lv - slope * (x + 40), bowl = [[-63.6, -33.6], [-16.4, -33.6], [-16.4, 21.8], [-63.6, 21.8]]; P.cbFuel.bowl.set(clipTop(bowl, top));
     const wl = clamp(top(-4) - Math.min(9, f.dp / RF / 9.81 * 1000 * 0.02), -34, 26); P.cbFuel.well.set([[-8.4, -36], [-7.4, -36], [-7.4, wl], [-8.4, wl]]);
-    const fl = clamp((top(-41) - 3) / 24, -0.5, 0.2); P.cbFloat.rotation.z = -fl; stage.state.cbNeedle.home.y = u(Y3 + 39 + clamp(fl * 30, -4, 0)); P.cbThr.rotation.z = -(6 + 78 * C.thrNow) * Math.PI / 180; P.cbChoke.rotation.z = lerp(P.cbChoke.rotation.z, ck ? -0.12 : -Math.PI / 2 + 0.03, 1 - Math.exp(-8 * dt));
+    const fl = clamp((top(-41) - 3) / 24 - C.push * 45, -0.5, 0.2); P.cbFloat.rotation.z = -fl; stage.state.cbNeedle.home.y = u(Y3 + 39 + clamp(fl * 30, -4, 0)); P.cbThr.rotation.z = -(6 + 78 * C.thrNow) * Math.PI / 180; P.cbChoke.rotation.z = lerp(P.cbChoke.rotation.z, ck ? -0.12 : -Math.PI / 2 + 0.03, 1 - Math.exp(-8 * dt));
     if (!d) return; const mani = C.mode === 'four', yEnd = mani ? -150 : -66, vis = 26 * Math.sqrt(f.v) + 14;                       // 畫面速度（mm/s）：開根號壓縮，低速看得到動
     C.air = (C.air || 0) + d * clamp(8 + f.v * 0.75, 8, 70); while (C.air > 1) { C.air--; const p = air.take(); if (p) Object.assign(p, { x: 0, y: 74, s0: RND() * 1.76 - 0.88, z: -2 - RND() * 7, l: 1, dx: 0, dy: -1, w: 0, cyl: Math.floor(RND() * 4) }); }
     const open = Math.sin((6 + 78 * C.thrNow) * Math.PI / 180), MX = [-85, -1.5, 81.5, 165];
     const flowTo = (p, sp) => { if (p.y > -84 || !mani) { const r = rBore(p.y), a = (19.5 / r) ** 2, v = sp * a, near = Math.exp(-(((p.y + 36) / 10) ** 2)) * (1 - open); const s = lerp(p.s0, Math.sign(p.s0 || 1) * 0.94, near), x = 40 + s * (r - 1.6); p.dx = x - p.x; p.x = x; p.y -= v * d; p.dy = -Math.max(0.5, v * d); if (Math.abs(p.dx) > 3) p.dx = 0; p.l = clamp(a * 0.8, 0.7, 2.6); if (p.y < -84) p.y = -84 - RND() * 14; } else { const X1 = MX[p.cyl]; if (!p.down) { const s = Math.sign(X1 - p.x) || 1; p.x += s * sp * 1.1 * d; p.dx = s; p.dy = 0; p.l = 1; if ((X1 - p.x) * s < 7 * (p.s0 || 0.1)) p.down = true; } else { p.y -= sp * 1.1 * d; p.dx = 0; p.dy = -1; } } };
     for (const p of air.P) { if (!p.on) continue; if (!p.t) p.down = false; p.t += d; flowTo(p, vis); if (p.y < yEnd) p.on = false; }
     // 油滴：噴嘴（主油路）與節氣門下方的小孔（怠速油路）
-    C.spawn += d * clamp(F.main * boost * 1.5e4, 0, 70) * (F.main > 0 ? 1 : 0); while (C.spawn > 1) { C.spawn--; const p = drop.take(); if (p) Object.assign(p, { k: 'tube', x: -2, y: 8 + RND() * 2 - 1, z: -0.4, s: 0.62 + RND() * 0.5, s0: (RND() + RND() - 1) * 0.62, down: false, dx: undefined, wall: cold && RND() < (ck ? 0.4 : 0.55), cyl: pickCyl() }); }
+    C.spawn += d * clamp((F.main * boost + flood) * 1.5e4, 0, 90); while (C.spawn > 1) { C.spawn--; const p = drop.take(); if (p) Object.assign(p, { k: 'tube', x: -2, y: 8 + RND() * 2 - 1, z: -0.4, s: 0.62 + RND() * 0.5, s0: (RND() + RND() - 1) * 0.62, down: false, dx: undefined, wall: cold && RND() < (ck ? 0.4 : 0.55), cyl: pickCyl() }); }
     C.idl += d * clamp(F.idle * boost * 1.5e4, 0, 24); while (C.idl > 1) { C.idl--; const p = drop.take(); if (p) Object.assign(p, { k: 'idle', x: 12, y: 15, z: -7.6, s: 0.55 + RND() * 0.3, s0: -0.9, down: false, dx: undefined, wall: cold && RND() < 0.4, cyl: pickCyl() }); }
     for (const p of drop.P) { if (!p.on) continue; p.t += d; if (p.k === 'tube') { p.x += d * clamp(vis * 0.7, 20, 90); if (p.x > 38) { p.k = 'air'; p.z = -0.5 - RND() * 5; p.y = 2; p.s0 = (p.x - 40) / 14 + p.s0; } } else if (p.k === 'idle') { p.y -= d * 46; if (p.y < -46) { p.y = -46.5; p.x += d * 60; if (p.x > 22) { p.k = 'air'; p.s0 = -0.85; } } }
       else { if (p.wall && p.y < (p.s0 < 0 ? -4 : -10) && p.y > -84) { p.s0 += (Math.sign(p.s0 || 1) * 0.97 - p.s0) * (1 - Math.exp(-6 * d)); flowTo(p, vis * (Math.abs(p.s0) > 0.9 ? 0.07 : 0.6)); } else flowTo(p, vis * 0.85); if (p.y < yEnd) p.on = false; } p.dx = undefined; }
@@ -92,20 +92,20 @@ export function fuelBench(X) {
   // ==================== 噴油嘴 ====================
   const I = B.I = { ms: 3, load: 0.4, t: 0, lift: 0, acc: 0 }, SLOW = 20, CYC = 60;                          // 2,000 rpm：每 60 ms 噴一次；畫面放慢 20 倍
   I.mg = () => injMg(I.ms); I.afr = () => airMg(I.load) / Math.max(1e-6, I.mg());
-  I.tick = (dt, run) => { if (!B.ready) return; const d = run ? dt : 0; I.t = (I.t + d * 1000 / SLOW) % CYC; const pow = I.t < I.ms, op = clamp((I.t - INJ.dead + 0.3) / 0.6, 0, 1) * clamp((I.ms + 0.3 - I.t) / 0.6, 0, 1); I.lift = I.ms > INJ.dead ? op : 0; I.pow = pow;
+  I.tick = (dt, run) => { if (!B.ready) return; let d = run ? dt : 0; if (I.man != null) { I.man += dt * 1000 / 200; I.t = 30; } else I.t = (I.t + d * 1000 / SLOW) % CYC; const pow = I.man != null || I.t < I.ms, op = I.man != null ? 1 : clamp((I.t - INJ.dead + 0.3) / 0.6, 0, 1) * clamp((I.ms + 0.3 - I.t) / 0.6, 0, 1); I.lift = I.man != null || I.ms > INJ.dead ? op : 0; I.pow = pow;
     stage.state.ijNeedle.home.y = u(Y4 + 3.6 * I.lift); const sp = stage.parts.ijSpr, y0 = 25 + 3.6 * I.lift; sp.m.scale.y = u(62 - y0); stage.state.ijSpr.home.y = u(Y4 + y0); for (const m of B.coilM) if (m.emissive) { m.emissive.set('#ff7a1a'); m.emissiveIntensity = pow ? 0.75 : 0; }
-    if (!d) return; I.acc += d * 1000 / SLOW * INJ.q * 5 * (I.lift > 0.5 ? 1 : 0); while (I.acc > 1) { I.acc--; const p = drop.take(); if (p) { const h = [-1, 0, 1][Math.floor(RND() * 3)], a = h * 0.24 + (RND() - 0.5) * 0.13; Object.assign(p, { x: 2.6 * h, y: -62, z: -1 - RND() * 3, vx: Math.sin(a) * 190, vy: -Math.cos(a) * 190, s: 0.6 + RND() * 0.55 }); } }
+    if (I.man != null && !d) { d = dt; } if (!d) return; I.acc += d * 1000 / (I.man != null ? 60 : SLOW) * INJ.q * 5 * (I.lift > 0.5 ? 1 : 0); while (I.acc > 1) { I.acc--; const p = drop.take(); if (p) { const h = [-1, 0, 1][Math.floor(RND() * 3)], a = h * 0.24 + (RND() - 0.5) * 0.13; Object.assign(p, { x: 2.6 * h, y: -62, z: -1 - RND() * 3, vx: Math.sin(a) * 190, vy: -Math.cos(a) * 190, s: 0.6 + RND() * 0.55 }); } }
     for (const p of drop.P) { if (!p.on) continue; p.t += d; const k = Math.exp(-2.6 * d); p.vx = lerp(70 + 90 * I.load, p.vx, k); p.vy *= Math.exp(-3.4 * d); p.x += p.vx * d; p.y += p.vy * d; if (p.y < -149) { p.y = -149; p.vy = 0; } if (p.x > 124) p.on = false; }
     I.air = (I.air || 0) + d * (8 + 26 * I.load); while (I.air > 1) { I.air--; const p = air.take(); if (p) Object.assign(p, { x: -128, y: -112 + (RND() * 2 - 1) * 35, z: -3 - RND() * 14, dx: 1, dy: 0, l: 1.2 }); } for (const p of air.P) { if (!p.on) continue; p.t += d; p.x += (70 + 110 * I.load) * d; if (p.x > 126) p.on = false; }
     air.draw(); drop.draw(); air.I.position.y = drop.I.position.y = u(Y4); };
 
   // ==================== 三種噴射 ====================
   // 空氣流量計量少了 8%（髒了，假設值）；氧感知器只分得出濃或稀，電腦一點一點加減，廢氣走到感知器要 0.25 秒（估計值）
-  const E = B.E = { type: 'port', load: 0.4, now: 0.4, o2: true, trim: 1, t: 0, hist: [], q: [], film: 0.4, acc: 0, ga: 0 };
-  E.reset = () => { E.hist = []; E.q = []; E.t = 0; E.trim = 1; E.now = E.film = E.load; };
+  const E = B.E = { man: 1, type: 'port', load: 0.4, now: 0.4, o2: true, trim: 1, t: 0, hist: [], q: [], film: 0.4, acc: 0, ga: 0 };
+  E.reset = () => { E.man = 1; E.hist = []; E.q = []; E.t = 0; E.trim = 1; E.now = E.film = E.load; };
   E.ms = () => INJ.dead + airMg(E.now) / 14.7 * 0.92 * E.trim / (INJ.q * (E.type === 'di' ? 2.4 : 1));
   E.tick = (dt, run, c) => { if (!B.ready) return; const d = run ? dt : 0, k = E.type, mech = k === 'mech'; E.t += d; E.now += (E.load - E.now) * (1 - Math.exp(-d / 0.12));
-    if (d) { E.film += (E.now - E.film) * (1 - Math.exp(-d / (k === 'di' ? 0.03 : k === 'port' ? 0.16 : 0.3))); const ideal = E.film / E.now, err = mech ? 0.95 + 0.05 * E.now : 0.92 * E.trim; E.afr = clamp(14.7 / (ideal * err), 8, 24); E.q.push([E.t, E.afr]); let seen = null; while (E.q.length && E.q[0][0] < E.t - 0.25) seen = E.q.shift()[1]; if (seen != null) E.seen = seen; if (!mech && E.o2 && E.seen) E.trim = clamp(E.trim + (E.seen > 14.7 ? 1 : -1) * 0.075 * d, 0.8, 1.25); if (!E.o2) E.trim = 1; E.hist.push([E.t, E.afr]); while (E.hist.length > 2 && E.hist[0][0] < E.t - 10) E.hist.shift(); }
+    if (d) { E.film += (E.now - E.film) * (1 - Math.exp(-d / (k === 'di' ? 0.03 : k === 'port' ? 0.16 : 0.3))); const ideal = E.film / E.now, err = mech ? (0.95 + 0.05 * E.now) * 0.93 * E.man : 0.92 * E.trim; E.afr = clamp(14.7 / (ideal * err), 8, 24); E.q.push([E.t, E.afr]); let seen = null; while (E.q.length && E.q[0][0] < E.t - 0.25) seen = E.q.shift()[1]; if (seen != null) E.seen = seen; if (!mech && E.o2 && E.seen) E.trim = clamp(E.trim + (E.seen > 14.7 ? 1 : -1) * 0.075 * d, 0.8, 1.25); if (!E.o2) E.trim = E.man; E.hist.push([E.t, E.afr]); while (E.hist.length > 2 && E.hist[0][0] < E.t - 10) E.hist.shift(); }
     const P = stage.parts, S = stage.state; S.sxThr.home.x = u(mech ? -150 : -205); P.sxThr.rotation.z = -Math.PI / 2 + (8 + 78 * E.now) * Math.PI / 180;
     if (mech) { const a = -0.1 + 0.5 * E.now; P.sxLev.rotation.z = -a; S.sxPlg.home.y = u(5 + 16 * Math.sin(a)); }
     const on = mech ? true : k === 'port' ? c > 560 && c < 560 + 130 * (0.35 + E.now) : c > 60 && c < 60 + 60 * (0.3 + E.now); E.on = on;

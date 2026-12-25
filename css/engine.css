@@ -35,7 +35,6 @@
 .en-goal[hidden] { display: none; }
 .en-goal i { flex: none; width: 22px; height: 22px; display: grid; place-items: center; border: 2px solid var(--muted); border-radius: 50%; color: transparent; transition: background .25s, border-color .25s; } .en-goal svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .en-goal.ok { border-color: #2f9e44; } .en-goal.ok i { background: #2f9e44; border-color: #2f9e44; color: #fff; }
-.en-hand.used i { opacity: .78; } .en-hand.on i, .en-hand:hover i { opacity: 1; background: var(--accent); color: var(--accent-ink); }
 @keyframes enPulse { 50% { transform: scale(1.16); } }
 .en-labels .slab { margin: -10px 0 0 6px; }
 .en-labels .slab.l { margin-left: 0; }
@@ -103,7 +102,8 @@
 .en-heat { display: flex; gap: 2px; margin: 8px 0 12px; } .en-heat i { min-width: 0; padding: 7px 8px; color: #fff; font: 500 .84rem/1.4 var(--font-mono); font-style: normal; } .en-heat b { display: block; font: 500 .72rem var(--font-body); }
 /* 第 5 章：引擎種類的舞台與說明 */
 .en-types { position: absolute; inset: 0; z-index: 6; background: var(--stage-bg); } .en-types[hidden] { display: none; }
-.enlab.types .stage-title { z-index: 7; } .enlab.types .en-bar, .enlab.types .en-view, .enlab.types .en-slow, .enlab.types .en-msg, .enlab.types .en-goal, .enlab.types .en-labels, .enlab.types .en-hand { display: none !important; }
+.enlab.types .stage-title { z-index: 7; } .enlab.types .en-bar, .enlab.types .en-view, .enlab.types .en-slow, .enlab.types .en-msg, .enlab.types .en-labels, .enlab.types .en-hand:not(.eg-h) { display: none !important; }
+.enlab.types .en-goal { z-index: 8; bottom: 78px; }
 .enlab .pfold-btn { z-index: 8; }
 .eg-t { margin: 14px 0 6px; font-size: 1rem; }
 .enlab .eg-pick { margin: 8px 0; } .enlab .eg-pick button, #e-ca button, #e-cb button { padding: 5px 2px; font-size: .8rem; }

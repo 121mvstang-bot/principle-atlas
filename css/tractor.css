@@ -290,3 +290,7 @@ body[data-model="car"] #trflow { display: none; }
   .trc.open.mini .trc-gear, .trc.open.mini .trc-thr, .trc.open.mini [data-hold="bL"], .trc.open.mini [data-hold="bR"], .trc.open.mini .rc-diag { display: none; }
   .trc.open.mini .trc-ped:has(#d-pto) { grid-template-columns: repeat(2, 1fr) !important; }
 }
+
+/* 3D 把手的短標籤：第一次用之前才出現（樣子同 lab-kit.css 的 .hy-grab） */
+.tr-tips { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+.tr-tips span { position: absolute; left: 0; top: 0; background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 2px 10px; font: 600 12px/1.45 var(--font-body, inherit); white-space: nowrap; }

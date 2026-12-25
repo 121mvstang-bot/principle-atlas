@@ -1,6 +1,6 @@
 // 原理圖鑑｜引擎 第 1 章「爆炸與轉動」：密閉燃燒 → 活塞 → 活塞環 → 連桿與曲軸 → 飛輪
-import { Shot, Runner, leakArea, orifice, R, G, P0, RAD, slider } from './engine-core.js?v=1410';
-import { tempColor } from './engine-gas.js?v=1410';
+import { Shot, Runner, leakArea, orifice, R, G, P0, RAD, slider } from './engine-core.js?v=1420';
+import { tempColor } from './engine-gas.js?v=1420';
 import { Color } from 'three';
 const jc = new Color();
 const bar = p => p / 1e5, N0 = 260;

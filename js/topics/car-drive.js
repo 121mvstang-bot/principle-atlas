@@ -6,9 +6,9 @@
 // 兩軸式（LP400 零件手冊第 16 節：primary shaft ×1、secondary shaft ×1、同步器轂 ×3、同步環 ×6）；檔位是狗腿式，上排 R 2 4、下排 1 3 5。
 // 示意（推測）：輸出軸直接往後延伸成傳動軸（手冊另有一對 31／26 齒的傳動齒輪，位置不明，沒有畫）；盤形齒輪無偏置；差速器為限滑式（lambocars、supercarnostalgia），離合器片的片數與排法為示意。
 import * as THREE from 'three';
-import { gearGeo } from './tractor-drive.js?v=1410';
-import * as PG from './part-geo.js?v=1410';
-import { merge, box, cyX, cyY, cyZ, seg, pipe, hex } from './car-geo.js?v=1410';
+import { gearGeo } from './tractor-drive.js?v=1420';
+import * as PG from './part-geo.js?v=1420';
+import { merge, box, cyX, cyY, cyZ, seg, pipe, hex } from './car-geo.js?v=1420';
 
 export const GEAR_I = { '1': 2.256, '2': 1.769, '3': 1.310, '4': 0.990, '5': 0.775, R: -2.134, N: 0 };
 export const FINAL = 4.091;

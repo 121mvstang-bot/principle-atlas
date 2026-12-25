@@ -3,13 +3,13 @@
 // 場景 1 單位 = 0.1 m。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { group as quadModel, driveGeo, matOf } from '../drone/quad-model.js?v=1410';
-import { limitZoom } from './zoom-limit.js?v=1410';
-import * as PG from './part-geo.js?v=1410';
-import { droneKit, plastic } from './drone-kit.js?v=1410';
-import { pcb, addPcb } from './pcb-geo.js?v=1410';
-import { BC, flat } from './board-kit.js?v=1410';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1410';
+import { group as quadModel, driveGeo, matOf } from '../drone/quad-model.js?v=1420';
+import { limitZoom } from './zoom-limit.js?v=1420';
+import * as PG from './part-geo.js?v=1420';
+import { droneKit, plastic } from './drone-kit.js?v=1420';
+import { pcb, addPcb } from './pcb-geo.js?v=1420';
+import { BC, flat } from './board-kit.js?v=1420';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1420';
 
 const $ = id => document.getElementById(id);
 const canvas = $('frcanvas'), stage = canvas.parentElement, info = $('frinfo');

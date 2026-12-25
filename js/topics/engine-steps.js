@@ -189,14 +189,15 @@ export function createEngineSteps(host) {
     const n = Math.max(ENG.idle, ts.rpm || 0), w = n * TAU / 60;
     if (step === 3) { host.fuel.update(es.sub[3], { prep, plot, range, axisDeg, dot }); return; }
     const key = s.k, off0 = a => (Rr + Lr - sOf(a * D2R)) * 1000;
+    const heldL = (l, one) => { const o = host.held && host.held(); return o && (!one || (o.i === 0 && o.k === 'in')) ? Math.max(l, o.l) : l; };   // 手正壓著的氣門
     switch (key) {
       case 'bore': { const φ = (ψ % 360) * D2R, v = armOf(φ) * w;
         put('es-r1', `${fmt(off0(ψ % 360), 1)} mm`); put('es-r2', `${fmt(Math.abs(v), 1)} m/s`); break; }
       case 'crank': put('es-r1', `${fmt(off0(ψ % 360))} mm`); put('es-r2', `${fmt(off0((ψ + 180) % 360))} mm`); break;
-      case 'fire': { const T = host.Tfull(n) * LAB.load / 100, P = T * w; put('es-r1', `${fmt(T)} N·m`); put('es-r2', `${fmt(P / 1000, 1)} kW`); break; }
-      case 'valve': { const l = de ? de.lift(ψ, 'in') : 0, d = de ? de.dims : null;
+      case 'fire': { const T = host.Tfull(n) * LAB.load / 100 * (host.cutK ? host.cutK() : 1), P = T * w; put('es-r1', `${fmt(T)} N·m`); put('es-r2', `${fmt(P / 1000, 1)} kW`); break; }
+      case 'valve': { const l = heldL(de ? de.lift(ψ, 'in') : 0, 1), d = de ? de.dims : null;
         put('es-r1', `${fmt(l * 10, 1)} mm`); put('es-r2', d ? `${fmt((d.RET_Y - d.SEAT_Y) / d.u(1) - l * 10, 1)} mm` : '—'); break; }
-      case 'route': { const l = de ? de.lift(ψ, 'in') : 0; put('es-r1', `${fmt(l * 10 / 1.5, 1)} mm`); put('es-r2', `${fmt(l * 10, 1)} mm`); break; }
+      case 'route': { const l = heldL(de ? de.lift(ψ, 'in') : 0); put('es-r1', `${fmt(l * 10 / 1.5, 1)} mm`); put('es-r2', `${fmt(l * 10, 1)} mm`); break; }
       case 'timing': { const sh = es.shift * 18, lift = de ? de.lift : (a, k) => host.liftOf(((a - sh) % 720 + 720) % 720, k);   // 精細引擎還沒載完：用同一條升程公式先畫
         const gap = a => 90 / (LAB.cr - 1) + (Rr + Lr - sOf(a * D2R)) * 1000, prot = (a, k) => lift(a, k) * 10;
         let mind = 99, at0 = 0; for (let a = 0; a < 720; a += 1) for (const k of ['in', 'ex']) { const v = gap(a) - prot(a, k); if (v < mind) { mind = v; at0 = a; } }

@@ -2,7 +2,7 @@
 // 全部用程式畫出來，沒有模型檔要下載。單位 mm：右 +x、上 +y、機頭 −z；機臂底面 y = 0。輸出時縮成公尺。
 // 機架（8 吋、軸距 367 mm）、馬達 2807、槳 8×3.8、飛控、數傳、接收機沿用原本的尺寸與位置；其餘是一般 FPV 機的通用零件，不代表特定廠牌。
 import * as THREE from 'three';
-import * as G from '../topics/part-geo.js?v=1410';
+import * as G from '../topics/part-geo.js?v=1420';
 
 const { merge, at, poly, rect, circle, slab, turned, rod, tube, alongY, alongZ, loft, plate } = G;
 const TAU = Math.PI * 2, DEG = Math.PI / 180;

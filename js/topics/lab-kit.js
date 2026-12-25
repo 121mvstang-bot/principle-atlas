@@ -7,11 +7,12 @@
 //   剖切：lab.mesh(…, { cut: true })，切掉的範圍由 lab.setCut([平面…]) 決定，切面自動補成淺紅色
 // firstVisit(view, init)：第一次進到這一頁才執行 init（建立 WebGL、模型），沒看過的頁不占繪圖資源
 // plot(canvas, {…})：說明欄的折線圖
+import { createGlow } from './grab.js?v=1420';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1410';
-import { studioEnv, studioLights, lookMat, sectionMat } from './lab-look.js?v=1410';
-import { guardLoop } from './loop-guard.js?v=1410';
+import { limitZoom } from './zoom-limit.js?v=1420';
+import { studioEnv, studioLights, lookMat, sectionMat } from './lab-look.js?v=1420';
+import { guardLoop } from './loop-guard.js?v=1420';
 
 export const fmt = (x, d = 0) => (+x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 // 說明欄常用片段
@@ -23,7 +24,7 @@ export const gloss = rows => `<table class="gloss lab-gloss">${rows.map(([s, d])
 export const term = (id, t) => `<span class="term" data-hl="${id}" title="對應的控制">${t}</span>`;   // 內文提到可調的量：點了讓控制項亮一下
 
 export const prob = t => `<p class="lab-open">${t}</p>`;   // 每一小步的開頭：從讀者看得到的情況講起，不加標籤
-export { onFirstVisit as firstVisit } from '../core/first-visit.js?v=1410';
+export { onFirstVisit as firstVisit } from '../core/first-visit.js?v=1420';
 const C2D = { ink: '#17202b', muted: '#5b6573', line: '#e1e4e9' };
 // plot(canvas, { x: [最小, 最大], y: […], xt, yt: 刻度, xl, yl: 軸名, area: [[x0, x1, 顏色, 文字]], s: [{ p: [[x, y]…], c: 顏色, w, dash, fill 填滿多邊形的顏色（可以沒有 c） }], dots: [[x, y, 顏色]], v: 目前 x })
 export function plot(cv, { x, y, xt = [], yt = [], xl = '', yl = '', area = [], s = [], dots = [], v = null }) {
@@ -89,19 +90,24 @@ export function createLab(o) {
 
   // ---------- 直接拖曳 3D 物件 ----------
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), drags = new Map(), plane = new THREE.Plane(), hitV = new THREE.Vector3(); let cur = null;
+  const glow = createGlow(() => dirty()); let hot = null, hintT = -1;   // 滑過發光；換步後可以抓的零件閃兩下
+  const live = () => [...drags].filter(([o, h]) => shown(o) && (!h.on || h.on())), light = (o, d) => { const k = o ? d.glow || o : null; if (hot === k && hintT < 0) return; hot = k; hintT = -1; glow.level(0.27); glow.set(k ? [].concat(k) : null); };
+  function hint(dt) { if (hintT < 0) return; if (cur || hot) { hintT = -1; return; } const t0 = hintT; hintT += dt; if (t0 < 0.9 && hintT >= 0.9) glow.set(live().map(([o, h]) => h.glow || o).flat()); if (hintT > 0.9) { const u = (hintT - 0.9) / 1.1; glow.level(0.36 * Math.sin(Math.PI * (u % 1)) ** 2); if (u >= 2) { hintT = -1; glow.set(null); } } dirty(); }
   const aim = e => { const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(ndc, camera); };
-  const pick = e => { aim(e); const obs = [...drags.keys()].filter(shown); for (const h of ray.intersectObjects(obs, true)) for (let x = h.object; x; x = x.parent) if (drags.has(x)) return { d: drags.get(x), p: h.point, obj: x }; return null; };
+  const pick = e => { aim(e); const L = new Map(live()); for (const h of ray.intersectObjects([...L.keys()], true)) if (!h.object.userData.line) for (let x = h.object; x; x = x.parent) if (L.has(x)) return { d: L.get(x), p: h.point, obj: x }; return null; };
   const at = e => { aim(e); return ray.ray.intersectPlane(plane, hitV) ? hitV.clone() : null; };
   canvas.addEventListener('pointerdown', e => { if (e.button) return; const h = pick(e); if (!h) return; cur = h.d; controls.enabled = false; canvas.setPointerCapture(e.pointerId);
-    plane.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 0, 1), h.p); if (cur.start) cur.start(h.p.clone(), h.obj); canvas.style.cursor = 'grabbing'; e.stopImmediatePropagation(); dirty(); }, true);
-  canvas.addEventListener('pointermove', e => { if (cur) { const p = at(e); if (p) cur.move(p); dirty(); return; } if (e.buttons || e.pointerType === 'touch') return; const h = pick(e); canvas.style.cursor = h ? h.d.cursor || 'grab' : ''; });
-  for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, () => { if (!cur) return; if (cur.end) cur.end(); cur = null; controls.enabled = true; canvas.style.cursor = ''; dirty(); });
+    plane.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 0, 1), h.p); light(h.obj, h.d); if (cur.start) cur.start(h.p.clone(), h.obj); canvas.style.cursor = 'grabbing'; e.stopImmediatePropagation(); dirty(); }, true);
+  canvas.addEventListener('pointermove', e => { if (cur) { const p = at(e); if (p) cur.move(p); dirty(); return; } if (e.buttons || e.pointerType === 'touch') return; const h = pick(e); if (h || hintT < 0) light(h && h.obj, h && h.d); canvas.style.cursor = h ? h.d.cursor || 'grab' : ''; });
+  canvas.addEventListener('pointerleave', () => { if (!cur && hintT < 0) light(null); });
+  for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, () => { if (!cur) return; if (cur.end) cur.end(); cur = null; light(null); controls.enabled = true; canvas.style.cursor = ''; dirty(); });
 
   // ---------- 鏡頭 ----------
   // o.shot(步驟) → { c: 中心, w, h: 要看到的寬高, dir: 方向 }
-  let tw = null, userCam = false;
+  // o.padR()：右邊被面板蓋住的寬度（px）。畫面往左讓開，取景也照剩下的寬度算
+  let tw = null, userCam = false; const padR = () => o.padR ? Math.min(o.padR(), stage.clientWidth * 0.4) : 0;
   controls.addEventListener('start', () => { userCam = true; });
-  function frame(instant) { const s = o.shot(lab.step, lab); lights.fit(s.c, Math.max(s.w, s.h) * 0.75); const dir = new THREE.Vector3(...(s.dir || [0.25, 0.2, 1])).normalize(), t = Math.tan(camera.fov * Math.PI / 360), asp = camera.aspect || 1;
+  function frame(instant) { const s = o.shot(lab.step, lab); lights.fit(s.c, Math.max(s.w, s.h) * 0.75); const dir = new THREE.Vector3(...(s.dir || [0.25, 0.2, 1])).normalize(), t = Math.tan(camera.fov * Math.PI / 360), pad = padR(), asp = (camera.aspect || 1) * (1 - pad / (stage.clientWidth || 1));
     const d = Math.max(s.h / 2 / t, s.w / 2 / t / asp) * 1.17, p1 = new THREE.Vector3(...s.c); p1.y += d * t * (stage.clientWidth < 620 ? -0.06 : 0.1);   // 上方留給標題，手機改留給下方工具列
     const p = p1.clone().addScaledVector(dir, d); userCam = false;
     if (instant || reduce) { camera.position.copy(p); controls.target.copy(p1); tw = null; } else tw = { k: 0, a: camera.position.clone(), b: p, c: controls.target.clone(), d: p1 }; dirty(); }
@@ -117,11 +123,11 @@ export function createLab(o) {
         ${o.concept ? window.LINK.usedIn(o.concept) : ''}</div>
       <div class="step-nav"><button type="button" class="tool-btn" data-s="${k - 1}" ${k ? '' : 'disabled'}>← 上一步</button><button type="button" class="tool-btn primary" data-s="${k + 1}" ${k < n - 1 ? '' : 'disabled'}>${k < n - 1 ? '下一步：' + o.steps[k + 1].s + ' →' : '最後一步'}</button></div>`;
     
-    if (window.PANEL) window.PANEL.dress(info, { layer: window.TOPIC_REG.VIEWS[o.view].layer, concept: o.concept, here: o.title, steps: o.steps.map(s => s.t), k, go });
+    if (window.PANEL) window.PANEL.dress(info, { layer: window.TOPIC_REG.VIEWS[o.view].layer, concept: o.concept, here: o.title, steps: o.steps.map(s => s.t), k, go, ...(o.panel ? o.panel(k, go) : {}) });   // o.panel：分章的頁面（cross-lab.js）自己給節號、跨章的上下步
     info.scrollTop = 0; if (window.MSHEET) window.MSHEET.shown(); }
   info.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b && !b.disabled) { go(+b.dataset.s); return; }
     const t = e.target.closest('[data-hl]'), c = t && q(t.dataset.hl); if (c) { const w = c.closest('.ctl, .lab-seg'); w.classList.add('hl'); w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); setTimeout(() => w.classList.remove('hl'), 1200); } });
-  function go(k, instant) { lab.step = Math.max(0, Math.min(o.steps.length - 1, k)); sync = []; render(); o.enter(lab.step, lab); frame(instant); }
+  function go(k, instant) { lab.step = Math.max(0, Math.min(o.steps.length - 1, k)); sync = []; light(null); render(); o.enter(lab.step, lab); if (!reduce && drags.size) hintT = 0; frame(instant); }
   // 綁定滑桿：bind('id', 目前值, 顯示文字, 改變時)
   function bind(id, get, show, set) { const el = q(id); if (!el) return; const out = q('o-' + id), up = () => { el.value = get(); out.textContent = show(get()); }; up(); el.addEventListener('input', () => { set(+el.value); up(); dirty(); }); sync.push(up); }
   function bindSeg(id, get, set) { const el = q(id); if (!el) return; const up = () => el.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(get())))); up(); el.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { set(b.dataset.v); up(); dirty(); } }); sync.push(up); }
@@ -131,15 +137,16 @@ export function createLab(o) {
   // ---------- 迴圈：有動畫、鏡頭移動或 dirty() 才重畫 ----------
   let need = 3; const dirty = () => { need = 3; };
   controls.addEventListener('change', dirty); canvas.addEventListener('webglcontextrestored', dirty); new MutationObserver(dirty).observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] });
-  function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); stage.classList.toggle('narrow', w < 620); camera.aspect = w / h; camera.updateProjectionMatrix(); outline.uniforms.res.value.set(w, h); outline.uniforms.px.value = w < 620 ? 0.5 : 0.8; if (!userCam) frame(true); dirty(); }
-  const lab = { THREE, scene, camera, renderer, stage, info, step: 0, q, put, mesh, swap, mat, setCut, cutExtra, label, bind, bindSeg, go, frame, dirty, reduce, active,
-    sync: () => sync.forEach(f => f()), drag: (obj, h) => { drags.set(obj, h); return obj; }, get dragging() { return cur; } };
+  function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); stage.classList.toggle('narrow', w < 620); camera.aspect = w / h; { const pad = padR(); if (pad) camera.setViewOffset(w, h, pad / 2, 0, w, h); else if (camera.view) camera.clearViewOffset(); } camera.updateProjectionMatrix(); outline.uniforms.res.value.set(w, h); outline.uniforms.px.value = w < 620 ? 0.5 : 0.8; if (!userCam) frame(true); dirty(); }
+  const lab = { THREE, scene, camera, renderer, stage, info, step: 0, q, put, mesh, swap, mat, matCut, setCut, cutExtra, label, bind, bindSeg, go, frame, dirty, reduce, active,
+    sync: () => sync.forEach(f => f()), drag: (obj, h) => { drags.set(obj, h); return obj; }, get dragging() { return cur; }, live };
+  (window.LABS ||= {})[o.view] = lab;   // 測試用
   function take() { if (!active()) return; const p = window.LINK.take(o.view); resize(); if (p && p.step != null) go(+p.step || 0, true); dirty(); }
   lab.start = () => { new ResizeObserver(resize).observe(stage); go(0, true); resize(); addEventListener('hashchange', () => setTimeout(take, 0)); take();
     const clock = new THREE.Clock();
     guardLoop(renderer, canvas, () => { const dt = Math.min(clock.getDelta(), 0.05); if (document.hidden || !active()) return;
       if (tw) { tw.k = Math.min(1, tw.k + dt / 0.8); const e = 1 - (1 - tw.k) ** 3; camera.position.lerpVectors(tw.a, tw.b, e); controls.target.lerpVectors(tw.c, tw.d, e); if (tw.k >= 1) tw = null; dirty(); }
-      controls.update(); if (o.tick(dt, lab)) dirty(); if (!need) return; need--;
+      controls.update(); if (o.tick(dt, lab)) dirty(); hint(dt); glow.sync(); if (!need) return; need--;
       renderer.setClearColor(document.documentElement.dataset.mode === 'dark' ? 0x161b22 : 0xffffff, 1); renderer.render(scene, camera); drawLabels(); }); };
   return lab;
 }

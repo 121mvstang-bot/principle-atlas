@@ -202,7 +202,7 @@ export function buildCoolDetail({ M, P, cylX }) {
   spring.position.set(TH.x, SY - 0.17, TH.z);
   add(M(new THREE.CylinderGeometry(0.012, 0.012, 0.13, 8).translate(TH.x, SY + 0.055, TH.z), STEEL, 'cooling'), '節溫器頂桿');
   return {
-    names,
+    names, parts: { valve },
     tick(fanAng, open) {
       imp.rotation.x = fanAng;
       const lift = 0.05 * Math.max(0, Math.min(1, open));      // 閥片升程（示意；實機約 8 mm）

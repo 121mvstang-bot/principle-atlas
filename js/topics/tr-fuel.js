@@ -2,7 +2,7 @@
 // 每一小步只點亮一段油路（FUEL_ROUTE，tr-tra.js 的示意走線）：粗一圈的亮管＋沿流向前進的亮點；高壓油管只在該缸噴油時亮。
 // 小步的切換、按鈕、鏡頭沿用 engine-steps.js（SUBS[3]）；這裡只放內容、3D 疊層與路線圖。壓力與油量為估計值；第 2 步旁邊的放大柱塞為示意。
 import * as THREE from 'three';
-import { FUEL_ROUTE, FUEL_COL, INJ_X, PLG_X, filletCurve } from './tr-tra.js?v=1410';
+import { FUEL_ROUTE, FUEL_COL, INJ_X, PLG_X, filletCurve } from './tr-tra.js?v=1420';
 
 const D2R = Math.PI / 180, OFF = [0, 540, 180, 360], RHO = 0.84;   // 各缸點火角；柴油密度 kg/L（估計值）
 const COL = { lp: '#ffb000', hp: '#ff2fa0', ret: '#35c46f' };
@@ -18,7 +18,8 @@ export function createFuelSteps(host) {
     const m = new THREE.MeshBasicMaterial({ color: '#ffffff' }), geo = new THREE.SphereGeometry(r * 1.75, 12, 8), rim = new THREE.MeshBasicMaterial({ color: '#1c2a3a', side: THREE.BackSide }), rg = new THREE.SphereGeometry(r * 2.15, 12, 8);
     const dots = Array.from({ length: n }, () => { const d = new THREE.Mesh(geo, m); d.add(new THREE.Mesh(rg, rim)); g.add(d); return d; });
     g.add(tube); g.traverse(o => { o.raycast = () => {}; o.userData.noPick = true; }); g.visible = false;
-    return { g, dots, c, at(s) { dots.forEach((d, i) => d.position.copy(c.getPointAt(mod(s + i / n, 1)))); } }; };
+    return { g, dots, c, m0: m, at(s) { dots.forEach((d, i) => d.position.copy(c.getPointAt(mod(s + i / n, 1)))); } }; };
+  let airA = 0; const hole = new THREE.MeshBasicMaterial({ color: '#8fc7f0', transparent: true, opacity: 0.55 }), dotM = s => s.m0;   // 空氣泡
   const S = { lp1: stretch(FUEL_ROUTE.lp1, COL.lp, 0.1, 0.038, 9), lp2: stretch(FUEL_ROUTE.lp2, COL.lp, 0.1, 0.038, 16), lp3: stretch(FUEL_ROUTE.lp3, COL.lp, 0.1, 0.038, 16), ret: stretch(FUEL_ROUTE.ret, COL.ret, 0.07, 0.027, 7) };
   const HP = FUEL_ROUTE.hp.map(p => stretch(p, COL.hp, 0.08, 0.032, 3));
   let sub = -1, run = 0, last = null;
@@ -44,10 +45,10 @@ export function createFuelSteps(host) {
   const dur = () => 8 + LAB.q * 0.35;                                         // 噴油期（°）隨油量變長（估計值）
   const show = k => { sub = k; G.visible = k >= 0; S.lp1.g.visible = S.lp2.g.visible = k === 0; S.lp3.g.visible = big.g.visible = k === 1; S.ret.g.visible = k === 2; last = null; };
   function tick() {
-    if (sub < 0) return; const th = ts.theta, d = last == null ? 0 : mod(th - last + 360, 720) - 360; last = th; if (Math.abs(d) < 90) run = mod(run + d / 720, 1);
+    if (sub < 0) return; const th = ts.theta, d = last == null ? 0 : mod(th - last + 360, 720) - 360; last = th; if (Math.abs(d) < 90) run = mod(run + d / 720 * (sub === 0 ? 1 - airA : 1), 1);
     for (const k in S) if (S[k].g.visible) S[k].at(run);
     if (sub === 1) { const e = mod(mod(th, 720) - OFF[0] + LAB.inj + 40, 720), l = e < 200 ? Math.sin(Math.PI * e / 200) ** 2 : 0; if (big.set(LAB.q, l, inj(0) < dur())) host.markDirty(); }
-    HP.forEach((h, i) => { const e = inj(i), on = sub === 2 && e < dur(); h.g.visible = on; if (on) h.at(e / dur() * 0.33); });
+    HP.forEach((h, i) => { const e = inj(i), on = sub === 2 && e < dur() && !(host.cut && host.cut(i)); h.g.visible = on; if (on) h.at(e / dur() * 0.33); });
   }
   const firing = () => { for (let i = 0; i < 4; i++) if (inj(i) < dur()) return i; return -1; };
 
@@ -81,9 +82,10 @@ export function createFuelSteps(host) {
     g.textAlign = 'left'; g.font = '10.5px "Noto Sans TC", sans-serif'; g.fillStyle = FUEL_COL.lp; g.fillText('低壓', X(0) + 14, 11); g.fillStyle = FUEL_COL.hp; g.fillText('高壓', X(3) + 14, 11); }
   function update(k, H) {
     tick(); const n = Math.max(ENG.idle, ts.rpm || 0), rt = H.prep('es-rt'); if (rt) drawRoute(rt, k);
-    if (k === 0) put('es-r1', `${fmt(LAB.q * 1e-6 * 2 * n * 60 / RHO, 1)} L/h`);
+    if (k === 0) put('es-r1', `${fmt(ts.run ? LAB.q * 1e-6 * 2 * n * 60 / RHO : 0, 1)} L/h`);
     if (k === 1) put('es-r1', `約 ${fmt(effMM(LAB.q), 1)} mm`);
     if (k === 2) { const f = firing(); put('es-r1', `${fmt(n / 120, 1)} 次`); put('es-r2', f < 0 ? '—' : `第 ${f + 1} 缸`); }
   }
-  return { subs, update, show, get sub() { return sub; } };
+  return { subs, update, show, get sub() { return sub; }, firing, big: () => big.g, nudge(d) { run = mod(run + d, 1); },
+    air(a) { if (a === airA) return; airA = a; for (const k of ['lp1', 'lp2']) S[k].dots.forEach((d, i) => { const e = (i * 0.618) % 1 < a; d.scale.setScalar(e ? 1.5 : 1); d.material = e ? hole : dotM(S[k]); }); } };
 }

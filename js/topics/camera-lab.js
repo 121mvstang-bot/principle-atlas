@@ -3,12 +3,12 @@
 // 相機前方畫出視野錐（view frustum），遠處放幾棵樹與房子當參考。說明欄的「預覽」是 2D 畫布模擬的相機畫面。
 // 1 單位 = 10 mm。換步驟只移動鏡頭、開關圖層。
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1410';
-import { droneKit } from './drone-kit.js?v=1410';
-import { realQuad, farSkip, treeGeo, house as makeHouse, turf, lat as lathe, up, SPIN } from './drone-scene.js?v=1410';
+import * as PG from './part-geo.js?v=1420';
+import { droneKit } from './drone-kit.js?v=1420';
+import { realQuad, farSkip, treeGeo, house as makeHouse, turf, lat as lathe, up, SPIN } from './drone-scene.js?v=1420';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1410';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1410';
+import { limitZoom } from './zoom-limit.js?v=1420';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1420';
 
 const $ = id => document.getElementById(id);
 const canvas = $('camcanvas'), stage = canvas.parentElement, info = $('caminfo');

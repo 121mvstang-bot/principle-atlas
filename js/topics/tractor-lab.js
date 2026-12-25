@@ -4,35 +4,37 @@
 // 3D 引擎的活塞、連桿、曲軸尺寸沿用原本的模型比例（GEO），不跟著 ENG 縮小。
 // 3D 引擎內部依這組尺寸換算；連桿長 180 mm 為估計值（原廠未公開），選這個長度讓活塞上死點不穿出缸體頂面（和缸頭、缸套幾何相容）。
 import * as THREE from 'three';
-import { guardLoop } from './loop-guard.js?v=1410';
+import { guardLoop } from './loop-guard.js?v=1420';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { loadTractor, UNIT, buildLeftSide, THR, INJ_WIN, HYDP, HROD, SBOX } from './tractor-model.js?v=1410';
-import * as DT from './tractor-drive.js?v=1410';
-import * as TRC from './tr-trc.js?v=1410';   // 12/22 trc：3.3 差速器、3.4 最終減速與煞車、3.6 PTO 的零件細節與小步
-import { loadDrivetrain, loadEngine, applyCad } from './tr-cad.js?v=1410';   // 12/22：傳動系 CAD 零件（資料和模型一起延後載入）
-import { loadMisc } from './tr-cad.js?v=1410';
-import { MISC_STEPS, prepare as prepMisc, kit as miscKit } from './tr-misc.js?v=1410';   // 12/22：PTO、鼓煞、液壓、轉向 CAD 零件（畫面出來後才下載）
-import * as TL from './tractor-tools.js?v=1410';
-import * as FD from './tractor-field.js?v=1410';   // 駕駛模式的田區場景與作業效果
-import { createQuality } from './drive-quality.js?v=1410';   // 駕駛模式的自動畫質
-import { createLight } from './drive-light.js?v=1410';   // 駕駛模式的曳引機輕量版（合併、簡化、剔除看不到的零件）
-import * as LOOK from './mach-look.js?v=1410';   // 分色／實際外觀切換（和汽車共用）
-import * as MP from './mach-pick.js?v=1410';     // 零件點選與零件介紹面板（和汽車共用）
-import * as MI from './mach-intro.js?v=1410';    // 讀取進度、就緒淡入、開場運鏡（和汽車共用）
-import * as ML from './mach-light.js?v=1410';   // 12/11：均勻打光、地面陰影
-import * as MS from './mach-settings.js?v=1410';   // 12/10：「顯示設定」浮動面板（和汽車共用）
-import * as MO from './mach-orbit.js?v=1410';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和汽車共用）
-import * as MT from './mach-tour.js?v=1410';     // 12/11：「自動講解」播放器（和汽車共用）
-import * as TT from './tractor-tour.js?v=1410';  // 曳引機的講解腳本（先做 1.1、1.2）
-import { tractorFlow } from './tractor-flow.js?v=1410';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、液壓油、齒輪油
-import { createTrbSteps } from './tr-trb-steps.js?v=1410';   // 12/22 幫手 trb：3.1 離合器、3.2 變速箱小步
-import { createSteerPedal } from './tr-tre.js?v=1410';   // 12/22 幫手 tre：5.1 轉向、5.2 踏板的小步與 3D 補件
-import { createTyreLab } from './tr-trf.js?v=1410';   // 12/22 幫手 trf：6.1 車輪與輪胎的小步與 3D 補件（土槽、配重、輪距、氣嘴）
-import { createHydDetail, VALVE } from './tr-trd.js?v=1410';   // 12/22 幫手 trd：4.1–4.3 的小步、齒輪泵剖面、控制閥與釋壓閥、油缸細節
-import * as TRA from './tr-tra.js?v=1410';   // 12/22 幫手 tra：2.4 水泵／節溫器剖面、2.5 起動馬達剖面
-import { createEngineSteps } from './engine-steps.js?v=1410';   // 12/11：2.1、2.2 一步一步組引擎（小步、拖桿、p–V 圖）；精細引擎模型在 engine-detail.js（進入第 2 章才載入）
-import { createFuelSteps } from './tr-fuel.js?v=1410';   // 2.3 跟著柴油走的小步
+import { LIFT as TM_LIFT, loadTractor, UNIT, buildLeftSide, THR, INJ_WIN, HYDP, HROD, SBOX } from './tractor-model.js?v=1420';
+import * as DT from './tractor-drive.js?v=1420';
+import * as TRC from './tr-trc.js?v=1420';   // 12/22 trc：3.3 差速器、3.4 最終減速與煞車、3.6 PTO 的零件細節與小步
+import { loadDrivetrain, loadEngine, applyCad } from './tr-cad.js?v=1420';   // 12/22：傳動系 CAD 零件（資料和模型一起延後載入）
+import { loadMisc } from './tr-cad.js?v=1420';
+import { MISC_STEPS, prepare as prepMisc, kit as miscKit } from './tr-misc.js?v=1420';   // 12/22：PTO、鼓煞、液壓、轉向 CAD 零件（畫面出來後才下載）
+import * as TL from './tractor-tools.js?v=1420';
+import * as FD from './tractor-field.js?v=1420';   // 駕駛模式的田區場景與作業效果
+import { createQuality } from './drive-quality.js?v=1420';   // 駕駛模式的自動畫質
+import { createLight } from './drive-light.js?v=1420';   // 駕駛模式的曳引機輕量版（合併、簡化、剔除看不到的零件）
+import * as LOOK from './mach-look.js?v=1420';   // 分色／實際外觀切換（和汽車共用）
+import * as MP from './mach-pick.js?v=1420';     // 零件點選與零件介紹面板（和汽車共用）
+import * as MI from './mach-intro.js?v=1420';    // 讀取進度、就緒淡入、開場運鏡（和汽車共用）
+import * as ML from './mach-light.js?v=1420';   // 12/11：均勻打光、地面陰影
+import * as MS from './mach-settings.js?v=1420';   // 12/10：「顯示設定」浮動面板（和汽車共用）
+import * as MO from './mach-orbit.js?v=1420';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和汽車共用）
+import * as MT from './mach-tour.js?v=1420';     // 12/11：「自動講解」播放器（和汽車共用）
+import * as TT from './tractor-tour.js?v=1420';  // 曳引機的講解腳本（先做 1.1、1.2）
+import { tractorFlow } from './tractor-flow.js?v=1420';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、液壓油、齒輪油
+import { createTrbSteps } from './tr-trb-steps.js?v=1420';   // 12/22 幫手 trb：3.1 離合器、3.2 變速箱小步
+import { createSteerPedal } from './tr-tre.js?v=1420';   // 12/22 幫手 tre：5.1 轉向、5.2 踏板的小步與 3D 補件
+import { createTyreLab } from './tr-trf.js?v=1420';   // 12/22 幫手 trf：6.1 車輪與輪胎的小步與 3D 補件（土槽、配重、輪距、氣嘴）
+import { createHydDetail, VALVE } from './tr-trd.js?v=1420';   // 12/22 幫手 trd：4.1–4.3 的小步、齒輪泵剖面、控制閥與釋壓閥、油缸細節
+import * as TRA from './tr-tra.js?v=1420';   // 12/22 幫手 tra：2.4 水泵／節溫器剖面、2.5 起動馬達剖面
+import { createEngineSteps } from './engine-steps.js?v=1420';   // 12/11：2.1、2.2 一步一步組引擎（小步、拖桿、p–V 圖）；精細引擎模型在 engine-detail.js（進入第 2 章才載入）
+import { createFuelSteps } from './tr-fuel.js?v=1420';   // 2.3 跟著柴油走的小步
+import { createGrab } from './tr-grab.js?v=1420';   // 12/25：3D 裡直接抓零件
+import { HX, engineHands } from './tr-hands.js?v=1420';
 
 const $ = id => document.getElementById(id);
 const canvas = $('trcanvas'), stage = canvas.parentElement, info = $('trinfo');
@@ -1329,6 +1331,7 @@ function liftOf(ψ, k) {   // 0–1
   const w = k === 'in' ? win(ψ, 360 - VT.ivo, 540 + VT.ivc) : win(ψ, 180 - VT.evo, 360 + VT.evc);
   return w < 0 ? 0 : Math.sin(Math.PI * w) ** 2;
 }
+const SOOT = new THREE.Color('#2b2724');
 function poseEngine(th) {
   crank.rotation.x = th * D2R; fly.rotation.x = th * D2R;
   CYL_X.forEach((x, i) => {
@@ -1337,11 +1340,12 @@ function poseEngine(th) {
     const crown = ypin + PIN_UP, ψ = phaseOf(i, th), s = STROKE(ψ);
     gas[i].position.y = crown; gas[i].scale.y = Math.max(0.01, DECK - crown);
     const c = gas[i].material.color;
-    if (s === 'pow') { c.copy(gasCol.pow).lerp(gasCol.ex, Math.min(1, ψ / 150 + (1 - LAB.load / 100) * 0.6)); gas[i].material.opacity = (0.65 - 0.25 * ψ / 180) * (0.45 + 0.55 * LAB.load / 100); }   // 2.1 負載：噴油少，燃燒氣體顏色淡
+    if (s === 'pow' && HX.cut[i]) { c.copy(gasCol.comp); gas[i].material.opacity = 0.25; }   // 斷油的缸：不燒
+    else if (s === 'pow') { const rich = ts.step === 3 ? Math.max(0, Math.min(1, (LAB.q - 38) / 20)) : 0; c.copy(gasCol.pow).lerp(gasCol.ex, Math.min(1, ψ / 150 + (1 - LAB.load / 100) * 0.6)); gas[i].material.opacity = (0.65 - 0.25 * ψ / 180) * (0.45 + 0.55 * LAB.load / 100); if (rich) { c.lerp(SOOT, rich * 0.85); gas[i].material.opacity += 0.25 * rich; } }   // 2.1 負載：噴油少，燃燒氣體顏色淡
     else { c.copy(gasCol[s]); gas[i].material.opacity = s === 'comp' ? 0.35 + 0.3 * (ψ - 540) / 180 : 0.4; }
     if (FLW && FLW.on && !FLW.shown('air') && !FLW.shown('exh')) gas[i].material.opacity = 0;   // 流體外觀：進氣、排氣都隱藏時，汽缸內的氣體色塊也不畫
     const inj = win(ψ, 720 - INJ.start, 720 - INJ.start + INJ.dur);
-    spray[i].visible = ts.run && inj >= 0 && (!FOCUS[ts.step] || FOCUS[ts.step].includes('fuel')) && !(FLW && FLW.on);   // 流體外觀不畫 2.3 的橘色噴油錐（高壓油管在噴油時亮起已表示噴油）
+    spray[i].visible = ts.run && !HX.cut[i] && inj >= 0 && (!FOCUS[ts.step] || FOCUS[ts.step].includes('fuel')) && !(FLW && FLW.on);   // 流體外觀不畫 2.3 的橘色噴油錐（高壓油管在噴油時亮起已表示噴油）
     if (spray[i].visible) { const k = Math.sqrt(Math.max(0.05, LAB.q) / 41); spray[i].scale.set(k, (0.4 + inj) * k, k); }   // 2.3 噴油量：錐形大小約和 √q 成正比（示意）
   });
   cam.rotation.x = th / 2 * D2R;
@@ -1354,7 +1358,8 @@ function poseEngine(th) {
     if (Math.round(D) !== v.D) { v.D = Math.round(D); v.lobe.geometry = lobeGeo(D); const h = v.lobe.children.find(c => c.isMesh); if (h) h.geometry = (lobeHull[v.D] ||= hullGeoOf(v.lobe.geometry)); }
     v.lobe.rotation.x = -(OFF[v.i] + (v.k === 'in' ? peakIn() : peakEx())) / 2 * D2R;   // 凸輪鼻在升程最大時正好朝上頂住挺桿（凸輪軸轉速 = 曲軸 ÷ 2）
   }
-  if (model.fan) model.fan.rotation.x = -th * LAB.fan * D2R;   // 2.4 皮帶速比滑桿
+  { let d = th - (HX.th0 ?? th); if (d < -720) d += 1440; HX.th0 = th; HX.fanA = (HX.fanA || 0) + (Math.abs(d) < 360 ? d : 0) * LAB.fan * HX.beltA; }   // 皮帶掉了就停
+  if (model.fan) model.fan.rotation.x = -HX.fanA * D2R;   // 2.4 皮帶速比滑桿
   // 起動馬達小齒輪：只在起動中（咬住齒圈）才轉，和齒圈外嚙合所以反向，視覺齒數比 60：10；每幀最多轉 0.45 rad（實速時不會快到閃爍）。
   // 引擎發動後小齒輪退出、馬達停（單向離合器），不再跟著轉
   sumpParts.lid.visible = !(ts.cut && !ts.drive);   // 油底殼開窗：和缸體開窗（WU.uOn）同步，剖切關閉或駕駛模式時蓋上
@@ -1365,9 +1370,9 @@ function poseEngine(th) {
   let dθ = th - (ts.pinTh ?? th); if (dθ < -720) dθ += 1440; ts.pinTh = th;
   if (ts.crankT > 0) pinion.rotation.x += Math.max(-0.45, Math.min(0.45, -dθ * 6 * D2R));
   pinion.position.x += ((ts.crankT > 0 ? 0 : PIN_OUT) - pinion.position.x) * 0.25;   // 推出咬合／退回前端蓋
-  TRA_ST.tick(pinion.position.x, ts.crankT > 0, ts.run); TRA_CO.tick(-th * LAB.fan * D2R, CW.o);   // 12/22 tra：撥叉／柱塞／電樞、水泵葉輪（同風扇）、節溫器閥片
+  TRA_ST.tick(pinion.position.x, ts.crankT > 0, ts.run); TRA_CO.tick(-HX.fanA * D2R, CW.o);   // 12/22 tra：撥叉／柱塞／電樞、水泵葉輪（同風扇）、節溫器閥片
   { const k = ts.open && !ts.drive && ts.step === 16 && TRD ? TRD.at(16) : 0; QUAD.knob.visible = k < 2; QUAD.q.visible = k !== 3; for (const h of model.parts.hitch || []) h.visible = k !== 3; }   // 4.1 控制閥小步收起球頭短桿、釋壓閥小步收起整片扇形板與原模型同一處的橘色零件（hitch 群組）：正好擋在鏡頭前
-  if (DE && DE.mix > 0) DE.pose(th);   // 12/11：第 2 章精細引擎（同一曲軸角；燃燒室氣體與噴油錐改跟它的活塞與預燃室）
+  if (DE && DE.mix > 0) { DE.P.hold = HX.hand; DE.pose(th); }   // 12/11：第 2 章精細引擎（同一曲軸角；燃燒室氣體與噴油錐改跟它的活塞與預燃室）
 }
 // 連桿角度修正：連桿從曲柄銷指向活塞銷
 function fixRods(th) {
@@ -1435,7 +1440,7 @@ function crankCalc() {   // 起動馬達穩態：V − I R = k ω、k I = T ÷ i
   return { I, n: w * 60 / TAU / ST.i, Tm, ok: w * 60 / TAU / ST.i >= ST.nMin };
 }
 function heatCalc(n) {   // 冷卻：燃料功率 × 28% → 散熱器；空氣側 Q = ε ρ V̇ c_p (T_水 − T_氣)
-  const P = Tfull(n) * LAB.load / 100 * n * TAU / 60, Qc = P / Math.max(0.05, eta) * 0.28, Vair = AIR.flow * (n * LAB.fan) / (ENG.rated * FAN);
+  const P = Tfull(n) * LAB.load / 100 * n * TAU / 60, Qc = P / Math.max(0.05, eta) * 0.28, Vair = AIR.flow * (n * LAB.fan) / (ENG.rated * FAN) * (1 - 0.93 * HX.clog) * (0.06 + 0.94 * HX.belt);
   return { P, Qc, Vair, Tw: LAB.amb + Qc / (AIR.eps * AIR.rho * Math.max(0.05, Vair) * AIR.cp) };
 }
 // 12/04 W1：暖機模擬（估計值）。引擎＋冷卻水當成一個熱容 C：C dT/dt = Q_冷卻水 − 節溫器開度 × ε ρ V̇ c_p (T − T_氣) − h (T − T_氣)。
@@ -1443,12 +1448,12 @@ function heatCalc(n) {   // 冷卻：燃料功率 × 28% → 散熱器；空氣�
 // 模擬時間比實際快 CWP.k 倍（實際怠速暖機約 8 分鐘 → 畫面上約半分鐘）；「快轉暖機」再快 CWP.fast 倍，節溫器打開就自動停。播放暫停時水溫也停（慢動作不影響：暖機以秒到分鐘計）
 const CWP = { C: 120e3, h: 25, t0: 82, t1: 92, k: 20, fast: 10 };   // 熱容 J/K（約 14 L 冷卻水＋部分缸體鑄鐵）、自然散熱 W/K、節溫器開始／全開 °C、時間倍率（估計值）
 const CW = { T: LAB.amb, Tr: LAB.amb, o: 0, fast: false, last: 0 };
-const cwOpen = T => Math.max(0, Math.min(1, (T - CWP.t0) / (CWP.t1 - CWP.t0)));
+const cwOpen = T => HX.stat ?? Math.max(0, Math.min(1, (T - CWP.t0) / (CWP.t1 - CWP.t0)));
 function coolStep() {
   const now = performance.now(), dt = CW.last ? Math.min(0.5, (now - CW.last) / 1000) : 0; CW.last = now;   // 自己的時鐘：靜止時主迴圈每 250 ms 才跑一次
   if (!dt || ts.sf === 0) return;
   const run = ts.run && ts.crankT <= 0, h = run ? heatCalc(Math.max(ENG.idle, ts.rpm)) : null, K = h ? AIR.eps * AIR.rho * h.Vair * AIR.cp : 0, A = LAB.amb;
-  for (let s = dt * CWP.k * (CW.fast ? CWP.fast : 1); s > 0; s -= 2) {
+  for (let s = dt * CWP.k * (CW.fast ? CWP.fast : HX.fast); s > 0; s -= 2) {
     const d = Math.min(s, 2); CW.o = cwOpen(CW.T);
     CW.T += ((h ? h.Qc : 0) - CW.o * K * (CW.T - A) - CWP.h * (CW.T - A)) / CWP.C * d;
     CW.Tr += (CW.o * (CW.T - CW.Tr) / 15 + (A - CW.Tr) / (run ? 300 : 1500)) * d;   // 水箱裡的水：節溫器開了才換成引擎的熱水；關著時被風扇（或自然對流）慢慢吹涼
@@ -1641,9 +1646,9 @@ const gl = (k, label) => `<a href="#machinery" data-goto="machinery:${k}">${labe
 // ---------- 12/11：第 2 章精細引擎（engine-detail.js，進入第 2 章才動態載入）與 2.1、2.2 的小步（engine-steps.js） ----------
 var DE = null, deLoading = false, pumpOld = null;   // var：render()、poseEngine() 在這之前就可能被呼叫
 const ENG_CH = new Set([1, 2, 3, 4, 5]);   // 2.1–2.5
-const FUEL = createFuelSteps({ P, LAB, ts, ENG, fmt, put, DECK, markDirty: () => markDirty() });   // 2.3 的小步（tr-fuel.js）
+const FUEL = createFuelSteps({ cut: i => HX.cut[i], P, LAB, ts, ENG, fmt, put, DECK, markDirty: () => markDirty() });   // 2.3 的小步（tr-fuel.js）
 const COOL_LAB = () => [['水箱（剖開）', [-1.23, 0.2, 1.15]], ['風扇', model.fanC.toArray()], ['水泵', [-2.05, -0.6, 0.4]], ['上水管', [-1.65, 0.9, -0.05]], ['下水管（鋼管）', [-1.8, -1.8, -1.1]]];
-const ES = createEngineSteps({ fuel: FUEL, coolLabels: COOL_LAB, TRA_SHOTS: TRA.TRA_SHOTS, info, q, put, fmt, ts, LAB, VT, ENG, Tfull: n => Tfull(n), liftOf: (a, k) => liftOf(a, k), de: () => (DE && DE.mix > 0.5 ? DE : null),
+const ES = createEngineSteps({ held: () => HX.hand, cutK: () => 1 - HX.cut.reduce((a, b) => a + b, 0) * 0.29, fuel: FUEL, coolLabels: COOL_LAB, TRA_SHOTS: TRA.TRA_SHOTS, info, q, put, fmt, ts, LAB, VT, ENG, Tfull: n => Tfull(n), liftOf: (a, k) => liftOf(a, k), de: () => (DE && DE.mix > 0.5 ? DE : null),
   fly: s => flyShot(s), setTheta: a => { ts.theta = ((a % 720) + 720) % 720; markDirty(); }, setThr: v => setThr(v), markDirty: () => markDirty(),
   setIso: f => { if (String(f) !== String(ts.iso)) { ts.iso = f; applyFocus(); } },
   focus: () => applyFocus(), hl: gk => { if (!PK) return; const g = gk && PK.groups().get(gk); PK.select(g ? gk : null); },
@@ -1674,7 +1679,7 @@ function groupPumpOld() {
 function loadDE() { if (DE || deLoading) return; deLoading = true;
     // CAD 零件（約 700 KB）和模組同時下載；失敗或 20 秒內沒到就用 engine-detail.js 的程序幾何。這段時間畫面留在簡化引擎
     const eng = Promise.race([loadEngine(), new Promise((_, no) => setTimeout(() => no(new Error('逾時')), 20000))]).catch(e => { console.warn('引擎 CAD 載入失敗，改用程序幾何', e); return null; });
-    Promise.all([import('./engine-detail.js?v=1410'), eng]).then(([m, eng]) => {
+    Promise.all([import('./engine-detail.js?v=1420'), eng]).then(([m, eng]) => {
       const ctx = { M, P, toon, hullGeo: g => hullGeoOf(g), CR, CYL_X, DECK, HEAD_TOP, CAM, ROCK, FLY_X, FLY_R, PIN, OFF, VT, UNIT, gas, spray, cad: model.cad, cr: () => LAB.cr, cutOn: () => ts.cut && !ts.drive, injAdv: () => INJ.start, showPre: () => ts.open && !ts.drive && ts.step === 3 && ES.state.sub[3] === 2,
         coverOn: () => { const it = (bySys.engacc || []).find(x => x.mesh.userData.key === 'engine_acc'); return !!it && it.mesh.visible && it.mesh.material !== ghostMat && it.mesh.material !== ghostCut && !LOOK.isFlowGhost(it.mesh.material); },
         isGhost: mat => mat === ghostMat || mat === ghostCut || LOOK.isFlowGhost(mat) || !!(ORB && ORB.isFade(mat)) };
@@ -1696,6 +1701,11 @@ function engSwap(dt) {
 }
 TRD = createHydDetail({ THREE, M, hyd, HYDP, HK, HY, pist, q, fmt, info, goShot: () => { applyFocus(); goShot(); }, mergeGeometries, liftGeo, VEH, plowDraft: TL.TOOLS.plow.draft, ui: () => ({ ctl, labSeg, labRpm, res }), hasTool: () => !!toolSoon(), tool: (k, only) => { if (LAB.tool === 'none' || (only && LAB.tool !== k)) { LAB.tool = k; toolQ = true; labApply(); toolQ = false; } },
   CYL: { front: cylFront, rear: cylRear, y: HK.RS.y - HY.rCrank, ro: CYL_RO, r: CYL_R, pw: PIST_W } });
+// ---------- 12/25：3D 裡直接抓零件（tr-grab.js；第 2 章的把手與後果 tr-hands.js） ----------
+const subNow = () => { const b = info.querySelector('.es-sub, .trs-sub, .trb-sub'); if (!b) return 0; const L = [...b.children], i = L.findIndex(x => (x.getAttribute('aria-selected') || x.getAttribute('aria-pressed')) === 'true'); return i < 0 ? 0 : i; };
+const GRAB = createGrab({ canvas, stage, camera, controls, veh, P, info, reduce: reduceMotion, active: () => active() && ts.open && !ts.drive && !!model.root, key: () => ts.open && !ts.drive && model.root && !pkPart ? ts.step + '.' + subNow() : '', markDirty: () => markDirty(), quiet: () => PK && PK.hideTip(), leave: () => HANDS.reset() });
+const HANDS = engineHands({ grab: GRAB, ts, LAB, P, M, veh, DE: () => (DE && DE.mix > 0.5 ? DE : null), CYL_X, CR, CAM, DECK, R, L, INJ_X: TRA.INJ_X, TH: TRA.TH, LIFT: TM_LIFT, CO: TRA_CO, tapPos: TRA.TANK_TAP, markDirty: () => markDirty(), info, ENG, CW, model: () => model, fuel: FUEL, es: ES.state, setTheta: a => { ts.theta = ((a % 720) + 720) % 720; },
+  liftPumpKnob: () => (model.parts && model.parts.liftpump || [])[1], starter, liftOf: (a, k) => liftOf(a, k), VT, MM: ENG.stroke * 1000 / (2 * R), SEAT: () => (DE ? DE.dims.SEAT_Y : 0.2), GRILLE: { x: 1.2, y0: -0.9, y1: 1.05, z: 1.3 }, CAPP: [-0.73, 1.06, 0], BELT: [[-1.85, -1.55, 0.22], [-1.85, -1.75, -0.62], [-1.85, -0.42, -0.45]], STMP: [[-5.1, STM.y, STM.z], [-5.3, STM.y + 0.33, STM.z + 0.19]] });
 const STEPS = [
   { t: '本機：Fiat 311R 教具與操作方式', e: 'This Tractor & How to Use This Page', s: '本機', shot: [[6, 7, 27], [-8, -1.5, 0]], html: () => `
     <p class="lead">它是實驗室的 <b>Fiat 311R</b>，義大利 Fiat 在 1950 年代後期生產的小型曳引機，只有後輪驅動。從水箱往車尾看，引擎、離合器、變速箱、後橋一段接一段，沒有東西擋著。</p>
@@ -2335,7 +2345,7 @@ function updLab() {
     case 4: { const h = heatCalc(n);
       put('r-tw', `${fmt(CW.T)} °C${CW.T > 100 ? '（過熱）' : ''}`, CW.T > 100); put('r-th', CW.o <= 0 ? '關（0%）' : `${fmt(CW.o * 100)}%`);
       put('r-teq', run ? `${fmt(h.Tw)} °C${h.Tw < CWP.t0 ? '（散熱能力有餘：節溫器只開一部分，水溫停在約 85–90 °C）' : h.Tw > 100 ? '（過熱：會沸騰）' : ''}` : '熄火', run && h.Tw > 100); put('r-qc', fmt(h.Qc / 1000, 1) + ' kW'); put('r-vair', fmt(h.Vair, 2) + ' m³/s');
-      put('r-fan', fmt(n * LAB.fan) + ' rpm'); put('r-flow', fmt(h.Qc / 1000 / (4.18 * 8) * 60, 0) + ' L/min');
+      put('r-fan', fmt(n * LAB.fan * (HX.belt ? 1 : 0)) + ' rpm'); put('r-flow', fmt(h.Qc / 1000 / (4.18 * 8) * 60, 0) + ' L/min');
       put('c-tw', `T<sub>水</sub> = ${LAB.amb} + ${fmt(h.Qc / 1000, 1)} kW ÷ (${AIR.eps} × ${AIR.rho} × ${fmt(h.Vair, 2)} × ${AIR.cp}) = <b>${fmt(h.Tw)} °C</b>`); break; }
     case 5: { const c = crankCalc();
       put('r-ncr', `${fmt(c.n)} rpm`, !c.ok); put('r-icr', `${fmt(c.I)} A`); put('r-tdrag', `${fmt(Tdrag(LAB.tc))} N·m`); put('r-stn', fmt(c.n * ST.i) + ' rpm');
@@ -3001,15 +3011,16 @@ guardLoop(renderer, canvas, () => {
     const ph = ts.drive && !drv.hidden && w <= 600 ? drv.offsetHeight : 0;   // 手機：駕駛台在下方，把畫面往上推半個駕駛台高
     if (pw && w > 600) camera.setViewOffset(w, h, -pw * 0.42, field && field.type ? h * 0.04 : h * 0.1, w, h); else if (ph > 60) camera.setViewOffset(w, h, 0, ph * (field && field.type ? 0.3 : 0.5), w, h); else if (!ts.drive && ts.open && w >= 760 && !legend.hidden) camera.setViewOffset(w, h, legend.offsetWidth * 0.45, -h * 0.03, w, h);   // 說明欄打開時右上目錄蓋住畫面：把主體往左、往下移到空的地方
     else if (camera.view && camera.view.enabled) camera.clearViewOffset(); }
+  const grabbing = GRAB.tick() | HANDS.tick(dt) | GRAB.fx(dt);
   controls.update(); if (ORB && !ts.drive) ORB.update();
   if (field && ts.drive && field.type) field.view(camera.position, controls.target, dark, stage.clientWidth, stage.clientHeight);   // 近裁切面、遮擋淡出
   const sig = motionSig(), moved = !(Math.abs(sig - sig0) < 1e-4); sig0 = sig;   // 1e-4：鏡頭阻尼的尾巴（肉眼看不出）不再一直重畫
   const flowing = !!FLW && FLW.tick(dt, { run: ts.run && ts.crankT <= 0, crank: ts.crankT > 0, rpm: ts.rpm, paused: ts.sf === 0 || reduceMotion, sf: reduceMotion ? 0 : ts.sf, th: ts.theta });   // 流體外觀的亮紋（th：曲軸角，進排氣跟著氣門；sf：播放速度，其他流體也照它放慢）
-  const busy = moved || flowing || engFade || now < dirtyUntil || ts.drive || !!tween || ts.crankT > 0 || /^(install|remove|loading)$/.test(TS.phase);
+  const busy = moved || grabbing || GRAB.busy || flowing || engFade || now < dirtyUntil || ts.drive || !!tween || ts.crankT > 0 || /^(install|remove|loading)$/.test(TS.phase);
   idle = !busy;
   if (!busy) return;
   drawPiston(ts.theta); drawValve(ts.theta); drawCylTable(ts.theta); if (ts.step === 4) drawHeat();
   lightStep(dt); renderer.render(scene, camera); RS.n++; drawLabels(LABELS[ts.open ? ts.step : 0](), ts.open ? ts.step : 0);
 });
 
-window.TRACTOR_LAB = { TS, HK, flyShot, goShot, go, ts, LAB, camera, controls, veh };   // 測試用
+window.TRACTOR_LAB = { GRAB, HANDS, HX, CW, shoot: () => renderer.render(scene, camera), TS, HK, flyShot, goShot, go, ts, LAB, camera, controls, veh };   // 測試用

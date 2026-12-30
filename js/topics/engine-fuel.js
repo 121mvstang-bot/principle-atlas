@@ -1,11 +1,11 @@
 // 原理圖鑑｜引擎 3.3 化油器、3.4 噴油嘴、3.5 三種噴射：剖開的模型、流動粒子、供油的計算（第一次進到這三步才載入模型）
 // 模型 js/data/engine-fuel-cad.js（單位 mm × 0.05）。3.3、3.4 是單獨的零件（掛在 root），3.5 接在同一顆單缸引擎的缸頭上（掛在 headG）。
 import * as THREE from 'three';
-import { u, COL, BUILD } from './engine-parts.js?v=1420';
-import { loadSet } from './engine-cad.js?v=1420';
-import { G } from './engine-core.js?v=1420';
-import { lookMat } from './lab-look.js?v=1420';
-import { pcb, addPcb } from './pcb-geo.js?v=1420';
+import { u, COL, BUILD } from './engine-parts.js?v=1430';
+import { loadSet } from './engine-cad.js?v=1430';
+import { G } from './engine-core.js?v=1430';
+import { lookMat } from './lab-look.js?v=1430';
+import { pcb, addPcb } from './pcb-geo.js?v=1430';
 
 Object.assign(COL, { copper: '#c9793f', copS: '#e8a873', brassS: '#e6cb87', seci: '#c0b3bd', secD: '#69717c', gasket: '#2b2f36' });
 const V = (x, y, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, RND = Math.random, TAU = Math.PI * 2;
@@ -34,14 +34,14 @@ export function fuelBench(X) {
       draw() { P.forEach((p, i) => { if (!p.on) { I.setMatrixAt(i, ZERO); return; } if (p.dx !== undefined) Q.setFromUnitVectors(UP, dv.set(p.dx, p.dy, 0).normalize()); else Q.identity(); const s = p.s || 1; I.setMatrixAt(i, M4.compose(dv.set(u(p.x), u(p.y), u(p.z || 0)), Q, sc.set(s, s * (p.l || 1), s))); }); I.instanceMatrix.needsUpdate = true; } }; }
   let air, drop, glow;
   // 可以改形狀的一塊液體：剖面多邊形（mm）往 −z 拉伸
-  function liquid(parent, z0, z1) { const m = new THREE.Mesh(new THREE.BufferGeometry(), lookMat(COL.fuel)); m.raycast = () => {}; parent.add(m); let key = '';
-    m.set = pts => { const k = pts.map(p => p.map(v => v.toFixed(1)).join()).join(';'); if (k === key) return; key = k; const n = pts.length, p = [], tri = (a, b, c) => p.push(...a, ...b, ...c), f = q => [u(q[0]), u(q[1]), u(z1)], b = q => [u(q[0]), u(q[1]), u(z0)]; for (let i = 1; i < n - 1; i++) tri(f(pts[0]), f(pts[i]), f(pts[i + 1])); for (let i = 0; i < n; i++) { const a = pts[i], c = pts[(i + 1) % n]; tri(f(a), b(a), b(c)); tri(f(a), b(c), f(c)); } m.geometry.dispose(); m.geometry = new THREE.BufferGeometry(); m.geometry.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); m.geometry.computeVertexNormals(); }; return m; }
+  function liquid(parent, z0, z1) { const m = new THREE.Mesh(new THREE.BufferGeometry(), lookMat(COL.fuel)); m.raycast = () => {}; parent.add(m); let key = ''; { const at = n => new THREE.BufferAttribute(new Float32Array(n * 3), 3); m.geometry.setAttribute('position', at(96)); m.geometry.setAttribute('normal', at(96)); m.frustumCulled = false; m.userData.noLod = true; }   // 固定大小，油面動的時候只改內容
+    m.set = pts => { const k = pts.map(p => p.map(v => v.toFixed(1)).join()).join(';'); if (k === key) return; key = k; const n = pts.length, p = [], tri = (a, b, c) => p.push(...a, ...b, ...c), f = q => [u(q[0]), u(q[1]), u(z1)], b = q => [u(q[0]), u(q[1]), u(z0)]; for (let i = 1; i < n - 1; i++) tri(f(pts[0]), f(pts[i]), f(pts[i + 1])); for (let i = 0; i < n; i++) { const a = pts[i], c = pts[(i + 1) % n]; tri(f(a), b(a), b(c)); tri(f(a), b(c), f(c)); } const P = m.geometry.attributes.position; P.array.fill(0); P.array.set(p.slice(0, 288)); P.needsUpdate = true; m.geometry.setDrawRange(0, Math.min(96, p.length / 3)); m.geometry.computeVertexNormals(); m.geometry.attributes.normal.needsUpdate = true; }; return m; }
   const clipTop = (pts, f) => { const o = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], da = f(a[0]) - a[1], db = f(b[0]) - b[1]; if (da >= 0) o.push(a); if (da * db < 0) { const t = da / (da - db); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } } return o; };
   const tube = (pts, r, c, parent) => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V(u(p[0]), u(p[1]), u(p[2] || 0)))), 60, u(r), 10), lookMat(c)); m.raycast = () => {}; m.castShadow = true; parent.add(m); const l = new THREE.Mesh(m.geometry, stage.kit.outlineMat); l.userData.outline = true; l.raycast = () => {}; m.add(l); return m; };
   const wrap = (name, build, parent) => { const g = new THREE.Group(); g.userData.mats = []; build(g); g.traverse(o => { if (o.isMesh && o.material && !o.userData.outline) { o.userData.part = name; if (o.material.userData.base === undefined) o.material.userData.base = o.material.opacity; if (!g.userData.mats.includes(o.material)) g.userData.mats.push(o.material); } }); stage.reg(name, g, parent, [0, 0, 0]); return g; };
   const Y3 = 200, Y4 = 205;                                                                                 // 3.3、3.4 的模型擺在舞台的高度（mm）
 
-  B.load = () => job || (job = loadSet('../data/engine-fuel-cad.js?v=1420').then(cad => {
+  B.load = () => job || (job = loadSet('../data/engine-fuel-cad.js?v=1430').then(cad => {
     for (const k of cad.keys) { BUILD[k] = () => cad.spec(k); if (!/^sx/.test(k)) { stage.reg(k, stage.pk.make(k), root, [0, 0, 0]); stage.state[k].home.set(0, u(k[0] === 'c' ? Y3 : Y4), 0); } else if (k !== 'sxInj') stage.reg(k, stage.pk.make(k), headG, [0, 0, 0]); }
     const S = stage.state; S.cbFloat.home.set(u(-19), u(Y3 + 16), 0); S.cbNeedle.home.set(u(-52), u(Y3 + 39), 0); S.cbThr.home.set(u(40), u(Y3 - 36), 0); S.cbChoke.home.set(u(40), u(Y3 + 48), 0);
     wrap('cbFuel', g => { g.bowl = liquid(g, -26.6, -0.5); g.well = liquid(g, -4.4, -0.3); }, root); S.cbFuel.home.set(0, u(Y3), 0);
@@ -92,7 +92,7 @@ export function fuelBench(X) {
   // ==================== 噴油嘴 ====================
   const I = B.I = { ms: 3, load: 0.4, t: 0, lift: 0, acc: 0 }, SLOW = 20, CYC = 60;                          // 2,000 rpm：每 60 ms 噴一次；畫面放慢 20 倍
   I.mg = () => injMg(I.ms); I.afr = () => airMg(I.load) / Math.max(1e-6, I.mg());
-  I.tick = (dt, run) => { if (!B.ready) return; let d = run ? dt : 0; if (I.man != null) { I.man += dt * 1000 / 200; I.t = 30; } else I.t = (I.t + d * 1000 / SLOW) % CYC; const pow = I.man != null || I.t < I.ms, op = I.man != null ? 1 : clamp((I.t - INJ.dead + 0.3) / 0.6, 0, 1) * clamp((I.ms + 0.3 - I.t) / 0.6, 0, 1); I.lift = I.man != null || I.ms > INJ.dead ? op : 0; I.pow = pow;
+  I.tick = (dt, run) => { if (!B.ready) return; let d = run ? dt : 0; if (I.man != null) { I.man += dt * 1000 / 400; I.t = 30; } else I.t = (I.t + d * 1000 / SLOW) % CYC; const pow = I.man != null || I.t < I.ms, op = I.man != null ? 1 : clamp((I.t - INJ.dead + 0.3) / 0.6, 0, 1) * clamp((I.ms + 0.3 - I.t) / 0.6, 0, 1); I.lift = I.man != null || I.ms > INJ.dead ? op : 0; I.pow = pow;
     stage.state.ijNeedle.home.y = u(Y4 + 3.6 * I.lift); const sp = stage.parts.ijSpr, y0 = 25 + 3.6 * I.lift; sp.m.scale.y = u(62 - y0); stage.state.ijSpr.home.y = u(Y4 + y0); for (const m of B.coilM) if (m.emissive) { m.emissive.set('#ff7a1a'); m.emissiveIntensity = pow ? 0.75 : 0; }
     if (I.man != null && !d) { d = dt; } if (!d) return; I.acc += d * 1000 / (I.man != null ? 60 : SLOW) * INJ.q * 5 * (I.lift > 0.5 ? 1 : 0); while (I.acc > 1) { I.acc--; const p = drop.take(); if (p) { const h = [-1, 0, 1][Math.floor(RND() * 3)], a = h * 0.24 + (RND() - 0.5) * 0.13; Object.assign(p, { x: 2.6 * h, y: -62, z: -1 - RND() * 3, vx: Math.sin(a) * 190, vy: -Math.cos(a) * 190, s: 0.6 + RND() * 0.55 }); } }
     for (const p of drop.P) { if (!p.on) continue; p.t += d; const k = Math.exp(-2.6 * d); p.vx = lerp(70 + 90 * I.load, p.vx, k); p.vy *= Math.exp(-3.4 * d); p.x += p.vx * d; p.y += p.vy * d; if (p.y < -149) { p.y = -149; p.vy = 0; } if (p.x > 124) p.on = false; }

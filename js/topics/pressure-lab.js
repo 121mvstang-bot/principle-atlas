@@ -3,11 +3,11 @@
 // 只用水、管子、活塞、重物示範；泵、閥、油缸的構造在 #hydraulic，機器上的位置與數字在曳引機第 4 章
 // 顏色：水（油）由藍到紅 = 壓力由低到高（hyd-kit.js ramp），橘 = 力與可以拖的東西
 import * as THREE from 'three';
-import { createLab, firstVisit, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1420';
-import { contactShadow } from './mach-light.js?v=1420';
-import * as PG from './part-geo.js?v=1420';
-import { turned, tubeT, rodT, rbox, hexTube, merge } from './lab-parts.js?v=1420';
-import { hydKit, C, TAU, clamp, lerp, lathe, ramp, rampCss } from './hyd-kit.js?v=1420';
+import { createLab, firstVisit, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1430';
+import { contactShadow } from './mach-light.js?v=1430';
+import * as PG from './part-geo.js?v=1430';
+import { turned, tubeT, rodT, rbox, hexTube, merge } from './lab-parts.js?v=1430';
+import { hydKit, C, TAU, clamp, lerp, lathe, ramp, rampCss } from './hyd-kit.js?v=1430';
 
 const G = 9.81, RHO = 1000;
 // ---------- 規格（教學模型的設定值） ----------
@@ -116,7 +116,9 @@ function init() {
   const M3 = fluidM({ color: '#ffffff' }); M3.forEach((m, i) => { m.onBeforeCompile = sh => { sh.uniforms.band = band; sh.uniforms.v0 = V0; sh.vertexShader = 'attribute float vol; varying float vVol;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvVol = vol;'); sh.fragmentShader = 'uniform float band, v0; varying float vVol;\n' + sh.fragmentShader.replace('#include <color_fragment>', 'float fb = fract((vVol - band) / v0 * 0.5), aa = fwidth(vVol / v0) ; float kb = smoothstep(0.0, aa, fb) - smoothstep(0.5, 0.5 + aa, fb); diffuseColor.rgb = mix(vec3(0.42, 0.72, 0.95), vec3(0.08, 0.34, 0.72), kb);').replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += diffuseColor.rgb * ${i ? '0.34' : '0.42'};`); }; m.customProgramCacheKey = () => 'pz-band' + i; });
   bench(G3, -6.2, 6.2, -2.7, { z0: -1.7, z1: 1.0 }); { const st = x => saddle(x, R0 + 0.145, -2.69, 0.22); cast(PG.merge(st(-4.6), st(4.6)), CAST, { parent: G3, cut: true }); bolts(G3, [-4.6, 4.6].flatMap(x => [-1.35].map(z => [x, -2.7, z])), 0.1); }
   const af = [arrow(C.force, G3, 0.1), arrow(C.force, G3, 0.1)], L3 = { a: label('', pt(G3, -4.4, 2.15, 0)), b: label('', pt(G3, -0.6, 2.15, 0)), i: label('水流進來', pt(G3, -6.9, 0.35, 0)) };
-  function build3() { const k = String(s.d); if (k === key3) return; key3 = k; const rn = R0 * s.d / 100, h = x => { const t = clamp((2.9 - Math.abs(x)) / 1.1, 0, 1); return t * t * (3 - 2 * t); }; R3 = x => lerp(R0, rn, h(x)); const xs = xsOf(-X3, X3, 60); swapG(f3, mesh(tubeWall(xs, R3, 0.13), '#c3cad3', { parent: G3, cut: true }));
+  // 捏管子：上半往下、下半往上拉就變細
+  const hold3 = grp(G3); drag(hold3, { cursor: 'ns-resize', start: p => { D.off = p.y; D.s = s.d; D.k = p.y < 0 ? -1 : 1; }, move: p => { s.d = clamp(Math.round(D.s + (p.y - D.off) * D.k * 90), 40, 100); lab.sync(); } });
+  function build3() { const k = String(s.d); if (k === key3) return; key3 = k; const rn = R0 * s.d / 100, h = x => { const t = clamp((2.9 - Math.abs(x)) / 1.1, 0, 1); return t * t * (3 - 2 * t); }; R3 = x => lerp(R0, rn, h(x)); const xs = xsOf(-X3, X3, 60); swapG(f3, mesh(tubeWall(xs, R3, 0.13), '#c3cad3', { parent: hold3, cut: true }));
     const g = fluidG(xs, R3), vs = [0], n = 480, dx = 2 * X3 / n; for (let i = 0; i < n; i++) { const r = R3(-X3 + (i + 0.5) * dx); vs.push(vs[i] + Math.PI * r * r * dx); } const p = g.attributes.position, a = new Float32Array(p.count); for (let i = 0; i < p.count; i++) { const u = clamp((p.getX(i) + X3) / dx, 0, n), j = Math.min(n - 1, Math.floor(u)); a[i] = lerp(vs[j], vs[j + 1], u - j); } g.setAttribute('vol', new THREE.BufferAttribute(a, 1)); if (f3.o) { f3.o.geometry.dispose(); f3.o.removeFromParent(); } f3.o = new THREE.Mesh(g, M3[0]); const q = new THREE.Mesh(g, M3[1]); f3.o.raycast = q.raycast = () => {}; f3.o.add(q); G3.add(f3.o);
     const B = [-X3, -2.9, -2.6, -2.35, -2.1, -1.8, 1.8, 2.1, 2.35, 2.6, 2.9, X3]; f3.ids = B.slice(1).map((x, i) => { const r = R3((B[i] + x) / 2); N3.path('s' + i, [[B[i], 0], [x, 0]], r, { off: 0.8 }); return 's' + i; }); N3.fill(f3.ids); }
   function tick3(dt) { build3(); const Q = s.Q / 6e4, v1 = Q / (Math.PI / 4 * (PIPE.D / 1000) ** 2), v2 = v1 / (s.d / 100) ** 2, q = v1 * (R0 / (PIPE.D / 2000)) / 10 * Math.PI * R0 * R0; if (dt) { band.value = (band.value + q * dt) % (V0.value * 2); N3.step(dt, Object.fromEntries(f3.ids.map((id, i) => [id, [q, f3.ids[i + 1] || null, null]])), [['s0', q]]); } N3.draw();

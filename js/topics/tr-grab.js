@@ -6,7 +6,7 @@
 //   tip：第一次用之前掛在把手旁的短標籤（6 個字以內），會拖的把手另有橘色箭頭；ar: 箭頭大小
 //   press(on)：按一下；hold(on)：按住／放開；drag(ctx)：自訂。end()：放手
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1420';
+import * as PG from './part-geo.js?v=1430';
 
 const HOT = '#ff7a1a';   // 和其他頁的把手同色（cross-grab.js）
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));

@@ -7,12 +7,12 @@
 //   剖切：lab.mesh(…, { cut: true })，切掉的範圍由 lab.setCut([平面…]) 決定，切面自動補成淺紅色
 // firstVisit(view, init)：第一次進到這一頁才執行 init（建立 WebGL、模型），沒看過的頁不占繪圖資源
 // plot(canvas, {…})：說明欄的折線圖
-import { createGlow } from './grab.js?v=1420';
+import { createGlow } from './grab.js?v=1430';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1420';
-import { studioEnv, studioLights, lookMat, sectionMat } from './lab-look.js?v=1420';
-import { guardLoop } from './loop-guard.js?v=1420';
+import { limitZoom } from './zoom-limit.js?v=1430';
+import { studioEnv, studioLights, lookMat, sectionMat } from './lab-look.js?v=1430';
+import { guardLoop } from './loop-guard.js?v=1430';
 
 export const fmt = (x, d = 0) => (+x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 // 說明欄常用片段
@@ -24,7 +24,7 @@ export const gloss = rows => `<table class="gloss lab-gloss">${rows.map(([s, d])
 export const term = (id, t) => `<span class="term" data-hl="${id}" title="對應的控制">${t}</span>`;   // 內文提到可調的量：點了讓控制項亮一下
 
 export const prob = t => `<p class="lab-open">${t}</p>`;   // 每一小步的開頭：從讀者看得到的情況講起，不加標籤
-export { onFirstVisit as firstVisit } from '../core/first-visit.js?v=1420';
+export { onFirstVisit as firstVisit } from '../core/first-visit.js?v=1430';
 const C2D = { ink: '#17202b', muted: '#5b6573', line: '#e1e4e9' };
 // plot(canvas, { x: [最小, 最大], y: […], xt, yt: 刻度, xl, yl: 軸名, area: [[x0, x1, 顏色, 文字]], s: [{ p: [[x, y]…], c: 顏色, w, dash, fill 填滿多邊形的顏色（可以沒有 c） }], dots: [[x, y, 顏色]], v: 目前 x })
 export function plot(cv, { x, y, xt = [], yt = [], xl = '', yl = '', area = [], s = [], dots = [], v = null }) {
@@ -94,7 +94,9 @@ export function createLab(o) {
   const live = () => [...drags].filter(([o, h]) => shown(o) && (!h.on || h.on())), light = (o, d) => { const k = o ? d.glow || o : null; if (hot === k && hintT < 0) return; hot = k; hintT = -1; glow.level(0.27); glow.set(k ? [].concat(k) : null); };
   function hint(dt) { if (hintT < 0) return; if (cur || hot) { hintT = -1; return; } const t0 = hintT; hintT += dt; if (t0 < 0.9 && hintT >= 0.9) glow.set(live().map(([o, h]) => h.glow || o).flat()); if (hintT > 0.9) { const u = (hintT - 0.9) / 1.1; glow.level(0.36 * Math.sin(Math.PI * (u % 1)) ** 2); if (u >= 2) { hintT = -1; glow.set(null); } } dirty(); }
   const aim = e => { const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(ndc, camera); };
-  const pick = e => { aim(e); const L = new Map(live()); for (const h of ray.intersectObjects([...L.keys()], true)) if (!h.object.userData.line) for (let x = h.object; x; x = x.parent) if (L.has(x)) return { d: L.get(x), p: h.point, obj: x }; return null; };
+  const hitAt = (x, y) => { aim({ clientX: x, clientY: y }); const L = new Map(live()); for (const h of ray.intersectObjects([...L.keys()], true)) if (!h.object.userData.line) for (let q = h.object; q; q = q.parent) if (L.has(q)) return { d: L.get(q), p: h.point, obj: q }; return null; };
+  // 手指比較粗：正中間沒按到，再找旁邊 14、26 px 的一圈
+  const pick = e => { let h = hitAt(e.clientX, e.clientY); if (!h && e.pointerType === 'touch') for (const r of [14, 26]) for (let i = 0; i < 6 && !h; i++) h = hitAt(e.clientX + Math.cos(i * 1.047) * r, e.clientY + Math.sin(i * 1.047) * r); return h; };
   const at = e => { aim(e); return ray.ray.intersectPlane(plane, hitV) ? hitV.clone() : null; };
   canvas.addEventListener('pointerdown', e => { if (e.button) return; const h = pick(e); if (!h) return; cur = h.d; controls.enabled = false; canvas.setPointerCapture(e.pointerId);
     plane.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 0, 1), h.p); light(h.obj, h.d); if (cur.start) cur.start(h.p.clone(), h.obj); canvas.style.cursor = 'grabbing'; e.stopImmediatePropagation(); dirty(); }, true);

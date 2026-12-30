@@ -4,23 +4,23 @@
 // 模型：js/topics/engines-models.js；文字：js/topics/engines-data.js；網址 #engines、data-goto="engines:N"（N = TYPES 索引）。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1420';
-import { contactShadow } from './mach-light.js?v=1420';
-import { studioEnv, studioLights } from './lab-look.js?v=1420';
-import { makeKit, SPECS, PARTS, PH, PH_NAME, TAU, DEG } from './engines-models.js?v=1420';
-import { recip } from './engines-recip.js?v=1420';
-import { steam } from './engines-steam.js?v=1420';
-import { rotary } from './engines-rotary.js?v=1420';
-import { twoStroke } from './engines-two.js?v=1420';
-import { loadSet } from './engine-cad.js?v=1420';
-import { TYPES, SRC } from './engines-data.js?v=1420';
+import { limitZoom } from './zoom-limit.js?v=1430';
+import { contactShadow } from './mach-light.js?v=1430';
+import { studioEnv, studioLights } from './lab-look.js?v=1430';
+import { makeKit, SPECS, PARTS, PH, PH_NAME, TAU, DEG } from './engines-models.js?v=1430';
+import { recip } from './engines-recip.js?v=1430';
+import { steam } from './engines-steam.js?v=1430';
+import { rotary } from './engines-rotary.js?v=1430';
+import { twoStroke } from './engines-two.js?v=1430';
+import { loadSet } from './engine-cad.js?v=1430';
+import { TYPES, SRC } from './engines-data.js?v=1430';
 
 
 // 由 engine-lab.js 在第一次進第 5 章時呼叫。host：{ canvas, info（說明欄）, active() }
 // 剖開的鑄件：第一次打開二行程或轉子時才載入。CAD 失敗就用自製鑄件，再失敗才退回舊的程序幾何；完整外觀（不剖切）只有自製鑄件有
-const get = f => loadSet(f).catch(e => { console.warn('鑄件載入失敗', f, e); return null; }), OWN = { two: '../data/engine-cast-two.js?v=1420', rot: '../data/engine-cast-rotary.js?v=1420' }, casts = {};
+const get = f => loadSet(f).catch(e => { console.warn('鑄件載入失敗', f, e); return null; }), OWN = { two: '../data/engine-cast-two.js?v=1430', rot: '../data/engine-cast-rotary.js?v=1430' }, casts = {};
 const needCast = T => T.spec === 'two' ? 'two' : T.kind === 'rotary' ? 'rot' : null;
-const loadCast = async k => { if (casts[k]) return casts[k]; const cad = await get('../data/engine-cast-cad.js?v=1420'), own = cad ? null : await get(OWN[k]); return casts[k] = { cad, own, full: () => get(OWN[k]) }; };
+const loadCast = async k => { if (casts[k]) return casts[k]; const cad = await get('../data/engine-cast-cad.js?v=1430'), own = cad ? null : await get(OWN[k]); return casts[k] = { cad, own, full: () => get(OWN[k]) }; };
 export function mountTypes({ canvas, info, active }) {
   const stage = canvas.parentElement;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -65,7 +65,7 @@ export function mountTypes({ canvas, info, active }) {
   const wait = document.createElement('div'); wait.className = 'eg-note'; wait.textContent = '載入引擎模型…'; wait.style.cssText = 'bottom:auto;top:45%'; wait.hidden = true;
   let want = 0;
   function show(i, instant) {
-    const me = ++want, k = needCast(TYPES[i] || TYPES[0]); wait.hidden = true;
+    wake();    const me = ++want, k = needCast(TYPES[i] || TYPES[0]); wait.hidden = true;
     if (k && !casts[k]) { if (!wait.parentElement) stage.appendChild(wait); wait.hidden = false; if (cur) cur.group.visible = false; loadCast(k).then(() => { if (me === want) show(i, instant); }); return; }
     st.idx = Math.max(0, Math.min(TYPES.length - 1, i)); pair = null; kit.outlineMat.visible = true; for (const k in cache) scene.remove(cache[k].group); for (const g of twins) scene.remove(g);
     if (cur) { cur.group.scale.setScalar(1); cur.group.position.set(0, 0, 0); }
@@ -112,9 +112,9 @@ export function mountTypes({ canvas, info, active }) {
   function hit(e) {
     const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    for (const h of ray.intersectObject(cur.group, true)) { const o = h.object;
+    for (const h of pair ? ray.intersectObjects(pair.map(o => o.m.group), true) : ray.intersectObject(cur.group, true)) { const o = h.object;
       if (!o.isMesh || o.userData.outline || !o.userData.pk || !PARTS[o.userData.pk] || o.userData.ghost || !visible(o)) continue;
-      return { pk: o.userData.pk, x: e.clientX - r.left, y: e.clientY - r.top }; }
+      let g = cur.group; if (pair) for (let x = o; x; x = x.parent) for (const q of pair) if (q.m.group === x) g = x; return { pk: o.userData.pk, x: e.clientX - r.left, y: e.clientY - r.top, p: h.point.clone(), g }; }
     return null;
   }
   const glow = new THREE.Color('#ff922b');
@@ -129,13 +129,33 @@ export function mountTypes({ canvas, info, active }) {
     card.style.left = Math.max(8, Math.min(w - cw - 8, x + 14)) + 'px'; card.style.top = Math.max(8, Math.min(h - ch - 60, y + 14)) + 'px';
     card.querySelector('.eg-x').addEventListener('click', () => pickSel(null));
   }
+  // ---------- 用手轉：按住會轉的零件（曲軸、活塞、連桿、飛輪…）繞著軸拖；甩快一點就自己跑起來 ----------
+  const TURN = new Set(['flywheel', 'crank', 'piston', 'rod', 'ring1', 'ecc', 'erod', 'prod', 'xhead', 'rotor', 'eshaft', 'apex', 'ring', 'rbear', 'sseal']), AX = { x: new THREE.Vector3(1, 0, 0), z: new THREE.Vector3(0, 0, 1) };
+  let tw = null, wakeT = performance.now(); const wake = () => { wakeT = performance.now(); }, usedH = {};
+  const spin = () => { const T = TYPES[st.idx]; return T.kind === 'rotary' ? { n: AX.z, u: [0, 1], s: -1 } : T.spec === 'two' ? { n: AX.z, u: [0, 1], s: 1 } : { n: AX.x, u: [2, 1], s: 1 }; };   // 軸向、量角度的兩個方向、θ 的正負
+  const findPk = pk => { let o = null; cur.group.traverse(x => { if (!o && x.isMesh && x.userData.pk === pk && visible(x)) o = x; }); return o; }, boxC = pk => { const o = findPk(pk); return o ? new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()) : null; };
+  const center = g => { if (TYPES[st.idx].kind === 'steam') return boxC('flywheel') || g.position.clone(); return g.localToWorld(new THREE.Vector3(0, 0, 0)); };
+  const pl = new THREE.Plane(), hp = new THREE.Vector3();
+  const angAt = e => { const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera); if (!ray.ray.intersectPlane(pl, hp)) return null; const S = spin(), a = hp.getComponent(S.u[0]) - tw.c.getComponent(S.u[0]), b = hp.getComponent(S.u[1]) - tw.c.getComponent(S.u[1]); return Math.hypot(a, b) < 0.12 ? null : Math.atan2(a, b); };   // 順著 u0 → u1
+  function startTurn(e, h) { const S = spin(), g = h ? h.g : pair ? pair[0].m.group : cur.group, c = center(g); pl.setFromNormalAndCoplanarPoint(S.n, h ? h.p : c); tw = { c, x: e.clientX, y: e.clientY, v: 0, t: performance.now(), moved: false, h, play: st.play }; tw.a = angAt(e); st.v = 0; controls.enabled = false; canvas.style.cursor = 'grabbing'; wake(); }
+  addEventListener('pointermove', e => { if (!tw) return; wake(); if (!tw.moved && Math.hypot(e.clientX - tw.x, e.clientY - tw.y) < 5) return; if (!tw.moved) { tw.moved = true; usedH.turn = 1; st.play = false; syncBar(); hover.hidden = true; pickSel(null); if (tw.h) glowPk(tw.h.pk); } const a = angAt(e); if (a == null || tw.a == null) { tw.a = a; return; } let d = a - tw.a; d -= Math.round(d / TAU) * TAU; tw.a = a; d *= spin().s; st.th += d; api.byHand += Math.abs(d); const n = performance.now(), q = Math.max(4, n - tw.t); tw.v += (d / q * 1000 - tw.v) * Math.min(1, q / 60); tw.t = n; });
+  const endTurn = e => { if (!tw) return; const t = tw; tw = null; controls.enabled = true; canvas.style.cursor = ''; wake(); if (!t.moved) { const h = t.h; if (h) pickSel(h.pk, h.x, h.y); return; } glowPk(null); const v = performance.now() - t.t > 120 ? 0 : t.v; if (v > 4 && TYPES[st.idx].kind !== 'steam') { st.play = true; syncBar(); } else st.v = v; };
+  addEventListener('pointerup', endTurn); addEventListener('pointercancel', endTurn);
+  function glowPk(pk) { if (st.pick) return; for (const m of Object.values(cur.mats)) if (m.emissive) { const on = m.userData.pk === pk; m.emissive.copy(on ? glow : BLACK); m.emissiveIntensity = on ? 0.4 : 1; } }
+  const BLACK = new THREE.Color(0);
+  canvas.addEventListener('pointerdown', e => { wake(); if (e.button) return; const h = hit(e); if (h && TURN.has(h.pk)) { e.stopImmediatePropagation(); startTurn(e, h); } }, true);
+  // 提示：橘色箭頭＋標籤，用過就收起來（和第 1–4 章相同）
+  const ICON = { rot: '<path d="M19 12a7 7 0 1 1-2.2-5.1M17 3v4.2h-4.2"/>', y: '<path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/>', x: '<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/>' };
+  function hint(id, kind, tip, at, press) { const el = document.createElement('button'); el.type = 'button'; el.className = 'en-hand eg-h ' + kind; el.setAttribute('aria-label', tip); el.innerHTML = `<i aria-hidden="true"><svg viewBox="0 0 24 24">${ICON[kind]}</svg></i><span>${tip}</span>`; el.style.visibility = 'hidden'; stage.appendChild(el); el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); press(e); }); return { id, el, at, on: () => true }; }
+  const hints = [hint('turn', 'rot', '拖著轉', () => { const c = pair ? center(pair[0].m.group) : center(cur.group); c.y += 0.62; return c; }, e => startTurn(e, null))]; hints[0].el.addEventListener('keydown', e => { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); st.play = false; syncBar(); st.th += d * 0.12; api.byHand += 0.12; wake(); } });
+  function drawHints() { const w = stage.clientWidth, h = stage.clientHeight; for (const q of hints) { const show = q.on() && cur, p = show && q.at(); let s = null; if (p) { v3.copy(p).project(camera); if (v3.z < 1) s = [Math.round((v3.x + 1) / 2 * w), Math.round((1 - v3.y) / 2 * h)]; } const vis = s && s[1] > 20 && s[1] < h - 70 ? 'visible' : 'hidden'; if (q.vis !== vis) { q.vis = vis; q.el.style.visibility = vis; } const u = !!usedH[q.id]; if (q.u !== u) { q.u = u; q.el.classList.toggle('used', u); } if (s) { const t = `translate(${s[0]}px, ${s[1]}px)`; if (q.tr !== t) { q.tr = t; q.el.style.transform = t; } } } }
   let down = null;
   canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
   canvas.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) { down = null; return; } down = null;
     const h = hit(e); pickSel(h ? h.pk : null, h && h.x, h && h.y); hover.hidden = true; });
-  let hvT = 0;
+  let hvT = 0, hvPk = null;
   canvas.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') { hover.hidden = true; return; } const now = performance.now(); if (now - hvT < 60) return; hvT = now;
-    const h = hit(e); canvas.style.cursor = h ? 'pointer' : ''; hover.hidden = !h;
+    const h = hit(e), t = h && TURN.has(h.pk) ? h.pk : null; canvas.style.cursor = t ? 'grab' : h ? 'pointer' : ''; hover.hidden = !h; if (t !== hvPk) { hvPk = t; glowPk(t); wake(); }
     if (h) { hover.textContent = PARTS[h.pk][0]; hover.style.transform = `translate(${h.x + 12}px, ${h.y - 26}px)`; } });
   canvas.addEventListener('pointerleave', () => { hover.hidden = true; canvas.style.cursor = ''; });
 
@@ -224,15 +244,17 @@ export function mountTypes({ canvas, info, active }) {
   const clock = new THREE.Clock(); let pT = 0;
   const tick = dt => {
     renderer.setClearColor(document.documentElement.dataset.mode === 'dark' ? 0x161b22 : 0xffffff, 1);
-    if (st.play) st.th += dt * st.rpm / 60 * TAU;
-    if (!cur) return; if (pair) pair.forEach(o => o.m.update(st.th, st.play ? dt : 0, camera)); else cur.update(st.th, st.play ? dt : 0, camera);
+    if (st.play) st.th += dt * st.rpm / 60 * TAU; else if (st.v && !tw) { st.th += st.v * dt; st.v *= Math.exp(-dt * 1.1); if (Math.abs(st.v) < 0.05) st.v = 0; }
+    if (api.each) api.each(dt);
+    if (!cur) return; if (pair) pair.forEach(o => o.m.update(st.th, st.play || st.v || tw ? dt : 0, camera)); else cur.update(st.th, st.play || st.v || tw ? dt : 0, camera);
     if (tween) { tween.k = Math.min(1, tween.k + dt / 0.9); const e = 1 - Math.pow(1 - tween.k, 3);
       camera.position.lerpVectors(tween.p0, tween.p, e); controls.target.lerpVectors(tween.t0, tween.t, e); if (tween.k >= 1) tween = null; }
-    controls.update(); renderer.render(scene, camera);
+    controls.update(); renderer.render(scene, camera); drawHints();
     let f = null; if (pair) { drawLabels(-9); return; } if ((pT += dt) > 0.05 || !st.play) { pT = 0; f = drawPanel(); } else f = firingNow();
     drawLabels(f);
   };
-  renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.05); if (document.hidden || !active() || api.frozen) return; tick(dt); });
-  const api = { renderer, setCut(on) { st.cut = on; if (cur) cur.setCut(on); syncBar(); }, show(list, i, instant) { set = list; show(i, instant); }, compare, tick, resize: () => { resize(); if (cur && !pair) frame(true); }, get th() { return st.th; }, set th(v) { st.th = v; }, get idx() { return st.idx; }, get cur() { return cur; }, frozen: false, view(p, t) { tween = null; camera.position.set(...p); controls.target.set(...t); controls.update(); } };
+  renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.05); if (document.hidden || !active() || api.frozen || !(st.play || st.v || tw || tween || performance.now() - wakeT < 1300)) return; tick(dt); });   // 停著、沒人碰就不畫
+  for (const [e, t] of [[stage, 'pointerdown'], [stage, 'wheel'], [stage, 'click'], [stage, 'input'], [info, 'pointerdown'], [info, 'input'], [info, 'click'], [window, 'resize'], [document, 'visibilitychange']]) e.addEventListener(t, wake, { passive: true, capture: true }); stage.addEventListener('pointermove', e => { if (e.buttons) wake(); }, { passive: true }); info.addEventListener('pointermove', e => { if (e.buttons) wake(); }, { passive: true }); new MutationObserver(wake).observe(document.documentElement, { attributes: true }); new ResizeObserver(wake).observe(stage);
+  const api = { byHand: 0, each: null, st, hints, hint, used: usedH, THREE, px(p) { const q = p.clone().project(camera), r = canvas.getBoundingClientRect(); return [(q.x + 1) / 2 * r.width + r.left, (1 - q.y) / 2 * r.height + r.top]; }, wake, scene, boxC, syncBar, phases: () => cur.rows.filter(r => !r.cc).map(r => cur.phaseAt(r, st.th)), get turning() { return !!tw; }, renderer, setCut(on) { st.cut = on; if (cur) cur.setCut(on); syncBar(); }, show(list, i, instant) { set = list; show(i, instant); }, compare, tick, resize: () => { resize(); if (cur && !pair) frame(true); }, get th() { return st.th; }, set th(v) { st.th = v; }, get idx() { return st.idx; }, get cur() { return cur; }, frozen: false, view(p, t) { tween = null; camera.position.set(...p); controls.target.set(...t); controls.update(); } };
   return api;
 }

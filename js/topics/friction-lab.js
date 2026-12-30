@@ -3,11 +3,11 @@
 // 顏色：藍 = 拉力、橘 = 摩擦力、黃褐 = 木塊、灰 = 桌面與地面、琥珀 = 油。摩擦係數都是估計值；滾動阻力係數與曳引機 6.1 相同（tractor-lab.js SOIL）。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1420';
-import { contactShadow } from './mach-light.js?v=1420';
-import * as PG from './part-geo.js?v=1420';
-import { wheelG, ropeG } from './lab-parts.js?v=1420';
-import { hydKit, C as HC, TAU, clamp, lerp, ringG, rodG, springG, ramp } from './hyd-kit.js?v=1420';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1430';
+import { contactShadow } from './mach-light.js?v=1430';
+import * as PG from './part-geo.js?v=1430';
+import { wheelG, ropeG } from './lab-parts.js?v=1430';
+import { hydKit, C as HC, TAU, clamp, lerp, ringG, rodG, springG, ramp } from './hyd-kit.js?v=1430';
 
 const G = 9.81, D2R = Math.PI / 180, C = { pull: '#3b6fd6', fr: '#e8590c', wood: '#d9a86a', wood2: '#c48f4e', tab: '#aeb9c6', dark: '#8b96a3', ink: '#5a5f68', steel: '#c9d1da', spr: '#4dab8c', rope: '#c79a62', bump: '#9fb0c4', oil: '#e9b949', load: '#7c8794' };
 // ---------- 規格（估計值） ----------
@@ -100,7 +100,7 @@ function init() {
   const b1 = grp(G1), bw = 1.9, bh = 1.1; crate(b1, bw, bh, 1.6); const wt1 = weight(b1, 0.5); wt1.position.y = bh; mesh(PG.merge(PG.tube(0, 0.2, bw / 2 + 0.05, bw / 2 + 0.11, 0.015, { n: 24 }), PG.rod(0.09, bw / 2, bw / 2 + 0.25), PG.tube(0, 0.24, bw / 2 + 0.2, bw / 2 + 0.26, 0.015, { n: 24 })), C.steel, { parent: b1 }).position.y = 0.55;
   const sp1 = mesh(PG.spring(0.26, 3, 14, 0.05, { seg: 20, m: 8 }), C.spr, { parent: G1 }), h1 = grp(G1); mesh(PG.merge(PG.tube(0, 0.24, -0.37, -0.3, 0.015, { n: 24 }), PG.rod(0.09, -0.35, 0.1)), C.steel, { parent: h1 }); knob(h1, 0.36, 0.62, [-1, 0, 0]).position.x = 0.55; h1.position.y = 0.55;
   const aP = arrow(C.pull, G1, 0.1), aF = arrow(C.fr, G1, 0.1), L1 = { p: label('', pt(G1, 0, 0, 0), 'tq-a'), f: label('', pt(G1, 0, 0, 0), 'tq-f'), g: grab('↔ 往右拉', pt(h1, 0.1, 0.75, 0)), m: label('', pt(b1, 0.55, bh + 0.75, 0.3)) }, L0 = 1.5, X0 = -4.6, q1 = { x: X0, v: 0, h: X0 + bw / 2 + 0.25 + L0, slip: false, F: 0, f: 0, t: 0, hist: [], wait: 0, auto: true };
-  drag(h1, { cursor: 'ew-resize', start: p => { D.x = p.x - q1.h; q1.auto = false; q1.held = true; }, move: p => { q1.h = clamp(p.x - D.x, q1.x + bw / 2 + 0.25 + L0 * 0.6, 5.7); }, end: () => { q1.held = false; q1.idle = 0; } }, [L1.g]);
+  for (const o of [h1, sp1]) drag(o, { glow: [h1, sp1], cursor: 'ew-resize', start: p => { D.x = p.x - q1.h; q1.auto = false; q1.held = true; }, move: p => { q1.h = clamp(p.x - D.x, q1.x + bw / 2 + 0.25 + L0 * 0.6, 5.7); }, end: () => { q1.held = false; q1.idle = 0; } }, [L1.g]);
   const reset1 = () => { Object.assign(q1, { x: X0, v: 0, h: X0 + bw / 2 + 0.25 + L0, slip: false, wait: 0 }); };
   function tick1(dt) { const [, us, uk, col] = PAIR[s.pair], N = s.m * G, Fs = us * N, Fk = uk * N; top1.material.color.set(col); if (dt && q1.auto) { if (q1.h < 5.7) q1.h += 0.9 * dt; else if ((q1.wait += dt) > 1.6) reset1(); } else if (dt && !q1.held && (q1.idle = (q1.idle || 0) + dt) > 4) { q1.auto = true; if (q1.x > 1) reset1(); }
     const n = Math.max(1, Math.round(dt / 0.001)); for (let i = 0; i < n && dt; i++) { const F = SPR * 0.1 * Math.max(-1, q1.h - q1.x - bw / 2 - 0.25 - L0); q1.F = F; if (!q1.slip) { q1.f = F; if (Math.abs(F) > Fs) q1.slip = true; } if (q1.slip) { const dir = Math.sign(q1.v) || Math.sign(F); q1.f = Fk * dir; const v = q1.v + (F - q1.f) / s.m * 10 * 0.001; if (q1.v && Math.sign(v) !== Math.sign(q1.v)) { q1.v = 0; if (Math.abs(F) <= Fs) { q1.slip = false; q1.f = F; } } else q1.v = v; q1.x += q1.v * 0.001; } }

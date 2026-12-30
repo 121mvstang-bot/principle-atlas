@@ -3,10 +3,10 @@
 // 顏色：深灰 = 橡膠、淺灰 = 輪圈、橘 = 力、藍 = 土壤或路面的反力、褐 = 土。車輪的軸沿 z（朝讀者），前進方向 = 右（+x）。
 // 長度以公尺計算，畫面放大 U 倍。胎的尺寸、土壤數值與曳引機頁 6.1（tr-trf.js、tractor-lab.js 的 SOIL）相同。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1420';
-import * as G from './part-geo.js?v=1420';
-import { tyreKit, U, C, TR, CR, STEEL_L, patch, sink, roll } from './tyre-model.js?v=1420';
-import { contactShadow } from './mach-light.js?v=1420';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1430';
+import * as G from './part-geo.js?v=1430';
+import { tyreKit, U, C, TR, CR, STEEL_L, patch, sink, roll } from './tyre-model.js?v=1430';
+import { contactShadow } from './mach-light.js?v=1430';
 
 const TAU = Math.PI * 2, D = Math.PI / 180, G9 = 9.81, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 const GRIP = {                                                     // 最大牽引係數、曲線斜率、滾動阻力係數；耕地與濕泥的人字紋和曳引機 6.1 相同，其餘估計值
@@ -91,7 +91,7 @@ function init() {
   const pr1 = grp(G1, 0, 0.012, 1.45), pm1 = mesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 48).scale(1, 0.024, 1), C.print, { parent: pr1 }); const grid1 = []; for (let i = -5; i <= 5; i++) { grid1.push(bx(0.012, 0.004, 1.5, i * 0.1 * U, 0, 0)); } for (let i = -2; i <= 2; i++) grid1.push(bx(3.0, 0.004, 0.012, 0, 0, i * 0.1 * U)); mesh(join(grid1), '#e8ecf1', { parent: pr1, line: false });
   const NA = [7, 3], ar1 = Array.from({ length: 21 }, () => arrow(C.soil, pr1, 0.032)), ld1 = arrow(C.force, G1, 0.09), hd1 = grp(G1, 0, 0, Z1); mesh(new THREE.SphereGeometry(0.17, 20, 14), C.force, { parent: hd1 });
   const L1 = { w: label('', pt(hd1, 0.35, 0.1, 0), 'tq-f'), p: label('', pt(pr1, 0, 0, 0.95), 'tq-a'), g: label('格線 10 cm', pt(pr1, 1.75, 0, 0.75)), t: label('接地印痕（移到旁邊）', pt(pr1, -2.0, 0, 0.95)) }, st1 = { a: 0, x: 0, L: 0.2, d: 0 };
-  lab.drag(hd1, { cursor: 'ns-resize', start: p => { st1.o = [p.y, s.kg]; }, move: p => { s.kg = clamp(Math.round((st1.o[1] - (p.y - st1.o[0]) * 500) / 10) * 10, 200, 1000); lab.sync(); } });
+  for (const o of [hd1, ld1, t1.g, w1]) lab.drag(o, { glow: [hd1, ld1], cursor: 'ns-resize', start: p => { st1.o = [p.y, s.kg]; }, move: p => { s.kg = clamp(Math.round((st1.o[1] - (p.y - st1.o[0]) * 500) / 10) * 10, 200, 1000); lab.sync(); } });
   function tick1(run) { const st = s.wh === 'steel', q = patch(TR, s.kg, s.p), b = st ? TR.w : TR.b, A1 = st ? STEEL_L * TR.w : q.A, L = st ? STEEL_L : q.L, P = s.kg * G9 / A1 / 1e5; turn(st1, run); st1.L = lerp(st1.L, L, EZ); st1.d = lerp(st1.d, st ? 0 : q.d, EZ); t1.g.parent.visible = !st; w1.visible = st; const cy = (TR.R - st1.d) * U; t1.g.position.y = cy; t1.sp.rotation.z = st1.a; t1.set(st1.d); w1.position.y = TR.R * U; w1.sp.rotation.z = st1.a;
     pm1.scale.set(st1.L * U, 1, b * U); const h = clamp(0.35 + P * 0.32, 0.5, 2.0); ar1.forEach((a, i) => { const ix = i % NA[0], iz = Math.floor(i / NA[0]), fx = st ? 0 : (ix - 3) / 3 * 0.42, fz = (iz - 1) * 0.36; const on = st ? ix === 3 : fx * fx + fz * fz < 0.24; a.set(V(fx * st1.L * U, 0.03, fz * b * U), V(0, 1), on ? h : 0); }); L1.p.at.position.set(st1.L * U / 2 + 0.25, h * 0.7, 0); L1.p.set(`地面 <b>${fmt(P, 1)} bar</b>`);
     const l = 0.5 + s.kg / 1000 * 1.0; hd1.position.y = TR.R * U * 2 + 0.3 + l; ld1.set(V(0, TR.R * U * 2 + 0.25 + l, Z1), V(0, -1), l); L1.w.set(`荷重 <b>${fmt(s.kg * G9 / 1000, 1)} kN</b>`);
@@ -126,6 +126,8 @@ function init() {
   const L3 = { f: label('', pt(G3, 0, 0, 0), 'tq-f'), s: label('', pt(G3, 0, 0, 0), 'tq-a'), a: label('', pt(G3, -3.0, 0.3, 0.5)), b: label('旗子插在地上', pt(G3, 0, 0.95, -0.95), 'tq-tick') };
   // 正在推土的那條胎紋：橘色；輪子轉過一個節距就換下一條
   const push = mesh(lugs(TR, 0.033, 20, true), C.force, { parent: t3.lug.sp }), LK = 0.95 / 0.16 * 0.55 * 0.1, LP = TAU / 20;
+  // 抓住輪胎往後拉（像拖著很重的農具）：滑轉率變大
+  for (const k of ['lug', 'car']) lab.drag(t3[k].g, { cursor: 'ew-resize', start: p => { st3.o = [p.x, s.slip]; }, move: p => { s.slip = clamp(Math.round(st3.o[1] + (st3.o[0] - p.x) * 14), 0, 50); lab.sync(); } });
   function tick3(run) { const g = s.g3, x = s.slip / 100, N = TR.mass * G9, f = grip(s.tr, g, x), net = (f - GRIP[s.tr][g][2]) * N, q = patch(TR, TR.mass, 1), z0 = sink(TR, g, TR.mass, 1); st3.sl = lerp(st3.sl, x, EZ); st3.z = lerp(st3.z, z0 + (g === 'road' ? 0 : x * 0.05), EZ); if (Math.abs(st3.z - (z0 + (g === 'road' ? 0 : x * 0.05))) < 4e-4) st3.z = z0 + (g === 'road' ? 0 : x * 0.05); turn(st3, run, x); so3.set(g, q.d, st3.z, st3.x); const T = t3[s.tr]; t3.lug.g.visible = s.tr === 'lug'; t3.car.g.visible = s.tr === 'car'; T.g.position.y = (TR.R - q.d - st3.z) * U; T.sp.rotation.z = st3.a; T.set(q.d); { const at = -Math.PI / 2 - 0.1; push.rotation.z = Math.round((at - st3.a - LK - LP / 2) / LP) * LP; push.visible = g !== 'road'; }
     // 胎紋印：間距 = 胎紋節距 ×（1 − 滑轉率）；只畫在輪胎後面
     for (const k of ['lug', 'car']) pr3[k].visible = s.tr === k && g !== 'road'; const m = pr3[s.tr], pp = Math.max(0.12, PT * (1 - x)), x0 = -so3.xb - (s.tr === 'lug' ? 0.35 : PT / 2), ph = (st3.x % pp + pp) % pp; for (let i = 0; i < NP; i++) { const px = x0 - (s.tr === 'lug' ? ph + i * pp : i * PT); M4.makeTranslation(px, -st3.z * U + 0.02, 0); if (px < SX[0] + (s.tr === 'lug' ? 0.05 : PT / 2)) M4.makeScale(0, 0, 0); m.setMatrixAt(i, M4); } m.instanceMatrix.needsUpdate = true;
@@ -136,6 +138,7 @@ function init() {
 
   // ==================== 4 下陷 ====================
   const G4 = grp(scene, -0.3, YG, 0), t4 = tyre(G4, TR, 'lug'), so4 = land(G4, TR, { x0: -4.4, x1: 3.6, front: 0, back: 1.0, cut: 0.1, slope: true }), a4 = { r: arrow(C.force, G4, 0.09), w: arrow(C.dark, G4, 0.09) }, L4 = { r: label('', pt(G4, 0, 0, 0), 'tq-f'), z: label('', pt(G4, -3.2, 0.25, 0.55), 'tq-a'), b: label('前面的坡（示意，已放大）', pt(G4, 0, 0, 0)) }, st4 = { a: 0, x: 0, d: 0.007, z: 0.03 }, dim4 = mesh(bx(0.05, 1, 0.05, 0, -0.5, 0), C.soil, { parent: G4 }); dim4.position.set(-3.4, 0, TR.w * U / 2 + 0.08);
+  for (const o of [t4.g, a4.w]) lab.drag(o, { glow: [t4.g], cursor: 'ns-resize', start: p => { st4.o = [p.y, s.kg4]; }, move: p => { s.kg4 = clamp(Math.round((st4.o[1] + (st4.o[0] - p.y) * 350) / 10) * 10, 200, 1000); lab.sync(); } });
   const near = (a, b) => Math.abs(a - b) < 4e-4 ? b : a;
   function tick4(run) { const g = s.g4, q = patch(TR, s.kg4, s.p4), z = sink(TR, g, s.kg4, s.p4), c = roll(TR, g, s.kg4, s.p4), F = c * s.kg4 * G9; st4.d = near(lerp(st4.d, q.d, EZ), q.d); st4.z = near(lerp(st4.z, z, EZ), z); turn(st4, run); so4.set(g, st4.d, st4.z, st4.x); const cy = (TR.R - st4.d - st4.z) * U; t4.g.position.y = cy; t4.sp.rotation.z = st4.a; t4.set(st4.d); const l = 0.55 + Math.min(1.7, F / 1200 * 1.7); a4.r.set(V(-0.35, cy, 0.75), V(-1, 0), l); L4.r.at.position.set(-0.75 - l, cy + 0.32, 0.75); L4.r.set(`往後拖 <b>${fmt(F)} N</b>`); const w = 0.5 + s.kg4 / 1000 * 0.9; a4.w.set(V(0, TR.R * 2 * U + 0.2 + w, 0), V(0, -1), w);
     dim4.scale.y = Math.max(0.001, st4.z * U); dim4.visible = st4.z > 0.002; L4.z.set(`車轍 <b>${fmt(z * 100, 1)} cm</b>`); L4.z.on = z > 0; const xf = Math.sqrt(Math.max(0, (TR.R * U) ** 2 - cy * cy)); L4.b.at.position.set((so4.xf || xf) + (so4.bump || 0) * 2.6, (so4.bump || 0) + 0.5, -0.4); L4.b.on = z > 0.01; lab.put('ty-z', z ? `${fmt(z * 100, 1)} cm` : '0 cm'); lab.put('ty-r', `${fmt(F)} N`);
@@ -145,7 +148,9 @@ function init() {
 
   // ==================== 5 比較 ====================
   const G6 = grp(scene, 0, YG, 0), g6 = [grp(G6, -1.7), grp(G6, 2.45)], t6 = [tyre(g6[0], TR, 'lug'), tyre(g6[1], CR, 'car')], so6 = [land(g6[0], TR, { x0: -2.9, x1: 2.42, front: 0, back: 1.0 }), land(g6[1], CR, { x0: -1.42, x1: 2.1, front: TR.w * U / 2 - CR.w * U / 2, back: 1.0 + (TR.w - CR.w) * U / 2 })], st6 = { a: 0, x: 0, b: 0, z: [0, 0] }; const L6 = [label('曳引機 12.4-28', pt(g6[0], -0.2, TR.R * 2 * U + 0.35, 0)), label('汽車 205/70 VR14', pt(g6[1], -0.2, CR.R * 2 * U + 0.35, 0))]; void L6;
-  function tick6(run) { const g = s.g6; turn(st6, run); st6.b -= run * 0.75 * TR.R / CR.R; [TR, CR].forEach((T, i) => { const q = patch(T, T.mass, T.p), z = sink(T, g, T.mass, T.p); st6.z[i] = near(lerp(st6.z[i], z, EZ), z); so6[i].set(g, q.d, st6.z[i], st6.x); t6[i].g.position.y = (T.R - q.d - st6.z[i]) * U; t6[i].sp.rotation.z = i ? st6.b : st6.a; t6[i].set(q.d); lab.put('ty-t' + (i + 1), `約 ${fmt(q.A * 1e4)} cm²`); const m = GRIP[i ? 'car' : 'lug'][g][0]; for (const [id, v, mx, t] of [['ty-c', m, 1, fmt(m, 2)], ['ty-d', z, 0.18, `${fmt(z * 100, 1)} cm`]]) { const e = lab.q(id + (i + 1)); if (e) e.style.width = Math.max(0.5, Math.min(100, v / mx * 100)) + '%'; lab.put(id + (i + 1) + 'v', t); } });
+  // 用手壓其中一顆：荷重最多加到 3 倍，放手就回來
+  const add6 = [0, 0], to6 = [0, 0]; t6.forEach((t, i) => lab.drag(t.g, { cursor: 'ns-resize', start: p => { st6.o = p.y; to6[i] = 0.5; }, move: p => { to6[i] = clamp(0.5 + (st6.o - p.y) * 1.2, 0, 2); }, end: () => { to6[i] = 0; } }));
+  function tick6(run) { const g = s.g6; turn(st6, run); st6.b -= run * 0.75 * TR.R / CR.R; [TR, CR].forEach((T, i) => { add6[i] = near(lerp(add6[i], to6[i], EZ), to6[i]); const kg = T.mass * (1 + add6[i]), q = patch(T, kg, T.p), z = sink(T, g, kg, T.p); st6.z[i] = near(lerp(st6.z[i], z, EZ), z); so6[i].set(g, q.d, st6.z[i], st6.x); t6[i].g.position.y = (T.R - q.d - st6.z[i]) * U; t6[i].sp.rotation.z = i ? st6.b : st6.a; t6[i].set(q.d); lab.put('ty-t' + (i + 1), `約 ${fmt(q.A * 1e4)} cm²`); const m = GRIP[i ? 'car' : 'lug'][g][0]; for (const [id, v, mx, t] of [['ty-c', m, 1, fmt(m, 2)], ['ty-d', z, 0.18, `${fmt(z * 100, 1)} cm`]]) { const e = lab.q(id + (i + 1)); if (e) e.style.width = Math.max(0.5, Math.min(100, v / mx * 100)) + '%'; lab.put(id + (i + 1) + 'v', t); } });
     say({ road: '鋪面上汽車胎的橡膠幾乎整片貼地，抓地較好；人字紋只有胎紋的頂面碰到路面。', till: '鬆土上人字紋插進土裡推土；汽車胎壓高又沒有大花紋，陷得較深、容易空轉。', mud: '濕泥裡兩者都差，但人字紋仍可推土；汽車胎的細溝一下就塞滿泥。' }[g]); }
 
   // ==================== 共用 ====================
@@ -160,6 +165,6 @@ function init() {
   const bp = barE.querySelector('.eg-play'), syncBar = () => { bp.textContent = s.play ? '❚❚ 暫停' : '▶ 播放'; bp.setAttribute('aria-pressed', String(!s.play)); bp.hidden = lab.step === 1; }; if (lab.reduce) s.play = false;
   bp.addEventListener('click', () => { s.play = !s.play; syncBar(); lab.dirty(); }); barE.querySelector('[data-r]').addEventListener('click', () => lab.frame());
   let last = '', settle = 0;
-  function tick(dt) { EZ = 1 - Math.exp(-12 * Math.max(dt, 0.012)); const k = lab.step, run = s.play ? dt : 0; [tick1, tick2, tick3, tick4, tick6][k](run); const sig = JSON.stringify(s) + [k, st1.a, st3.a, st4.a, st6.a].join(); if (sig !== last) { last = sig; settle = 40; } if (settle > 0) { settle--; return true; } return false; }
+  function tick(dt) { EZ = 1 - Math.exp(-12 * Math.max(dt, 0.012)); const k = lab.step, run = s.play ? dt : 0; [tick1, tick2, tick3, tick4, tick6][k](run); const sig = JSON.stringify(s) + [k, st1.a, st3.a, st4.a, st6.a, ...add6].join(); if (sig !== last) { last = sig; settle = 40; } if (settle > 0) { settle--; return true; } return false; }
   lab.start(); window.TYRE_LAB = { s, lab, patch, roll, sink, grip, effi, best };   // 測試用
 }

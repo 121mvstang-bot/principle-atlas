@@ -1,13 +1,13 @@
 // 原理圖鑑｜引擎頁的 3D 舞台：一顆單缸引擎，零件依步驟裝上；姿勢（活塞高度或曲軸角）、箭頭、標籤、直接拖曳零件、鏡頭
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1420';
-import { studioEnv, studioLights } from './lab-look.js?v=1420';
-import { contactShadow } from './mach-light.js?v=1420';
-import { makeKit } from './engines-models.js?v=1420';
-import { K, u, DIM, BUILD, makePartKit, fade } from './engine-parts.js?v=1420';
-import { makeGas } from './engine-gas.js?v=1420';
-import { slider } from './engine-core.js?v=1420';
+import { limitZoom } from './zoom-limit.js?v=1430';
+import { studioEnv, studioLights } from './lab-look.js?v=1430';
+import { contactShadow } from './mach-light.js?v=1430';
+import { makeKit } from './engines-models.js?v=1430';
+import { K, u, DIM, BUILD, makePartKit, fade } from './engine-parts.js?v=1430';
+import { makeGas } from './engine-gas.js?v=1430';
+import { slider } from './engine-core.js?v=1430';
 
 const DEG = Math.PI / 180, V3 = THREE.Vector3;
 const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -100,9 +100,9 @@ export function makeStage(canvas, host) {
   const used = {}, ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new V3(0, 0, 1), 0), hitP = new V3();
   let drag = null, hov = null;
   const toPlane = e => { const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera); return ray.ray.intersectPlane(plane, hitP) ? [hitP.x / K, hitP.y / K] : null; };
-  const ang = (h, p) => { const c = h.c ? h.c() : [0, 0]; return Math.atan2(p[0] - c[0], p[1] - c[1]); };
+  const ang = (h, p) => { const c = h.c ? h.c() : [0, 0]; const x = p[0] - c[0], y = p[1] - c[1]; return x * x + y * y < 49 ? null : Math.atan2(x, y); };   // 太靠近軸心時角度不準，先不轉
   function start(h, e) { const P = h.at(); plane.constant = -u(P && P[2] || 0); const p = toPlane(e); if (!p) return; onWake(); drag = { h, p, a: ang(h, p), v: 0, t: performance.now() }; used[h.id] = 1; h.used = true; h.el.classList.add('used', 'on'); lit(h, 1); if (h.tap) h.tap(); controls.enabled = false; host.classList.add('en-drag'); h.down && h.down(); }
-  addEventListener('pointermove', e => { if (!drag) return; onWake(); const p = toPlane(e), h = drag.h; if (!p || !h.move) return; let d; if (h.kind === 'rot') { const a = ang(h, p); d = a - drag.a; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; drag.a = a; } else if (h.kind === 'xy') { const q = drag.p; drag.p = p; h.move(p[0] - q[0], p[1] - q[1]); return; } else { d = h.kind === 'x' ? p[0] - drag.p[0] : p[1] - drag.p[1]; drag.p = p; }
+  addEventListener('pointermove', e => { if (!drag) return; onWake(); const p = toPlane(e), h = drag.h; if (!p || !h.move) return; let d; if (h.kind === 'rot') { const a = ang(h, p); if (a == null || drag.a == null) { drag.a = a; return; } d = a - drag.a; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; drag.a = a; } else if (h.kind === 'xy') { const q = drag.p; drag.p = p; h.move(p[0] - q[0], p[1] - q[1]); return; } else { d = h.kind === 'x' ? p[0] - drag.p[0] : p[1] - drag.p[1]; drag.p = p; }
     const n = performance.now(), q = Math.max(4, n - drag.t); drag.v += (d / q * 1000 - drag.v) * Math.min(1, q / 60); drag.t = n; h.move(d); });
   const stop = () => { if (!drag) return; const h = drag.h, v = drag.v, v0 = drag.t; drag = null; controls.enabled = true; host.classList.remove('en-drag'); h.el.classList.remove('on'); lit(h, 0); onWake(); h.up && h.up(performance.now() - v0 > 120 ? 0 : v); };
   addEventListener('pointerup', stop); addEventListener('pointercancel', stop);

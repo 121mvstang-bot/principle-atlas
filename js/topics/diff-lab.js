@@ -3,14 +3,14 @@
 // 顏色：橘 = 殼與盤形齒輪（輸入）、黃 = 行星小齒輪、藍 = 左、綠 = 右。車輛左側在畫面左邊，前進方向是 −z（遠離鏡頭）。
 // 3–6 步用曳引機頁的 CAD 零件（tr-cad.js loadDrivetrain）；荷重、附著係數與曳引機 5.2 相同（tractor-lab.js VEH、dlCalc），限滑的扭矩偏配比與汽車 3.3 相同。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1420';
-import { contactShadow } from './mach-light.js?v=1420';
-import { profile } from './gear-geo.js?v=1420';
-import { hydKit, C as HC, TAU, clamp, lerp } from './hyd-kit.js?v=1420';
-import * as PG from './part-geo.js?v=1420';
-import { wheelG } from './lab-parts.js?v=1420';
-import { DIFF_X } from './tractor-drive.js?v=1420';
-import { loadDrivetrain } from './tr-cad.js?v=1420';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1430';
+import { contactShadow } from './mach-light.js?v=1430';
+import { profile } from './gear-geo.js?v=1430';
+import { hydKit, C as HC, TAU, clamp, lerp } from './hyd-kit.js?v=1430';
+import * as PG from './part-geo.js?v=1430';
+import { wheelG } from './lab-parts.js?v=1430';
+import { DIFF_X } from './tractor-drive.js?v=1430';
+import { loadDrivetrain } from './tr-cad.js?v=1430';
 
 const C = { in: '#f2a33a', in2: '#f6bf73', pl: '#f3d65c', L: '#5b8def', R: '#4dab8c', steel: '#c9d1da', dark: '#8b96a3', ink: '#5a5f68', tyre: '#4a4f57', rim: '#e9b949', bad: '#e8590c', ok: '#2f8f6c', ice: '#cfe6f5', soil: '#b8926c', board: '#eef1f5' };
 // ---------- 規格 ----------
@@ -128,7 +128,7 @@ function init() {
   const setX = v => { const xc = (st2.x1 + st2.x2) / 2, d = v / UM - xc; if (s.mode === '0') { st2.x1 += d; st2.x2 += d; } else if (s.mode === '1') st2.x2 += 2 * d; else st2.x1 += 2 * d; };
   drag(car, { cursor: 'ew-resize', start: p => { D.x = p.x - (st2.x1 + st2.x2) / 2; }, move: p => { setX(clamp((p.x - D.x) * UM, 0, 60)); lab.sync(); } }, [L2.g]);
   [top, bot].forEach((g, i) => drag(g, { cursor: 'ew-resize', start: p => { D.x = p.x - (i ? st2.x2 : st2.x1); }, move: p => { if (s.mode === String(i + 1)) return; const xc = (st2.x1 + st2.x2) / 2, x = clamp(p.x - D.x, xc - 2.6, xc + 2.6); if (s.mode === '0') { st2.x1 = i ? 2 * xc - x : x; st2.x2 = i ? x : 2 * xc - x; } else { st2[i ? 'x2' : 'x1'] = clamp(p.x - D.x, 0, 6); } lab.sync(); } }, [L2.g2]));
-  function tick2() { const { x1, x2 } = st2, xc = (x1 + x2) / 2; top.position.x = x1; bot.position.x = x2; car.position.x = xc; pin.rotation.z = (x2 - x1) / 2 / r2; stops.forEach((g, i) => { g.visible = s.mode === String(i + 1); g.position.x = 17 * Math.PI * m2 / 2 + 0.3; }); const L = 0.8 + s.F / 200 * 1.6; aF.set(V(xc - 5.6 - L, 0, 0.82), V(1, 0, 0), L); aT.forEach((a, i) => a.set(V(xc + 0.3, (i ? -1 : 1) * (r2 + 0.6), W2 / 2 + 0.15), V(1, 0, 0), 0.6 + s.F / 200 * 1.3));
+  function tick2() { const { x1, x2 } = st2, xc = (x1 + x2) / 2; top.position.x = x1; bot.position.x = x2; car.position.x = xc; pin.rotation.z = (x2 - x1) / 2 / r2; stops.forEach((g, i) => { g.visible = s.mode === String(i + 1); g.position.x = 17 * Math.PI * m2 / 2 + 0.3; }); const L = 0.4 + s.F / 200 * 2.7; [top, bot].forEach((g, i) => { g.children[0].material = lab.mat(s.mode === String(i + 1) ? '#d92b14' : i ? C.R : C.L); }); aF.set(V(xc - 5.6 - L, 0, 0.82), V(1, 0, 0), L); aT.forEach((a, i) => a.set(V(xc + 0.3, (i ? -1 : 1) * (r2 + 0.6), W2 / 2 + 0.15), V(1, 0, 0), 0.3 + s.F / 200 * 2.6));
     L2.f.set(`手推 <b>${fmt(s.F)} N</b>`); [L2.a, L2.b].forEach((l, i) => { l.at.position.set(xc + 2.4, (i ? -1 : 1) * (r2 + 0.62), 0.6); l.set(`得到 <b>${fmt(s.F / 2, 1)} N</b>`); }); setBars([['df-a', x1, `${fmt(x1 * UM)} mm`], ['df-b', xc, `${fmt(xc * UM)} mm`], ['df-c', x2, `${fmt(x2 * UM)} mm`]], 6);
     }
 
@@ -145,7 +145,12 @@ function init() {
     Q.lk = grp(Q.c); const dog = (p, z0, z1, ph) => { const b = PG.block(0.075, 0.07, z1 - z0, 0.012, 0.008).translate(0, 0.165, (z0 + z1) / 2); mesh(PG.merge(...Array.from({ length: 6 }, (_, i) => b.clone().rotateZ(i / 6 * TAU + ph))), p === Q.lk ? C.in2 : C.R, { parent: p }); }; mesh(PG.alongZ(PG.tube(0.1, 0.21, 0.4, 0.44, 0.008)), C.in2, { parent: Q.lk }); dog(Q.lk, 0.43, 0.53, 0); Q.sl = grp(Q.R); mesh(PG.alongZ(PG.turned([[0.079, 0.55], [0.21, 0.55], [0.21, 0.61], [0.165, 0.62], [0.165, 0.68], [0.21, 0.69], [0.21, 0.74], [0.079, 0.74]], 0.007)), C.R, { parent: Q.sl }); dog(Q.sl, 0.45, 0.56, Math.PI / 6);
     // 摩擦片式：加大的殼＋兩疊摩擦片
     Q.pc = grp(Q.c); mesh(PG.alongZ(PG.turned([[0.1, -0.62], [0.15, -0.62], [0.15, -0.52], [0.44, -0.52], [0.44, 0.38], [0.52, 0.38], [0.52, 0.52], [0.15, 0.52], [0.15, 0.62], [0.1, 0.62], [0.1, 0.44, 0], [0.37, 0.44, 0], [0.37, -0.44, 0], [0.1, -0.44, 0]], 0.012)), C.in2, { parent: Q.pc, cut: true }); mesh(PG.alongZ(PG.at(PG.polar(PG.bolt(0.05), 10, 0.475, Math.PI / 10), 0.52, 0, 0)), C.steel, { parent: Q.pc, cut: true }); Q.pk = []; for (const k of [-1, 1]) for (let i = 0; i < 6; i++) { const own = i % 2, p = own ? (k < 0 ? Q.L : Q.R) : Q.c, h = mesh(PG.alongZ(own ? PG.discPlate(0.09, 0.31, -0.011, 0.011, { inn: 0.012, n: 20, b: 0.002 }) : PG.discPlate(0.2, 0.35, -0.011, 0.011, { out: 0.02, n: 20, b: 0.002 })), own ? '#8a6d4a' : C.in, { parent: p, cut: true }); h.z0 = k * (0.268 + i * 0.03); h.i = i; h.k = k; Q.pk.push(h); }
-    buildWorm(); cad = c; }
+    buildWorm(); cad = c;
+    // 第 3 步：抓哪個零件往外拉，整組就沿軸拆開；第 5 步：推差速鎖套筒；第 6 步：抓左半軸，往上拉＝左輪越抓得住地
+    const K3 = 5.4, pull3 = (o, i, f) => lab.drag(o, { on: () => lab.step === 2, cursor: 'grab', start: p => { selPart(i); D.p = p.clone(); D.s = s.ex; }, move: p => { s.ex = clamp(D.s + f(p) / K3, 0, 1); lab.sync(); }, end: () => lab.frame() });
+    pull3(Q.L, 0, p => (p.x - D.p.x) / EX.L); pull3(Q.R, 0, p => (p.x - D.p.x) / EX.R); Q.sp.forEach(g => pull3(g, 1, p => (p.y - D.p.y) / (g.k * EX.sp))); pull3(Q.x, 2, p => p.distanceTo(D.p)); pull3(Q.case, 3, p => (p.x - D.p.x) / EX.case); pull3(Q.crown, 4, p => (p.x - D.p.x) / EX.crown); pull3(Q.pn, 5, p => (p.x - D.p.x) / EX.crown);
+    drag(Q.sl, { on: () => lab.step === 4, glow: [Q.sl, Q.lk], cursor: 'ew-resize', start: p => { D.x = p.x; }, move: p => { const d = p.x - D.x; if (Math.abs(d) < 0.12) return; const v = d < 0 ? '1' : '0'; D.x = p.x; if (v !== s.lock) { s.lock = v; lab.sync(); } } });
+    for (const o of [Q.hL, W.L]) drag(o, { on: () => lab.step === 5, cursor: 'ns-resize', start: p => { D.y = p.y; D.s = s.mu; }, move: p => { s.mu = clamp(Math.round((D.s + (p.y - D.y) * 0.16) * 100) / 100, 0.02, 0.7); lab.sync(); } }); }
   // 蝸輪式：兩個斜齒側齒輪（軸沿 x），外圍三對元件齒輪（中段斜齒咬側齒輪，兩端直齒互咬）。齒形示意
   const GW = grp(G3), W = {}; const RS = 1.02, RE = 0.62, DX = 0.78;
   function helix(R, z, len, tw, col, parent, bore) { const sh = new THREE.Shape(profile(2 * R / z, z, 5)), h = new THREE.Path(); h.absarc(0, 0, bore, 0, TAU, true); sh.holes.push(h); const g = new THREE.ExtrudeGeometry(sh, { depth: len - 0.06, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelOffset: -0.03, bevelSegments: 1, steps: tw ? 10 : 1, curveSegments: 8 }).translate(0, 0, -len / 2 + 0.03), p = g.attributes.position; if (tw) for (let i = 0; i < p.count; i++) { const an = p.getZ(i) / R * tw, x = p.getX(i), y = p.getY(i); p.setXY(i, x * Math.cos(an) - y * Math.sin(an), x * Math.sin(an) + y * Math.cos(an)); } g.computeVertexNormals(); return mesh(g, col, { parent }); }
@@ -157,7 +162,7 @@ function init() {
   const GR = grp(GV); const gd = (r, sd) => PG.soil({ L: 2.8, W: 6.2, D: 0.55, rough: r, nx: 16, nz: 34, ny: 3, crumbs: r > 0.05 ? 40 : 0, seed: sd }), sG = gd(0.08, 3), ice = mesh(gd(0.02, 9).soil, C.ice, { parent: GR }), soil = mesh(PG.merge(sG.soil, sG.crumbs), C.soil, { parent: GR }); ice.position.set(-WX, -WR - 0.02, 0); soil.position.set(WX, -WR - 0.02, 0); const fA = [arrow(C.L, GV, 0.13), arrow(C.R, GV, 0.13)];
   const LV = { L: label('', pt(GV, -WX - 0.9, WR + 0.5, 0)), R: label('', pt(GV, WX - 0.9, WR + 0.5, 0)), c: label('', pt(GV, -0.8, 2.85, 0), 'tq-f'), a: label('左：<b>冰</b>', pt(GV, -WX - 0.7, -WR - 0.6, 3)), b: label('右：<b>乾土</b>', pt(GV, WX - 0.7, -WR - 0.6, 3)), g1: grab('↕ 拖左輪', pt(GV, -WX - 0.65, 0, 2.3)), g2: grab('↕ 拖右輪', pt(GV, WX - 0.65, 0, 2.3)), k: label('差速鎖套筒', pt(GV, 1.6, -1.1, 0.6)) };
   const held = { k: null, da: 0 };
-  [['L', vL], ['R', vR]].forEach(([k, g]) => drag(g, { cursor: 'ns-resize', start: p => { held.k = k; held.y = p.y; held.da = 0; }, move: p => { held.da += (p.y - held.y) / WR; held.y = p.y; }, end: () => { held.k = null; } }, [LV.g1, LV.g2]));
+  [['L', vL], ['R', vR]].forEach(([k, g]) => drag(g, { on: () => lab.step === 3 || k === 'L' && s.lock === '0', cursor: 'ns-resize', start: p => { held.k = k; held.y = p.y; held.da = 0; }, move: p => { held.da += (p.y - held.y) / WR; held.y = p.y; }, end: () => { held.k = null; } }, [LV.g1, LV.g2]));
   Q.lab = PARTS.map(p => label(p[0], pt(S3, 0, 0, 0)));
   // 拆開的位移（CAD 座標 [x, y, z]）；行星小齒輪上下分開
   const EX = { L: -0.42, R: 0.62, sp: 0.3, case: -1.15, crown: -1.75, pn: 0.5 };
@@ -168,7 +173,7 @@ function init() {
   function layout() { const e = lab.step === 2 ? s.ex : 0, vis = i => lab.step !== 2 || i < s.parts, o = i => lab.step === 2 ? off[i] : 0; Q.L.position.z = e * EX.L - o(0) * 0.5; Q.R.position.z = e * EX.R + o(0) * 0.5; Q.L.visible = Q.R.visible = vis(0); Q.sp.forEach(g => { g.visible = vis(1); g.position.y = g.k * (0.2 + e * EX.sp + o(1) * 0.5); }); Q.x.visible = vis(2); Q.x.position.x = -(o(2) * 0.7); const ty = lab.step === 5 ? s.type : 'open', cad_ = ty !== 'worm'; Q.case.visible = vis(3) && ty !== 'plate'; Q.case.position.z = e * EX.case - o(3) * 0.8; Q.crown.visible = vis(4) && ty !== 'plate'; Q.crown.position.z = e * EX.crown - o(4) * 0.8; Q.pn.visible = vis(5) && ty !== 'plate'; Q.pn.position.x = e * EX.pn + o(5) * 0.6; Q.pn.position.z = e * EX.crown; Q.crown.position.z -= 0.004; const sh = lab.step === 3 || lab.step === 4 ? 1 : 0.72; Q.hL.scale.z = Q.hR.scale.z = sh;
     S3.visible = cad_; GW.visible = !cad_; Q.lk.visible = Q.sl.visible = lab.step === 4 || (lab.step === 5 && ty === 'lock'); Q.pc.visible = ty === 'plate'; Q.pk.forEach(h => { h.visible = ty === 'plate'; }); }
   // 目前兩輪的轉速（以殼速為 1）
-  function speeds() { if (lab.step === 3) { const d = s.dl / 100; return [1 + d, 1 - d]; } if (lab.step === 4) { const lock = s.lock === '1', slip = !lock && pull('open', s.mu) < NEED; return slip ? [2, 0] : [1, 1]; } if (lab.step === 5) { const slip = pull(s.type, s.mu) < NEED; return s.type === 'lock' || !slip ? [1, 1] : [2, 0]; } return [1, 1]; }
+  function speeds() { if (lab.step === 3) { const d = s.dl / 100; return [1 + d, 1 - d]; } if (lab.step === 4) { if (held.k) return [0, 2]; const lock = s.lock === '1', slip = !lock && pull('open', s.mu) < NEED; return slip ? [2, 0] : [1, 1]; } if (lab.step === 5) { const slip = pull(s.type, s.mu) < NEED; return s.type === 'lock' || !slip ? [1, 1] : [2, 0]; } return [1, 1]; }
   const cur = { L: 1, R: 1, lk: 0 };
   function spin(dt) { const [l, r] = speeds(), k = Math.min(1, dt * 4), run = s.play ? dt * 1.5 : 0; cur.L = lerp(cur.L, l, k); cur.R = lerp(cur.R, r, k); if (lab.step === 3 && !held.k) { cur.L = l; cur.R = r; }
     if (held.k && lab.step === 3) { const me = held.da, o = held.k === 'L' ? 'R' : 'L'; held.da = 0; a[held.k] += me; a[o] += 2 * run - me; if (run) { const w = clamp(me / run, -1.5, 3.5); held.w = lerp(held.w ?? 1, w, 0.25); s.dl = Math.round(clamp((held.k === 'L' ? held.w - 1 : 1 - held.w) * 100, -100, 100)); s.spin = ''; lab.sync(); } } else { held.da = 0; a.L += cur.L * run; a.R += cur.R * run; } pose(); }
@@ -176,8 +181,8 @@ function init() {
   function tick4(dt) { if (!cad) return; layout(); spin(dt); const d = s.dl / 100, n = [20 * (1 + d), 20, 20 * (1 - d)]; LV.L.set(`左 <b>${fmt(n[0])} rpm</b>`); LV.R.set(`右 <b>${fmt(n[2])} rpm</b>`); LV.c.set(`殼 <b>${s.play ? 20 : 0} rpm</b>`); LV.L.on = LV.R.on = s.play;
     plot(lab.q('df-cv'), { x: [-1.4, 1.4], y: [-2, 44], yt: [0, 20, 40], yl: '轉速 rpm', area: [], s: [{ p: [[-1, n[0]], [1, n[2]]], c: '#8b96a3', w: 3 }, { p: [[0, 0], [0, 20]], c: '#d0d6de', w: 1.4, dash: [4, 4] }], dots: [[-1, n[0], C.L], [0, 20, C.in], [1, n[2], C.R]], xt: [] });
     }
-  function tick5(dt) { if (!cad) return; layout(); const lock = s.lock === '1'; cur.lk = lerp(cur.lk, lock ? 1 : 0, Math.min(1, dt * 6 || 0.2)); Q.sl.position.z = 0.1 * (1 - cur.lk); if (lock) { const dd = a.R - (a.L + a.R) / 2, t = Math.round(dd / (TAU / 6)) * TAU / 6, m = (t - dd) * 0.2; a.R += m; a.L -= m; } spin(dt); const f = [s.mu * NW, lock ? VEH.muR * NW : Math.min(s.mu, VEH.muR) * NW], F = f[0] + f[1], ok = F >= NEED; fA.forEach((o, i) => o.set(V((i ? 1 : -1) * (WX + 0.95), -WR + 0.4, 2.7), V(0, 0, -1), 0.8 + f[i] / 700));
-    { const g = s.mu < 0.2 ? ['冰', C.ice] : s.mu < 0.5 ? ['濕泥', '#a98a6a'] : ['乾土', C.soil]; LV.a.set(`左：<b>${g[0]}</b>`); ice.material = lab.mat(g[1]); } LV.L.set(ok ? '左輪：滾動' : '左輪：<b>空轉</b>'); LV.R.set(ok ? '右輪：滾動' : '右輪：<b>不動</b>'); LV.c.set(ok ? '車子前進' : '車子不動'); setBars([['df-a', f[0], `${fmt(f[0])} N`], ['df-b', f[1], `${fmt(f[1])} N`], ['df-c', F, `${fmt(F)} N`], ['df-d', NEED, `${fmt(NEED)} N`]], 2 * VEH.muR * NW);
+  function tick5(dt) { if (!cad) return; layout(); const lock = s.lock === '1'; cur.lk = lerp(cur.lk, lock ? 1 : 0, Math.min(1, dt * 6 || 0.2)); Q.sl.position.z = 0.1 * (1 - cur.lk); if (lock) { const dd = a.R - (a.L + a.R) / 2, t = Math.round(dd / (TAU / 6)) * TAU / 6, m = (t - dd) * 0.2; a.R += m; a.L -= m; } spin(dt); const f = held.k ? [0, NEED] : [s.mu * NW, lock ? VEH.muR * NW : Math.min(s.mu, VEH.muR) * NW], F = f[0] + f[1], ok = F >= NEED; fA.forEach((o, i) => o.set(V((i ? 1 : -1) * (WX + 0.95), -WR + 0.4, 2.7), V(0, 0, -1), 0.8 + f[i] / 700));
+    { const g = s.mu < 0.2 ? ['冰', C.ice] : s.mu < 0.5 ? ['濕泥', '#a98a6a'] : ['乾土', C.soil]; LV.a.set(`左：<b>${g[0]}</b>`); ice.material = lab.mat(g[1]); } LV.L.set(held.k ? '左輪：<b>按住</b>' : ok ? '左輪：滾動' : '左輪：<b>空轉</b>'); LV.R.set(ok ? '右輪：滾動' : '右輪：<b>不動</b>'); LV.c.set(ok ? '車子前進' : '車子不動'); setBars([['df-a', f[0], `${fmt(f[0])} N`], ['df-b', f[1], `${fmt(f[1])} N`], ['df-c', F, `${fmt(F)} N`], ['df-d', NEED, `${fmt(NEED)} N`]], 2 * VEH.muR * NW);
     }
   function tick6(dt) { if (!cad) return; layout(); Q.sl.position.z = 0; const slip = pull(s.type, s.mu) < NEED, load = clamp(s.mu / 0.35, 0, 1); if (s.type === 'plate') Q.pk.forEach(h => { h.position.z = h.z0 + h.k * (1 - load) * 0.006 * (h.i + 1); }); if (s.type === 'lock') { const dd = (a.R - a.L) / 2, t = Math.round(dd / (TAU / 6)) * TAU / 6, m = (t - dd) * 0.3; a.R += m; a.L -= m; } spin(dt); const F = pull(s.type, s.mu), f0 = s.mu * NW, f1 = F - f0; setBars([['df-a', f0, `${fmt(f0)} N`], ['df-b', f1, `${fmt(f1)} N`]], VEH.muR * NW);
     const mus = Array.from({ length: 69 }, (_, i) => 0.02 + i * 0.01), ln = t => mus.map(m => [m, pull(t, m) / 1000]), ks = Object.keys(TYPES).filter(t => t !== s.type); plot(lab.q('df-cv'), { x: [0, 0.7], y: [0, 7], xt: [0, 0.2, 0.4, 0.6], yt: [0, 2, 4, 6], yl: '合計牽引力 kN', xl: '左輪附著係數', s: [...ks.map(t => ({ p: ln(t), c: '#b6bec8', w: 1.5 })), { p: [[0, NEED / 1000], [0.7, NEED / 1000]], c: '#d92b14', w: 1.2, dash: [4, 4] }, { p: ln(s.type), c: '#e8890c', w: 3 }], dots: [[s.mu, F / 1000, '#e8590c']] });
@@ -203,6 +208,6 @@ function init() {
   const nx = bar.querySelector('.cl-next'), bp = bar.querySelector('.eg-play'), syncBar = () => { bp.hidden = lab.step < 2; bp.textContent = s.play ? '❚❚ 暫停' : '▶ 播放'; bp.setAttribute('aria-pressed', String(!s.play)); }; if (lab.reduce) s.play = false;
   bp.addEventListener('click', () => { s.play = !s.play; syncBar(); lab.dirty(); }); bar.querySelector('[data-r]').addEventListener('click', () => lab.frame()); nx.addEventListener('click', () => { s.sel = s.parts; s.parts++; selPart(s.sel); });
   let last = '', busy = 0;
-  function tick(dt) { const k = lab.step, mv = [tick1, tick2, tick3, tick4, tick5, tick6][k](dt), sig = JSON.stringify(s) + [a.L, a.R, st2.x1, st2.x2, cad ? 1 : 0, cur.lk.toFixed(3)].join(); if (sig !== last) { last = sig; busy = 30; } if (mv) busy = 30; return busy-- > 0; }
+  function tick(dt) { const k = lab.step, mv = [tick1, tick2, tick3, tick4, tick5, tick6][k](dt), sig = JSON.stringify(s) + [a.L, a.R, st2.x1, st2.x2, cad ? 1 : 0, cur.lk.toFixed(3), held.k].join(); if (sig !== last) { last = sig; busy = 30; } if (mv) busy = 30; return busy-- > 0; }
   trim(scene, 0.3); lab.start(); window.DIFF_LAB = { s, lab, Q, a, st2, cur, NW, NEED, pull };   // 測試用
 }

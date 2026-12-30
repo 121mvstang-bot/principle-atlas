@@ -1,9 +1,9 @@
 // 原理圖鑑｜引擎 第 3 章「燃燒與燃料」：壓縮比 → 混合比 → 化油器 → 噴油嘴 → 三種噴射 → 點火時機 → 爆震 → 辛烷值 → 柴油與壓燃
 import * as THREE from 'three';
-import { G, VT, solveCycle, sample } from './engine-core.js?v=1420';
-import { u } from './engine-parts.js?v=1420';
-import { tempColor } from './engine-gas.js?v=1420';
-import { fuelBench, injMg, airMg } from './engine-fuel.js?v=1420';
+import { G, VT, solveCycle, sample } from './engine-core.js?v=1430';
+import { u } from './engine-parts.js?v=1430';
+import { tempColor } from './engine-gas.js?v=1430';
+import { fuelBench, injMg, airMg } from './engine-fuel.js?v=1430';
 const bar = p => p / 1e5, sgn = v => v >= 0 ? `上死點後 ${Math.round(v)}°` : `上死點前 ${Math.round(-v)}°`, C10 = K => Math.round((K - 273) / 10) * 10 + ' °C';
 const SRC = { hey: 'Heywood, J. B.（2018）<i>Internal Combustion Engine Fundamentals</i>, 2nd ed., McGraw-Hill', flu: '<a href="https://www.afs.enea.it/project/neptunius/docs/fluent/html/th/node203.htm" target="_blank" rel="noopener">ANSYS Fluent 理論手冊：點火與爆震模型</a>', forte: '<a href="https://ansyshelp.ansys.com/public/Views/Secured/corp/v242/en/forte_th/pgfId-1082878.html" target="_blank" rel="noopener">ANSYS Forte 理論手冊：層流火焰速度</a>', mit: '<a href="https://web.mit.edu/2.61/www/Lecture%20notes/Lec.%2009%20SI%20engine%20combustion%20I.pdf" target="_blank" rel="noopener">MIT 2.61 講義：火星塞引擎的燃燒</a>', bru: '<a href="https://bura.brunel.ac.uk/bitstream/2438/9201/1/FulltextThesis.pdf" target="_blank" rel="noopener">Brunel 大學博士論文：著火延遲關聯式整理</a>', astm: 'ASTM D2699：Research Octane Number 測試法' };
 const LOW = ['piston', 'rings', 'pin', 'rod', 'crank', 'ccase', 'fly', 'stand'], SEC = ['liner', 'glass', ...LOW, 'head', 'plug', 'vin', 'vex', 'sprI', 'sprE', 'camP', 'camI', 'camE', 'cspr', 'chain'], TOP = ['linerT', ...LOW], QD = ['qdB', 'qdK'];
@@ -82,7 +82,7 @@ export function chapter3(X) {
       leave,
       input: { 'e-afr': v => { X.afr = v; redo({ phi: 14.7 / v }); } }, bar: () => [cyc.playBtn()], act: { play: cyc.toggle },
       goal: () => ['調到力氣最大', cyc.res.torque > 33],
-      hands: () => [{ id: 'fw', kind: 'rot', tip: '加減汽油', parts: ['tapW', 'tapB'], c: () => [-88, pose.yHead + 66], at: () => [-88, pose.yHead + 66, 10], down() { X.af = X.afr; }, move(d) { X.af = Math.max(8, Math.min(26, X.af - d * 3.4)); ui.put('e-afr', X.af.toFixed(1)); } }, pisHand()],
+      hands: () => [{ id: 'fw', kind: 'rot', tip: '加減汽油', parts: ['tapW', 'tapB'], c: () => [-88, pose.yHead + 66], at: () => [-88, pose.yHead + 81, 10], down() { X.af = X.afr; }, move(d) { X.af = Math.max(8, Math.min(26, X.af - d * 3.4)); ui.put('e-afr', X.af.toFixed(1)); } }, pisHand()],
       tick(dt) { stall(dt, cyc.res.eta > 0.05); tick(dt); stage.parts.tapW.rotation.z = (X.afr - 14.7) / 3.4; soot(cyc.res.q.phi, 1.12, 1.5); if (cyc.res.eta <= 0.05) gas.S.soot = 0; },
       cards() { const r = cyc.res, ok = r.eta > 0.05; ui.set('e-r1', ok ? r.torque.toFixed(1) + ' N·m' : '0<small>沒有點著</small>'); ui.set('e-r2', ok ? (r.eta * 100).toFixed(0) + ' %' : '0 %'); ui.say(ok ? '' : X.afr > 14.7 ? '空氣太多，火花點不著。' : '汽油太多，火花點不著。'); },
       plot(c) { const r = cyc.res, ok = r.eta > 0.05; c.lines = [{ pts: X.cE, c: '#2f9e44' }, { pts: X.cT, c: '#e8590c' }]; c.marks = [{ x: 14.7, t: '理論值', dy: 118 }]; c.dots = [{ x: X.afr, y: ok ? r.eta * 100 : 0, c: '#2f9e44', t: '效率' }, { x: X.afr, y: ok ? r.torque : 0, t: '扭矩' }]; } },
@@ -117,18 +117,18 @@ export function chapter3(X) {
         <p>每次打開都一樣大，要多噴只能開久一點，通電的這段時間叫<b>脈寬</b>（pulse width），用千分之一秒來算。抓住針往上拉，拉多久就噴多久，試著一次噴進綠色範圍。再踩大油門，馬上又變得太稀。2,000 rpm 時每秒要配十六、七次，所以交給電腦。</p>
         ${ui.ctl('e-ms', '脈寬', 0, 14, 0.1, bench.I.ms, v => v.toFixed(1) + ' 毫秒')}${ui.ctl('e-ld', '油門（吸進的空氣）', 20, 100, 1, bench.I.load * 100, v => v + '%')}
         ${ui.chart('一次噴出的汽油', 140)}${ui.res([['e-r1', '噴出的汽油'], ['e-r2', '空燃比']])}
-        ${adv(`<div class="fx"><span class="main">汽油 = 流量 ×（脈寬 − 開啟延遲）</span></div><ul class="simple small"><li>流量每分鐘 250 cc、通電後約 1 毫秒針才離開閥座，都是估計值；太短的脈寬一滴都噴不出來。</li><li>針抬起的高度固定，噴油壓力也固定，流量就跟著固定，時間因此能直接換算成油量。</li><li>條件：單缸 ${Math.round(G.Vd * 1e6)} cc，每 720° 噴一次。綠色範圍是空燃比 13.5–16。畫面放慢 20 倍，油滴數量跟著油量走，大小為示意。</li><li>線圈怎麼把針吸起來，見<a href="#magnet" data-goto="magnet:1">電流生磁</a>。</li></ul>`, '進階：脈寬怎麼換成油量')}${src(SRC.hey, '數值為本站模型計算（估計值）')}`,
+        ${adv(`<div class="fx"><span class="main">汽油 = 流量 ×（脈寬 − 開啟延遲）</span></div><ul class="simple small"><li>流量每分鐘 250 cc、通電後約 1 毫秒針才離開閥座，都是估計值；太短的脈寬一滴都噴不出來。</li><li>針抬起的高度固定，噴油壓力也固定，流量就跟著固定，時間因此能直接換算成油量。</li><li>條件：單缸 ${Math.round(G.Vd * 1e6)} cc，每 720° 噴一次。綠色範圍是空燃比 12.5–17。畫面放慢 20 倍，油滴數量跟著油量走，大小為示意。</li><li>線圈怎麼把針吸起來，見<a href="#magnet" data-goto="magnet:1">電流生磁</a>。</li></ul>`, '進階：脈寬怎麼換成油量')}${src(SRC.hey, '數值為本站模型計算（估計值）')}`,
       next: '同一支噴油嘴，裝的地方不同，效果差很多。',
       labels: () => { const Y = bench.Y4, I = bench.I; return [[I.pow ? '線圈（通電）' : '線圈', [24, Y + 40, 2]], ['彈簧', [-24, Y + 60, 2], 'l'], [I.lift > 0.5 ? '針（抬起）' : '針', [14, Y - 30, 2]], ['插頭', [-62, Y + 128, 2], 'l'], ['進油', [16, Y + 162, 2]]]; },
       LIST: ['ijBody', 'ijCoil', 'ijNeedle', 'ijSpr', 'ijFuel', 'ijPipe'], list: () => steps[3].LIST,
       enter() { X.st3 = 3; benchIn(steps[3], () => bench.show(true, true)); X.chart.set({ x: [0, 14], y: [0, 42], xl: '脈寬（毫秒）', yl: '汽油（mg）', xt: [0, 2, 4, 6, 8, 10, 12, 14], yt: [0, 10, 20, 30, 40] }); steps[3].cards(); }, leave: benchOut,
       input: { 'e-ms': v => { run(); bench.I.ms = v; steps[3].cards(); }, 'e-ld': v => { run(); bench.I.load = v / 100; steps[3].cards(); } }, bar: () => [cyc.playBtn()], act: { play: cyc.toggle },
-      goal: () => { const a = bench.I.afr(); return ['拉起針，剛好噴進綠色範圍', bench.I.man == null && a > 13.5 && a < 16]; },
+      goal: () => { const a = bench.I.afr(); return ['拉起針，剛好噴進綠色範圍', bench.I.man == null && a > 12.5 && a < 17]; },
       hands: () => [{ id: 'ndl', kind: 'y', tip: '拉住針', parts: ['ijNeedle', 'ijSpr', 'ijCoil'], glow: ['ijNeedle'], at: () => [0, bench.Y4 + 6 + bench.I.lift * 3.6, 8], when: () => bench.ready, down() { bench.clear(); bench.I.man = 0; X.hold = true; }, move() {}, up() { const m = bench.I.man; bench.I.man = null; X.hold = false; if (m > 0.15) { ui.put('e-ms', (m + 1).toFixed(1)); bench.I.t = 20; } } }],
       busy: () => cyc.play || !!X.hold || !bench.ready,
       tick(dt) { const I = bench.I; I.tick(dt, cyc.play); if (I.man != null) { if (I.man > 13) I.man = 13; I.ms = I.man + 1; steps[3].cards(); } },
-      cards() { const I = bench.I, m = I.mg(), a = I.afr(); ui.set('e-r1', `${m.toFixed(1)} mg`); ui.set('e-r2', m < 0.05 ? '沒有噴出來' : `${a > 40 ? '40 以上' : a.toFixed(1)}<small>${a > 16 ? '太稀' : a < 13.5 ? '太濃' : '剛好'}</small>`); },
-      plot(c) { const I = bench.I, A = airMg(I.load), t = r => 1 + A / r / (injMg(2)); c.zones = [[t(16), t(13.5), '#2f9e44', '剛好', 0.22]]; c.lines = [{ pts: [[0, 0], [1, 0], [14, injMg(14)]], c: '#e8590c', w: 2.4 }, { pts: [[0, A / 14.7], [14, A / 14.7]], c: '#2f9e44', w: 1.4, dash: [4, 4] }]; c.dots = [{ x: I.ms, y: I.mg() }]; } },
+      cards() { const I = bench.I, m = I.mg(), a = I.afr(); ui.set('e-r1', `${m.toFixed(1)} mg`); ui.set('e-r2', m < 0.05 ? '沒有噴出來' : `${a > 40 ? '40 以上' : a.toFixed(1)}<small>${a > 17 ? '太稀' : a < 12.5 ? '太濃' : '剛好'}</small>`); },
+      plot(c) { const I = bench.I, A = airMg(I.load), t = r => 1 + A / r / (injMg(2)); c.zones = [[t(17), t(12.5), '#2f9e44', '剛好', 0.22]]; c.lines = [{ pts: [[0, 0], [1, 0], [14, injMg(14)]], c: '#e8590c', w: 2.4 }, { pts: [[0, A / 14.7], [14, A / 14.7]], c: '#2f9e44', w: 1.4, dash: [4, 4] }]; c.dots = [{ x: I.ms, y: I.mg() }]; } },
 
     // ---------------------------------------------------------------- 3.5
     { s: '三種噴射', concept: 'fuel-feed', t: '三種汽油噴射', prob: '', parts: SEC, ground: () => -134, view: { at: [-72, 238, 0], az: 8, el: 8, h: 250, w: 545, hm: 250, wm: 440, atm: [-90, 240, 0] },
@@ -214,10 +214,10 @@ export function chapter3(X) {
         ${ui.seg('e-di', [['di', '直接噴射'], ['idi', '預燃室']], X.idi || 'di')}${ui.ctl('e-cr', '壓縮比', 10, 22, 0.5, X.cr36 || 18, v => v.toFixed(1))}
         ${ui.seg('e-cn', [['40', '十六烷值 40'], ['50', '50'], ['60', '60']], X.cn || 50)}
         ${ui.chart('汽缸壓力（可以拖動圖）', 118)}${ui.res([['e-r1', '噴油當下的空氣'], ['e-r2', '著火延遲']])}
-        ${adv(`<ul class="simple small"><li><b>直接噴射</b>（direct injection）：多孔噴油嘴把油噴進主燃燒室，效率高。<b>預燃室</b>（pre-chamber）：油先噴進缸頭裡的小球室，燃燒氣再從喉道衝進主燃燒室，噴油壓力可以低，運轉較柔和，但散熱多、較耗油。Fiat 311R 屬於這一類：見<a href="#machinery" data-goto="machinery:3">曳引機 2.3</a>。</li><li>著火延遲用 Watson 的公式：τ = 3.45 p<sup>−1.02</sup> e<sup>2100 ÷ T</sup>（毫秒，p 用 bar）。壓力指數 −1.02 尚未核對到原文（估計值）；十六烷值（cetane number）的影響依 Hardenberg–Hase 的活化能比例（618,840 ÷ (CN + 25)）套用到這條式子，是本站的組合。</li><li>延遲期間累積的油會一次燒掉，壓力突然上升，就是柴油引擎的「噠噠」聲。</li><li>條件：1,800 rpm、噴油在上死點前 14°、當量比 0.25–0.95。當量比超過 0.68 左右算開始冒煙（估計值）。噴霧形狀、噴孔數與預燃室位置為示意；壓力曲線不分主燃燒室與預燃室。</li></ul>`, '進階：直噴與預燃室、著火延遲公式')}${chk(SRC.bru + '（A = 3.45、2100）', SRC.flu + '（十六烷值修正）')}${src(SRC.hey, '數值為本站模型計算（估計值）')}`,
+        ${adv(`<ul class="simple small"><li><b>直接噴射</b>（direct injection）：多孔噴油嘴把油噴進主燃燒室，效率高。<b>預燃室</b>（pre-chamber）：油先噴進缸頭裡的小球室，燃燒氣再從喉道衝進主燃燒室，噴油壓力可以低，運轉較柔和，但散熱多、較耗油。Fiat 311R 屬於這一類：見<a href="#machinery" data-goto="machinery:3">曳引機 2.3</a>。</li><li>著火延遲用 Watson 的公式：τ = 3.45 p<sup>−1.02</sup> e<sup>2100 ÷ T</sup>（毫秒，p 用 bar）。壓力指數 −1.02 尚未核對到原文（估計值）；十六烷值（cetane number）的影響依 Hardenberg–Hase 的活化能比例（618,840 ÷ (CN + 25)）套用到這條式子，是本站的組合。</li><li>延遲期間累積的油會一次燒掉，壓力突然上升，就是柴油引擎的「噠噠」聲。</li><li>條件：1,800 rpm、噴油在上死點前 14°、當量比 0.25–0.95。當量比超過 0.70 左右算開始冒煙（估計值）。噴霧形狀、噴孔數與預燃室位置為示意；壓力曲線不分主燃燒室與預燃室。</li></ul>`, '進階：直噴與預燃室、著火延遲公式')}${chk(SRC.bru + '（A = 3.45、2100）', SRC.flu + '（十六烷值修正）')}${src(SRC.hey, '數值為本站模型計算（估計值）')}`,
       next: '燃燒講完了。這顆引擎夠有力，可是抖得厲害，第 4 章來處理。',
       labels: () => X.idi === 'idi' ? [['預燃室', [37, pose.yHead + 30, 0]], ['噴油嘴', [30, pose.yHead + 92, 0]], ['', null]] : [['噴油嘴', [6, pose.yHead + 40, 0]], ...ends('油少', '油多')],
-      goal: () => ['加油加到最多，但不要冒黑煙', cyc.res.soc != null && X.ph9 >= 0.61 && X.ph9 <= 0.68],
+      goal: () => ['加油加到最多，但不要冒黑煙', cyc.res.soc != null && X.ph9 >= 0.57 && X.ph9 <= 0.7],
       hands: () => [lever('噴油量', () => (X.ph9 - 0.25) / 0.7, k => { const v = Math.round((0.25 + k * 0.7) * 100) / 100; if (v !== X.ph9) { X.ph9 = v; redo(steps[8].o()); } })],
       enter() { X.st3 = 8; X.ph9 = X.ph9 || 0.45; X.idi = X.idi || 'di'; X.cr36 = X.cr36 || 18; X.cn = X.cn || 50; X.chart.set(PA(130, [0, 40, 80, 120])); steps[8].mode(!stage.state.inj.on); },
       o: () => ({ diesel: true, cr: X.cr36, cn: X.cn, phi: X.ph9, rpm: 1800, inj: 14, idi: X.idi === 'idi' }),
@@ -225,7 +225,7 @@ export function chapter3(X) {
       mode() { const I = X.idi === 'idi', P = stage.state.inj.home; enter(steps[8].o(), { top: !I, win: [335, 425, 24] }); if (I) { X.qy = 172; X.stageParts(['liner', 'glass', ...LOW, 'headP', 'inj', ...QD], ['headP']); P.set(u(22), u(41), 0); cyc.jet = { p: [9.5, 1, -2], d: [-1, -0.13, -0.12] }; } else { X.qy = 218; X.stageParts([...TOP, 'inj', ...QD]); P.set(0, 0, 0); cyc.jet = null; } stage.look(steps[8].getView()); pre.visible = I; steps[8].cards(); },
       leave() { leave(); stage.state.inj.home.set(0, 0, 0); },
       input: { 'e-di': v => { X.idi = v; steps[8].mode(); }, 'e-cr': v => { X.cr36 = v; redo(steps[8].o()); }, 'e-cn': v => { X.cn = +v; redo(steps[8].o()); } }, scrub, bar: () => [cyc.playBtn()], act: { play: cyc.toggle },
-      tick(dt) { tick(dt); soot(X.ph9, 0.68, 0.92); if (!pre.visible) return; const r = cyc.res, c = cyc.c, k = r.soc != null && c > 360 + r.soc ? Math.min(1, (c - 360 - r.soc) / 4) * Math.exp(-Math.max(0, c - 375) / 40) : 0; const U = pre.material.uniforms, T = X.s.T + 1300 * k; U.k.value = k; U.sp.value = c > 346 && c < 346 + 26 ? 1 : 0; if (k > 0.03) { tempColor(Math.max(T - 500, 1300), U.a.value); tempColor(Math.max(T + 350, 1900), U.b.value); } else { U.a.value.setRGB(0.36, 0.52, 0.7); U.b.value.setRGB(c > 340 ? 0.8 : 0.5, 0.6, 0.62); } },
+      tick(dt) { tick(dt); soot(X.ph9, 0.7, 0.92); if (!pre.visible) return; const r = cyc.res, c = cyc.c, k = r.soc != null && c > 360 + r.soc ? Math.min(1, (c - 360 - r.soc) / 4) * Math.exp(-Math.max(0, c - 375) / 40) : 0; const U = pre.material.uniforms, T = X.s.T + 1300 * k; U.k.value = k; U.sp.value = c > 346 && c < 346 + 26 ? 1 : 0; if (k > 0.03) { tempColor(Math.max(T - 500, 1300), U.a.value); tempColor(Math.max(T + 350, 1900), U.b.value); } else { U.a.value.setRGB(0.36, 0.52, 0.7); U.b.value.setRGB(c > 340 ? 0.8 : 0.5, 0.6, 0.62); } },
       cards() { const r = cyc.res, ok = r.soc != null; ui.set('e-r1', C10(sample(r.T, 346))); ui.set('e-r2', ok ? (r.idA / 10800 * 1000).toFixed(2) + ' 毫秒' : '沒有著火'); ui.say(ok ? '' : '空氣不夠熱，柴油沒有著火。'); X.pts = paPts(r); },
       plot(c) { const s = cyc.res.soc; c.lines = [{ pts: X.pts, c: '#e8590c', w: 2.4 }]; c.marks = [{ x: 346, t: '噴油', c: '#b7791f' }, ...(s == null ? [] : [{ x: 360 + s, t: '著火', c: '#e03131', dy: 24 }])]; c.dots = [{ x: cyc.c, y: bar(X.s.p) }]; } },
   ];

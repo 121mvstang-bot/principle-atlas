@@ -29,6 +29,7 @@
     { n, t, to: k[0] === '#' ? [k.slice(1), { step: 0 }] : ['drone', { open: k, tab: tab || undefined }] },   // # = 沒有對應零件的原理頁
     ...(ps || []).map((x, j) => ({ n: String(j + 1), t: x, to: [pk || 'prop', { step: j }], deep: 1 }))];
   // 元件頁、理論頁底下的細項（步驟序號 = 陣列索引）
+  const crossCh = [['簡介', ['認識這台車', '動力怎麼走', '行車前檢查']], ['引擎', ['橫著放的四缸引擎', '進氣門晚一點關', '供油與排氣', '兩套冷卻水']], ['油電傳動', ['變速驅動裡的四根軸', '引擎的力分兩路', '驅動馬達與減速', '差速器與半軸']], ['高壓電系統', ['後座下的高壓電池', '變頻器與升壓', '12 V 電瓶與安全']], ['轉向與煞車', ['電動助力轉向', '煞車：先用電，再用油', 'ABS 與電子手煞車']], ['底盤', ['前輪的麥花臣懸吊', '後輪的扭力樑', '輪胎與胎壓']]];   // 油電車：[章名, 各節標題]，順序同 js/topics/cross-text.js 的 STEPS
   const SUB = {
     engine: [[1.1, '爆炸與轉動'], [2.1, '四個行程'], [3.1, '燃燒與燃料'], [4.1, '平順與耐用'], [5.1, '引擎種類']],   // [步驟, 名稱]：第 N 章第 1 步
     clutch: ['用摩擦連接兩根軸', '摩擦面數與半徑', '乾式單片離合器', '踏板與分離', '起步時的打滑', '離合器的型式'],
@@ -53,8 +54,9 @@
   const pageBlock = v => `<div class="toc-pg"><h4><button type="button" data-to='["${v}",null]'>${REG.VIEWS[v].name}</button></h4>${ul(SUB[v].map((t, i) => ({ n: String(i + 1), t: Array.isArray(t) ? t[1] : t, to: [v, { step: Array.isArray(t) ? t[0] : i }] })))}</div>`;
   const layer = (n, html) => { const L = REG.layer(n); return `<div class="toc-layer" id="toc-l${n}"><h3>${L.name}<small>${L.desc}</small></h3>${html}</div>`; };
   const own = pages(2).filter(v => SUB[v]), drones = pages(2).filter(v => !SUB[v]);
+  const crossRows = crossCh.map(([t, L], c) => ({ n: String(c + 1), t, items: L.map((x, i) => ({ n: `${c + 1}.${i + 1}`, t: x, to: ['cross', { step: crossCh.slice(0, c).reduce((a, q) => a + q[1].length, 0) + i }] })) }));
   document.getElementById('toc-cols').innerHTML = `
-    ${layer(1, `<div class="toc-syss">${sys('machinery', '曳引機', window.MACH_CH.tocRows('tractor', 'machinery'))}${sys('car', '汽車', window.MACH_CH.tocRows('car', 'car'))}${sys('drone', '無人機', drone.map(([n, t, parts]) => ({ n, t, items: parts.flatMap(partRows) })))}</div>`)}
+    ${layer(1, `<div class="toc-syss">${sys('machinery', '曳引機', window.MACH_CH.tocRows('tractor', 'machinery'))}${sys('car', '汽車', window.MACH_CH.tocRows('car', 'car'))}${sys('cross', '油電車', crossRows)}${sys('drone', '無人機', drone.map(([n, t, parts]) => ({ n, t, items: parts.flatMap(partRows) })))}</div>`)}
     <div class="toc-side">${layer(2, `${own.map(pageBlock).join('')}
       <div class="toc-pg"><h4>無人機元件</h4><ul class="two">${drones.map(v => li(pageRow(v))).join('')}</ul></div>
       <div class="toc-pg"><h4>在系統頁裡說明</h4><ul class="toc-in-sys">${C.filter(c => c.layer === 2 && !c.page).map(c => `<li><span>${c.name}</span>${occ(c)}</li>`).join('')}</ul></div>`)}

@@ -77,7 +77,7 @@ const bar = subBar(info), h4 = info.querySelector('.es-h'), on = bar && [...bar.
     { const x = info.querySelector(':scope > .panel-close'); if (x) info.querySelector('.p2-head').appendChild(x); }
     if (o.chap) info.querySelector('.p2-chap').onclick = e => { const b = e.target.closest('[data-p2c]'); if (b) { e.stopPropagation(); o.chap.go(+b.dataset.p2c); } };
     more(body); foot(info, o);
-    const es = subBar(info); if (es) new MutationObserver(() => foot(info, o)).observe(es, { subtree: true, attributes: true, attributeFilter: ['aria-selected', 'aria-pressed'] });
+    const es = subBar(info); if (es) new MutationObserver((_, m) => { if (info.contains(es)) foot(info, o); else m.disconnect(); }).observe(es, { subtree: true, attributes: true, attributeFilter: ['aria-selected', 'aria-pressed'] });
   }
   document.addEventListener('click', e => { document.querySelectorAll('.p2-head details[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
   // 曳引機、汽車：同一章的小節排成一列，上一步／下一步跨章

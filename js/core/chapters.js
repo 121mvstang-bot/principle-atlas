@@ -9,6 +9,7 @@
       { n: '1.1', name: '認識', names: { tractor: '認識曳引機', car: '認識 Countach' }, tractor: 13, car: 15 },
       // 舊 1.2「尺寸、座標與規格」（曳引機步驟 14、汽車步驟 16）已刪除（使用者 12/02）；舊連結 machinery:14／car:16 由各頁 go() 轉到 1.1
       { n: '1.2', name: '本機', names: { tractor: '本機與操作方式', car: '整車與動力流' }, tractor: 0, car: 0 },   // 12/10：曳引機 1.2 改為介紹教具 Fiat 311R 與頁面操作
+      { n: '1.3', name: '出車前檢查', tractor: 20, car: null },   // 12/24：五油三水
     ] },
     { n: '2', name: '引擎', subs: [
       { n: '2.1', name: '引擎本體', names: { car: 'V12 引擎本體' }, tractor: 1, car: 1, c: 'four-stroke' },

@@ -1,0 +1,20 @@
+/* 原理圖鑑｜汽車頁 Corolla Cross（js/topics/cross-lab.js） */
+.crx .stage-title, .crx .mlook { z-index: 9; }
+.crx .legend { z-index: 8; max-height: calc(100% - 90px); overflow: auto; }
+.crx .seg.look.mlook { grid-template-columns: repeat(2, auto); }
+.crx .stage-title::before { content: ""; position: absolute; z-index: -1; left: -32px; top: -24px; width: 460px; height: 250px; pointer-events: none;
+  background: radial-gradient(ellipse 100% 100% at 0 0, color-mix(in srgb, var(--stage-bg) 94%, transparent) 0, color-mix(in srgb, var(--stage-bg) 90%, transparent) 42%, color-mix(in srgb, var(--stage-bg) 55%, transparent) 64%, color-mix(in srgb, var(--stage-bg) 16%, transparent) 85%, transparent 100%); }
+.crx-home { position: absolute; right: 16px; bottom: 16px; z-index: 8; }
+.crx-card { position: absolute; left: clamp(16px, 3vw, 32px); bottom: 16px; z-index: 9; width: min(330px, calc(100% - 150px)); padding: 12px 36px 12px 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; font-size: .88rem; line-height: 1.7; }
+.crx-card[hidden] { display: none; }
+.crx-card b { display: block; font-size: 1rem; } .crx-card .en { font: .74rem var(--font-mono); color: var(--muted); } .crx-card p { margin: 4px 0 0; }
+.crx-card button { position: absolute; right: 6px; top: 6px; width: 28px; height: 28px; border: 0; background: none; color: var(--muted); font-size: 1.1rem; cursor: pointer; }
+.crx-key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .82rem; color: var(--muted); margin: 0 0 8px; } .crx-key i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; background: var(--c); }
+.crx-safe { border-left: 3px solid var(--accent); padding: 2px 0 2px 12px; font-size: .86rem; line-height: 1.7; margin: 8px 0; }
+@media (max-width: 860px) { .crx .legend { top: 8px; left: 8px; right: auto; max-height: calc(100% - 60px); } .crx .mlook { top: auto; bottom: 8px; left: 8px; right: auto; } .crx-home { right: 8px; bottom: 8px; padding: 5px 9px; font-size: .78rem; min-height: 32px; } .crx-card { left: 8px; right: 8px; bottom: 50px; width: auto; } }
+.crx-chk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; } .crx-chk > b { flex: 0 0 2.6em; font-size: .86rem; }
+.crx-chk button { padding: 5px 10px; border: 1px solid var(--line); border-left: 4px solid #e8590c; border-radius: 6px; background: var(--bg); color: var(--ink); font-size: .84rem; cursor: pointer; } .crx-chk button.k2 { border-left-color: #1971c2; } .crx-chk button.k0 { border-left-color: #868e96; color: var(--muted); }
+.crx-chk button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); } .crx-d { min-height: 5.2em; }
+.crx .res b .crx-bad { font: inherit; color: #e03131; } :root[data-mode="dark"] .crx .res b .crx-bad { color: #ff8787; }
+.crx .stage-labels .lab-l.hy-grab { background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 2px 10px; font-weight: 600; pointer-events: none; }
+.crx #cx-go { width: 100%; margin: 6px 0; }

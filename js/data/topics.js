@@ -25,6 +25,7 @@
     drone: { name: '無人機', layer: 1 },
     machinery: { name: '曳引機', layer: 1, model: 'tractor' },
     car: { name: '汽車', layer: 1, section: 'machinery', model: 'car' },   // 同一個 section，router.js 切換 body[data-model]
+    cross: { name: '油電車', layer: 1 },
     motor: { name: '馬達', layer: 2, parent: 'drone' }, prop: { name: '螺旋槳', layer: 2, parent: 'drone' }, esc: { name: '電子調速器', layer: 2, parent: 'drone' },
     battery: { name: '鋰電池', layer: 2, parent: 'drone' }, pm: { name: '分電板', layer: 2, parent: 'drone' }, sensor: { name: '感測器', layer: 2, parent: 'drone' },
     control: { name: '飛行控制', layer: 2, parent: 'drone' }, comms: { name: '通訊與定位', layer: 2, parent: 'drone' }, vtx: { name: '圖傳', layer: 2, parent: 'drone' },
@@ -72,6 +73,10 @@
       blurb: '以 Countach LP400 為例：V12 DOHC 引擎、縱置中置佈局與五速手排傳動。', meta: '6 章 16 節',
       keys: 'car lamborghini countach v12 dohc 化油器 點火 懸吊 碟煞',
       own: [['點火系統', '2.6', 'car:6'], ['縱置中置佈局', '3.5', 'car:10'], ['懸吊', '6.2', 'car:12']] },
+    { id: 'cross', layer: 1, name: '油電車', en: 'Hybrid Car', domain: 'vehicle', status: 'ok', hash: '#cross', thumb: 'img/topics/cross.webp',
+      blurb: '以台灣路上的 Corolla Cross 1.8 油電版為例：引擎、兩顆馬達和一組行星齒輪怎麼分工，零件可以直接抓著轉。', meta: '6 章 20 節',
+      keys: 'hybrid car corolla cross toyota 2zr-fxe p610 mg1 mg2 inverter ev thsd 油電 混合動力 電動 回充 高壓電池 變頻器 阿特金森 五油三水 行車前檢查 機油 abs 麥花臣 扭力樑 胎壓',
+      own: [['五油三水', '1.3', 'cross:2'], ['高壓電池', '4.1', 'cross:11'], ['變頻器與升壓', '4.2', 'cross:12'], ['ABS', '5.3', 'cross:16'], ['麥花臣懸吊', '6.1', 'cross:17'], ['扭力樑', '6.2', 'cross:18']] },
     { id: 'engine', layer: 2, name: '引擎', en: 'Engine', domain: 'vehicle', status: 'ok', hash: '#engine', thumb: 'img/topics/engines.webp',
       blurb: '從一次燃燒開始，一件一件組出單缸引擎：四行程、壓縮比、爆震、辛烷值與柴油，最後比較九種引擎。', meta: '5 章 27 小步',
       keys: 'atkinson 阿特金森 晚關 engine types steam two-stroke four-stroke inline v8 v12 boxer wankel rotary diesel octane knock piston crankshaft flywheel cam valve 蒸汽機 外燃機 內燃機 二行程 四行程 直列 對臥 轉子 點火順序 活塞 曲軸 飛輪 凸輪軸 辛烷值 爆震 壓縮比 混合比 化油器 噴油嘴 噴射 直噴 歧管噴射 氧感知器 carburettor carburetor injection injector efi 柴油 十六烷值 預燃室 潤滑 平衡重',

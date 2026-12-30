@@ -1,0 +1,106 @@
+// 原理圖鑑｜Corolla Cross 車底：地板、門檻、縱樑、橫樑、前副車架、引擎腳、半軸外端、油箱、排氣後段。形狀是一般單體式車身的示意，不是原廠外形
+import * as THREE from 'three';
+import { bold, C, PG, TAU, V, aim, alongX, bellows, box, clamp, cube, fine, flat, flex, hex, solo, lerp, limb, lx, ly, lz, merge, pipe, sheet, shell } from './cross-geo.js?v=1440';
+import { ang, F, R } from './cross-rig.js?v=1440';
+import { follow, grp } from './cross-susp.js?v=1440';
+export function createBody(kit) {
+  const gb = kit.group('body.floor'), gs = kit.group('body.sub'), M = (g, c, o) => kit.M(g, c, o), mz = f => merge(f(1), f(-1)), t = 0.05;
+  // 前半地板：中間隧道、兩側壓出的加強筋
+  const half = [[1.15, 3.7], [1.3, 3.55], [1.45, 2.62], [1.6, 2.5], [2.6, 2.5], [2.7, 2.6], [3.4, 2.6], [3.5, 2.5], [5.1, 2.5], [5.2, 2.6], [5.9, 2.6], [6.0, 2.5], [7.1, 2.5], [7.2, 2.62], [7.45, 2.62]], L = [...half.map(([z, y]) => [-z, y]).reverse(), ...half];
+  const floor = sheet(L, t, 5.4, 17.45);
+  const seatPan = merge(sheet([[-6.3, 3.13], [-5.9, 3.13], [-5.8, 3.17], [-2, 3.17], [-1.9, 3.13], [1.9, 3.13], [2, 3.17], [5.8, 3.17], [5.9, 3.13], [6.3, 3.13]].map(([z, y]) => [z, y - 0.02]), 0.04, 17.6, 23.35), box(0.12, 0.68, 12.8, 17.52, 2.82, 0, 0.03, 0.02), box(0.12, 2.62, 9.6, 23.42, 4.42, 0, 0.03, 0.02), sheet([[-4.8, 5.7], [-3.6, 5.7], [-3.5, 5.78], [-2.4, 5.78], [-2.3, 5.7], [-0.6, 5.7], [-0.5, 5.78], [0.5, 5.78], [0.6, 5.7], [2.3, 5.7], [2.4, 5.78], [3.5, 5.78], [3.6, 5.7], [4.8, 5.7]], t, 23.4, 33.6));
+  const sill = mz(s => alongX([[s * 7.4, 2.15], [s * 8.55, 2.15], [s * 8.7, 2.35], [s * 8.7, 3.2], [s * 8.4, 3.6], [s * 7.6, 3.6], [s * 7.4, 3.4]], 4.2, 22.2, { r: 0.1, b: 0.03, holes: [PG.poly([[-s * 7.5, 2.25], [-s * 8.5, 2.25], [-s * 8.6, 2.4], [-s * 8.6, 3.16], [-s * 8.35, 3.5], [-s * 7.65, 3.5], [-s * 7.5, 3.35]], 0.08)] }));
+  const hat = (x, z0, z1) => PG.slab(PG.poly([[x - 0.62, 2.55], [x - 0.45, 2.55], [x - 0.36, 3.12], [x + 0.36, 3.12], [x + 0.45, 2.55], [x + 0.62, 2.55], [x + 0.62, 2.6], [x + 0.5, 2.6], [x + 0.41, 3.18], [x - 0.41, 3.18], [x - 0.5, 2.6], [x - 0.62, 2.6]], 0.015), z0, z1, { b: 0 });
+  const seats = mz(s => merge([8.6, 12.4].map(x => hat(x, Math.min(s * 1.5, s * 7.4), Math.max(s * 1.5, s * 7.4)))));
+  const under = mz(s => sheet([[s * 4.0, 2.46], [s * 4.12, 2.46], [s * 4.16, 2.08], [s * 4.84, 2.08], [s * 4.88, 2.46], [s * 5.0, 2.46]], s * t, 4.6, 17.4));
+  // 前縱樑：引擎室兩側，往後降到地板下
+  const rail = mz(s => limb([[-8.3, 6.2, s * 5.58], [1.4, 6.2, s * 5.58], [2.8, 5.7, s * 5.5], [3.9, 4.3, s * 5.1], [4.7, 2.9, s * 4.6], [5.6, 2.32, s * 4.42]], [[0.9, 0.44], [0.9, 0.46], [0.9, 0.5], [0.8, 0.56], [0.62, 0.62], [0.36, 0.7]], { m: 10 }));
+  const rear = mz(s => merge(limb([[19.6, 2.9, s * 7.0], [21.2, 3.3, s * 6.5], [22.4, 4.15, s * 5.75], [23.6, 5.6, s * 5.2], [25, 6.1, s * 5.05], [34, 6.1, s * 5.05]], [[0.6, 0.8], [0.7, 0.7], [0.8, 0.62], [0.76, 0.62], [0.7, 0.72], [0.66, 0.66]], { m: 10 }),
+    [-1, 1].map(k => PG.slab(PG.poly([[21.95, 2.95], [22.3, 2.78], [22.65, 2.95], [22.95, 4.4], [21.75, 4.0]], 0.08), -0.03, 0.03, { b: 0.01 }).translate(0, 0, s * 5.75 + k * 0.34)), limb([[26.2, 6.1, s * 5.2], [26.6, 6.9, s * 5.55], [26.9, 7.62, s * 5.75]], [[0.9, 0.3], [0.8, 0.3], [0.62, 0.62]], { up: [1, 0, 0] }), ly([[0.12, 5.7], [0.62, 5.7], [0.62, 5.8], [0.12, 5.8]], 24, 0.01).translate(25.1, 0, s * 5.05)));
+  const beams = merge(limb([[-8.75, 6.2, -6.6], [-8.85, 6.2, 0], [-8.75, 6.2, 6.6]], [[1.1, 0.4], [1.1, 0.4], [1.1, 0.4]], { n: 8, m: 10 }), limb([[34.3, 6.1, -6.4], [34.45, 6.1, 0], [34.3, 6.1, 6.4]], [[1.0, 0.36], [1.0, 0.36], [1.0, 0.36]], { n: 8, m: 10 }), mz(s => merge(lx([[0, -8.7], [0.3, -8.7], [0.34, -8.3], [0, -8.3]], 16, 0.02).translate(0, 6.2, s * 5.58), lx([[0, 33.9], [0.3, 33.9], [0.3, 34.4], [0, 34.4]], 16, 0.02).translate(0, 6.1, s * 5.05))), box(0.5, 0.42, 10.4, -7.2, 1.98, 0, 0.08, 0.03), box(0.5, 0.5, 10.4, 31.9, 5.42, 0, 0.08, 0.03), box(0.6, 0.6, 10.2, 24.0, 5.35, 0, 0.08, 0.03), mz(s => limb([[-7.2, 2.1, s * 5.0], [-7.2, 4, s * 5.5], [-7.2, 5.9, s * 5.58]], [[0.4, 0.26], [0.36, 0.26], [0.4, 0.3]], { up: [1, 0, 0] })));
+  // 支柱塔：外側開口，看得到彈簧上座
+  const Tp = F.top;
+  const tower = mz(s => { const a = s > 0 ? Math.PI * 0.95 : -Math.PI * 0.05, g = twr(Tp.y, 1.18, a, a + Math.PI * 1.1); return merge(g, PG.alongY(PG.plate(PG.circle(0.98, 0, 0, 40), 0, 0.07, { b: 0.015, holes: [PG.circle(0.3, 0, 0, 24)] })).translate(0, Tp.y + 0.14, 0)).translate(Tp.x, 0, s * Tp.z); });
+  const towerB = mz(s => merge([0, 1, 2].map(i => PG.alongY(PG.nut(0.17, 0.4)).translate(Tp.x + Math.cos(i / 3 * TAU + 0.5) * 0.56, Tp.y + 0.21, s * Tp.z + Math.sin(i / 3 * TAU + 0.5) * 0.56))));
+  // 防火牆與儀表橫樑
+  const wall = [[-6.9, 3.4], [-6.9, 8.6], [-6.2, 8.95], [6.2, 8.95], [6.9, 8.6], [6.9, 3.4], [6.0, 2.5], [1.6, 2.5], [1.3, 3.55], [1.15, 3.7], [-1.15, 3.7], [-1.3, 3.55], [-1.6, 2.5], [-6.0, 2.5]];
+  const fw = merge(alongX(wall, 4.5, 4.56, { r: 0.1, b: 0.01, holes: [PG.circle(0.42, -3.24, 5.2, 24), PG.circle(0.2, -MCZ, 7.05, 20)] }), [[3.5, 0], [5.9, 0], [8.1, 0]].map(([y]) => mz(s => limb([[4.47, y, s * 1.9], [4.47, y, s * 6.4]], [[0.16, 0.1], [0.16, 0.1]]))), mz(s => cube(0.95, 0.06, 5.95, 4.975, 2.53, s * 4.425)));
+  const ip = merge(lz([[0, -7.1], [0.27, -7.1], [0.27, -2.4], [0.27, 2.4], [0.27, 7.1], [0, 7.1]], 18, 0).translate(6.95, 8.35, 0), mz(s => limb([[6.95, 8.35, s * 0.95], [7.0, 5.5, s * 1.1], [7.0, 3.5, s * 1.2]], [[0.5, 0.12], [0.4, 0.12], [0.5, 0.12]], { up: [1, 0, 0] })), limb([[6.95, 8.4, 4.7], [5.6, 8.7, 4.8], [4.56, 8.75, 4.8]], [[0.3, 0.12], [0.24, 0.12], [0.4, 0.12]]), limb([[6.95, 8.4, -4.7], [5.6, 8.7, -4.8], [4.56, 8.75, -4.8]], [[0.3, 0.12], [0.24, 0.12], [0.4, 0.12]]), [3.2, 4.3].map(z => box(0.75, 0.1, 0.26, 7.1, 8.12, z, 0.03, 0.02)), mz(s => limb([[6.95, 8.35, s * 7.0], [6.7, 6, s * 7.4], [6.4, 3.4, s * 7.7]], [[0.5, 0.3], [0.5, 0.3], [0.8, 0.5]], { up: [1, 0, 0] })));
+  const m1 = M(merge(floor, seatPan), C.body), m2 = M(sill, C.body), m3 = M(merge(seats, under), C.body2), m4 = M(merge(rail, rear), C.body), m5 = M(beams, C.steel2), m6 = M(tower, C.body), m7 = M(fw, C.body), m8 = M(ip, C.steel2);
+  [m1, m2, m6, m7].forEach(solo); [m1, m2, m4, m5, m6, m7, m8].forEach(bold);
+  gb.add(m1, m2, m3, m4, m5, m6, M(towerB, C.steel2, { line: false }), m7, m8);
+  kit.name(m2, '門檻', 'Side sill', '空心的箱形截面，撐住前後軸之間的重量，也是側撞時最先受力的地方。'); kit.name(m4, '縱樑', 'Longitudinal rail', '前後各兩根，撞擊時前段會摺起來吸收能量。'); kit.name(m6, '支柱塔', 'Strut tower', '前彈簧和減震器的力都頂在這裡。'); kit.name(m8, '儀表橫樑', 'Cross-car beam', '轉向柱鎖在這根橫管上，方向盤才不會晃。'); kit.name(m7, '防火牆', 'Bulkhead', '隔開引擎室和車廂，主缸、轉向軸、電纜從這裡穿過。');
+  // ---------- 前副車架 ----------
+  const o = [[-4.35, 3.55], [-3.9, 3.8], [3.9, 3.8], [4.35, 3.55], [4.4, 1.6], [4.36, 0.5], [4.2, 0.38], [3.25, 0.38], [3.1, 0.5], [3.05, 1.75], [2.6, 2.05], [-2.6, 2.05], [-3.05, 1.75], [-3.1, 0.5], [-3.25, 0.38], [-4.2, 0.38], [-4.36, 0.5], [-4.4, 1.6]].map(([z, x]) => [x, z]);
+  const ho = [[2.45, -1.6], [2.45, 0], [2.45, 1.6]].map(([x, z]) => PG.rect(0.5, 1.1, 0.12, x, z)), pk = [1, -1].flatMap(s => [PG.rect(0.78, 0.64, 0.08, 0.98, s * 3.75), PG.circle(0.4, 3.1, s * 3.75, 24)]);
+  const sub = merge(flat(o, 2.52, 2.86, { r: 0.12, b: 0.05, holes: [...ho, ...pk] }), flat(o.map(([x, z]) => [lerp(x, 2.4, 0.06), z * 0.97]), 1.95, 2.1, { r: 0.12, b: 0.03, holes: [...ho, ...pk] }), mz(s => merge([[2.1, 1.0], [3.72, 1.0], [1.7, 2.9], [3.72, 2.9]].map(([x, z]) => cube(0.1, 0.5, 1.0, x, 2.3, s * z)), cube(1.2, 0.5, 0.08, 2.9, 2.3, s * 4.1), limb([[1.35, 2.75, s * 3.35], [1.3, 3.6, s * 4.6], [1.3, 4.9, s * 5.35], [1.3, 5.85, s * 5.55]], [[0.7, 0.36], [0.5, 0.34], [0.44, 0.34], [0.5, 0.5]], { up: [1, 0, 0], n: 8 }), limb([[3.5, 2.75, s * 4.0], [4.2, 2.7, s * 4.4], [4.9, 2.5, s * 4.5]], [[0.2, 0.6], [0.2, 0.5], [0.2, 0.6]]))));
+  const sb = merge(mz(s => merge(hex([3.1, 2.86, s * 3.75], [0, 1, 0], 0.26), PG.at(PG.flipX(PG.bolt(0.16)), 0.55, 2.35, s * 3.75), PG.at(PG.bolt(0.16), 1.36, 2.35, s * 3.75), hex([4.6, 2.62, s * 4.45], [0, 1, 0], 0.26), hex([1.62, 5.6, s * 5.5], [1, 0, 0], 0.22))));
+  const ms = M(sub, C.dark); gs.add(ms, M(sb, C.steel2, { line: false })); kit.name(ms, '前副車架', 'Front subframe', '下臂、齒條、防傾桿和引擎的扭力桿都鎖在這塊架子上，再整組鎖到車身。');
+  // 引擎腳：右側（引擎）、左側（變速驅動）鎖在縱樑，下方一支扭力桿接副車架
+  const A = n => kit.anchor(n), mk = (p, s) => { const z = s * 5.58, h = Math.max(p.y + 0.1, 7.3), x = p.x; return { al: merge(limb([[x, p.y, p.z - s * 0.1], [x, lerp(p.y, h, 0.6), lerp(p.z, z, 0.5)], [x, h + 0.05, z]], [[0.8, 0.24], [0.6, 0.26], [0.62, 0.22]], { up: [1, 0, 0] }), box(0.95, 0.1, 0.6, x, 6.7, z, 0.05, 0.02), ly([[0.3, 6.75], [0.4, 6.75], [0.4, h - 0.12], [0.28, h - 0.06], [0.2, h - 0.06], [0.2, h - 0.12], [0.3, h - 0.18]], 26, 0.01).translate(x, 0, z)), rub: ly([[0, 6.76], [0.29, 6.76], [0.29, h - 0.2], [0.18, h - 0.05], [0, h - 0.05]], 20, 0.02).translate(x, 0, z), st: merge(PG.alongY(PG.nut(0.18, 0.3)).translate(x, h + 0.16, z), [-0.38, 0.38].map(d => hex([x + d, 6.75, z], [0, 1, 0], 0.17))) }; };
+  const e = mk(A('mount.eng'), -1), tr = mk(A('mount.tr'), 1), rodL = V(1.15, 2.7, 1.5), rP = V(2.15, 2.68, rodL.z);
+  const mt = grp(gb, M(merge(e.al, tr.al), C.alu), M(merge(e.rub, tr.rub, [rodL, rP].map(p => lz([[0.08, -0.24], [0.24, -0.24], [0.24, 0.24], [0.08, 0.24]], 20, 0.02).translate(...p.toArray()))), C.rubber, { line: false }), M(merge(e.st, tr.st, limb([rodL.toArray(), rP.toArray()], [[0.16, 0.34], [0.16, 0.34]]), [rodL, rP].map(p => merge(lz([[0.24, -0.18], [0.33, -0.18], [0.33, 0.18], [0.24, 0.18]], 22, 0.02), lz([[0, -0.4], [0.08, -0.4], [0.08, 0.4], [0, 0.4]], 12, 0.01)).translate(...p.toArray()))), C.steel2)); kit.name(mt, '引擎腳', 'Powertrain mount', '橡膠或液壓腳座，托住引擎和變速驅動，不讓震動直接傳到車身。');
+}
+const MCZ = 4.35;
+const twr = (y, r, a0, a1) => ly([[0.95, y + 0.14], [0.98, y + 0.2], [1.12, y - 0.1], [r + 0.06, y - 0.6], [r + 0.16, 6.45], [r + 0.1, 6.45], [r, y - 0.62], [1.05, y - 0.14]], 40, 0.006, { a0, a1 });
+// 半軸：內端三銷接頭可伸縮，外端球籠接頭（Rzeppa）負責大角度
+export function createHalf(kit) {
+  const g = kit.group('tr.half'), M = (x, c, o) => kit.M(x, c, o), out = [], z1 = V(0, 0, 1), CV = F.cv, h = F.hub;
+  const bell = merge(lz([[0.36, -0.42], [0.46, -0.42], [0.47, -0.05], [0.44, 0.2], [0.3, 0.38], [0.2, 0.42], [0.165, 0.5], [0.165, 1.66], [0, 1.66], [0, 0.42], [0.3, 0.2], [0.36, 0]], 32, 0.015)), axNut = merge(PG.alongZ(PG.nut(0.3, 0.1)).translate(0, 0, h.z - CV.z + 0.366));
+  const race = merge(lz([[0.12, -0.16], [0.21, -0.16], [0.25, 0], [0.21, 0.16], [0.12, 0.16]], 20, 0.01), Array.from({ length: 6 }, (_, i) => new THREE.SphereGeometry(0.085, 9, 6).translate(0.3, 0, 0).rotateZ(i / 6 * TAU)));
+  const tulip = lz([[0.34, -0.1], [0.42, -0.1], [0.42, 0.78], [0.3, 0.86], [0.15, 0.9], [0.15, 1.05], [0, 1.05], [0, 0.72], [0.34, 0.72]], 32, 0.015), spider = merge(Array.from({ length: 3 }, (_, i) => merge(ly([[0, 0.05], [0.07, 0.05], [0.07, 0.3], [0, 0.3]], 10, 0.005), ly([[0.075, 0.15], [0.14, 0.15], [0.155, 0.22], [0.14, 0.29], [0.075, 0.29]], 16, 0.01)).rotateZ(i / 3 * TAU)));
+  const bootO = bellows(0.47, 0.17, 1, 5, 22, 0.02), bootI = bellows(0.43, 0.17, 1, 5, 22, 0.02);
+  for (const [k, s] of [['l', 1], ['r', -1]]) { const a = kit.anchor('half.' + k), zi = Math.abs(a.z != null ? a.z : a[2]), side = grp(g); side.scale.z = s; const Li = zi + 0.95, L = CV.z - Li;
+    const wh = grp(side), spin = grp(wh, M(bell, C.steel2, { cut: true }), M(axNut, C.steel, { line: false })); spin.position.copy(CV);
+    const inn = grp(side, M(tulip.clone().rotateY(Math.PI), C.steel2, { cut: true })); inn.position.set(0, CV.y, Li);
+    const sh = grp(side), sr = grp(sh, M(lz([[0, -L + 0], [0.12, -L], [0.12, -L * 0.8], [0.145, -L * 0.78], [0.145, -L * 0.2], [0.12, -L * 0.18], [0.12, 0.1], [0, 0.1]], 18, 0.01), C.dark), fine(M(merge(race, spider.clone().translate(0, 0, -L)), C.steel, { line: false })));
+    const b1 = M(bootO.clone(), C.rubber, { cut: true }), b2 = M(bootI.clone(), C.rubber, { cut: true }); side.add(b1, b2); kit.name(spin, '外接頭', 'Rzeppa CV joint', '六顆鋼珠在弧形槽裡滾動，車輪轉彎 30° 以上，轉速也不會忽快忽慢。'); kit.name(inn, '內接頭', 'Tripod joint', '三個滾輪在直槽裡可以前後滑，輪子上下跳時半軸長度才跟得上。'); kit.name(sh, '半軸', 'Half shaft', '把差速器的動力送到前輪。'); kit.name(b1, '防塵套', 'CV boot', '包住接頭裡的黃油。破了要早點換，沙子進去接頭很快就壞。'); kit.name(b2, '防塵套', 'CV boot', '包住接頭裡的黃油。破了要早點換，沙子進去接頭很快就壞。');
+    out.push({ k: k === 'l' ? 'fl' : 'fr', wh, spin, inn, sh, sr, L, Li, f1: flex(b1), f2: flex(b2) }); }
+  let key = '';
+  return { update(s, st) { const kk = [s.susp.fl, s.susp.fr, s.steer].map(x => x.toFixed(3)).join(), mv = kk !== key; key = kk;
+    for (const o of out) { const c = st[o.k]; follow(o.wh, c.M); o.spin.rotation.z = o.inn.rotation.z = o.sr.rotation.z = ang(s, o.k); const I = V(0, CV.y, o.Li), d = c.cv.clone().sub(I).normalize(), q = new THREE.Quaternion().setFromUnitVectors(z1, d); o.sh.position.copy(c.cv); o.sh.quaternion.copy(q); if (!mv) continue;
+      const w = c.Q, tmp = V(0, 0, 0), b = V(0, 0, 0), mix = (Ma, Qa, Mb, Qb, len, off, sg = Math.sign(len)) => (x, y, z, r) => { const u = clamp(z), e = u * u * (3 - 2 * u); tmp.set(x * sg, y, off + z * len).applyQuaternion(Qa).add(Ma); b.set(x * sg, y, off + z * len).applyQuaternion(Qb).add(Mb); r[0] = lerp(tmp.x, b.x, e); r[1] = lerp(tmp.y, b.y, e); r[2] = lerp(tmp.z, b.z, e); };
+      const id = new THREE.Quaternion();
+      const outer = mix(c.cv, w, c.cv, q, -1, -0.36); o.f1(outer);
+      const inner = mix(I, id, c.cv.clone().addScaledVector(d, -I.distanceTo(c.cv)), q, 1.05, 0.06); o.f2(inner); } } };
+}
+// ---------- 油箱（36 L）、加油管、油管 ----------
+export function createTank(kit) {
+  const g = kit.group('fuel.tank'), M = (x, c, o) => kit.M(x, c, o), sec = (d, r) => PG.poly([[17.95 + d, 2.2 + d], [18.3 + d, 1.95 + d], [22.6 - d, 1.95 + d], [23.2 - d, 2.35 + d], [23.2 - d, 2.66 - d], [22.9 - d, 2.86 - d], [18.2 + d, 2.86 - d], [17.95 + d, 2.66 - d]], r), z0 = -5.1, z1 = 1.5;
+  const o = PG.slab(sec(0, 0.16), z0, z1, { b: 0.14, seg: 3 }), inn = PG.slab(sec(0.045, 0.14), z0 + 0.045, z1 - 0.045, { b: 0.12, seg: 2 }), seam = PG.slab(sec(-0.07, 0.18), -1.83, -1.77, { b: 0.015 });
+  const tank = bold(solo(M(shell(o, inn), '#7f8a96', { cut: true })));
+  const strap = merge([-3.7, 0.2].map(z => { const p = [[17.78, 3.08], [17.78, 2.12], [18.24, 1.86], [22.66, 1.86], [23.33, 2.27], [23.33, 3.08]], q = p.map(([x, y], i) => [x + (i < 2 ? -0.06 : i > 3 ? 0.06 : 0), y - (i > 0 && i < 5 ? 0.06 : 0)]); return merge(PG.slab(PG.poly([...p, ...q.reverse()], 0.01), z - 0.2, z + 0.2, { b: 0.008 }), hex([17.72, 2.8, z], [-1, 0, 0], 0.18), hex([23.39, 2.8, z], [1, 0, 0], 0.18)); }));
+  // 油泵總成：從上方伸進油箱，濾網、浮筒
+  const px = 20.2, pz = -1.0, pump = merge(ly([[0, 2.83], [0.62, 2.83], [0.62, 2.92], [0, 2.92]], 30, 0.015), ly([[0, 2.05], [0.4, 2.05], [0.4, 2.7], [0.36, 2.74], [0, 2.74]], 26, 0.02)), post = merge([[0.44, 0.2], [-0.44, 0.2], [0, -0.48]].map(([a, b]) => ly([[0, 2.4], [0.035, 2.4], [0.035, 2.85], [0, 2.85]], 8, 0).translate(a, 0, b)), pipe([[0.42, 2.4, 0], [0.9, 2.5, -0.5], [1.5, 2.62, -1.2]], 0.02, 10, 5)), flt = box(0.36, 0.16, 0.26, 1.55, 2.64, -1.25, 0.05, 0.03);
+  const pm = M(pump.translate(px, 0, pz), C.dark), ps = M(post.translate(px, 0, pz), C.steel, { line: false }), pf = M(flt.translate(px, 0, pz), C.orange, { line: false });
+  // 加油管：左後方，沿後輪拱前緣上去
+  const neck = [[22.3, 2.75, 1.3], [22.9, 2.95, 2.0], [23.02, 3.7, 3.4], [22.95, 4.6, 5.1], [22.7, 6.0, 6.55], [22.9, 7.4, 7.6], [23.3, 8.3, 8.3]], cap = V(23.45, 8.62, 8.62), cd = [0.32, 0.6, 0.62];
+  const nk = merge(pipe(neck, 0.22, 26, 10), pipe(neck.map(([x, y, z], i) => [x + 0.3, y + (i ? 0.05 : 0.12), z - 0.12]), 0.07, 30, 6), aim(ly([[0.18, -0.4], [0.24, -0.4], [0.42, 0], [0.42, 0.14], [0.36, 0.14], [0.34, 0]], 26, 0.01), cap.toArray(), cd)), cp = aim(merge(ly([[0, 0.02], [0.36, 0.02], [0.38, 0.1], [0.38, 0.26], [0.3, 0.34], [0, 0.34]], 26, 0.02), cube(0.62, 0.16, 0.12, 0, 0.4, 0)), cap.toArray(), cd), brk = limb([[23.3, 5.9, 5.0], [23.0, 6.3, 5.8], [22.85, 6.6, 6.7]], [[0.3, 0.06], [0.24, 0.06], [0.3, 0.06]]);
+  const fi = kit.anchor('fuel.in'), f = fi.toArray ? fi.toArray() : fi, line = pipe([[px - 0.3, 2.88, pz], [px - 0.5, 2.98, -1.6], [18.4, 2.98, -1.9], [17.6, 2.6, -2.05], [16.8, 2.4, -2.1], [6.2, 2.4, -2.1], [5.0, 2.75, -2.3], [4.35, 4.0, -2.9], [4.2, 6.2, -3.0], [lerp(4.2, f[0], 0.5), Math.max(7.2, f[1] + 0.2), lerp(-3, f[2], 0.6)], f], 0.055, 64, 5);
+  g.add(tank, M(merge(seam), '#96a1ad'), solo(M(strap, C.steel2)), pm, ps, pf, M(merge(nk, brk), C.dark), M(cp, C.rubber), M(merge(line), C.steel, { line: false }), M(merge([7, 10, 13, 16].map(x => box(0.24, 0.2, 0.5, x, 2.42, -2.1, 0.03, 0.01))), C.rubber, { line: false }));
+  const lvl = kit.level(inn.clone(), '#e0b25a', 2.0, 2.8); g.add(lvl.mesh);
+  kit.name(tank, '油箱', 'Fuel tank', '36 公升，藏在後座下面，旁邊就是高壓電池。'); kit.name(pm, '電動汽油泵', 'Fuel pump module', '泡在汽油裡，用汽油散熱，常常把油用到見底對它不好。'); kit.name(g.children[8], '供油管', 'Fuel line', '沿車底右側送到引擎的油軌。'); kit.name(pf, '油量浮筒', 'Level float', '跟著油面上下，儀表的油表看它。');
+  return { cap, lvl, update(s) { lvl.set(s.lv.fuel); pf.position.y = -(1 - clamp(s.lv.fuel)) * 0.62; } };
+}
+// ---------- 排氣後段：軟管 → 副消音器 → 主消音器 → 尾管 ----------
+export function createExhaust(kit) {
+  const g = kit.group('exh.rear'), M = (x, c, o) => kit.M(x, c, o), a = kit.anchor('exh.out'), e = a.y > 3.3 ? a.toArray() : [1.3, 4.1, -1.6], r = 0.27, yT = 2.7, fx = 4.7;   // 從齒條和副車架上方跨過去，再下到地板隧道
+  const p1 = [e, [e[0] + 0.45, e[1] + 0.02, e[2] * 0.9], [2.5, Math.max(3.98, e[1] - 0.12), e[2] * 0.62], [3.55, 3.5, e[2] * 0.22], [fx, 2.95, 0]], fl = lx([[0.2, 0], ...Array.from({ length: 19 }, (_, i) => [i % 2 ? 0.3 : 0.36, 0.08 + i * 0.055]), [0.2, 1.15]], 24, 0).rotateZ(-0.2).translate(fx, 2.95, 0);
+  const x1 = fx + 1.13, p2 = [[x1 - 0.05, 2.73, 0], [x1 + 1, yT, 0], [9.4, yT, 0]], mid = [9.4, 13.2], p3 = [[13.2, yT, 0], [15.4, yT - 0.05, 0.25], [16.9, 2.34, 1.9], [17.8, 2.2, 2.75], [21.5, 2.2, 2.85], [23.2, 2.06, 2.8], [25.4, 2.1, 2.2], [27.2, 2.75, 1.4], [28.5, 3.35, 0.8], [29.4, 3.5, 0.6]];
+  const flg = (p, dir) => merge(aim(ly([[0.26, -0.06], [0.5, -0.06], [0.5, 0.06], [0.26, 0.06]], 24, 0.015), p, dir), [0, Math.PI].map(q => { const n = V(...dir).normalize(), u = Math.abs(n.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0), v = u.cross(n).normalize().multiplyScalar(0.4 * Math.cos(q)); return hex([p[0] + v.x, p[1] + v.y, p[2] + v.z], dir, 0.16); }));
+  const pipes = merge(pipe(p1, r, 22, 10), pipe(p2, r, 8, 10), pipe(p3, r, 56, 10), flg(e, [1, 0.04, -e[2] * 0.36]), flg([13.9, yT, 0.03], [1, 0, 0.05]));
+  const can = (len, w, h, t) => { const s = (k, x) => PG.ovalSec(w - k, h - k, 28).map(([u, v]) => [x, v, u]), n = 0.06; return shell(PG.loft([s(w * 0.45, 0), s(0.14, 0.05), s(0, 0.16), s(0, len - 0.16), s(0.14, len - 0.05), s(w * 0.45, len)]), PG.loft([s(w * 0.5, n), s(0.14 + 2 * t, n + 0.03), s(2 * t, 0.2), s(2 * t, len - 0.2), s(0.14 + 2 * t, len - n - 0.03), s(w * 0.5, len - n)])); };
+  // 副消音器：直通的打孔管包著吸音棉
+  const reso = can(mid[1] - mid[0], 1.35, 1.05, 0.03).translate(mid[0], yT, 0), perf = (x0, x1, y, z, rr) => merge(lx([[rr - 0.03, x0], [rr, x0], [rr, x1], [rr - 0.03, x1]], 20, 0), Array.from({ length: Math.round((x1 - x0) / 0.42) }, (_, i) => Array.from({ length: 6 }, (_, j) => cube(0.13, 0.02, 0.09, x0 + 0.3 + i * 0.42, rr, 0).rotateX((j + (i % 2) / 2) / 6 * TAU))).flat()).translate(0, y, z);
+  // 主消音器：橫放，三個腔、兩片隔板
+  const mu = V(30.5, 3.55, 0), big = can(6.4, 2.1, 1.5, 0.04).rotateY(-Math.PI / 2).translate(mu.x, mu.y, -3.2), baf = [-1.1, 1.1].map(z => PG.slab(toOval(1.98, 1.38), z - 0.02, z + 0.02, { b: 0, holes: [PG.circle(0.27, -0.45, 0.05, 20), PG.circle(0.27, 0.45, 0.05, 20)] }).translate(mu.x, mu.y, 0));
+  const inP = merge(perf(-2.4, 2.4, 0, 0, 0.26).rotateY(Math.PI / 2).translate(mu.x - 0.45, mu.y + 0.05, 0), perf(-2.4, 2.9, 0, 0, 0.26).rotateY(Math.PI / 2).translate(mu.x + 0.45, mu.y + 0.05, 0));
+  const tail = [[30.95, 3.6, -3.1], [31.1, 3.6, -4.0], [31.9, 3.55, -4.75], [33.4, 3.4, -4.95], [34.6, 3.1, -4.95]];
+  const tailG = merge(pipe(tail, 0.25, 16, 10), aim(ly([[0.26, -0.5], [0.33, -0.5], [0.34, 0.42], [0.28, 0.42]], 24, 0.015), [34.6, 3.1, -4.95], [1, -0.26, 0]));
+  // 吊掛橡膠與掛鉤
+  const H = [[14.6, yT + 0.3, 0.55, 3.45], [28.6, 3.75, 1.35, 5.4], [30.5, 4.32, 2.6, 5.45], [32.6, 3.8, -4.95, 5.6]], rub = merge(H.map(([x, y, z]) => PG.slab(PG.rect(0.34, 0.62, 0.15), z - 0.12, z + 0.12, { b: 0.03, holes: [PG.circle(0.06, 0, 0.17, 10), PG.circle(0.06, 0, -0.17, 10)] }).translate(x, y + 0.45, 0))), hook = merge(H.map(([x, y, z, t]) => merge(pipe([[x, y - 0.12, z - 0.3], [x, y + 0.2, z - 0.3], [x, y + 0.28, z + 0.2]], 0.045, 10, 6), pipe([[x, y + 0.62, z + 0.2], [x, y + 0.62, z - 0.25], [x, t, z - 0.3]], 0.045, 10, 6))));
+  g.add(M(pipes, '#a8a29a'), M(fl, C.steel2), solo(M(reso, '#b0aaa2', { cut: true })), solo(M(big, '#b0aaa2', { cut: true })), fine(M(merge(perf(mid[0] + 0.05, mid[1] - 0.05, yT, 0, 0.26), inP), C.steel2, { line: false })), fine(M(merge(baf), C.steel)), M(tailG, '#a8a29a'), M(rub, C.rubber, { line: false }), M(hook, C.steel2, { line: false }));
+  const nm = (i, a, b, c) => kit.name(g.children[i], a, b, c); nm(1, '撓性管', 'Flex pipe', '編織的波紋管。引擎會晃，後面的排氣管是掛在車底的，靠它吸收差異。'); nm(2, '副消音器', 'Resonator', '直通的打孔管外面包吸音棉，先消掉高頻。'); nm(3, '主消音器', 'Muffler', '廢氣在隔成幾間的腔室裡來回，壓力波互相抵銷。'); nm(6, '尾管', 'Tailpipe', '排氣出口。'); nm(0, '排氣管', 'Exhaust pipe', '從觸媒後面沿著地板中間的隧道往後走。');
+  return { flowPath: [...p1, ...p2, ...p3] };
+}
+const toOval = (w, h) => PG.poly(PG.ovalSec(w, h, 28), 0.001);

@@ -12,21 +12,25 @@
     { id: 'four-stroke', layer: 2, name: '四行程引擎', en: 'Four-Stroke Cycle', page: 'engine:2.2', theory: ['energy'], 出現處: [
       { topic: 'tractor', num: '2.1', label: '引擎本體：曲柄連桿與四行程', goto: 'machinery:1' },
       { topic: 'car', num: '2.1', label: 'V12 引擎本體：60° V 型 12 缸（Countach，汽油、火星塞點火、8,000 rpm）', goto: 'car:1' },
+      { topic: 'cross', num: '2.1', label: '橫置四缸 2ZR-FXE', goto: 'cross:3' },
     ] },
     // 配氣：原理在曳引機 2.2（OHV 推桿）說明；汽車 2.2 只講 DOHC 的差別
     { id: 'valvetrain', layer: 2, name: '配氣機構', en: 'Valvetrain', page: 'engine:2.3', 出現處: [
       { topic: 'tractor', num: '2.2', label: '配氣機構：凸輪、推桿與氣門（OHV）', goto: 'machinery:2' },
       { topic: 'car', num: '2.2', label: '配氣：雙頂置凸輪軸 DOHC', goto: 'car:2' },
+      { topic: 'cross', num: '2.2', label: '進氣門晚一點關（阿特金森循環）', goto: 'cross:4' },
     ] },
     { id: 'diesel', layer: 2, name: '柴油與壓燃', en: 'Compression Ignition', page: 'engine:diesel', 出現處: [
       { topic: 'tractor', num: '2.3', label: '燃油與進氣：噴油與壓縮點火（預燃室柴油）', goto: 'machinery:3' },
     ] },
     { id: 'fuel-feed', layer: 2, name: '化油器與噴射', en: 'Carburettor & Fuel Injection', page: 'engine:carb', theory: ['pressure', 'magnet'], 出現處: [
       { topic: 'car', num: '2.3', label: '燃油與進氣', goto: 'car:3', short: '燃油' },
+      { topic: 'cross', num: '2.3', label: '歧管噴射、EGR 與觸媒', goto: 'cross:5' },
     ] },
     { id: 'cooling', layer: 2, name: '水冷', en: 'Liquid Cooling', page: 'engine:4.4', theory: ['energy'], 出現處: [
       { topic: 'tractor', num: '2.4', label: '冷卻：散熱器、水泵與風扇', goto: 'machinery:4' },
       { topic: 'car', num: '2.4', label: '冷卻：引擎兩側水箱與電動風扇', goto: 'car:4' },
+      { topic: 'cross', num: '2.4', label: '兩套互不相通的冷卻水', goto: 'cross:6' },
     ] },
     { id: 'starter', layer: 2, name: '電動起動', en: 'Electric Starting', theory: ['torque'], 出現處: [
       { topic: 'tractor', num: '2.5', label: '啟動與電瓶：起動馬達與飛輪齒圈', goto: 'machinery:5' },
@@ -44,6 +48,7 @@
       { topic: 'tractor', num: '3.3', label: '差速器', goto: 'machinery:8' },
       { topic: 'tractor', num: '5.2', label: '差速鎖', goto: 'machinery:12', short: '差速鎖' },
       { topic: 'car', num: '3.3', label: '差速器：轉彎時左右輪不同速', goto: 'car:9' },
+      { topic: 'cross', num: '3.4', label: '差速器與半軸（前輪驅動）', goto: 'cross:10' },
     ] },
     { id: 'hydraulic', layer: 2, name: '液壓元件', en: 'Hydraulic Components', page: 'hydraulic:1', theory: ['pressure'], 出現處: [
       { topic: 'tractor', num: '4.1', label: '液壓泵與控制閥', goto: 'machinery:16', short: '泵與控制閥' },
@@ -54,22 +59,33 @@
     { id: 'steering', layer: 2, name: '轉向與阿克曼幾何', en: 'Steering & Ackermann Geometry', page: 'steering:0', theory: ['torque', 'friction'], 出現處: [
       { topic: 'tractor', num: '5.1', label: '轉向機構', goto: 'machinery:11' },
       { topic: 'car', num: '5.1', label: '轉向機構：齒條齒輪與阿克曼', goto: 'car:11' },
+      { topic: 'cross', num: '5.1', label: '電動助力齒條轉向', goto: 'cross:14' },
     ] },
-    { id: 'ecvt', layer: 2, name: '油電變速', en: 'e-CVT Power Split', page: 'ecvt:0', theory: ['torque', 'magnet', 'energy'], 出現處: [] },
+    { id: 'ecvt', layer: 2, name: '油電變速', en: 'e-CVT Power Split', page: 'ecvt:0', theory: ['torque', 'magnet', 'energy'], 出現處: [
+      { topic: 'cross', num: '3.2', label: '動力分配：引擎的力分兩路', goto: 'cross:8', short: '油電傳動' },
+    ] },
     { id: 'brake', layer: 2, name: '煞車', en: 'Brakes', page: 'brake:2', theory: ['friction', 'energy', 'pressure', 'torque'], 出現處: [
       { topic: 'tractor', num: '3.4', label: '最終減速與煞車', goto: 'machinery:9' },
       { topic: 'tractor', num: '5.2', label: '左右煞車踏板與單邊煞車', goto: 'machinery:12', short: '踏板' },
       { topic: 'car', num: '6.3', label: '四輪碟煞', goto: 'car:13' },
+      { topic: 'cross', num: '5.2', label: '回充與油壓碟煞怎麼分工', goto: 'cross:15' },
     ] },
     { id: 'tyre', layer: 2, name: '輪胎與附著', en: 'Tyres & Traction', page: 'tyre:0', theory: ['friction', 'pressure'], 出現處: [
       { topic: 'tractor', num: '6.1', label: '車輪、輪胎與配重', goto: 'machinery:18' },
       { topic: 'car', num: '6.1', label: '輪胎與性能', goto: 'car:14' },
+      { topic: 'cross', num: '6.3', label: '225/50 R18 輪胎與胎壓', goto: 'cross:19' },
     ] },
     // 無人機的元件頁：出現處的 goto 用 'drone:零件-編號'，直接打開整機頁那個零件的說明欄
     { id: 'prop', layer: 2, name: '螺旋槳', en: 'Propeller', page: 'prop:0', 出現處: [{ topic: 'drone', num: '2', label: '螺旋槳', goto: 'drone:prop-M1' }] },
-    { id: 'motor', layer: 2, name: '馬達', en: 'Motor', page: 'motor:7', 出現處: [{ topic: 'drone', num: '3', label: '馬達', goto: 'drone:motor-M1' }] },
-    { id: 'esc', layer: 2, name: '電子調速器', en: 'ESC', page: 'esc:0', theory: ['energy'], 出現處: [{ topic: 'drone', num: '4', label: '電子調速器', goto: 'drone:esc-M1' }] },
-    { id: 'battery', layer: 2, name: '鋰電池', en: 'Li-ion Battery', page: 'battery:0', theory: ['energy'], 出現處: [{ topic: 'drone', num: '5', label: '鋰電池', goto: 'drone:battery-main' }] },
+    { id: 'motor', layer: 2, name: '馬達', en: 'Motor', page: 'motor:7', 出現處: [{ topic: 'drone', num: '3', label: '馬達', goto: 'drone:motor-M1' },
+      { topic: 'cross', num: '3.3', label: '驅動馬達 MG2 與減速', goto: 'cross:9' },
+    ] },
+    { id: 'esc', layer: 2, name: '電子調速器', en: 'ESC', page: 'esc:0', theory: ['energy'], 出現處: [{ topic: 'drone', num: '4', label: '電子調速器', goto: 'drone:esc-M1' },
+      { topic: 'cross', num: '4.2', label: '變頻器：直流切成三相交流', goto: 'cross:12', short: '變頻器' },
+    ] },
+    { id: 'battery', layer: 2, name: '鋰電池', en: 'Li-ion Battery', page: 'battery:0', theory: ['energy'], 出現處: [{ topic: 'drone', num: '5', label: '鋰電池', goto: 'drone:battery-main' },
+      { topic: 'cross', num: '4.1', label: '後座下的高壓電池', goto: 'cross:11' },
+    ] },
     { id: 'pm', layer: 2, name: '分電板', en: 'Power Module', page: 'pm:0', 出現處: [{ topic: 'drone', num: '6', label: '分電板', goto: 'drone:pm-main' }] },
     { id: 'sensor', layer: 2, name: '感測器', en: 'Sensors', page: 'sensor:0', 出現處: [{ topic: 'drone', num: '7', label: '感測器', goto: 'drone:fc-main' }] },
     { id: 'control', layer: 2, name: '飛行控制', en: 'Flight Control', page: 'control:0', 出現處: [{ topic: 'drone', num: '8', label: '飛行控制', goto: 'drone:fc-main' }] },

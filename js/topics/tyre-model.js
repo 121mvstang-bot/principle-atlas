@@ -4,13 +4,13 @@
 //   land(父物件, 輪胎, { x0, x1, front, back, H, cut, slope }) → set(地面, 壓縮量, 下陷, 地面後移距離)：會變形的土壤或路面
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as G from './part-geo.js?v=1450';
+import * as G from './part-geo.js?v=1460';
 
 const TAU = Math.PI * 2, G9 = 9.81, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 export const U = 3;
 export const C = { tyre: '#363c44', lug: '#4b535d', rim: '#c9d1da', disc: '#e9a15a', steel: '#aab4c0', dark: '#8b96a3', force: '#e8590c', soil: '#1971c2', road: '#5b6169', base: '#a8906f', stone: '#b9b4aa', cast: '#59616c', till: '#a87850', mud: '#7d614b', print: '#5b8def', tube: '#8fb1f5', ply: '#e9c46a', ply2: '#d9a05b', belt: '#9a8fd0', bead: '#c9d1da' };
 // ---------- 數值 ----------
-export const TR = { R: 0.6225, w: 0.315, b: 0.27, rim: 0.356, mass: 460, p: 1.0 }, CR = { R: 0.32, w: 0.205, b: 0.16, rim: 0.178, mass: 330, p: 2.2 };   // 12.4-28 與 205/70 VR14；b：接地寬（估計值）；mass：每個後輪的荷重 kg
+export const TR = { R: 0.6225, w: 0.315, b: 0.27, rim: 0.356, mass: 460, p: 1.0 }, CR = { R: 0.289, w: 0.185, b: 0.145, rim: 0.178, mass: 225, p: 1.9 };   // 12.4-28 與 185/60R14（AE86，推測）；b：接地寬（估計值）；mass：每個後輪的荷重 kg
 export const FILL = 0.87, STEEL_L = 0.01;                                 // 接地印痕佔外接矩形的比例；鋼輪在硬路面的接觸長度（估計值）
 export const GROUND = {                                                   // z：曳引機後胎（460 kg、1 bar）的下陷 m；n：下陷指數；調到和曳引機 6.1 的滾動阻力係數 0.03、0.08、0.15 一致（估計值）
   road: { name: '鋪面', col: C.road, z: 0, n: 1 }, hard: { name: '硬地', col: '#b8a68c', z: 0.005, n: 1 }, till: { name: '耕地', col: C.till, z: 0.03, n: 0.54 }, mud: { name: '濕泥', col: C.mud, z: 0.08, n: 0.43 } };

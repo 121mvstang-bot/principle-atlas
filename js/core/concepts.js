@@ -5,60 +5,62 @@
 //   topic：主題 key（tractor、car…），對應 js/data/topics.js 的 id
 //   num、label：該主題內的節號與標題；short：「出現在」膠囊的短名（省略＝元件名稱）
 //   goto：跳轉 key（'machinery:7' = 曳引機頁步驟序號 7；步驟序號固定、新節加在最後，顯示順序與節號見 js/core/chapters.js）
-// 新增出現處只要在「出現處」加一筆；曳引機與汽車在同一頁，標記寫成「對照汽車 3.2」。
+// 新增出現處只要在「出現處」加一筆。
 (() => {
-  const SAME_PAGE = new Set(['tractor', 'car']);   // 同一頁、用下拉選單切換的模型
+  const SAME_PAGE = new Set();   // 同一頁、切換模型的主題（目前沒有）
   const CONCEPTS = [
     { id: 'four-stroke', layer: 2, name: '四行程引擎', en: 'Four-Stroke Cycle', page: 'engine:2.2', theory: ['energy'], 出現處: [
       { topic: 'tractor', num: '2.1', label: '引擎本體：曲柄連桿與四行程', goto: 'machinery:1' },
-      { topic: 'car', num: '2.1', label: 'V12 引擎本體：60° V 型 12 缸（Countach，汽油、火星塞點火、8,000 rpm）', goto: 'car:1' },
+      { topic: 'car', num: '2.1', label: '四缸引擎本體：4A-GE，1-3-4-2', goto: 'car:2.1' },
       { topic: 'cross', num: '2.1', label: '橫置四缸 2ZR-FXE', goto: 'cross:3' },
     ] },
-    // 配氣：原理在曳引機 2.2（OHV 推桿）說明；汽車 2.2 只講 DOHC 的差別
+    // 配氣：原理在曳引機 2.2（OHV 推桿）說明；汽車 2.2 講皮帶與雙凸輪
     { id: 'valvetrain', layer: 2, name: '配氣機構', en: 'Valvetrain', page: 'engine:2.3', 出現處: [
       { topic: 'tractor', num: '2.2', label: '配氣機構：凸輪、推桿與氣門（OHV）', goto: 'machinery:2' },
-      { topic: 'car', num: '2.2', label: '配氣：雙頂置凸輪軸 DOHC', goto: 'car:2' },
+      { topic: 'car', num: '2.2', label: '正時皮帶與雙凸輪軸', goto: 'car:2.2' },
+      { topic: 'carold', num: '2', label: '舊車固定正時、新車可變正時', goto: 'carold:1' },
       { topic: 'cross', num: '2.2', label: '進氣門晚一點關（阿特金森循環）', goto: 'cross:4' },
     ] },
     { id: 'diesel', layer: 2, name: '柴油與壓燃', en: 'Compression Ignition', page: 'engine:diesel', 出現處: [
       { topic: 'tractor', num: '2.3', label: '燃油與進氣：噴油與壓縮點火（預燃室柴油）', goto: 'machinery:3' },
     ] },
     { id: 'fuel-feed', layer: 2, name: '化油器與噴射', en: 'Carburettor & Fuel Injection', page: 'engine:carb', theory: ['pressure', 'magnet'], 出現處: [
-      { topic: 'car', num: '2.3', label: '燃油與進氣', goto: 'car:3', short: '燃油' },
+      { topic: 'car', num: '2.3', label: '進氣與供油：歧管噴射', goto: 'car:2.3', short: '燃油' },
+      { topic: 'carold', num: '1', label: '冷車、猛踩、上山：化油器和噴射的差別', goto: 'carold:0' },
       { topic: 'cross', num: '2.3', label: '歧管噴射、EGR 與觸媒', goto: 'cross:5' },
     ] },
     { id: 'cooling', layer: 2, name: '水冷', en: 'Liquid Cooling', page: 'engine:4.4', theory: ['energy'], 出現處: [
       { topic: 'tractor', num: '2.4', label: '冷卻：散熱器、水泵與風扇', goto: 'machinery:4' },
-      { topic: 'car', num: '2.4', label: '冷卻：引擎兩側水箱與電動風扇', goto: 'car:4' },
+      { topic: 'car', num: '2.4', label: '點火與冷卻', goto: 'car:2.4' },
       { topic: 'cross', num: '2.4', label: '兩套互不相通的冷卻水', goto: 'cross:6' },
     ] },
     { id: 'starter', layer: 2, name: '電動起動', en: 'Electric Starting', theory: ['torque'], 出現處: [
       { topic: 'tractor', num: '2.5', label: '啟動與電瓶：起動馬達與飛輪齒圈', goto: 'machinery:5' },
-      { topic: 'car', num: '2.5', label: '啟動：起動馬達', goto: 'car:5' },
     ] },
     { id: 'clutch', layer: 2, name: '離合器', en: 'Friction Clutch', page: 'clutch:0', theory: ['friction', 'torque', 'energy'], 出現處: [
       { topic: 'tractor', num: '3.1', label: '離合器', goto: 'machinery:6' },
-      { topic: 'car', num: '3.1', label: '離合器：乾式單片、液壓操作', goto: 'car:7' },
+      { topic: 'car', num: '3.1', label: '離合器與五速手排', goto: 'car:3.1' },
     ] },
     { id: 'gearbox', layer: 2, name: '手排變速箱與同步器', en: 'Manual Gearbox & Synchronizer', page: 'gearbox:0', theory: ['torque', 'friction'], 出現處: [
       { topic: 'tractor', num: '3.2', label: '變速箱與整串減速', goto: 'machinery:7' },
-      { topic: 'car', num: '3.2', label: '五速變速箱與同步器（5 速全同步）', goto: 'car:8' },
+      { topic: 'car', num: '3.1', label: '離合器與五速手排', goto: 'car:3.1' },
     ] },
     { id: 'differential', layer: 2, name: '差速器', en: 'Differential', page: 'diff:0', theory: ['torque'], 出現處: [
       { topic: 'tractor', num: '3.3', label: '差速器', goto: 'machinery:8' },
       { topic: 'tractor', num: '5.2', label: '差速鎖', goto: 'machinery:12', short: '差速鎖' },
-      { topic: 'car', num: '3.3', label: '差速器：轉彎時左右輪不同速', goto: 'car:9' },
+      { topic: 'car', num: '3.3', label: '差速器與限滑', goto: 'car:3.3' },
       { topic: 'cross', num: '3.4', label: '差速器與半軸（前輪驅動）', goto: 'cross:10' },
     ] },
     { id: 'hydraulic', layer: 2, name: '液壓元件', en: 'Hydraulic Components', page: 'hydraulic:1', theory: ['pressure'], 出現處: [
       { topic: 'tractor', num: '4.1', label: '液壓泵與控制閥', goto: 'machinery:16', short: '泵與控制閥' },
       { topic: 'tractor', num: '4.2', label: '油缸與舉升臂', goto: 'machinery:10', short: '油缸' },
       { topic: 'tractor', num: '4.3', label: '三點懸吊與農具', goto: 'machinery:17', short: '三點懸吊' },
-      { topic: 'car', num: '6.3', label: '煞車油壓', goto: 'car:13' },
+      { topic: 'car', num: '4.4', label: '前後碟煞，沒有 ABS', goto: 'car:4.4' },
     ] },
     { id: 'steering', layer: 2, name: '轉向與阿克曼幾何', en: 'Steering & Ackermann Geometry', page: 'steering:0', theory: ['torque', 'friction'], 出現處: [
       { topic: 'tractor', num: '5.1', label: '轉向機構', goto: 'machinery:11' },
-      { topic: 'car', num: '5.1', label: '轉向機構：齒條齒輪與阿克曼', goto: 'car:11' },
+      { topic: 'car', num: '4.3', label: '轉向：齒條與拉桿', goto: 'car:4.3' },
+      { topic: 'carold', num: '5', label: '沒有助力、油壓、電動輔助', goto: 'carold:4' },
       { topic: 'cross', num: '5.1', label: '電動助力齒條轉向', goto: 'cross:14' },
     ] },
     { id: 'ecvt', layer: 2, name: '油電變速', en: 'e-CVT Power Split', page: 'ecvt:0', theory: ['torque', 'magnet', 'energy'], 出現處: [
@@ -67,12 +69,14 @@
     { id: 'brake', layer: 2, name: '煞車', en: 'Brakes', page: 'brake:2', theory: ['friction', 'energy', 'pressure', 'torque'], 出現處: [
       { topic: 'tractor', num: '3.4', label: '最終減速與煞車', goto: 'machinery:9' },
       { topic: 'tractor', num: '5.2', label: '左右煞車踏板與單邊煞車', goto: 'machinery:12', short: '踏板' },
-      { topic: 'car', num: '6.3', label: '四輪碟煞', goto: 'car:13' },
+      { topic: 'car', num: '4.4', label: '前後碟煞，沒有 ABS', goto: 'car:4.4' },
+      { topic: 'carold', num: '3', label: '濕地急煞：有沒有 ABS', goto: 'carold:2' },
       { topic: 'cross', num: '5.2', label: '回充與油壓碟煞怎麼分工', goto: 'cross:15' },
     ] },
     { id: 'tyre', layer: 2, name: '輪胎與附著', en: 'Tyres & Traction', page: 'tyre:0', theory: ['friction', 'pressure'], 出現處: [
       { topic: 'tractor', num: '6.1', label: '車輪、輪胎與配重', goto: 'machinery:18' },
-      { topic: 'car', num: '6.1', label: '輪胎與性能', goto: 'car:14' },
+      { topic: 'car', num: '4.5', label: '甩尾：輪胎的抓地力上限', goto: 'car:4.5' },
+      { topic: 'carold', num: '4', label: '彎中太快：抓地力與車身穩定', goto: 'carold:3' },
       { topic: 'cross', num: '6.3', label: '225/50 R18 輪胎與胎壓', goto: 'cross:19' },
     ] },
     // 無人機的元件頁：出現處的 goto 用 'drone:零件-編號'，直接打開整機頁那個零件的說明欄
@@ -99,7 +103,7 @@
     ] },
     { id: 'energy', layer: 3, name: '能量與熱', en: 'Energy & Heat', page: 'energy:0', 出現處: [
       { topic: 'tractor', num: '2.4', label: '冷卻：散熱器、水泵與風扇', goto: 'machinery:4', short: '冷卻' },
-      { topic: 'car', num: '2.4', label: '冷卻：引擎兩側水箱與電動風扇', goto: 'car:4', short: '冷卻' },
+      { topic: 'car', num: '2.4', label: '點火與冷卻', goto: 'car:2.4', short: '冷卻' },
     ] },
     { id: 'magnet', layer: 3, name: '電磁力', en: 'Electromagnetism', page: 'magnet:0', 出現處: [] },
     { id: 'pressure', layer: 3, name: '流體壓力', en: 'Fluid Pressure', page: 'pressure:0', 出現處: [] },
@@ -108,6 +112,7 @@
       { topic: 'tractor', num: '3.6', label: 'PTO 動力輸出：引擎轉速降到 540 rpm', goto: 'machinery:15', short: 'PTO' },
       { topic: 'tractor', num: '4.3', label: '農具與前軸荷重', goto: 'machinery:17', short: '三點懸吊' },
       { topic: 'tractor', num: '6.2', label: '輪距與斜坡', goto: 'machinery:19', short: '斜坡' },
+      { topic: 'car', num: '1.2', label: '動力流：油門與重量轉移', goto: 'car:1.2' },
     ] },
   ];
   const byId = Object.fromEntries(CONCEPTS.map(c => [c.id, c]));
@@ -121,7 +126,7 @@
   function sharedBadge(id, currentTopic) {
     const c = byId[id]; if (!c) return '';
     const others = c.出現處.filter(o => o.topic !== currentTopic);
-    // 曳引機與汽車在同一頁（只是切換模型）：寫成「切換到汽車看這一節」；其他主題才寫「也出現在」
+    // 同一頁切換模型的：寫成「切換到汽車看這一節」；其他主題才寫「也出現在」
     const sw = others.filter(o => SAME_PAGE.has(o.topic) && SAME_PAGE.has(currentTopic)), far = others.filter(o => !sw.includes(o));
     const swLink = o => `<a href="${topicOf(o.topic).hash}" data-goto="${esc(o.goto)}" title="切換到${esc(topicName(o.topic))}：${esc(o.label)}">對照${esc(topicName(o.topic))} ${esc(o.num)} →</a>`;
     const also = (sw.length ? `<span class="shared-also">${sw.map(swLink).join('、')}</span>` : '')

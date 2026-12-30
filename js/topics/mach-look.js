@@ -23,7 +23,7 @@ export function setLook(v) {
 }
 function mark() {
   document.querySelectorAll('#mlook [data-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === look)));
-  for (const id of ['trlegend', 'carlegend']) { const l = document.getElementById(id); if (l) l.classList.toggle('real', look !== 'sys'); }   // 實際外觀、流體時圖例色塊變淡（同無人機）
+  for (const id of ['trlegend']) { const l = document.getElementById(id); if (l) l.classList.toggle('real', look !== 'sys'); }   // 實際外觀、流體時圖例色塊變淡（同無人機）
 }
 const el = document.getElementById('mlook');
 // 第三個按鈕「流體」（index.html 只寫了前兩個）
@@ -91,7 +91,7 @@ export function lookMat(orig, sysCol, v = look) {
   return (c.sys ||= {})[sysCol] ||= toSys(orig, sysCol);
 }
 // ---------- 描邊（hull）幾何：曳引機、汽車、首頁封面共用 ----------
-// 描邊做法：hull 只畫背面（BackSide），沿法線往外推約 1 px。原模型（Fiat 640、Countach）有些網格的三角形繞向整片相反
+// 描邊做法：hull 只畫背面（BackSide），沿法線往外推約 1 px。原模型（Fiat 640）有些網格的三角形繞向整片相反
 // （油箱以外的傳動殼、離合器殼、油底殼、前軸支架等，帶號體積為負），焊接後算出的法線朝內：hull 往內縮、
 // 畫到的「背面」其實是靠鏡頭那一半（又被剖切面切掉），外輪廓就沒有黑邊。
 // 修法：焊接頂點後，沿共用邊把三角形繞向統一（BFS），再依每個連通塊的帶號體積（含世界矩陣是否鏡像）決定整塊朝外。

@@ -1,20 +1,20 @@
 // 原理圖鑑｜轉向（第 2 層元件頁，#steering、data-goto="steering:步驟"）
 // 1 四輪共用一個圓心 → 2 梯形連桿近似阿克曼 → 3 蝸桿與扇形齒省力 → 4 方向盤到前輪的連桿（CAD）→ 5 齒條齒輪 → 6 後傾、內傾、前束 → 7 其他轉向方式
 // 顏色：橘 = 方向盤與轉向機、藍 = 左、綠 = 右、紫 = 連桿、深灰 = 車架與輪胎。俯視時車頭朝畫面上方（−z）。
-// 數值：曳引機 5.1（tractor-lab.js VEH、LK）與汽車 5.1（car-lab.js VEH）；3、4 步的零件為 tr-cad.js loadMisc，關節點與姿態算法同 tractor-lab.js poseLinkage。
+// 數值：曳引機 5.1（tractor-lab.js VEH、LK）與汽車 4.3（car86-rig.js）；3、4 步的零件為 tr-cad.js loadMisc，關節點與姿態算法同 tractor-lab.js poseLinkage。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1450';
-import { contactShadow } from './mach-light.js?v=1450';
-import { profile } from './gear-geo.js?v=1450';
-import { hydKit, C as HC, TAU, clamp, lerp, rodG } from './hyd-kit.js?v=1450';
-import * as PG from './part-geo.js?v=1450';
-import { wheelG } from './lab-parts.js?v=1450';
-import { loadMisc, weld } from './tr-cad.js?v=1450';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1460';
+import { contactShadow } from './mach-light.js?v=1460';
+import { profile } from './gear-geo.js?v=1460';
+import { hydKit, C as HC, TAU, clamp, lerp, rodG } from './hyd-kit.js?v=1460';
+import * as PG from './part-geo.js?v=1460';
+import { wheelG } from './lab-parts.js?v=1460';
+import { loadMisc, weld } from './tr-cad.js?v=1460';
 
 const D2R = Math.PI / 180, C = { in: '#f2a33a', L: '#5b8def', R: '#4dab8c', rod: '#9a8fd0', steel: '#c9d1da', dark: '#8b96a3', ink: '#5a5f68', tyre: '#4a4f57', bad: '#e8590c', ok: '#2f8f6c', gnd: '#e4e8ed' };
 // ---------- 規格 ----------
 const TR = { L: 1.95, B: 1.32, Br: 1.53, rf: 0.36, rr: 0.66, d: 38, i: 18, Nf: 0.35 * 1420 * 9.81 };   // 曳引機 5.1：軸距、主銷距、後輪距、輪半徑、最大轉角、轉向機減速比；前軸荷重（估計值）
-const CAR = { L: 2.45, B: 1.50, d: 32, turns: 3.1, rp: 0.009 }; CAR.i = CAR.turns * 180 / CAR.d;             // 汽車 5.1
+const CAR = { L: 2.4, B: 1.355, d: 38, turns: 3, rp: 0.009 }; CAR.i = CAR.turns * 180 / CAR.d;             // 汽車 4.3
 const SW = { r: 0.2, Tk: 270, eta: 0.5 };                                                                 // 方向盤半徑；靜止時轉動兩個前輪需要的扭矩、蝸桿效率（估計值）
 const s = { R: 5, mode: 'own', d2: 25, arm: 19, sw: 0, ir: 18, lk: 0, st5: 0, al: 'cas', cas: 5, kpi: 8, toe: 4, v: 1, type: 'four', st: 1, play: true };
 
@@ -24,7 +24,7 @@ const SRC = {
   worm: A('https://en.wikipedia.org/wiki/Steering#Worm_and_sector', 'Wikipedia：Steering（worm and sector）') + '（與曳引機 5.1 同一來源）',
   kp: A('https://en.wikipedia.org/wiki/Kingpin_(automotive_part)', 'Wikipedia：Kingpin') + '（與曳引機 5.1 同一來源）',
   tr: '軸距 1.95 m、主銷距 1.32 m、減速比 18、最大轉角 38° 為模型量得或估計值，與曳引機 5.1 相同',
-  car: '汽車的軸距 2.45 m、前輪距 1.50 m、滿舵 3.1 圈與汽車 5.1 相同（lambocars）；最大轉角 32°、小齒輪半徑 9 mm 為估計值',
+  car: '汽車的軸距 2.40 m、前輪距 1.355 m（aeu86.org）；滿舵 3 圈、最大轉角 38°、小齒輪半徑 9 mm 為估計值，與汽車 4.3 相同',
   own: '方向盤半徑、原地轉向所需的扭矩、蝸桿效率為估計值',
   al: '後傾、內傾、前束的角度為教學用的設定值；教具的實際角度查無資料',
   gil: MORE + 'T. D. Gillespie，<i>Fundamentals of Vehicle Dynamics</i>，SAE，1992（轉向系統、主銷幾何）',
@@ -77,10 +77,10 @@ const STEPS = [
     adv: { has: '進階：各連桿的角度', html: () => `<p class="small" id="st-adv4"></p><p class="small">每一支拉桿的長度不變，由前一個接點解出下一個接點的位置，所以各段不是等比例：前輪角只是約等於方向盤角 ÷ 18。</p>` } },
   { s: '齒條', t: '齒條齒輪', src: [SRC.car, SRC.gil],
     html: () => `<p class="lead">轉轉看這個方向盤。軸的末端有一個小齒輪，直接咬著一根橫放的齒條。齒條左右移動，兩端的拉桿再去推轉向節。這套叫<b>齒條齒輪</b>（rack and pinion），小客車多半用它。</p>
-      ${box(ctl('st-s5', '方向盤角度', -558, 558, 3))}
+      ${box(ctl('st-s5', '方向盤角度', -540, 540, 3))}
       ${res([['st-x', '齒條移動'], ['st-dd', '左輪／右輪']])}
-      <p>跑車打到底只要 3.1 圈，曳引機的蝸桿要 3.8 圈。接頭少，方向盤一動車輪就跟著動，坑洞的衝擊也直接傳到手上，曳引機整天在田裡走，還是蝸桿式合適。</p>`,
-    adv: { has: '進階：齒條行程、減速比', html: () => `<div class="fx"><span class="main">x = r<sub>p</sub> · θ</span></div>${gloss([['x', '齒條位移（rack travel，mm）。'], ['r<sub>p</sub>', '小齒輪節圓半徑（pinion pitch radius，mm）：9 mm（估計值）。'], ['θ', '方向盤角（steering-wheel angle，rad）。']])}<p class="small">跑車滿舵 3.1 圈、前輪最大 32°（估計值），整體減速比約 ${fmt(CAR.i, 1)}，和曳引機的 18 差不多。差別主要在接點數、摩擦與手感，不在減速比。圖中的齒條、齒輪與臂長放大，並調整成滿舵時前輪轉 32°。</p>` } },
+      <p>汽車打到底只要 3 圈，曳引機的蝸桿要 3.8 圈。接頭少，方向盤一動車輪就跟著動，坑洞的衝擊也直接傳到手上，曳引機整天在田裡走，還是蝸桿式合適。</p>`,
+    adv: { has: '進階：齒條行程、減速比', html: () => `<div class="fx"><span class="main">x = r<sub>p</sub> · θ</span></div>${gloss([['x', '齒條位移（rack travel，mm）。'], ['r<sub>p</sub>', '小齒輪節圓半徑（pinion pitch radius，mm）：9 mm（估計值）。'], ['θ', '方向盤角（steering-wheel angle，rad）。']])}<p class="small">AE86 滿舵 3 圈、前輪最大 38°（估計值），整體減速比約 ${fmt(CAR.i, 1)}，比曳引機的 18 小一點。差別主要在接點數、摩擦與手感。圖中的齒條、齒輪與臂長放大，並調整成滿舵時前輪轉 32°。</p>` } },
   { s: '回正', t: '後傾、內傾與前束', prob: '前輪裝上去的時候，故意留了幾個小角度。放開方向盤，車輪會自己轉回直線，靠的是前面兩個。', src: [SRC.al, SRC.kp, SRC.gil],
     html: () => `<div class="lab-seg cl-type"><div class="seg" id="st-al" role="group" aria-label="角度">${[['cas', '後傾'], ['kpi', '內傾'], ['toe', '前束']].map(([k, v]) => `<button type="button" data-v="${k}">${v}</button>`).join('')}</div></div><div id="st-ab"></div>`,
     adv: { has: '進階：拖曳距、抬高量、回正的模型', html: () => `<div class="fx"><span class="main">t = r · tan τ</span></div>${gloss([['t', '拖曳距（trail，mm）：軸線落地點到輪胎接地點的距離。'], ['r', '輪胎半徑（tyre radius，mm）：360 mm。'], ['τ', '後傾角（castor angle，°）。']])}<p class="small">抬高量用斜軸的旋轉計算，假設軸線落地點與接地中心相距 60 mm（估計值）。放開後的回正用簡化的阻尼模型：回正力和拖曳距（或內傾角）、車速成正比，再加上固定的阻力；快慢只供比較，不是實測。只算主銷幾何，沒有計入輪胎本身的回正力矩（self-aligning torque）；實車高速時，輪胎的回正力矩也很重要。</p>` } },
@@ -188,10 +188,10 @@ function init() {
   const L5 = { r: label('齒條', pt(rk, -1.6, 0.35, 0)), p: label('小齒輪', pt(AC.g, 0.5, rp + 1.1, 1.0)), t: label('拉桿', pt(AC.g, 3.1, 0.2, 2.0)), g: grab('↻ 拖方向盤', pt(AC.g, 1.2, rp + 1.5, 4.05)) };
   for (let i = 0; i < 2; i++) t5.push(tieM(AC.g, Math.hypot(pt2(1, AC.b, be5, l5, 0)[0] - 2.75, pt2(1, AC.b, be5, l5, 0)[1] - 1.55), 0.1));
   const rackEnd = x => q => [q * 2.75 + x, 1.55], Tl = Math.hypot(pt2(1, AC.b, be5, l5, 0)[0] - 2.75, pt2(1, AC.b, be5, l5, 0)[1] - 1.55), side5 = (q, x) => { const e = rackEnd(x)(q), f = d => { const p = pt2(q, AC.b, be5, l5, d); return Math.hypot(p[0] - e[0], p[1] - e[1]) - Tl; }; let d = clamp(x / l5, -0.9, 0.9); for (let i = 0; i < 12; i++) { const h = 1e-4, y = f(d), g = (f(d + h) - y) / h; if (Math.abs(g) < 1e-6) break; d = clamp(d - y / g, -1.1, 1.1); } return d; }, x5 = (() => { let b = 0.5; for (let x = 0.2; x < 1.2; x += 0.005) { if ((Math.abs(side5(-1, x)) + Math.abs(side5(1, x))) / 2 >= CAR.d * D2R) { b = x; break; } } return b; })();
-  drag(sw5, { cursor: 'grab', start: p => { D.a = Math.atan2(p.y - rp, p.x); }, move: p => { const a = Math.atan2(p.y - rp, p.x); let d = a - D.a; d -= Math.round(d / TAU) * TAU; D.a = a; s.st5 = clamp(s.st5 + d / D2R, -558, 558); lab.sync(); } }, [L5.g]);
-  drag(rk, { cursor: 'ew-resize', start: p => { D.x = p.x - s.st5 / 558 * x5; }, move: p => { s.st5 = clamp((p.x - D.x) / x5 * 558, -558, 558); lab.sync(); } }, [L5.g]);
+  drag(sw5, { cursor: 'grab', start: p => { D.a = Math.atan2(p.y - rp, p.x); }, move: p => { const a = Math.atan2(p.y - rp, p.x); let d = a - D.a; d -= Math.round(d / TAU) * TAU; D.a = a; s.st5 = clamp(s.st5 + d / D2R, -540, 540); lab.sync(); } }, [L5.g]);
+  drag(rk, { cursor: 'ew-resize', start: p => { D.x = p.x - s.st5 / 540 * x5; }, move: p => { s.st5 = clamp((p.x - D.x) / x5 * 540, -540, 540); lab.sync(); } }, [L5.g]);
   // 齒條在小齒輪下方、前輪軸後方：方向盤左轉（逆時針）→ 小齒輪下緣往右 → 齒條往右 → 臂端往右 → 車輪左轉
-  function tick5() { const x = s.st5 / 558 * x5, dl = side5(-1, x), dr = side5(1, x); rk.position.x = x; pg.rotation.z = x / rp + Math.PI / z5 - Math.PI / 2; sw5.rotation.z = s.st5 * D2R - pg.rotation.z; poseK(AC, 'L', dl, be5, l5); poseK(AC, 'R', dr, be5, l5); [[-1, dl], [1, dr]].forEach(([q, d], i) => setTie(t5[i], rackEnd(x)(q), pt2(q, AC.b, be5, l5, d), -0.28)); lab.put('st-x', `${s.st5 > 0 ? '往右' : s.st5 < 0 ? '往左' : ''} ${fmt(Math.abs(s.st5) * D2R * CAR.rp * 1000)} mm`); lab.put('st-dd', `${fmt(dl / D2R)}°／${fmt(dr / D2R)}°`); const tt = 2 * TR.d * TR.i / 360; setBars([['st-a', tt, `${fmt(tt, 1)} 圈`], ['st-b', CAR.turns, `${CAR.turns} 圈`]], 4.5); }
+  function tick5() { const x = s.st5 / 540 * x5, dl = side5(-1, x), dr = side5(1, x); rk.position.x = x; pg.rotation.z = x / rp + Math.PI / z5 - Math.PI / 2; sw5.rotation.z = s.st5 * D2R - pg.rotation.z; poseK(AC, 'L', dl, be5, l5); poseK(AC, 'R', dr, be5, l5); [[-1, dl], [1, dr]].forEach(([q, d], i) => setTie(t5[i], rackEnd(x)(q), pt2(q, AC.b, be5, l5, d), -0.28)); lab.put('st-x', `${s.st5 > 0 ? '往右' : s.st5 < 0 ? '往左' : ''} ${fmt(Math.abs(s.st5) * D2R * CAR.rp * 1000)} mm`); lab.put('st-dd', `${fmt(dl / D2R)}°／${fmt(dr / D2R)}°`); const tt = 2 * TR.d * TR.i / 360; setBars([['st-a', tt, `${fmt(tt, 1)} 圈`], ['st-b', CAR.turns, `${CAR.turns} 圈`]], 4.5); }
 
   // ==================== 3、4 曳引機 CAD（車身座標；+x 車頭、+z 右）。群組轉 180°：車頭在左、左側朝讀者 ====================
   const G3 = grp(), S3 = grp(G3); S3.rotation.y = Math.PI; const Q = {}, msg = label('載入 CAD 零件…', pt(scene, 0, 0, 0)); msg.on = false; let cad = null, busy = false;

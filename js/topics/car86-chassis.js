@@ -1,0 +1,104 @@
+// 原理圖鑑｜AE86 底盤：骨架、水箱、油箱、排氣後段、前麥花臣、整體式後軸的懸吊、轉向、車輪。造型與尺寸多是推測；位置由 car86-rig.js 算
+import * as THREE from 'three';
+import { bellows, bold, box, C, clamp, cube, fine, flat, flex, hex, lerp, limb, lod, lx, ly, lz, merge, PG, pipe, solo, TAU, thick, V, alongX, sheet, bush } from './cross-geo.js?v=1460';
+import { AX, F, frontCorner, LT, R, rackTravel, rearAxle } from './car86-rig.js?v=1460';
+import { CAR } from './car86-names.js?v=1460';
+const UP = V(0, 1, 0), Z1 = V(0, 0, 1), quat = d => new THREE.Quaternion().setFromUnitVectors(UP, d.clone().normalize());
+export const grp = (parent, ...k) => { const g = new THREE.Group(); for (const o of k) g.add(o); parent.add(g); return g; }, follow = (o, M) => { o.matrixAutoUpdate = false; o.matrix.copy(M); o.matrixWorldNeedsUpdate = true; };
+export const putY = (o, a, b, L) => { const d = b.clone().sub(a), l = d.length(); o.position.copy(a); o.quaternion.setFromUnitVectors(UP, d.normalize()); if (L) o.scale.set(1, l / L, 1); return l; };   // 沿 +y 的零件擺到 a → b
+const mir = f => merge(f(1), f(-1)), tubeBox = (pts, w, h) => limb(pts, pts.map(() => [w, h]), { m: 8, fold: 0.5 });
+const SEAT = 3.35, SPR = LT - SEAT - 0.42;
+
+// ---------- 骨架：大樑、門檻、橫樑、避震器座、輪拱邊條。車殼打開或拿掉時看得到車子的大小 ----------
+function frame(kit) {
+  const g = kit.group('body.frame'), M = (q, c, o) => kit.M(q, c, o);
+  const rails = mir(s => merge(tubeBox([[-7.0, 4.3, s * 4.3], [-3, 4.35, s * 4.2], [2.6, 4.3, s * 4.1], [5.2, 2.7, s * 4.0], [8, 2.05, s * 4.0]], 0.62, 0.42), tubeBox([[8, 2.05, s * 4.0], [17.5, 2.05, s * 4.2]], 0.36, 0.4), tubeBox([[17.5, 2.05, s * 4.3], [19.6, 2.9, s * 4.75], [21.6, 5.0, s * 4.95], [24, 6.6, s * 4.95], [26.4, 5.2, s * 4.9], [28.4, 4.6, s * 4.8], [32.4, 4.6, s * 4.7]], 0.56, 0.4),
+    limb([[4.7, 2.4, s * 7.0], [5.4, 2.3, s * 7.0], [20.0, 2.3, s * 7.1], [20.8, 2.6, s * 7.1]], [[0.9, 0.5], [0.95, 0.62], [0.95, 0.62], [0.8, 0.5]], { m: 8, fold: 0.5 })));
+  const cross = merge([[8.2, 2.05], [14, 2.05], [17.6, 2.1]].map(([x, y]) => tubeBox([[x, y, -6.9], [x, y, -1.6], [x, y + 0.02, -1.3]], 0.3, 0.6)), [[8.2, 2.05], [14, 2.05], [17.6, 2.1]].map(([x, y]) => tubeBox([[x, y, 6.9], [x, y, 1.6], [x, y + 0.02, 1.3]], 0.3, 0.6)), [[8.2, 4.55], [14, 4.4], [17.6, 4.4]].map(([x, y]) => tubeBox([[x, 2.05, -1.4], [x, y - 0.5, -1.3], [x, y, -0.9], [x, y, 0.9], [x, y - 0.5, 1.3], [x, 2.05, 1.4]], 0.3, 0.6)), tubeBox([[26.6, 5.1, -4.8], [26.6, 5.1, 4.8]], 0.3, 0.5), tubeBox([[-7.3, 4.0, -6.3], [-7.55, 4.0, -3], [-7.6, 4.0, 0], [-7.55, 4.0, 3], [-7.3, 4.0, 6.3]], 0.7, 0.4), tubeBox([[32.6, 4.5, -6.6], [32.8, 4.5, 0], [32.6, 4.5, 6.6]], 0.7, 0.4), tubeBox([[-4.9, 6.75, -4.6], [-5.1, 6.75, 0], [-4.9, 6.75, 4.6]], 0.3, 0.4));
+  // 前避震器座：碗形鈑金，三顆螺帽；後面連到大樑
+  const tow = mir(s => merge(ly([[0.5, 0.16], [0.98, 0.16], [1.1, 0.02], [1.2, -0.7], [1.28, -0.7], [1.2, 0.08], [1.0, 0.26], [0.5, 0.26]], 36, 0.01).translate(F.top.x, F.top.y, s * F.top.z), limb([[F.top.x - 1.1, F.top.y - 0.55, s * 4.7], [F.top.x - 1.35, 5.6, s * 4.4], [F.top.x - 1.4, 4.4, s * 4.2]], [[0.1, 0.9], [0.1, 1.0], [0.1, 1.1]], { up: [1, 0, 0] }), limb([[F.top.x + 1.1, F.top.y - 0.55, s * 4.7], [F.top.x + 1.4, 5.6, s * 4.4], [F.top.x + 1.6, 4.4, s * 4.2]], [[0.1, 0.9], [0.1, 1.0], [0.1, 1.1]], { up: [1, 0, 0] })));
+  const nut = mir(s => merge([0, 1, 2].map(i => hex([F.top.x + Math.cos(i * TAU / 3) * 0.76, F.top.y + 0.26, s * F.top.z + Math.sin(i * TAU / 3) * 0.76], [0, 1, 0], 0.17))));
+  // 後避震器座與彈簧座：橫跨兩邊的橫樑
+  const rear = merge(tubeBox([[24.75, 7.85, -5.0], [24.75, 7.85, 5.0]], 0.34, 0.7), mir(s => merge(ly([[0, 6.75], [0.62, 6.75], [0.66, 6.9], [0, 6.95]], 28, 0.02).translate(R.spB.x, 0, s * R.spB.z), limb([[24.75, 7.8, s * 5.0], [24.7, 7.2, s * 5.1], [24.4, 6.6, s * 5.0]], [[0.34, 0.7], [0.4, 0.8], [0.5, 0.9]]))));
+  g.add(bold(M(rails, C.body2)), M(cross, C.body), solo(M(tow, C.body2)), fine(M(nut, C.steel, { line: false })), M(rear, C.body2)); g.userData.shape = [rails, cross];
+  // 前橫樑：引擎腳、下臂、齒條都鎖在這裡
+  const sub = merge(limb([[0.1, 4.0, -4.15], [0.05, 2.7, -3.1], [0, 1.95, -2.2], [0, 1.8, 0], [0, 1.95, 2.2], [0.05, 2.7, 3.1], [0.1, 4.0, 4.15]], [[1.5, 0.3], [1.2, 0.46], [1.1, 0.5], [1.1, 0.42], [1.1, 0.5], [1.2, 0.46], [1.5, 0.3]], { n: 18, m: 10 }), mir(s => merge(limb([[-0.1, 2.0, s * 1.9], [-0.1, 2.7, s * 1.5], [-0.1, 3.02, s * 1.0]], [[0.7, 0.14], [0.6, 0.14], [0.5, 0.14]], { up: [1, 0, 0] })))), mb = mir(s => ly([[0, -0.2], [0.3, -0.2], [0.34, -0.1], [0.34, 0.1], [0.3, 0.2], [0, 0.2]], 22, 0.03).translate(-0.1, 3.2, s * 0.95));
+  g.add(M(sub, C.dark), M(mb, C.rubber, { line: false })); kit.name(g.children[5], '前橫樑', 'Front Crossmember', '引擎腳、下臂和齒條都鎖在這根樑上。');
+  // 水箱：兩側水室、細管與散熱片、風扇
+  const r = kit.group('cool.rad'), x0 = -5.25, fins = merge(Array.from({ length: 22 }, (_, i) => cube(0.3, 0.035, 5.3, x0, 3.0 + i * 0.165, 0)), Array.from({ length: 9 }, (_, i) => cube(0.2, 3.7, 0.05, x0, 4.75, -2.4 + i * 0.6)));
+  r.add(M(merge(box(0.6, 0.55, 5.7, x0, 6.75 - 0.2, 0, 0.14, 0.05), box(0.6, 0.5, 5.7, x0, 2.72, 0, 0.14, 0.05), mir(s => box(0.4, 3.6, 0.12, x0, 4.65, s * 2.75))), C.dark), fine(M(fins, C.steel2, { line: false })), M(merge(lx([[0, 0], [0.2, 0], [0.2, 0.42], [0, 0.42]], 20, 0.02).translate(x0 + 0.2, 6.0, -1.9), lx([[0, 0], [0.2, 0], [0.2, 0.42], [0, 0.42]], 20, 0.02).translate(x0 + 0.2, 3.2, 1.9), ly([[0, 0], [0.3, 0], [0.32, 0.12], [0, 0.18]], 24, 0.02).translate(x0, 6.8, 1.4)), C.steel2), solo(M(box(0.06, 3.5, 5.2, x0, 4.65, 0), C.steel2, { line: false })));
+  // 電瓶
+  const e = kit.group('elec.batt'); e.add(M(box(1.7, 1.75, 1.25, -3.0, 5.6, -5.0, 0.08, 0.04), C.dark), M(box(1.72, 0.22, 1.27, -3.0, 6.55, -5.0, 0.08, 0.04), '#e9ecef'), M(merge([[-3.5, '+'], [-2.5, '-']].map(([x]) => ly([[0, 0], [0.13, 0], [0.11, 0.2], [0, 0.2]], 14, 0.01).translate(x, 6.66, -5.0))), C.steel2, { line: false }));
+}
+function rearBits(kit) {
+  const M = (q, c, o) => kit.M(q, c, o), t = kit.group('fuel.tank');
+  const T = merge(PG.slab(PG.poly([[26.8, 2.7], [30.2, 2.5], [30.6, 2.7], [30.6, 4.1], [26.8, 4.3], [26.5, 4.1]], 0.3), -3.6, 1.9, { b: 0.16, seg: 2 }), [-2.6, -1.1, 0.5].map(z => limb([[26.45, 3.2, z], [26.7, 2.62, z], [28.6, 2.52, z], [30.4, 2.44, z], [30.72, 3.2, z]], [[0.2, 0.05], [0.2, 0.05], [0.2, 0.05], [0.2, 0.05], [0.2, 0.05]], { m: 6 }))); t.add(bold(M(T, '#59636f')), M(pipe([[28.5, 4.1, -3.4], [28.7, 5.0, -5.0], [28.6, 6.6, -6.6], [28.5, 7.4, -7.3]], 0.2, 24, 10), C.dark));
+  const x = kit.group('exh.rear'), pp = pipe([[2.4, 2.0, -1.9], [4, 1.95, -2.0], [9, 1.95, -2.1], [18, 1.95, -2.1], [21.4, 2.2, -2.2], [22.8, 4.5, -2.4], [24.4, 5.0, -2.4], [25.9, 4.6, -0.6], [26.4, 2.3, 1.2], [27.4, 2.05, 3.0], [28.4, 2.2, 3.6]], 0.24, 120, 12), mf = lx([[0, 28.3], [0.5, 28.35], [0.82, 28.6], [0.82, 31.2], [0.5, 31.45], [0, 31.5]], 30, 0.05).scale(1, 0.72, 1.15).translate(0, 2.6, 3.7), mid = lx([[0, 9.6], [0.4, 9.65], [0.58, 9.9], [0.58, 13.2], [0.4, 13.45], [0, 13.5]], 28, 0.05).scale(1, 0.8, 1.1).translate(0, 1.98, -2.1);
+  x.add(M(pp, C.steel2), bold(M(merge(mf, mid), C.steel)), M(pipe([[31.3, 2.6, 3.7], [32.4, 2.6, 3.7], [33.5, 2.62, 3.7]], 0.22, 12, 14), C.steel), fine(M(merge(lx([[0.2, 2.38], [0.5, 2.38], [0.5, 2.5], [0.2, 2.5]], 24, 0.02).translate(0, 2.0, -1.9)), C.steel2)));
+}
+
+// ---------- 前懸吊 ----------
+function front(kit) {
+  const g = kit.group('susp.front'), M = (q, c, o) => kit.M(q, c, o), S0 = quat(AX), ON = q => q.applyQuaternion(S0).translate(F.ball.x, F.ball.y, F.ball.z), h = F.hub, P = (x, y, z) => [x, y, z];
+  const zs = F.ball.z + AX.z * (h.y - F.ball.y) / AX.y;                                                    // 輪軸高度上，支柱軸線的 z
+  const tube = ON(merge(ly([[0, 0.55], [0.26, 0.55], [0.29, 0.65], [0.29, 3.75], [0.24, 3.84], [0.12, 3.86], [0.12, 3.66], [0.24, 3.62], [0.24, 0.72], [0, 0.7]], 30, 0.012), ly([[0.29, SEAT - 0.24], [0.4, SEAT - 0.16], [0.66, SEAT - 0.06], [0.7, SEAT + 0.08], [0.67, SEAT + 0.08], [0.62, SEAT], [0.4, SEAT - 0.08], [0.29, SEAT - 0.1]], 36, 0.006)));
+  const kn = merge(lz([[0.2, -0.95], [0.5, -0.95], [0.62, -0.75], [0.66, -0.4], [0.6, -0.22], [0.44, -0.2], [0.2, -0.24]], 30, 0.03).translate(0, h.y, h.z), limb([P(0.05, 3.1, zs), P(0, 3.1, zs + 0.25), P(0, 3.11, h.z - 0.7)], [[1.1, 0.56], [1.0, 0.5], [0.9, 0.5]], { up: [1, 0, 0] }), limb([P(-0.02, 2.55, 6.0), P(-0.6, 2.5, 6.22), P(-1.35, 2.5, 6.5)], [[0.36, 0.42], [0.26, 0.3], [0.26, 0.26]]), ly([[0.06, 2.36], [0.17, 2.36], [0.17, 2.64], [0.06, 2.64]], 18, 0.02).translate(F.tie.x, 0, F.tie.z), [1, -1].map(s => limb([P(0.5, h.y + s * 0.3, h.z - 0.62), P(0.95, h.y + s * 0.55, h.z - 0.66), P(1.12, h.y + s * 0.7, h.z - 0.68)], [[0.26, 0.2], [0.2, 0.18], [0.24, 0.18]])));
+  const hub = lz([[0.17, -0.62], [0.3, -0.62], [0.3, -0.16], [0.42, -0.1], [0.68, -0.02], [0.68, 0.12], [0.36, 0.14], [0.32, 0.36], [0.17, 0.36]], 32, 0.015);
+  // 上端（原點＝上座中心）
+  const rod = ly([[0, -3.0], [0.2, -3.0], [0.2, -2.86], [0.1, -2.84], [0.1, -0.2], [0.075, -0.18], [0.075, 0.26], [0, 0.26]], 18, 0.008), seatU = ly([[0.14, -0.3], [0.45, -0.36], [0.66, -0.44], [0.69, -0.38], [0.48, -0.28], [0.3, -0.18], [0.14, -0.18]], 32, 0.006), bump = ly([[0.12, -0.95], [0.2, -0.95], [0.26, -0.85], [0.2, -0.75], [0.26, -0.63], [0.22, -0.52], [0.28, -0.3], [0.12, -0.3]], 20, 0.01), mount = ly([[0.12, -0.16], [0.5, -0.16], [0.6, -0.06], [0.6, 0.05], [0.34, 0.14], [0.12, 0.14]], 28, 0.02);
+  // 下臂：一根橫向的臂，外端球接頭；另一支斜拉桿管前後
+  const L = F.ball.z - F.pivot.z, arm = merge(limb([[0, 0, 0.3], [0, 0, 1.2], [0, F.ball.y - F.pivot.y - 0.02, L - 0.5], [-0.03, F.ball.y - F.pivot.y, L]], [[0.5, 0.26], [0.42, 0.22], [0.5, 0.22], [0.44, 0.26]], { n: 8 }), lx([[0.13, -0.3], [0.3, -0.3], [0.3, 0.3], [0.13, 0.3]], 24, 0.02)), armR = lx([[0.06, -0.36], [0.24, -0.36], [0.24, 0.36], [0.06, 0.36]], 20, 0.02), ball = ly([[0, -0.2], [0.22, -0.2], [0.27, -0.1], [0.27, 0.08], [0.18, 0.2], [0.09, 0.26], [0.09, 0.5], [0, 0.5]], 22, 0.02).translate(-0.05, F.ball.y - F.pivot.y, L);
+  const spG = PG.alongY(PG.spring(0.54, SPR, 5.2, 0.065, { seg: 15, m: 6 })), rodB = V(4.4, 2.35, 4.2), rodA = V(0.35, 2.02, 5.3), out = {};
+  for (const [k, s] of [['fl', 1], ['fr', -1]]) {
+    const side = grp(g); side.scale.z = s; const K = grp(side, M(kn, C.cast), M(tube, C.dark)), sp = grp(K, fine(M(hub, C.steel))); sp.position.copy(h);
+    const top = grp(side, M(merge(rod, PG.alongY(PG.nut(0.15, 0.1)).translate(0, 0.1, 0)), C.steel), solo(M(seatU, C.dark)), fine(M(merge(bump, mount), C.rubber, { line: false }))); top.position.copy(F.top);
+    const spr = M(spG, C.spring); side.add(spr); const A = grp(side, M(arm, C.forged), fine(M(armR, C.rubber, { line: false })), M(ball, C.steel2)); A.position.copy(F.pivot);
+    const tr = grp(side, M(ly([[0, 0], [0.1, 0], [0.1, 1], [0, 1]], 14, 0), C.steel)); side.add(M(merge(ly([[0.1, -0.22], [0.34, -0.22], [0.34, 0.22], [0.1, 0.22]], 22, 0.03).applyQuaternion(quat(rodB.clone().sub(rodA))).translate(...rodB.toArray())), C.rubber, { line: false }));
+    kit.name(K.children[0], '轉向節', 'Steering Knuckle', '輪軸承在它的中間，往前伸的短臂接橫拉桿。'); kit.name(K.children[1], '減震筒', 'Strut Tube', '和轉向節連成一體，彈簧坐在上面的盤子上。'); kit.name(spr, '前彈簧', 'Coil Spring', '撐住車頭的重量，輪子跳動時先壓縮它。'); kit.name(top, '上座與活塞桿', 'Strut Mount', '橡膠上座鎖在車身，打方向盤時整支支柱在裡面轉。'); kit.name(A, '下臂', 'Lower Control Arm', '內端橡膠襯套接前橫樑，外端球接頭拉住轉向節的下面。'); kit.name(tr, '斜拉桿', 'Tension Rod', '擋住車輪往前後跑，煞車時受力最大。');
+    out[k] = { s, K, sp, top, spr, A, tr, rodA, rodB };
+  }
+  // 防傾桿
+  const Bp = [[0.6, 2.35, 5.2], [1.4, 2.1, 5.1], [2.6, 1.95, 4.6], [3.0, 1.95, 3.6], [3.0, 1.95, 0]], bar = M(PG.tubeAlong([...Bp, ...Bp.slice(0, -1).reverse().map(([x, y, z]) => [x, y, -z])], 0.11, 60, 8), C.steel2); g.add(bar); kit.name(bar, '前防傾桿', 'Anti-Roll Bar', '左右輪高低不同時會被扭轉，把車身側傾壓下來。'); const bf = flex(bar);
+  return { out, update(s, st) { for (const k of ['fl', 'fr']) { const o = out[k], c = st[k]; follow(o.K, c.M); o.sp.rotation.z = s.ang[k]; o.A.rotation.x = -c.arm; const q = c.Q.clone().multiply(S0); o.top.quaternion.copy(q); const lo = c.at(F.ball.clone().addScaledVector(AX, SEAT)); o.spr.position.copy(lo); o.spr.quaternion.copy(q); o.spr.scale.y = (lo.distanceTo(F.top) - 0.42) / SPR; const a = o.rodA.clone(); a.y += s.susp[k] * 0.75; putY(o.tr, a, o.rodB, 1); }
+    bf((x, y, z, w) => { const u = clamp((z + 5.2) / 10.4), hh = lerp(s.susp.fr, s.susp.fl, u) * 0.78 * clamp((3.0 - x) / 2.4); w[0] = x; w[1] = y + hh; w[2] = z; }); } };
+}
+
+// ---------- 後懸吊：四支連桿、橫拉桿、彈簧、避震器（後軸殼本身在 car86-drive.js） ----------
+function rear(kit) {
+  const g = kit.group('susp.rear'), M = (q, c, o) => kit.M(q, c, o), eye = (r, w) => merge(lz([[r * 0.45, -w], [r, -w], [r, w], [r * 0.45, w]], 24, 0.02)), linkG = (L, r) => merge(ly([[0, 0.2], [r, 0.2], [r, L - 0.2], [0, L - 0.2]], 18, 0.01), eye(0.26, 0.2), eye(0.26, 0.2).translate(0, L, 0)), rub = L => merge(lz([[0.05, -0.24], [0.17, -0.24], [0.17, 0.24], [0.05, 0.24]], 18, 0.01), lz([[0.05, -0.24], [0.17, -0.24], [0.17, 0.24], [0.05, 0.24]], 18, 0.01).translate(0, L, 0));
+  const mk = (a, b, r, t, en, d) => { const L = a.distanceTo(b), o = grp(g, bold(M(linkG(L, r), C.forged)), fine(M(rub(L), C.rubber, { line: false }))); kit.name(o, t, en, d); return { o, a, b, L }; }, mz = v => V(v.x, v.y, -v.z), links = [];
+  for (const q of [v => v, mz]) { links.push(mk(q(R.lowB), q(R.lowA), 0.17, '下連桿', 'Lower Trailing Link', '拉住後軸，不讓它往前後跑。後輪往前推的力，就是經過它傳給車身。'), mk(q(R.upB), q(R.upA), 0.14, '上連桿', 'Upper Trailing Link', '加速時後軸會想往後翻，上下兩組連桿一推一拉把它頂住。')); }
+  const pan = mk(R.panB, R.panA, 0.15, '橫拉桿', 'Panhard Rod', '一端鎖車身、一端鎖後軸，只有它管左右。'); pan.o.children[0].material = kit.M(new THREE.BufferGeometry(), '#e0a63a', { line: false }).material;
+  const spL = R.spB.y - R.spA.y, spG = PG.alongY(PG.spring(0.5, spL, 5.6, 0.07, { seg: 14, m: 6 })), dL = R.dB.distanceTo(R.dA), sg = [];
+  const dT = merge(ly([[0, 0.12], [0.2, 0.12], [0.24, 0.2], [0.24, 2.5], [0.17, 2.58], [0, 2.58]], 24, 0.015), eye(0.2, 0.17)), dR = merge(ly([[0, -3.0], [0.085, -3.0], [0.085, -0.1], [0, -0.1]], 16, 0.01), ly([[0.28, -2.4], [0.31, -2.4], [0.31, -0.35], [0.1, -0.3], [0.1, -0.34], [0.28, -0.4]], 24, 0.01), eye(0.2, 0.17));
+  for (const s of [1, -1]) { const spr = M(spG, C.spring), lo = grp(g, M(dT, C.dark)), up = grp(g, M(dR, C.steel)); g.add(spr); kit.name(spr, '後彈簧', 'Coil Spring', '直接坐在後軸上，頂著車身。'); kit.name(lo, '避震器', 'Shock Absorber', '讓彈簧彈一兩下就停。'); kit.name(up, '避震器', 'Shock Absorber', '讓彈簧彈一兩下就停。'); sg.push({ s, spr, lo, up }); }
+  // 車身這端的托架
+  g.add(fine(M(merge([R.lowB, mz(R.lowB)].flatMap(p => [-1, 1].map(q => box(0.7, 0.9, 0.08, p.x, p.y - 0.05, p.z + q * 0.3, 0.12, 0.015))), [R.upB, mz(R.upB)].flatMap(p => [-1, 1].map(q => box(0.7, 0.9, 0.08, p.x, p.y + 0.05, p.z + q * 0.3, 0.12, 0.015))), [-1, 1].map(q => box(0.7, 1.5, 0.08, R.panB.x, R.panB.y + 0.5, R.panB.z + q * 0.3, 0.12, 0.015))), C.body2)));
+  return { pan, update(s, st) { const a = st.ax; for (const l of links) putY(l.o, l.a, a.at(l.b)); putY(pan.o, R.panB, a.at(R.panA)); pan.o.visible = s.pan !== 0; for (const o of sg) { const m = v => V(v.x, v.y, v.z * o.s), lo = a.at(m(R.spA)), d = a.at(m(R.dA)), u = m(R.dB); putY(o.spr, lo, m(R.spB), spL); putY(o.lo, d, u); o.up.position.copy(u); o.up.quaternion.copy(o.lo.quaternion); } } };
+}
+
+// ---------- 轉向：方向盤用車殼模型的，這裡是轉向柱、中間軸、齒條、拉桿 ----------
+export const COL = { w: V(8.95, 7.55, -3.65), u1: V(5.2, 5.95, -3.65), u2: V(-0.6, 3.6, -3.3), pin: V(-1.5, 2.45, -2.35) };
+function steer(kit) {
+  const gc = kit.group('steer.col'), gr = kit.group('steer.rack'), M = (q, c, o) => kit.M(q, c, o), d = COL.w.clone().sub(COL.u1).normalize(), L = COL.w.distanceTo(COL.u1), fork = r => merge([-1, 1].map(s => box(r * 0.8, r * 1.7, r * 0.42, 0, r * 0.75, s * r * 0.82, r * 0.3, 0.01)), ly([[0, r * 1.4], [r * 1.05, r * 1.4], [r * 0.8, r * 2.3], [0, r * 2.3]], 16, 0.01));
+  const rot = grp(gc, M(merge(ly([[0, 0.1], [0.11, 0.1], [0.11, L - 0.2], [0, L - 0.2]], 16, 0.01), fork(0.2)), C.steel)), fix = grp(gc, M(merge(ly([[0.14, 0.9], [0.26, 0.9], [0.26, L - 0.7], [0.14, L - 0.7]], 24, 0.02), ly([[0.26, L - 1.5], [0.42, L - 1.45], [0.42, L - 0.7], [0.26, L - 0.6]], 26, 0.03), box(0.5, 0.4, 1.4, 0, 1.8, 0, 0.08, 0.03)), C.dark)); for (const o of [rot, fix]) { o.position.copy(COL.u1); o.quaternion.copy(quat(d)); }
+  const seg = (a, b, par) => { const v = b.clone().sub(a), l = v.length(), o = grp(par, M(merge(ly([[0, 0.3], [0.1, 0.3], [0.1, l - 0.3], [0, l - 0.3]], 14, 0.01), fork(0.19), fork(0.19).rotateY(Math.PI / 2).rotateX(Math.PI).translate(0, l, 0)), C.steel)); o.position.copy(a); return { o, q: quat(v) }; }, mid = seg(COL.u2, COL.u1, gc);
+  const dp = COL.u2.clone().sub(COL.pin), lp = dp.length(), pin = grp(gr, M(merge(ly([[0, -0.3], [0.05, -0.3], [0.05, -0.18], [0.09, -0.18], [0.09, 0.25], [0.075, 0.25], [0.075, lp - 0.3], [0, lp - 0.3]], 14, 0.005), fork(0.18).rotateX(Math.PI).translate(0, lp, 0), PG.alongY(PG.plate(PG.teeth(7, 0.068, 0.108, 0.3, 0.55), -0.18, 0.22, { b: 0.008 }))), C.brass)); pin.position.copy(COL.pin);
+  const zt = 0.0747, N = 24, teeth = Array.from({ length: N }, (_, i) => { const z = COL.pin.z + (i - (N - 1) / 2) * zt; return PG.loft([-0.09, 0.09].map(x => [[x, 0.1, z - 0.031], [x, 0.1, z + 0.031], [x, 0.155, z + 0.013], [x, 0.155, z - 0.013]]), { fold: 0.3 }); });
+  const rack = grp(gr, M(merge(lz([[0, -2.9], [0.12, -2.9], [0.12, 2.9], [0, 2.9]], 18, 0.01), ...teeth), C.steel)); rack.position.set(F.rack.x, F.rack.y, 0);
+  const tb = (a, b) => lz([[0.13, a], [0.22, a], [0.22, b], [0.13, b]], 26, 0.02), hs = merge(tb(-1.4, 2.65), tb(-2.65, -3.0 + 0.1), lz([[0.14, -2.95], [0.24, -2.95], [0.24, -1.4], [0.14, -1.4]], 32, 0.01, { a0: Math.PI * 0.75, a1: Math.PI * 1.85 }), [-2.62, -1.4, 2.6].map(z => lz([[0.2, z - 0.05], [0.28, z - 0.05], [0.28, z + 0.05], [0.2, z + 0.05]], 26, 0.015))).translate(F.rack.x, F.rack.y, 0), foot = merge([-0.9, 1.9].map(z => limb([[F.rack.x + 0.1, 2.35, z], [F.rack.x + 0.6, 2.15, z], [-0.5, 2.0, z]], [[0.26, 0.4], [0.2, 0.4], [0.2, 0.44]])));
+  gr.add(M(merge(hs, foot), C.cast)); kit.name(rack, '齒條', 'Rack', '小齒輪轉，它就左右移動，方向盤一圈約走 56 mm（估計值）。'); kit.name(pin, '小齒輪', 'Pinion', '接在轉向軸最下端，和齒條嚙合。'); kit.name(rot, '轉向柱', 'Steering Column', '方向盤的轉動從這裡往下傳，中間有兩個小萬向接頭轉彎。'); kit.name(fix, '轉向柱', 'Steering Column', '方向盤的轉動從這裡往下傳，中間有兩個小萬向接頭轉彎。');
+  const TL = F.tie.distanceTo(F.rack), tie = {}, bG = bellows(0.25, 0.13, 1, 7, 20, 0.02), rodG = merge(ly([[0, 0], [0.09, 0], [0.09, TL - 0.75], [0.075, TL - 0.7], [0.075, TL - 0.15], [0, TL - 0.15]], 14, 0.01), ly([[0.07, TL - 0.72], [0.12, TL - 0.72], [0.12, TL - 0.15], [0.07, TL - 0.15]], 6, 0.01), new THREE.SphereGeometry(0.13, 14, 10));
+  for (const [k, s] of [['fl', 1], ['fr', -1]]) { const side = grp(gr); side.scale.z = s; const rod = grp(side, M(rodG, C.steel)), boot = M(bG, C.rubber), end = M(ly([[0, -0.3], [0.06, -0.3], [0.06, 0.02], [0.13, 0.02], [0.17, 0.1], [0.17, 0.26], [0.12, 0.32], [0, 0.32]], 20, 0.015), C.steel2); side.add(boot, end); kit.name(rod, '橫拉桿', 'Tie Rod', '把齒條的左右移動傳給轉向節。'); tie[k] = { rod, boot, end }; }
+  const hE = V(F.rack.x, F.rack.y, 2.6);
+  return { rot, tie, col: d, rack, pin, update(s, st) { const a = clamp(s.steer, -F.lock, F.lock) * Math.PI / 180, qa = new THREE.Quaternion().setFromAxisAngle(UP, a); rot.quaternion.copy(quat(d)).multiply(qa); mid.o.quaternion.copy(mid.q).multiply(qa); pin.quaternion.copy(quat(dp)).multiply(qa); rack.position.z = rackTravel(s.steer);
+    for (const k of ['fl', 'fr']) { const o = tie[k], c = st[k]; if (k === 'fl') o.rod.visible = o.boot.visible = o.end.visible = !s.tieOff; const v = c.tie.clone().sub(c.rack).normalize(); o.rod.position.copy(c.rack); o.rod.quaternion.copy(quat(v)); o.end.position.copy(c.tie); const b = c.rack.clone().addScaledVector(v, 0.85).sub(hE); o.boot.position.copy(hE); o.boot.scale.z = b.length(); o.boot.quaternion.setFromUnitVectors(Z1, b.normalize()); } } };
+}
+// 哪一節要看哪些群組的細部（其他用簡化幾何）
+const CLOSE = { 3.1: /^tr\.(case|gears|clutch|shift)/, 3.2: /^tr\.prop/, 3.3: /^tr\.(axle|diff)/, 4.1: /^(susp\.front|steer\.rack|brake\.front)/, 4.2: /^(susp\.rear|tr\.axle)/, 4.3: /^(steer|susp\.front)/, 4.4: /^brake/ };
+export function createChassis(kit) {
+  frame(kit); rearBits(kit); const f = front(kit), r = rear(kit), t = steer(kit), st = {}; let L = null, on = '';
+  return { near: (n, g) => !!(CLOSE[n] && CLOSE[n].test(g)), st, front: f, rear: r, steer: t, lod() { L = Object.entries(kit.scene.children).map(([, g]) => g).filter(g => g.userData.group && !/^(wheel|body\.shell|eng\.|fuel\.in|exh\.front|cool\.eng)/.test(g.name)).map(g => [g, lod(g, 0.12)]); },
+    solve(s) { const d = rackTravel(s.steer); st.fl = frontCorner(s.susp.fl, s.tieOff ? s.loose : d); st.fr = frontCorner(s.susp.fr, -d); st.ax = rearAxle(s.susp.rl, s.susp.rr, s.pan !== 0, s.lat); return st; },
+    update(s) { f.update(s, st); r.update(s, st); t.update(s, st); if (L) { const c = CLOSE[s.sec]; for (const [g, set] of L) if (set(!!(c && c.test(g.name) && g.userData.on !== false))) on = '1'; if (on) { on = ''; kit.dirty(); } } } };
+}

@@ -1,13 +1,6 @@
-/* 原理圖鑑｜陸上動力頁的汽車模型（和曳引機同一個 section；body[data-model] 由 router.js 設定）與首頁汽車區塊 */
-/* 切換模型：汽車畫面（.carstage）蓋在曳引機畫面上；各自的說明欄只在自己的模型顯示 */
-.trlab .carstage { position: absolute; inset: 0; z-index: 8; background: var(--stage-bg, #fff); }
-body:not([data-model="car"]) .trlab .carstage { display: none; }
-body[data-model="car"] #trpanel, body:not([data-model="car"]) #carpanel { display: none !important; }
-#carpanel[hidden] { display: none; }
-#carcanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
-#carcanvas:active { cursor: grabbing; }
+/* 原理圖鑑｜曳引機、汽車、油電車頁共用的外觀切換與目錄樣式，和首頁汽車區塊 */
 .trlab .stage-title { z-index: 9; }
-/* 外觀切換（分色／實際外觀，曳引機與汽車共用；js/topics/mach-look.js）：桌機在標題下方（12/11 模型下拉選單移除，往上移 46px）；手機在左下 */
+/* 外觀切換（分色／實際外觀；js/topics/mach-look.js）：桌機在標題下方（12/11 模型下拉選單移除，往上移 46px）；手機在左下 */
 .mlook { position: absolute; z-index: 10; left: clamp(16px, 3vw, 32px); top: 138px; }
 .mlook button { min-height: 34px; }
 .seg.look.mlook { grid-template-columns: repeat(3, auto); }   /* 分色、實際外觀、流體（第三個按鈕由 mach-look.js 加入） */
@@ -16,21 +9,11 @@ body[data-model="car"] #trpanel, body:not([data-model="car"]) #carpanel { displa
 .trlab .legend .dis { color: var(--muted); cursor: default; opacity: .62; }
 .trlab .legend .dis:hover { background: none; }
 .trlab .legend .st { margin-left: auto; padding-left: 8px; font: .66rem var(--font-mono); color: var(--muted); white-space: nowrap; }
-.carstage .legend { z-index: 3; max-height: calc(100% - 90px); overflow: auto; }
-.carstage .legend .sub button[aria-pressed="true"] { background: var(--panel); font-weight: 600; }
-.carstage .legend[hidden], .crc[hidden] { display: none; }
-#carpanel .stepper.tr-steps { grid-template-columns: repeat(4, 1fr); }
-#carpanel #t-cyl td, #carpanel #t-cyl th { text-align: center; padding: 3px 2px; }
-#carpanel #t-cyl small { color: var(--muted); font-family: var(--font-mono); }
-.car-credit { border-top: 1px solid var(--line); padding-top: 10px; }
-.crc .trc-ped .chip { display: grid; place-items: center; font: .72rem var(--font-mono); }
 @media (max-width: 860px) {
   .trlab .legend { top: 8px; }
   .mlook { top: 52px; left: auto; right: 8px; }
   .mlook button { min-height: 32px; padding: 5px 9px; font-size: .78rem; }
   .trlab.open .mlook { display: none; }
-  .trlab.open .carstage .legend, .trlab.open .crc { display: none; }
-  .carstage .legend { right: auto; left: 8px; }
 }
 /* 首頁：汽車區塊（和曳引機相同的兩欄清單） */
 .h-car .h-list { width: min(600px, 100%); grid-template-columns: 1fr 1fr; column-gap: 28px; }
@@ -49,10 +32,6 @@ body[data-model="car"] #trpanel, body:not([data-model="car"]) #carpanel { displa
   .h-car .h-list { grid-row: 3; max-width: none; }
 }
 
-/* 12/10：切到汽車時，曳引機專屬的畫布、目錄、標籤、工具列與說明欄完全移除（不只是被 .carstage 蓋住：也不在無障礙樹、不能被 Tab 聚焦）；反之亦然 */
-body[data-model="car"] .trlab .mstage > :is(#trcanvas, #trlegend, .mtip, .stage-labels, .trc, .mtools, .orbit-hint, .mset-t),
-body[data-model="car"] #trpanel { display: none !important; }
-body:not([data-model="car"]) #carpanel { display: none !important; }
 
 /* 12/10：「⚙ 顯示設定」浮動面板（js/topics/mach-settings.js）：按鈕在外觀切換右邊（窄螢幕在下方），面板往下展開 */
 .mset-wrap { position: absolute; z-index: 11; }
@@ -79,10 +58,10 @@ body:not([data-model="car"]) #carpanel { display: none !important; }
   .mset-wrap.narrow .mset-btn { min-width: 40px; min-height: 36px; padding: 0 10px; font-size: 1rem; }
   .trlab .legend { top: 8px; left: 8px; max-height: calc(100% - 60px); }
   .trlab .mlook { top: auto; bottom: 8px; left: 8px; right: auto; }
-  .trlab .mstage .stage-tools.mtools, .trlab .carstage .stage-tools.mtools { top: auto; bottom: 8px; right: 8px; }
+  .trlab .mstage .stage-tools.mtools { top: auto; bottom: 8px; right: 8px; }
   .trlab .mtools .tool-btn { padding: 5px 9px; font-size: .78rem; min-height: 32px; }
   .flow-lg { top: 52px; }
-  .trlab.driving .mstage .stage-tools.mtools, .trlab.driving .carstage .stage-tools.mtools { top: 8px; bottom: auto; }
+  .trlab.driving .mstage .stage-tools.mtools { top: 8px; bottom: auto; }
   .trlab.driving .mlook, .trlab.driving .mset-wrap { display: none; }
   .orbit-hint { display: none !important; }
 }

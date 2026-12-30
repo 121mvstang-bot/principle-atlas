@@ -1,16 +1,16 @@
 // 原理圖鑑｜Corolla Cross 煞車：前通風碟、後實心碟、浮動卡鉗、後輪電子手煞車、主缸、煞車控制器與油管。碟盤尺寸與控制器位置是估計值／推測
 import * as THREE from 'three';
-import { C, PG, TAU, V, aim, box, clamp, cube, fine, solo, hex, hose, hoseGeo, limb, lx, ly, lz, merge, pipe, shell } from './cross-geo.js?v=1450';
-import { ang, F, R } from './cross-rig.js?v=1450';
-import { follow, grp } from './cross-susp.js?v=1450';
+import { C, PG, TAU, V, aim, box, clamp, cube, fine, solo, hex, hose, hoseGeo, limb, lx, ly, lz, merge, pipe, shell } from './cross-geo.js?v=1460';
+import { ang, F, R } from './cross-rig.js?v=1460';
+import { follow, grp } from './cross-susp.js?v=1460';
 const S = (r0, r1, z0, z1, h, n = 48, c = 0.015) => PG.alongZ(PG.turned([[r0, z0], [r1, z0], [r1, z1], [r0, z1]], c, { n, a0: -h, a1: h }));     // 扇形塊，中心朝 +y
 // 碟盤：z 從 −0.35 往外；前 282 × 26 mm 通風、後 259 × 9 mm 實心（估計值）
-function disc(R0, w, vent) { const z0 = -0.38, z1 = z0 + w, ri = R0 * 0.6, rh = ri - 0.06, f = w * 0.3, sl = Array.from({ length: 5 }, (_, i) => PG.circle(0.07, Math.cos((i + 0.5) / 5 * TAU + Math.PI / 2) * 0.57, Math.sin((i + 0.5) / 5 * TAU + Math.PI / 2) * 0.57, 10));
+export function disc(R0, w, vent) { const z0 = -0.38, z1 = z0 + w, ri = R0 * 0.6, rh = ri - 0.06, f = w * 0.3, sl = Array.from({ length: 5 }, (_, i) => PG.circle(0.07, Math.cos((i + 0.5) / 5 * TAU + Math.PI / 2) * 0.57, Math.sin((i + 0.5) / 5 * TAU + Math.PI / 2) * 0.57, 10));
   const ring = (a, b) => lz([[ri, a], [R0, a], [R0, b], [ri, b]], 56, 0.012), hat = merge(lz([[ri + 0.04, z1 - (vent ? f : w)], [ri + 0.04, z1], [rh, z1 + 0.02], [rh, 0.4], [rh - 0.08, 0.4], [rh - 0.08, z1 - 0.06], [ri - 0.04, z1 - (vent ? f : w)]], 44, 0.01), PG.slab(PG.circle(rh - 0.02, 0, 0, 40), 0.32, 0.4, { b: 0.01, holes: [PG.circle(0.32, 0, 0, 24), ...sl] }));
   const v = vent ? merge(Array.from({ length: 32 }, (_, i) => cube(R0 - ri - 0.05, 0.035, w - 2 * f + 0.02, (R0 + ri) / 2, 0, z0 + w / 2).rotateZ(i / 32 * TAU))) : null;
   return { ring: vent ? merge(ring(z0, z0 + f), ring(z1 - f, z1)) : ring(z0, z1), hat, v, z0, z1 }; }
 // 浮動卡鉗，中心朝 +y（之後再轉到車輪前方或後方）：內側單活塞、外側兩爪，跨過碟盤外緣
-function caliper(R0, w, z0, epb) { const z1 = z0 + w, g = 0.11, b = 0.06, zi = z0 - g - b, zo = z1 + g + b, H = 0.42, yp = R0 * 0.8, rp = 0.27, br = R0 + 0.06;
+export function caliper(R0, w, z0, epb) { const z1 = z0 + w, g = 0.11, b = 0.06, zi = z0 - g - b, zo = z1 + g + b, H = 0.42, yp = R0 * 0.8, rp = 0.27, br = R0 + 0.06;
   const body = merge(S(br, br + 0.2, zi - 0.25, zo + 0.17, H * 0.72), S(R0 * 0.6, br + 0.1, zo, zo + 0.17, H * 0.3).rotateZ(0.2), S(R0 * 0.6, br + 0.1, zo, zo + 0.17, H * 0.3).rotateZ(-0.2), lz([[0, zi - 0.72], [rp * 1.1, zi - 0.72], [rp * 1.32, zi - 0.62], [rp * 1.32, zi - 0.02], [rp, zi - 0.02], [rp, zi - 0.56], [0, zi - 0.56]], 28, 0.02).translate(0, yp, 0), S(yp + 0.1, br + 0.12, zi - 0.5, zi - 0.02, H * 0.6),
     [-1, 1].map(s => limb([[0, yp + 0.12, zi - 0.4], [s * 0.42, yp + 0.08, zi - 0.42], [s * 0.72, yp - 0.05, zi - 0.42]], [[0.34, 0.16], [0.24, 0.14], [0.22, 0.14]])));
   const bracket = merge(S(R0 * 0.5, R0 * 0.62, zi - 0.28, zi - 0.1, H * 1.25), [-1, 1].map(s => merge(S(R0 * 0.55, br + 0.05, zi - 0.28, zi - 0.1, 0.1).rotateZ(s * 0.52), S(br - 0.02, br + 0.1, zi - 0.28, zo + 0.1, 0.09).rotateZ(s * 0.52), S(R0 * 0.62, br + 0.05, zo + 0.0, zo + 0.1, 0.09).rotateZ(s * 0.52))));

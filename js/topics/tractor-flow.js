@@ -8,10 +8,10 @@
 // 座標的出處寫在各段；tractor-model.js／tractor-lab.js 改了幾何時要一起改。
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { createFlow, crankClock, valveFlow } from './mach-flow.js?v=1450';
-import * as DT from './tractor-drive.js?v=1450';
-import { FUEL_ROUTE as FR, TANK_TAP, filletCurve } from './tr-tra.js?v=1450';   // 12/22 tra：燃油示意走線
-import { LIFT as LIFT_M } from './tractor-model.js?v=1450';   // 輸油泵位置（同一份模組，曳引機頁已載入）；低壓油管實體點 FUEL_PIPES 只作參考（12/04 F3 改成示意路線）
+import { createFlow, crankClock, valveFlow } from './mach-flow.js?v=1460';
+import * as DT from './tractor-drive.js?v=1460';
+import { FUEL_ROUTE as FR, TANK_TAP, filletCurve } from './tr-tra.js?v=1460';   // 12/22 tra：燃油示意走線
+import { LIFT as LIFT_M } from './tractor-model.js?v=1460';   // 輸油泵位置（同一份模組，曳引機頁已載入）；低壓油管實體點 FUEL_PIPES 只作參考（12/04 F3 改成示意路線）
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // 流體顏色（12/03 F2 重整）：七種色相分開（黃、藍、紅→灰、青綠、棕、橘、紫），明度相近，淺色背景上都清楚。
@@ -29,7 +29,7 @@ export const FLUIDS = {
 // 12/04 W1：加了暖機（冷車 ≈ 環境溫度 → 工作溫度 85–90 °C），色條改成 30–100 °C；60 °C 以下維持冷色，暖機的前段看得出「還是冷的」
 export const COOL_T = { color3: '#9cc13a', color2: '#f0641e', scale: ['30', '100 °C'] };
 export const T2t = T => Math.max(0, Math.min(1, (T - 30) / 70));
-// 冷卻水顏色（tractor-flow、car-flow 共用）：c = { T：引擎水溫, Tr：水箱裡的水溫, o：節溫器開度 0–1 }, amb：環境溫度。
+// 冷卻水顏色：c = { T：引擎水溫, Tr：水箱裡的水溫, o：節溫器開度 0–1 }, amb：環境溫度。
 // 回傳 grad：{ cool：引擎內迴路（g 0 = 水泵入口 → 1 = 缸頭出水口）, coolR：節溫器之後（上水管 g 1 → 散熱管 → 下水管 g 0）}、出水／回水溫度
 // 溫差放大為示意（實際約 5–10 °C）：節溫器開得小、流過水箱的水少，出水箱的水反而更冷；關著時水箱整個維持 Tr
 export function coolGrad(c, amb) {

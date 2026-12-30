@@ -3,14 +3,14 @@
 // 顏色：藍 = 跟車輪轉（會示範發熱的輪緣、鼓、碟用鋼灰，變紅才看得清楚）、紫 = 不轉的操縱件、深灰 = 來令片（發熱時變紅）、綠 = 彈簧、橘 = 力、琥珀 = 煞車油。煞車的軸沿 z（朝讀者）。
 // 鼓煞用曳引機頁的 CAD 零件（tr-cad.js loadMisc），姿態算法與 tr-trc.js pose() 相同。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1450';
-import * as G from './part-geo.js?v=1450';
-import { contactShadow } from './mach-light.js?v=1450';
-import { loadMisc } from './tr-cad.js?v=1450';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1460';
+import * as G from './part-geo.js?v=1460';
+import { contactShadow } from './mach-light.js?v=1460';
+import { loadMisc } from './tr-cad.js?v=1460';
 
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, G9 = 9.81;
 const C = { rot: '#5b8def', rot2: '#8fb1f5', hot: '#b4bfcb', op: '#9a8fd0', op2: '#b9b1de', lin: '#5a5f68', spr: '#4dab8c', dark: '#8b96a3', steel: '#c9d1da', force: '#e8590c', heat: '#f08c4a', oil: '#e9b949', shoe: '#c3c9d1', tyre: '#5c6570', wood: '#c79a62', body: '#e9a15a', cast: '#59616c', rub: '#3a3f47', bed: '#aab4bf', brass: '#c79a3c' };
-// ---------- 數值（與曳引機 3.4、汽車 6.3 相同；多為估計值） ----------
+// ---------- 數值（曳引機與 3.4 相同；多為估計值） ----------
 const MU = { dry: 0.35 };
 const DR = { R: 0.55, Re: 0.63, b: 0.44, h: 0.88, r: 0.085 };      // 鼓：CAD 內半徑、摩擦合力半徑（110° 來令，估計值）、錨銷到中心、錨銷到凸輪；r：實際半徑 m
 const shoe = (mu, lead) => mu * (DR.Re / DR.R) * DR.h / (DR.b - (lead ? 1 : -1) * mu * DR.Re), drumC = mu => shoe(mu, true) + shoe(mu, false);   // 每片蹄：摩擦力矩 ÷（推力 × 鼓半徑）
@@ -31,7 +31,7 @@ const SRC = {
   goer: LATER + 'Goering、Hansen，<i>Engine and Tractor Power</i>，ASABE：曳引機煞車與最終減速',
   wiki: A('https://en.wikipedia.org/wiki/Drum_brake', 'Wikipedia：Drum brake') + '：領蹄、從蹄、S 形凸輪（曳引機頁已引用）',
   kv: A('https://koneviesti.fi/en/konedata/traktorit/fiat-fiatagri/fiat-211r-513r', 'Koneviesti：Fiat 211R–513R') + '：312R 為鼓式煞車、1,420 kg',
-  car: A('https://en.wikipedia.org/wiki/Lamborghini_Countach', 'Wikipedia：Lamborghini Countach') + '：四輪碟煞；卡鉗與主缸尺寸為估計值（與汽車頁 6.3 相同）',
+  car: A('https://en.wikipedia.org/wiki/Toyota_AE86', 'Wikipedia：Toyota AE86') + '：前後都是碟煞；卡鉗與主缸尺寸為估計值',
 };
 const key = a => `<div class="lab-key">${a.map(([c, t]) => `<span><i style="--c:${c}"></i>${t}</span>`).join('')}</div>`;
 const cv = (id, l) => `<canvas class="lab-cv" id="${id}" role="img" aria-label="${l}"></canvas>`;
@@ -58,7 +58,7 @@ const STEPS = [
     adv: { has: '進階：溫度模型的假設', html: () => `<p class="small">鼓受熱會脹大、離開蹄片，踏板要踩更深；碟盤受熱是變厚、往來令片靠。</p><p class="small">零件的英文：卡鉗（caliper）、來令片（brake pad）。</p><p class="small">鼓與碟各當成 6 kg 的鑄鐵（比熱 460 J/(kg·K)），煞車一次吸收整車動能的 35%（1,140 kg 的車、一個前輪）。散熱量 = 係數 ×（溫度 − 25 °C），鼓 9 W/K、通風碟 22 W/K（估計值）。來令片超過 250 °C 後，摩擦係數由 0.35 逐漸降到 500 °C 的 0.18（估計值）。</p><p class="small">碟煞的制動因數 = 2μ，和摩擦係數成正比；鼓煞見第 1 步的曲線。</p>` } },
   { s: '傳力', t: '拉桿與油壓', prob: '踩煞車的腳只有一隻，要煞的輪子有兩個或四個，而且都離踏板很遠。力要送過去，常見的有拉桿和油壓兩種。', src: [SRC.kv, SRC.car, SRC.own, SRC.goer],
     html: () => `<div class="lab-seg cl-type"><div class="seg" id="bk-way" role="group" aria-label="傳力方式"><button type="button" data-v="rod">拉桿</button><button type="button" data-v="oil">油壓</button></div></div><div id="bk-b6"></div>`,
-    adv: { has: '進階：力矩乘 6 倍、油壓的算法', html: () => `<div class="fx"><span class="main">T<sub>輪</sub> = T<sub>鼓</sub> · i<sub>最終</sub>　　p = F · 4.5 ÷ A<sub>主缸</sub></span></div>${gloss([['T<sub>輪</sub>, T<sub>鼓</sub>', '車輪、煞車鼓上的力矩（N·m）。'], ['i<sub>最終</sub>', '最終減速比（final drive ratio）：曳引機 6（估計值）。'], ['p', '煞車油壓（brake pressure，Pa；1 bar = 100,000 Pa）。'], ['A<sub>主缸</sub>', '主缸活塞面積：直徑 22.2 mm、3.9 cm²（估計值）；踏板比 4.5。']])}<p class="small">曳引機一側的煞車力超過輪胎抓地力（約 3,200 N）時車輪會鎖死，再用力也不會停得更快。本機的配置見${go('machinery', 9, '曳引機 3.4')}，汽車的數字見${go('car', 13, '汽車 6.3')}。</p>` } },
+    adv: { has: '進階：力矩乘 6 倍、油壓的算法', html: () => `<div class="fx"><span class="main">T<sub>輪</sub> = T<sub>鼓</sub> · i<sub>最終</sub>　　p = F · 4.5 ÷ A<sub>主缸</sub></span></div>${gloss([['T<sub>輪</sub>, T<sub>鼓</sub>', '車輪、煞車鼓上的力矩（N·m）。'], ['i<sub>最終</sub>', '最終減速比（final drive ratio）：曳引機 6（估計值）。'], ['p', '煞車油壓（brake pressure，Pa；1 bar = 100,000 Pa）。'], ['A<sub>主缸</sub>', '主缸活塞面積：直徑 22.2 mm、3.9 cm²（估計值）；踏板比 4.5。']])}<p class="small">曳引機一側的煞車力超過輪胎抓地力（約 3,200 N）時車輪會鎖死，再用力也不會停得更快。本機的配置見${go('machinery', 9, '曳引機 3.4')}，汽車踩到鎖死的樣子見${go('car', 4.4, '汽車 4.4')}。</p>` } },
 ];
 const B6 = {
   rod: () => `<p class="lead">曳引機這種機械式煞車用<b>拉桿</b>（brake rod），踏板一動，桿子直接拉著鼓煞的凸輪臂轉。鼓裝在最終減速（final drive）前面那根軸上，鼓上的 1 N·m 傳到車輪變成 6 N·m，所以不用做很大。左、右踏板分開踩還能幫忙轉彎，見${go('machinery', 12, '曳引機 5.2')}。</p>

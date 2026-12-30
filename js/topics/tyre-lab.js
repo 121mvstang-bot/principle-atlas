@@ -3,10 +3,10 @@
 // 顏色：深灰 = 橡膠、淺灰 = 輪圈、橘 = 力、藍 = 土壤或路面的反力、褐 = 土。車輪的軸沿 z（朝讀者），前進方向 = 右（+x）。
 // 長度以公尺計算，畫面放大 U 倍。胎的尺寸、土壤數值與曳引機頁 6.1（tr-trf.js、tractor-lab.js 的 SOIL）相同。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1450';
-import * as G from './part-geo.js?v=1450';
-import { tyreKit, U, C, TR, CR, STEEL_L, patch, sink, roll } from './tyre-model.js?v=1450';
-import { contactShadow } from './mach-light.js?v=1450';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1460';
+import * as G from './part-geo.js?v=1460';
+import { tyreKit, U, C, TR, CR, STEEL_L, patch, sink, roll } from './tyre-model.js?v=1460';
+import { contactShadow } from './mach-light.js?v=1460';
 
 const TAU = Math.PI * 2, D = Math.PI / 180, G9 = 9.81, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 const GRIP = {                                                     // 最大牽引係數、曲線斜率、滾動阻力係數；耕地與濕泥的人字紋和曳引機 6.1 相同，其餘估計值
@@ -26,7 +26,7 @@ const SRC = {
   wong: LATER + 'Wong，<i>Theory of Ground Vehicles</i>：接地壓力、下陷、土壤剪切與滑轉率',
   goer: LATER + 'Goering、Hansen，<i>Engine and Tractor Power</i>，ASABE：牽引、配重與輪胎',
   asabe: LATER + 'ASABE D497：牽引與滾動阻力的關係式',
-  car: A('https://en.wikipedia.org/wiki/Lamborghini_Countach', 'Wikipedia：Lamborghini Countach') + '：LP400 前輪 205/70 VR14；胎壓與輪荷重為估計值',
+  car: A('https://en.wikipedia.org/wiki/Toyota_AE86', 'Wikipedia：Toyota AE86') + '；輪胎 185/60R14 是推測，胎壓與輪荷重為估計值',
 };
 const key = a => `<div class="lab-key">${a.map(([c, t]) => `<span><i style="--c:${c}"></i>${t}</span>`).join('')}</div>`;
 const cv = (id, l) => `<canvas class="lab-cv" id="${id}" role="img" aria-label="${l}"></canvas>`;
@@ -65,11 +65,11 @@ const STEPS = [
       ${cv('ty-cv4', '滾動阻力係數隨胎壓變化')}${key([['#868e96', '鋪面'], ['#a8683a', '耕地'], ['#5a4030', '濕泥']])}
       <p id="ty-say"></p>`,
     adv: { has: '進階：公式、符號表', html: () => `<div class="fx"><span class="main">q = k z<sup>n</sup>　　c<sub>rr</sub> = c<sub>0</sub> ÷ √p + z ÷ [(n + 1) L]</span></div>${gloss([['z', '下陷深度（sinkage，m）；460 kg、1 bar 時取耕地 3 cm、濕泥 8 cm（估計值，與曳引機 6.1 相同）。'], ['q, k', '輪胎對土的平均壓力（Pa）、土的承載係數。'], ['p', '胎壓（bar）。'], ['n', '下陷指數（sinkage exponent）：耕地 0.54、濕泥 0.43，調到和曳引機 6.1 的阻力係數一致（估計值）。'], ['L', '接地長度（m）：壓平的一段，加上前方貼著斜坡的弧。'], ['c<sub>0</sub>', '輪胎反覆變形的阻力（遲滯，hysteresis），取 0.015（估計值）。']])}<p class="small">第二項是把土壓出車轍所做的功，除以荷重與前進距離。</p>` } },
-  { s: '比較', t: '曳引機胎與汽車胎', prob: '同一塊濕泥地，曳引機還推得動，跑車多半陷在裡面。左邊是曳引機後胎，右邊是汽車胎，兩個照相同比例畫。', src: [SRC.size, SRC.car, SRC.own],
+  { s: '比較', t: '曳引機胎與汽車胎', prob: '同一塊濕泥地，曳引機還推得動，一般汽車多半陷在裡面。左邊是曳引機後胎，右邊是汽車胎，兩個照相同比例畫。', src: [SRC.size, SRC.car, SRC.own],
     html: () => `<p class="lead">換地面看下面的長條。鋪面上汽車胎贏，它的橡膠幾乎整片貼著地，人字紋只有胎紋頂面碰得到。進了鬆土就反過來，人字紋有 35 mm 高，泥巴會自己掉出來，汽車胎的細溝一下就塞滿了。</p>
       ${box(seg('ty-g6', '地面', [['road', '鋪面'], ['till', '耕地'], ['mud', '濕泥']]))}
       ${cmp(['ty-c1', '曳引機抓地', '#e8590c'], ['ty-c2', '汽車抓地', '#1971c2'], ['ty-d1', '曳引機下陷', '#e8590c'], ['ty-d2', '汽車下陷', '#1971c2'])}`,
-    adv: { has: '規格比較、人字紋不適合高速的原因', html: () => `<table class="ty-tab"><tr><th></th><td><b>曳引機 12.4-28</b></td><td><b>汽車 205/70 VR14</b></td></tr><tr><th>外徑</th><td>1,245 mm</td><td>640 mm</td></tr><tr><th>胎壓</th><td>約 1 bar</td><td>約 2.2 bar（估計值）</td></tr><tr><th>接地面積</th><td id="ty-t1"></td><td id="ty-t2"></td></tr><tr><th>花紋</th><td>高約 35 mm 的人字紋，泥土會自己掉出來</td><td>細溝排水，接觸面大</td></tr></table><p class="small">抓地是可用的最大牽引係數（估計值）。</p><p class="small">這兩輛車的數字：${go('machinery', 18, '曳引機 6.1')}、${go('car', 14, '汽車 6.1')}。</p><p class="small">人字紋在鋪面上只有一小部分橡膠碰地，胎紋受力會彎曲、磨得快，也有噪音與振動。厚橡膠反覆變形產生的熱不易散出，所以農用胎有較低的速限。</p><p class="small">汽車胎壓高、面積小，在鬆土上陷得深，細溝又很快被泥填滿，等於光滑的輪胎。</p>` } },
+    adv: { has: '規格比較、人字紋不適合高速的原因', html: () => `<table class="ty-tab"><tr><th></th><td><b>曳引機 12.4-28</b></td><td><b>汽車 185/60R14</b></td></tr><tr><th>外徑</th><td>1,245 mm</td><td>578 mm</td></tr><tr><th>胎壓</th><td>約 1 bar</td><td>約 1.9 bar（估計值）</td></tr><tr><th>接地面積</th><td id="ty-t1"></td><td id="ty-t2"></td></tr><tr><th>花紋</th><td>高約 35 mm 的人字紋，泥土會自己掉出來</td><td>細溝排水，接觸面大</td></tr></table><p class="small">抓地是可用的最大牽引係數（估計值）。</p><p class="small">這兩輛車的數字：${go('machinery', 18, '曳引機 6.1')}、${go('car', 4.5, '汽車 4.5')}。</p><p class="small">人字紋在鋪面上只有一小部分橡膠碰地，胎紋受力會彎曲、磨得快，也有噪音與振動。厚橡膠反覆變形產生的熱不易散出，所以農用胎有較低的速限。</p><p class="small">汽車胎壓高、面積小，在鬆土上陷得深，細溝又很快被泥填滿，等於光滑的輪胎。</p>` } },
 ];
 const $c = document.getElementById('tycanvas'); if ($c) firstVisit('tyre', init);
 
@@ -147,7 +147,7 @@ function init() {
 
 
   // ==================== 5 比較 ====================
-  const G6 = grp(scene, 0, YG, 0), g6 = [grp(G6, -1.7), grp(G6, 2.45)], t6 = [tyre(g6[0], TR, 'lug'), tyre(g6[1], CR, 'car')], so6 = [land(g6[0], TR, { x0: -2.9, x1: 2.42, front: 0, back: 1.0 }), land(g6[1], CR, { x0: -1.42, x1: 2.1, front: TR.w * U / 2 - CR.w * U / 2, back: 1.0 + (TR.w - CR.w) * U / 2 })], st6 = { a: 0, x: 0, b: 0, z: [0, 0] }; const L6 = [label('曳引機 12.4-28', pt(g6[0], -0.2, TR.R * 2 * U + 0.35, 0)), label('汽車 205/70 VR14', pt(g6[1], -0.2, CR.R * 2 * U + 0.35, 0))]; void L6;
+  const G6 = grp(scene, 0, YG, 0), g6 = [grp(G6, -1.7), grp(G6, 2.45)], t6 = [tyre(g6[0], TR, 'lug'), tyre(g6[1], CR, 'car')], so6 = [land(g6[0], TR, { x0: -2.9, x1: 2.42, front: 0, back: 1.0 }), land(g6[1], CR, { x0: -1.42, x1: 2.1, front: TR.w * U / 2 - CR.w * U / 2, back: 1.0 + (TR.w - CR.w) * U / 2 })], st6 = { a: 0, x: 0, b: 0, z: [0, 0] }; const L6 = [label('曳引機 12.4-28', pt(g6[0], -0.2, TR.R * 2 * U + 0.35, 0)), label('汽車 185/60R14', pt(g6[1], -0.2, CR.R * 2 * U + 0.35, 0))]; void L6;
   // 用手壓其中一顆：荷重最多加到 3 倍，放手就回來
   const add6 = [0, 0], to6 = [0, 0]; t6.forEach((t, i) => lab.drag(t.g, { cursor: 'ns-resize', start: p => { st6.o = p.y; to6[i] = 0.5; }, move: p => { to6[i] = clamp(0.5 + (st6.o - p.y) * 1.2, 0, 2); }, end: () => { to6[i] = 0; } }));
   function tick6(run) { const g = s.g6; turn(st6, run); st6.b -= run * 0.75 * TR.R / CR.R; [TR, CR].forEach((T, i) => { add6[i] = near(lerp(add6[i], to6[i], EZ), to6[i]); const kg = T.mass * (1 + add6[i]), q = patch(T, kg, T.p), z = sink(T, g, kg, T.p); st6.z[i] = near(lerp(st6.z[i], z, EZ), z); so6[i].set(g, q.d, st6.z[i], st6.x); t6[i].g.position.y = (T.R - q.d - st6.z[i]) * U; t6[i].sp.rotation.z = i ? st6.b : st6.a; t6[i].set(q.d); lab.put('ty-t' + (i + 1), `約 ${fmt(q.A * 1e4)} cm²`); const m = GRIP[i ? 'car' : 'lug'][g][0]; for (const [id, v, mx, t] of [['ty-c', m, 1, fmt(m, 2)], ['ty-d', z, 0.18, `${fmt(z * 100, 1)} cm`]]) { const e = lab.q(id + (i + 1)); if (e) e.style.width = Math.max(0.5, Math.min(100, v / mx * 100)) + '%'; lab.put(id + (i + 1) + 'v', t); } });

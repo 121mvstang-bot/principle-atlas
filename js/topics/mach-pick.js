@@ -12,7 +12,7 @@ const dirty = () => { window.__machDirty = window.__machDirty || (() => {}); win
 const isFlowGhost = mat => !!(mat && !Array.isArray(mat) && mat.userData && mat.userData.flowGhost);   // 流體外觀的淡化材質（mach-look.js；所有零件共用，不能改色，改用疊層）
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-// o：{ model: 'tractor'|'car', canvas, stage, camera, items() → 可點的網格陣列, classify(mesh) → { pid, gk, sub } 或 null,
+// o：{ model: 'tractor', canvas, stage, camera, items() → 可點的網格陣列, classify(mesh) → { pid, gk, sub } 或 null,
 //      skip(mesh) → 不參與點選（半透明教學圖層等）, isGhost(mat) → 聚焦淡出的材質, clipped(mesh, 世界座標點) → 額外的裁切判斷,
 //      enabled() → 目前可否點選（駕駛模式時 false）, open(group, hit) → 打開面板,
 //      name(mesh, hit) → 這一點的專屬零件名稱（例「手油門」；結尾 ? 表示推測）、[名稱, 零件 id]（介紹改用別的零件群組）或 null（用群組的 sub）}
@@ -144,7 +144,7 @@ export function itemData(model, nm) {
 // 「看這裡」按鈕（#pk-look）：呼叫端把旋轉中心移到這個零件（js/topics/mach-orbit.js）
 export function partCard(model, pid, sub, name) {
   const d = partData(model, pid); if (!d) return '';
-  const CH = window.MACH_CH, rows = CH ? CH.rows(model) : [], view = model === 'tractor' ? 'machinery' : 'car';
+  const CH = window.MACH_CH, rows = CH ? CH.rows(model) : [], view = 'machinery';
   const chs = (d.ch || []).map(n => { const r = rows.find(x => x[0] === n); if (!r) return '';
     const [num, name, step, , st] = r;
     return st === 'ok' && step != null ? `<button type="button" class="topic-link" data-goto="${view}:${step}">相關章節 <b>${esc(num)} ${esc(name)}</b> →</button>`
@@ -165,7 +165,7 @@ export function partCard(model, pid, sub, name) {
   <div class="ph pk-card">${head}
     <div class="spec-line">${own ? `所屬 <span class="code">${esc(d.zh)}</span>` : `規格 <span class="code">${esc(d.line)}</span>`} ${look}</div><div class="pk-ch">${chs}</div></div>
   <div class="step-body pk-body">${body}
-    ${ph ? `<h4>教具照片</h4><p class="small muted">點照片放大。</p><div class="ph-row">${ph}</div>` : model === 'car' ? '' : '<p class="small muted">這個零件在教具照片中看不到。</p>'}
+    ${ph ? `<h4>教具照片</h4><p class="small muted">點照片放大。</p><div class="ph-row">${ph}</div>` : '<p class="small muted">這個零件在教具照片中看不到。</p>'}
     <p class="small muted">「估計值」是本站教學模型的設定，或由 3D 模型、照片量得；「推測」是尚未查證的判斷。點其他零件可直接切換；雙擊零件可把旋轉中心移過去；按 × 或 Esc 關閉。</p></div>`;
 }
 // 第 1 節的教具照片縮圖列（整張照片，點了開燈箱）

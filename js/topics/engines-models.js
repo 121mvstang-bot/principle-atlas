@@ -3,7 +3,7 @@
 // 每個模型：build(kit) → { group, update(θ, dt), setCut(on), rows（時序圖列）, phaseAt(row, θ), span（時序圖橫軸，度）, labels, cyl（多缸資料） }
 // θ = 曲軸（偏心軸）轉角，rad，持續增加。往復式和第 1–4 章同一顆單缸引擎：曲柄半徑 40 mm = 0.42 單位（1 mm = 0.0105），不是特定引擎的實際尺寸。
 import * as THREE from 'three';
-import { lookMat, sectionMat } from './lab-look.js?v=1450';
+import { lookMat, sectionMat } from './lab-look.js?v=1460';
 
 export const TAU = Math.PI * 2, DEG = Math.PI / 180;
 // 行程顏色：和曳引機 2.1 相同（進氣、壓縮、動力、排氣）；蒸汽：進汽、膨脹、排汽
@@ -163,7 +163,7 @@ export const SPECS = {
   v8: (() => { const o = [1, 8, 4, 3, 6, 5, 7, 2], F = Fof(o, 90), cyls = [];
     for (let k = 0; k < 4; k++) { const px = (k - 1.5) * P_; cyls.push({ n: 2 * k + 1, x: px - OFF, a: -45, F: F[2 * k + 1], pin: k + 1, px }, { n: 2 * k + 2, x: px + OFF, a: 45, F: F[2 * k + 2], pin: k + 1, px }); }
     return { id: 'v8', order: o, cyls }; })(),
-  // V12：60°；一排 1–6、另一排 7–12，點火順序 1-7-5-11-3-9-6-12-2-8-4-10（同汽車頁，推測）
+  // V12：60°；一排 1–6、另一排 7–12，點火順序 1-7-5-11-3-9-6-12-2-8-4-10（推測）
   v12: (() => { const o = [1, 7, 5, 11, 3, 9, 6, 12, 2, 8, 4, 10], F = Fof(o, 60), cyls = [];
     for (let k = 0; k < 6; k++) { const px = (k - 2.5) * P_; cyls.push({ n: k + 1, x: px - OFF, a: 30, F: F[k + 1], pin: k + 1, px }, { n: k + 7, x: px + OFF, a: -30, F: F[k + 7], pin: k + 1, px }); }
     return { id: 'v12', order: o, cyls }; })(),

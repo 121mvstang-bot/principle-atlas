@@ -24,7 +24,8 @@
     home: { name: '首頁' },
     drone: { name: '無人機', layer: 1 },
     machinery: { name: '曳引機', layer: 1, model: 'tractor' },
-    car: { name: '汽車', layer: 1, section: 'machinery', model: 'car' },   // 同一個 section，router.js 切換 body[data-model]
+    car: { name: '汽車', layer: 1 },   // AE86（js/topics/car86-lab.js）
+    carold: { name: '舊車與新車', layer: 1, parent: 'car' },
     cross: { name: '油電車', layer: 1 },
     motor: { name: '馬達', layer: 2, parent: 'drone' }, prop: { name: '螺旋槳', layer: 2, parent: 'drone' }, esc: { name: '電子調速器', layer: 2, parent: 'drone' },
     battery: { name: '鋰電池', layer: 2, parent: 'drone' }, pm: { name: '分電板', layer: 2, parent: 'drone' }, sensor: { name: '感測器', layer: 2, parent: 'drone' },
@@ -56,6 +57,9 @@
     motor: [3, 4, 5, 5, 6, 7, 9, 0, 1, 2, 10, 11, 8],   // 0–6 原本是無刷的七步；7 有刷第一步（連到整頁用 motor:7）、8 換向器、9 負載、10 伺服、11 步進、12 發熱
     engine: { 3.3: 3.6, 3.4: 3.7, 3.5: 3.8, 3.6: 3.9, atkinson: 3.1, carb: 3.3, inject: 3.4, efi: 3.5, spark: 3.6, knock: 3.7, octane: 3.8, diesel: 3.9 },   // 第 3 章插進化油器、噴射三步：舊網址 3.3–3.6 往後移；站內連結用名稱
     brake: ['energy:1', 'friction:0', 0, 1, 2, 3],   // 0 動能 → 能量與熱；1 木塊 → 摩擦；連到整頁用 brake:2
+    cross: { 1.1: 0, 1.2: 1, 1.3: 2, 2.1: 3, 2.2: 4, 2.3: 5, 2.4: 6, 3.1: 7, 3.2: 8, 3.3: 9, 3.4: 10, 4.1: 11, 4.2: 12, 4.3: 13, 5.1: 14, 5.2: 15, 5.3: 16, 6.1: 17, 6.2: 18, 6.3: 19 },   // 節號（#cross:3.2）；整數照舊
+    // 汽車改成 AE86（12/31）：前面 0–16 是 Countach 時的步驟，對到內容相近的節；站內連結用節號
+    car: { 0: 1, 1: 3, 2: 4, 3: 5, 4: 6, 5: 2, 6: 6, 7: 7, 8: 7, 9: 9, 10: 1, 11: 12, 12: 11, 13: 13, 14: 14, 15: 0, 16: 0, 1.1: 0, 1.2: 1, 1.3: 2, 2.1: 3, 2.2: 4, 2.3: 5, 2.4: 6, 3.1: 7, 3.2: 8, 3.3: 9, 4.1: 10, 4.2: 11, 4.3: 12, 4.4: 13, 4.5: 14 },
     vtx: [0, 1, 2, 'comms:3', 3],           // 3 發射功率與距離 → 通訊與定位「傳得到多遠」
   };
   const DOMAINS = [
@@ -70,9 +74,13 @@
       keys: 'tractor fiat someca 柴油 引擎 離合器 變速箱 差速器 液壓 pto 三點懸吊',
       own: [['PTO 動力輸出', '3.6', 'machinery:15'], ['液壓泵與控制閥', '4.1', 'machinery:16'], ['三點懸吊', '4.3', 'machinery:17']] },
     { id: 'car', layer: 1, name: '汽車', en: 'Car', domain: 'vehicle', status: 'ok', hash: '#car', feat: 'car', thumb: 'img/topics/car.webp',
-      blurb: '以 Countach LP400 為例：V12 DOHC 引擎、縱置中置佈局與五速手排傳動。', meta: '6 章 16 節',
-      keys: 'car lamborghini countach v12 dohc 化油器 點火 懸吊 碟煞',
-      own: [['點火系統', '2.6', 'car:6'], ['縱置中置佈局', '3.5', 'car:10'], ['懸吊', '6.2', 'car:12']] },
+      blurb: '把 1983 年的 AE86 拆開來看：直列四缸、五速手排、傳動軸、整根的後軸，每一節都能動手，最後下場甩尾。', meta: '4 章 15 節',
+      keys: 'car toyota ae86 trueno corolla levin 4a-ge dohc t-vis 分電盤 正時皮帶 後輪驅動 後驅 fr 手排 傳動軸 萬向節 限滑 lsd 麥花臣 整體式後軸 橫拉桿 齒條 碟煞 鎖死 甩尾 drift 反打 摩擦圓 五油三水',
+      own: [['五油三水', '1.3', 'car:1.3'], ['傳動軸與萬向節', '3.2', 'car:3.2'], ['整體式後軸', '4.2', 'car:4.2'], ['甩尾', '4.5', 'car:4.5']] },
+    { id: 'carold', layer: 1, name: '舊車與新車', en: 'Old Cars, New Cars', domain: 'vehicle', status: 'ok', hash: '#carold', thumb: 'img/topics/carold.webp',
+      blurb: '同一個動作，舊車和新車一起做：冷車發動、濕地急煞、彎中太快、停車打方向、撞牆，看四十年來哪裡變了。', meta: '6 小步',
+      keys: 'old new car ae86 carburettor injection distributor coil vvt abs esc vsc stability eps power steering crumple zone airbag seat belt crash 舊車 新車 化油器 電子噴射 分電盤 可變正時 防鎖死 車身穩定 電動輔助轉向 油壓轉向 潰縮區 氣囊 安全帶 撞擊',
+      own: [['ABS', '3', 'carold:2'], ['車身穩定系統', '4', 'carold:3'], ['轉向助力', '5', 'carold:4'], ['潰縮區與氣囊', '6', 'carold:5']] },
     { id: 'cross', layer: 1, name: '油電車', en: 'Hybrid Car', domain: 'vehicle', status: 'ok', hash: '#cross', thumb: 'img/topics/cross.webp',
       blurb: '以台灣路上的 Corolla Cross 1.8 油電版為例：引擎、兩顆馬達和一組行星齒輪怎麼分工，零件可以直接抓著轉。', meta: '6 章 20 節',
       keys: 'hybrid car corolla cross toyota 2zr-fxe p610 mg1 mg2 inverter ev thsd 油電 混合動力 電動 回充 高壓電池 變頻器 阿特金森 五油三水 行車前檢查 機油 abs 麥花臣 扭力樑 胎壓',
@@ -85,7 +93,7 @@
       blurb: '從兩片壓緊的圓盤開始，一件一件組成乾式單片離合器，再看起步打滑與四種型式。', meta: '6 小步',
       keys: 'clutch friction disc pressure plate diaphragm spring dual two-stage wet multi-plate slip 摩擦片 壓板 來令片 膜片彈簧 半離合 打滑 濕式 踏板 分離軸承' },
     { id: 'gearbox', layer: 2, name: '變速箱', en: 'Gearbox', domain: 'vehicle', status: 'ok', hash: '#gearbox', thumb: 'img/topics/gearbox.webp',
-      blurb: '從兩根軸上的三對齒輪開始，看套筒、同步器、撥叉與互鎖怎麼換檔，再比較曳引機與跑車的檔位。', meta: '6 小步',
+      blurb: '從兩根軸上的三對齒輪開始，看套筒、同步器、撥叉與互鎖怎麼換檔，再比較曳引機與汽車的檔位。', meta: '6 小步',
       keys: 'gearbox transmission manual synchronizer dog clutch fork interlock idler reverse range overdrive 手排 同步器 套筒 撥爪 撥叉 互鎖 惰輪 倒檔 副變速 換檔 打齒 常嚙合' },
     { id: 'brake', layer: 2, name: '煞車', en: 'Brake', domain: 'vehicle', status: 'ok', hash: '#brake', thumb: 'img/topics/brake.webp',
       blurb: '打開煞車鼓看領蹄與從蹄、磨耗怎麼調整、碟煞為什麼耐熱，以及腳力怎麼傳到車輪。', meta: '4 小步',

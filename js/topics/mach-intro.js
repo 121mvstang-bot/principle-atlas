@@ -1,13 +1,13 @@
-// 原理圖鑑｜曳引機／汽車頁共用：讀取進度疊層（#mach-loading）、模型就緒後淡入、開場環繞運鏡（可略過）
-// - 進度：js/core/asset-load.js 的 'asset-progress' 事件（tractor-glb.js、car-glb.js 的下載位元組）；下載完到建好模型之間顯示「建立 3D 模型」。
+// 原理圖鑑｜曳引機頁：讀取進度疊層（#mach-loading）、模型就緒後淡入、開場環繞運鏡（可略過）
+// - 進度：js/core/asset-load.js 的 'asset-progress' 事件（tractor-glb.js 的下載位元組）；下載完到建好模型之間顯示「建立 3D 模型」。
 // - 就緒：各 lab 建好模型後呼叫 ready(m, canvas)；canvas 加上 .ready 才淡入（CSS），之前只顯示疊層，不會看到漂浮的程序零件。
 // - 開場：intro(P, T, camera, controls) 回傳給 lab 的 tween（{ s, d, f, intro }）：從左前方較遠處繞到預設視角；
 //   拖曳、滾輪、按鍵或按「略過開場」即結束（skip）；prefers-reduced-motion 時 lab 不呼叫。
 const ov = document.getElementById('mach-loading'), txt = document.getElementById('mach-load-t'), bar = document.getElementById('mach-bar');
 const skipBtn = document.getElementById('mach-skip');
-const KEY = { tractor: 'js/data/tractor-glb.js', car: 'js/data/car-glb.js' }, NAME = { tractor: '曳引機', car: '汽車' };
-const st = { tractor: { ready: false, err: '' }, car: { ready: false, err: '' } };
-const cur = () => document.body.dataset.model === 'car' ? 'car' : 'tractor';
+const KEY = { tractor: 'js/data/tractor-glb.js' }, NAME = { tractor: '曳引機' };
+const st = { tractor: { ready: false, err: '' } };
+const cur = () => 'tractor';
 const MB = n => (n / 1048576).toFixed(1);
 function paint() {
   if (!ov) return;

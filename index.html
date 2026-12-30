@@ -15,23 +15,24 @@ try {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=1450">
-<link rel="stylesheet" href="css/home.css?v=1450">
-<link rel="stylesheet" href="css/labs.css?v=1450">
-<link rel="stylesheet" href="css/drone.css?v=1450">
+<link rel="stylesheet" href="css/base.css?v=1460">
+<link rel="stylesheet" href="css/home.css?v=1460">
+<link rel="stylesheet" href="css/labs.css?v=1460">
+<link rel="stylesheet" href="css/drone.css?v=1460">
 <link rel="stylesheet" href="css/toc.css">
-<link rel="stylesheet" href="css/lessons.css?v=1450">
-<link rel="stylesheet" href="css/explode.css?v=1450">
-<link rel="stylesheet" href="css/lightbox.css?v=1450">
-<link rel="stylesheet" href="css/panel.css?v=1450">
-<link rel="stylesheet" href="css/tractor.css?v=1450">
-<link rel="stylesheet" href="css/car.css?v=1450">
-<link rel="stylesheet" href="css/engines.css?v=1450">
-<link rel="stylesheet" href="css/engine.css?v=1450">
-<link rel="stylesheet" href="css/lab-kit.css?v=1450">
-<link rel="stylesheet" href="css/tour.css?v=1450">
-<link rel="stylesheet" href="css/panel2.css?v=1450">
-<link rel="stylesheet" href="css/cross.css?v=1450">
+<link rel="stylesheet" href="css/lessons.css?v=1460">
+<link rel="stylesheet" href="css/explode.css?v=1460">
+<link rel="stylesheet" href="css/lightbox.css?v=1460">
+<link rel="stylesheet" href="css/panel.css?v=1460">
+<link rel="stylesheet" href="css/tractor.css?v=1460">
+<link rel="stylesheet" href="css/car.css?v=1460">
+<link rel="stylesheet" href="css/engines.css?v=1460">
+<link rel="stylesheet" href="css/engine.css?v=1460">
+<link rel="stylesheet" href="css/lab-kit.css?v=1460">
+<link rel="stylesheet" href="css/tour.css?v=1460">
+<link rel="stylesheet" href="css/panel2.css?v=1460">
+<link rel="stylesheet" href="css/cross.css?v=1460">
+<link rel="stylesheet" href="css/car86.css?v=1460">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
@@ -41,7 +42,7 @@ try {
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#home">原理圖鑑<small>v1.44</small></a>
+  <a class="brand" href="#home">原理圖鑑<small>v1.45</small></a>
   <nav class="top" aria-label="主選單">
     <a class="toc-btn" href="#home" data-nav="home">首頁</a>
     <button type="button" class="toc-btn" data-toc>目錄</button>
@@ -92,16 +93,16 @@ try {
     </div>
     <button type="button" class="h-down" data-next=".hx-cat">↓ 主題一覽</button>
   </div>
-  <!-- 汽車：Lamborghini Countach LP400，和曳引機同一頁（#car = 曳引機頁切到汽車）；節號與曳引機共用（js/core/chapters.js） -->
+  <!-- 汽車：AE86（js/home/car-hero.js 的線稿；頁面 js/topics/car86-lab.js） -->
   <div class="hsec h-car" data-topic="car" hidden>
     <a class="ewrap car-cover" href="#car" aria-label="進入汽車 3D 互動頁">
-      <canvas id="ccanvas" aria-label="Lamborghini Countach 3D 模型（線稿）"></canvas>
+      <canvas id="ccanvas" aria-label="AE86 汽車 3D 模型（線稿）"></canvas>
     </a>
     <div class="h-load" aria-hidden="true">載入 3D 模型…</div>
     <div class="h-text">
-      <div class="h-k">道路車輛 · Mid-engine Sports Car</div>
+      <div class="h-k">道路車輛 · Front-engine, Rear-drive</div>
       <h1>汽車</h1>
-      <p>以 Lamborghini Countach LP400 為例：<br>V12 DOHC 引擎、縱置中置佈局與五速手排傳動。</p>
+      <p>把一台 1983 年的 AE86 拆給你看：<br>從引擎、手排變速箱到後輪，最後自己下去甩尾。</p>
       <div class="h-ctas"><a class="h-cta" href="#car">進入 3D 車體</a></div>
     </div>
     <button type="button" class="h-down" data-next=".hx-cat">↓ 主題一覽</button>
@@ -218,18 +219,12 @@ try {
     <canvas id="trcanvas" aria-label="曳引機 3D 模型，可拖曳旋轉；右半邊剖開露出引擎內部"></canvas>
     <div class="stage-title"><div class="eyebrow">陸上動力</div><h1 id="mach-title">曳引機</h1></div>
     <div class="legend" id="trlegend" aria-label="系統目錄"><div class="t">曳引機 · 系統</div></div>
-    <!-- 汽車：同一個 section，切到汽車時蓋在曳引機畫面上（car-lab.js） -->
-    <div class="carstage">
-      <canvas id="carcanvas" aria-label="Lamborghini Countach 3D 模型（車殼為示意），可拖曳旋轉；引擎與傳動殼體半透明"></canvas>
-      <div class="legend" id="carlegend" aria-label="系統目錄"><div class="t">汽車 · 系統</div></div>
-    </div>
     <div class="seg look mlook" id="mlook" role="group" aria-label="外觀"><button type="button" data-v="sys" aria-pressed="false">分色</button><button type="button" data-v="real" aria-pressed="true">實際外觀</button></div>
-    <!-- 讀取進度與開場略過（曳引機、汽車共用；js/topics/mach-intro.js） -->
+    <!-- 讀取進度與開場略過（js/topics/mach-intro.js） -->
     <div class="mach-loading" id="mach-loading" role="status" aria-live="polite"><div class="box"><span id="mach-load-t">載入模型</span><div class="bar"><i id="mach-bar"></i></div></div></div>
     <button type="button" class="tool-btn mach-skip" id="mach-skip" hidden>略過開場</button>
   </div>
   <aside class="info mpanel" id="trpanel" hidden><div class="info-scroll" id="trinfo" aria-live="polite"></div></aside>
-  <aside class="info mpanel" id="carpanel" hidden><div class="info-scroll" id="carinfo" aria-live="polite"></div></aside>
 </section>
 
 <!-- 引擎：同一顆單缸引擎一步步長成（js/topics/engine-lab.js） -->
@@ -253,6 +248,19 @@ try {
     <div class="crx-card" hidden role="status"></div>
   </div>
   <aside class="info mpanel"><div class="info-scroll" id="crxinfo" aria-live="polite"></div></aside>
+</section>
+
+<!-- 系統層：汽車 AE86（js/topics/car86-lab.js） -->
+<section class="view mlab crx c8" data-view="car">
+  <div class="stage mstage">
+    <canvas id="c8canvas" class="lab-canvas" aria-label="AE86 汽車 3D 模型，可拖曳旋轉；抓住零件可以操作，點零件看名稱"></canvas>
+    <div class="stage-title"><div class="eyebrow">陸上動力</div><h1>汽車</h1></div>
+    <div class="legend" id="c8legend" aria-label="系統目錄"><div class="t">汽車 · 系統</div></div>
+    <div class="seg look mlook" id="c8look" role="group" aria-label="車殼"><button type="button" data-v="solid">車殼</button><button type="button" data-v="glass">透明</button><button type="button" data-v="off">拿掉</button></div>
+    <button type="button" class="tool-btn crx-home">重設視角</button>
+    <div class="crx-card" hidden role="status"></div>
+  </div>
+  <aside class="info mpanel"><div class="info-scroll" id="c8info" aria-live="polite"></div></aside>
 </section>
 
 <!-- 理論層：力矩與傳動比（js/topics/torque-lab.js；骨架 js/topics/lab-kit.js） -->
@@ -336,6 +344,15 @@ try {
   <aside class="info mpanel"><div class="info-scroll" id="stinfo" aria-live="polite"></div></aside>
 </section>
 
+<!-- 系統層：舊車與新車（js/topics/carold-lab.js） -->
+<section class="view mlab" data-view="carold">
+  <div class="stage mstage">
+    <canvas id="cocanvas" class="lab-canvas" aria-label="舊車與新車 3D 對照，可直接拖動零件"></canvas>
+    <div class="stage-title"><h1>舊車與新車</h1></div>
+  </div>
+  <aside class="info mpanel"><div class="info-scroll" id="coinfo" aria-live="polite"></div></aside>
+</section>
+
 <!-- 理論層：摩擦（js/topics/friction-lab.js） -->
 <section class="view mlab" data-view="friction">
   <div class="stage mstage">
@@ -391,61 +408,63 @@ try {
 </section>
 </main>
 
-<script src="js/core/gl-pool.js?v=1450"></script>
-<script src="js/core/smooth.js?v=1450"></script>
-<script src="js/core/asset-load.js?v=1450"></script>
-<script src="js/data/topics.js?v=1450"></script>
-<script src="js/core/links.js?v=1450"></script>
-<script src="js/core/panel2.js?v=1450"></script>
-<script src="js/core/chapters.js?v=1450"></script>
-<script src="js/core/concepts.js?v=1450"></script>
-<script src="js/core/router.js?v=1450"></script>
-<script src="js/data/parts.js?v=1450"></script>
-<script src="js/data/photos.js?v=1450"></script>
-<script src="js/data/mach-parts.js?v=1450"></script>
-<script src="js/core/lightbox.js?v=1450"></script>
-<script src="js/core/toc.js?v=1450"></script>
-<script src="js/core/panel-fold.js?v=1450"></script>
-<script src="js/core/prereq.js?v=1450"></script>
-<script src="js/core/credits.js?v=1450"></script>
+<script src="js/core/gl-pool.js?v=1460"></script>
+<script src="js/core/smooth.js?v=1460"></script>
+<script src="js/core/asset-load.js?v=1460"></script>
+<script src="js/data/topics.js?v=1460"></script>
+<script src="js/core/links.js?v=1460"></script>
+<script src="js/core/panel2.js?v=1460"></script>
+<script src="js/core/chapters.js?v=1460"></script>
+<script src="js/core/concepts.js?v=1460"></script>
+<script src="js/core/router.js?v=1460"></script>
+<script src="js/data/parts.js?v=1460"></script>
+<script src="js/data/photos.js?v=1460"></script>
+<script src="js/data/mach-parts.js?v=1460"></script>
+<script src="js/core/lightbox.js?v=1460"></script>
+<script src="js/core/toc.js?v=1460"></script>
+<script src="js/core/panel-fold.js?v=1460"></script>
+<script src="js/core/prereq.js?v=1460"></script>
+<script src="js/core/credits.js?v=1460"></script>
 <script src="js/home/hero-img.js"></script>
-<script src="js/home/home.js?v=1450"></script>
-<script type="module" src="js/topics/engine-lab.js?v=1450"></script>
-<script type="module" src="js/topics/clutch-lab.js?v=1450"></script>
-<script type="module" src="js/topics/gearbox-lab.js?v=1450"></script>
-<script type="module" src="js/topics/brake-lab.js?v=1450"></script>
-<script type="module" src="js/topics/tyre-lab.js?v=1450"></script>
-<script type="module" src="js/topics/diff-lab.js?v=1450"></script>
-<script type="module" src="js/topics/hydraulic-lab.js?v=1450"></script>
-<script type="module" src="js/topics/pressure-lab.js?v=1450"></script>
-<script type="module" src="js/topics/steering-lab.js?v=1450"></script>
-<script type="module" src="js/topics/torque-lab.js?v=1450"></script>
-<script type="module" src="js/topics/cross-lab.js?v=1450"></script>
-<script type="module" src="js/topics/friction-lab.js?v=1450"></script>
-<script type="module" src="js/topics/energy-lab.js?v=1450"></script>
-<script type="module" src="js/topics/magnet-lab.js?v=1450"></script>
-<script type="module" src="js/topics/ecvt-lab.js?v=1450"></script>
+<script src="js/home/home.js?v=1460"></script>
+<script type="module" src="js/topics/engine-lab.js?v=1460"></script>
+<script type="module" src="js/topics/clutch-lab.js?v=1460"></script>
+<script type="module" src="js/topics/gearbox-lab.js?v=1460"></script>
+<script type="module" src="js/topics/brake-lab.js?v=1460"></script>
+<script type="module" src="js/topics/tyre-lab.js?v=1460"></script>
+<script type="module" src="js/topics/diff-lab.js?v=1460"></script>
+<script type="module" src="js/topics/hydraulic-lab.js?v=1460"></script>
+<script type="module" src="js/topics/pressure-lab.js?v=1460"></script>
+<script type="module" src="js/topics/steering-lab.js?v=1460"></script>
+<script type="module" src="js/topics/torque-lab.js?v=1460"></script>
+<script type="module" src="js/topics/cross-lab.js?v=1460"></script>
+<script type="module" src="js/topics/car86-lab.js?v=1460"></script>
+<script type="module" src="js/topics/friction-lab.js?v=1460"></script>
+<script type="module" src="js/topics/carold-lab.js?v=1460"></script>
+<script type="module" src="js/topics/energy-lab.js?v=1460"></script>
+<script type="module" src="js/topics/magnet-lab.js?v=1460"></script>
+<script type="module" src="js/topics/ecvt-lab.js?v=1460"></script>
 <script type="module" src="js/drone/three.js"></script>
-<script defer src="js/drone/scene.js?v=1450"></script>
-<script defer src="js/drone/legend.js?v=1450"></script>
+<script defer src="js/drone/scene.js?v=1460"></script>
+<script defer src="js/drone/legend.js?v=1460"></script>
 <script defer src="js/drone/pick.js"></script>
-<script defer src="js/drone/panels/prop.js?v=1450"></script>
+<script defer src="js/drone/panels/prop.js?v=1460"></script>
 <script defer src="js/drone/sim.js"></script>
-<script defer src="js/drone/panels/common.js?v=1450"></script>
-<script defer src="js/drone/panels/motor.js?v=1450"></script>
-<script defer src="js/drone/panels/esc.js?v=1450"></script>
-<script defer src="js/drone/panels/battery.js?v=1450"></script>
-<script defer src="js/drone/panels/fc.js?v=1450"></script>
-<script defer src="js/drone/panels/gps.js?v=1450"></script>
-<script defer src="js/drone/panels/rx.js?v=1450"></script>
+<script defer src="js/drone/panels/common.js?v=1460"></script>
+<script defer src="js/drone/panels/motor.js?v=1460"></script>
+<script defer src="js/drone/panels/esc.js?v=1460"></script>
+<script defer src="js/drone/panels/battery.js?v=1460"></script>
+<script defer src="js/drone/panels/fc.js?v=1460"></script>
+<script defer src="js/drone/panels/gps.js?v=1460"></script>
+<script defer src="js/drone/panels/rx.js?v=1460"></script>
 <script defer src="js/drone/panels/telem.js"></script>
-<script defer src="js/drone/panels/frame-pm.js?v=1450"></script>
-<script defer src="js/drone/panels/intro.js?v=1450"></script>
+<script defer src="js/drone/panels/frame-pm.js?v=1460"></script>
+<script defer src="js/drone/panels/intro.js?v=1460"></script>
 <script defer src="js/drone/optimize.js"></script>
-<script defer src="js/drone/panel.js?v=1450"></script>
-<script defer src="js/drone/fpv.js?v=1450"></script>
-<script defer src="js/drone/main.js?v=1450"></script>
+<script defer src="js/drone/panel.js?v=1460"></script>
+<script defer src="js/drone/fpv.js?v=1460"></script>
+<script defer src="js/drone/main.js?v=1460"></script>
 <!-- 各頁的 3D 程式第一次進到那一頁才載入 -->
-<script type="module" src="js/core/lazy-views.js?v=1450"></script>
+<script type="module" src="js/core/lazy-views.js?v=1460"></script>
 </body>
 </html>

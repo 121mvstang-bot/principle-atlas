@@ -77,7 +77,7 @@
   .trlab .legend { right: auto; left: 8px; }
 }
 /* 零件點選（js/topics/mach-pick.js）：滑到零件上的游標、提示小卡、零件介紹面板 */
-#trcanvas.hovering, #carcanvas.hovering { cursor: pointer; }
+#trcanvas.hovering { cursor: pointer; }
 .mtip { pointer-events: none; }
 .pk-card h2 .en { display: block; margin-top: 2px; font-family: var(--font-mono); font-size: .78rem; font-weight: 400; letter-spacing: .04em; color: var(--muted); }
 .pk-card .pk-ch { display: flex; flex-wrap: wrap; gap: 0 6px; }
@@ -95,12 +95,12 @@
 .mach-loading .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
 .mach-loading.done { opacity: 0; visibility: hidden; }
 .mach-loading.err .bar { display: none; }
-#trcanvas, #carcanvas { opacity: 0; transition: opacity .6s; }
-#trcanvas.ready, #carcanvas.ready { opacity: 1; }
-#trcanvas:not(.ready) ~ .stage-labels, #carcanvas:not(.ready) ~ .stage-labels { visibility: hidden; }
+#trcanvas { opacity: 0; transition: opacity .6s; }
+#trcanvas.ready { opacity: 1; }
+#trcanvas:not(.ready) ~ .stage-labels { visibility: hidden; }
 .mach-skip { position: absolute; z-index: 10; left: 50%; bottom: 16px; transform: translateX(-50%); }
 .mach-skip[hidden] { display: none; }
-@media (prefers-reduced-motion: reduce) { #trcanvas, #carcanvas { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #trcanvas { transition: none; } }
 
 /* 說明欄頁首精簡（比照無人機面板）：章節收成一行可橫向捲動的小標籤；共用控制收進可摺疊的「顯示設定」，本節內容在第一屏 */
 .trlab aside.info .tr-ph { padding: 14px 24px 0; }
@@ -141,7 +141,7 @@
   /* 本節編號列（1.1 基礎 進階內容）縮成一行小字 */
   .trlab .step-body .step-kr { margin-bottom: 2px; }
   .trlab .step-body .step-kr .adv-tg { padding: 1px 8px; font-size: .7rem; }
-  /* 汽車頁首的章節列：和曳引機一樣緊湊 */
+  /* 頁首的章節列 */
   .trlab .tr-chap { margin-bottom: 4px; font-size: .82rem; }
   .trlab .stepper.tr-steps { padding-bottom: 8px; }
 }
@@ -223,7 +223,6 @@
 .flow-labels[hidden] { display: none; }
 .slab.fls { color: var(--ink); }
 .slab.fls i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--c); margin-right: 5px; vertical-align: 1px; }
-body[data-model="car"] #trflow { display: none; }
 @media (min-width: 861px) and (max-height: 720px) { .trlab .flow-lg { top: 136px; } }
 @media (max-width: 860px) {
   .flow-lg { left: auto; right: 8px; top: 92px; width: auto; padding: 0; border: 0; background: none; }
@@ -251,7 +250,7 @@ body[data-model="car"] #trflow { display: none; }
   .flow-lg .fl-v { width: 18px; height: 18px; }
   .trlab.open[data-sheet="full"] .flow-lg { display: none; }
 }
-@media (min-width: 861px) { .trlab #trlegend[hidden] ~ .flow-lg, .trlab #carlegend[hidden] ~ .flow-lg { left: auto; right: 16px; top: 20px; } }   /* 駕駛模式：目錄隱藏，流體圖例移到右上，不和左下的駕駛台重疊 */
+@media (min-width: 861px) { .trlab #trlegend[hidden] ~ .flow-lg { left: auto; right: 16px; top: 20px; } }   /* 駕駛模式：目錄隱藏，流體圖例移到右上，不和左下的駕駛台重疊 */
 /* 12/11 使用者：流體勾選單會遮擋模型 → 桌機也收成一顆「流體」鈕（同手機），點開才展開清單，清單可用 × 收起 */
 @media (min-width: 861px) {
   .flow-lg { width: auto; padding: 0; border: 0; background: none; }

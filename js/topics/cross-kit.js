@@ -1,11 +1,12 @@
 // 原理圖鑑｜Corolla Cross 頁：給各模型檔用的工具（kit）與外觀切換。介面說明見 docs/CROSS_API.md
 import * as THREE from 'three';
-import { SYS } from './cross-spec.js?v=1450';
-import { GROUPS, ANCHOR } from './cross-names.js?v=1450';
-import { block, turned, alongY, at, merge, tubeAlong } from './part-geo.js?v=1450';
+import { SYS as SYS0 } from './cross-spec.js?v=1460';
+import { GROUPS as GROUPS0, ANCHOR as ANCHOR0 } from './cross-names.js?v=1460';
+import { block, turned, alongY, at, merge, tubeAlong } from './part-geo.js?v=1460';
 
 const V = p => p && p.isVector3 ? p : new THREE.Vector3(...p);
-export function createKit(lab) {
+// 別的車（car86-lab.js）可以傳自己的系統色、群組與錨點
+export function createKit(lab, { SYS = SYS0, GROUPS = GROUPS0, ANCHOR = ANCHOR0 } = {}) {
   const root = new THREE.Group(), pool = new THREE.Group(), extra = new THREE.Group(), groups = {}, anchors = { ...ANCHOR }, flows = [], levels = []; lab.scene.add(root, extra);
   let onChange = () => {};
   const M = (g, color, { cut = false, op = 1, line = op === 1, hull } = {}) => { const m = lab.mesh(g, color, { cut, op, line, hull, parent: pool }); pool.remove(m); m.userData.base = { color, cut, op }; return m; };
@@ -35,15 +36,18 @@ export function createKit(lab) {
         for (const c of m.children) if (c.userData.line || !c.userData.base && c.isMesh) c.visible = on; }); }
     ghost.color.set(document.documentElement.dataset.mode === 'dark' ? '#c3ccd8' : '#8793a1'); lab.dirty(); }
 
+  // 模型晚載入、材質換過時重新登記；正在淡化的先還原，不然會把淡化的材質當成原本的
+  function forget() { root.traverse(m => { if (!m.isMesh) return; if (m.material === ghost && m.userData.real) m.material = m.userData.real; delete m.userData.real; }); }
+
   // ---------- 點零件 ----------
-  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); ray.layers.enable(1);   // 第 1 層：合併繪製時藏起來的原件（car86-batch.js）
   function pick(e) { const c = lab.renderer.domElement, r = c.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(ndc, lab.camera);
     for (const h of ray.intersectObject(root, true)) { let card = null, g = null, vis = true; for (let x = h.object; x && x !== root; x = x.parent) { if (!x.visible) vis = false; if (!card && x.userData.card) card = x.userData.card; if (x.userData.group) g = x; }
       if (!vis || !g || !g.userData.on || h.object.userData.line) continue; const G = GROUPS[g.name]; return { group: g.name, sys: G && G[0], ...(card || { t: G[1], en: G[2], d: G[3] }), obj: h.object, point: h.point }; }
     return null; }
 
   const kit = { THREE, M, group, name, flow, level, anchor, dirty: () => lab.dirty(), changed: () => onChange(), scene: root };
-  return { kit, root, extra, groups, anchors, flows, tubeLine, paint, pick, set onChange(f) { onChange = f; }, setAnchors: a => Object.assign(anchors, a || {}),
+  return { kit, root, extra, groups, anchors, flows, tubeLine, paint, forget, pick, set onChange(f) { onChange = f; }, setAnchors: a => Object.assign(anchors, a || {}),
     step(dt) { let mv = false; for (const f of flows) if (f.step(dt)) mv = mv || f.k !== 0; return mv; } };
 }
 

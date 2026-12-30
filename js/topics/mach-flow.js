@@ -10,11 +10,11 @@
 // - 圖例放在 3D 畫面左側；手機是右上的「流體」鈕，點開成 3D 畫面底部的小面板（說明欄打開時也可用）。
 //   圖例寫出目前流速依據的轉速；熄火時提示到 2.5 節起動（或直接按「起動」）。
 // - 流體網格掛 userData.pid（js/data/mach-parts.js 的 fl_*），零件點選（mach-pick.js）優先點到流體，點不到才點淡化的實體零件。
-// 定義（defs）由各模型提供：js/topics/tractor-flow.js、car-flow.js。座標是車身座標（掛在 root 底下）。
+// 定義（defs）由各模型提供：js/topics/tractor-flow.js。座標是車身座標（掛在 root 底下）。
 // 繪製順序：流體管（寫深度）→ 液體本體 → 液面與液面線 → 淡化零件（transparent、不寫深度，renderOrder 0），所以淡化零件不會把管子蓋成灰色，也不會互相 z-fighting。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as LOOK from './mach-look.js?v=1450';
+import * as LOOK from './mach-look.js?v=1460';
 
 const PULSE = 1.15;   // 光點間距（場景單位）
 const RO = { tube: -6, tubeDim: -7, body: -4, top: -3 };   // renderOrder（淡化零件是 0）

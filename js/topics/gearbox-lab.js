@@ -4,26 +4,27 @@
 // 1、2、4、5 步與汽車變速箱用 gear-geo.js 的漸開線齒輪；第 3 步與曳引機變速箱用 CAD 零件（tr-cad.js），齒數讀 tr-trb.js。
 // 轉動件都放在 axle()：群組已轉 90°，裡面的零件一律以本地 z 為軸（本地 z = 場景 x）。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1450';
-import * as G from './part-geo.js?v=1450';
-import { contactShadow } from './mach-light.js?v=1450';
-import { TEETH, RANGE, MAIN, SEL, GEAR_I, SLV } from './tr-trb.js?v=1450';
-import { GEAR_I as CAR_I, FINAL as CAR_F } from './car-drive.js?v=1450';
-import { loadDrivetrain } from './tr-cad.js?v=1450';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1460';
+import * as G from './part-geo.js?v=1460';
+import { contactShadow } from './mach-light.js?v=1460';
+import { TEETH, RANGE, MAIN, SEL, GEAR_I, SLV } from './tr-trb.js?v=1460';
+import { GEAR, FINAL as CAR_F } from './car86-names.js?v=1460';
+import { loadDrivetrain } from './tr-cad.js?v=1460';
 
 const TAU = Math.PI * 2, D = Math.PI / 180, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 const C = { in: '#f2a33a', out: '#5b8def', cnt: '#4dab8c', free: '#c9d1da', slv: '#e9c46a', rail: '#9a8fd0', dark: '#8b96a3', brass: '#d6a13b', force: '#e8590c', bad: '#e03131', tyre: '#3a3f47', cast: '#59616c', bed: '#aab4bf', st: '#c9d1da' };
 // ---------- 數值 ----------
 const Z1 = [[18, 42], [25, 35], [32, 28]], M1 = 0.1;                                              // 第 1 步三對齒輪（示例值），中心距都是 3.0
 const SY = { rc: 0.031, al: 7 * D, mu: 0.10, J: 0.02, n0: 2000 };                                  // 同步器：與曳引機 3.2 相同（估計值）
-const CARZ = { '1': [27, 61], '2': [32, 56], '3': [38, 50], '4': [44, 44], '5': [50, 38], R: [22, 47] }, MC = 3 / 44;   // 3D 用的齒數（示意）；數字顯示用公布的齒比
-const TR = { r: 0.66, fin: 24 }, CAR = { r: 0.32 };
+const CAR_I = Object.fromEntries(GEAR.map((g, i) => [i + 1, g]));                                  // AE86 的 T50 變速箱，同汽車 3.1
+const CARZ = { '1': [19, 69], '2': [29, 59], '3': [37, 51], '4': [44, 44], '5': [47, 41], R: [16, 50] }, MC = 3 / 44;   // 3D 用的齒數（示意）；數字顯示用公布的齒比
+const TR = { r: 0.66, fin: 24 }, CAR = { r: 0.289 };
 const s = { g1: 1, n1: 1500, way: 'dog', u: 0, nSh: 400, nIn: 900, p: 0, F: 300, ex: 0, lock: '1', view: '0', rail: [0, 0, 0], sel: 1, dir: 'R', zi: 22, mach: 'tr', rg: 'L', mg: '1', cg: '1', n6: 1500, play: true };
 
 const A = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
 const SRC = {
   kv: A('https://koneviesti.fi/en/konedata/traktorit/fiat-fiatagri/fiat-211r-513r', 'Koneviesti：Fiat 211R–513R') + '（312R：6 前進 2 倒檔、2–26 km/h）',
-  lambo: A('https://www.lambocars.com/countach-lp400-specs-performance/', 'lambocars：Countach LP400') + '（五個檔位的齒比、最終傳動比 4.091）',
+  ae: 'aeu86.org 規格頁：AE86 的五速手排（五個檔位的齒比、最終傳動比 4.300）',
   sync: A('https://www.firgelliauto.com/en-de/blogs/mechanisms/synchromesh', 'Firgelli：Synchromesh Mechanism') + '（換檔順序、錐角 6–7.5°、摩擦係數約 0.10、錐面扭矩的算法）',
   mga: A('https://mail.mgaguru.com/mgtech/gearbox/gt110b.htm', 'Gaylord，MGAguru：How the Interlock Arm Works') + '（撥叉軸、定位鋼珠；該車用互鎖臂，本頁畫的是鋼珠與插銷式）',
   own: '第 1、2、5 步的齒數與轉速為示例值；同步器尺寸與轉動慣量為估計值，與曳引機頁 3.2 相同',
@@ -60,16 +61,16 @@ const STEPS = [
       ${box(seg('gb-dir', '檔位', [['F', '前進'], ['N', '空檔'], ['R', '倒檔']]) + ctl('gb-zi', '惰輪齒數', 18, 32, 1))}
       ${res([['gb-ri', '倒檔齒輪比'], ['gb-way5', '輸出軸轉向']])}`,
     adv: { has: '進階：為什麼惰輪齒數會消掉', html: () => `<div class="fx"><span class="main">i = (z<sub>惰</sub> ÷ z<sub>1</sub>) × (z<sub>2</sub> ÷ z<sub>惰</sub>) = z<sub>2</sub> ÷ z<sub>1</sub></span></div><p class="small">主動輪 18 齒、從動輪 36 齒（示例值）。惰輪多一次嚙合，摩擦損失也多一次，而且它的齒兩面都受力。</p>` } },
-  { s: '檔位', t: '副變速與五速變速箱', prob: '曳引機最快檔是最慢檔的 8 倍，跑車在意的是換檔後引擎轉速別掉太多。同樣叫變速箱，排法差很多。', src: [SRC.kv, SRC.lambo, '曳引機齒數為推測（查無資料）；輪胎滾動半徑 0.66 m、0.32 m 為估計值；汽車變速箱的齒數與排列為示意', SRC.more],
+  { s: '檔位', t: '副變速與五速變速箱', prob: '曳引機最快檔是最慢檔的 8 倍，汽車在意的是換檔後引擎轉速別掉太多。同樣叫變速箱，排法差很多。', src: [SRC.kv, SRC.ae, '曳引機齒數為推測（查無資料）；輪胎滾動半徑 0.66 m、0.289 m 為估計值；汽車變速箱的齒數與排列為示意', SRC.more],
     html: () => `<div class="lab-seg cl-type"><div class="seg" id="gb-mc" role="group" aria-label="機種"><button type="button" data-v="tr">3 速 × 2 段</button><button type="button" data-v="car">五速</button></div></div><div id="gb-b6"></div>`,
-    adv: { has: '進階：各檔齒輪比', html: () => `<p class="small">曳引機 3 速乘 2 段的排列是照年代推測的，它在車上的位置見${go('machinery', 7, '曳引機 3.2')}。汽車的數字取自 Lamborghini Countach LP400，見${go('car', 8, '汽車 3.2')}；3D 的軸數與排列為示意，同步器以撥爪代替。</p><table class="steps tq-tab"><tr><th>曳引機</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr><tr><td>齒輪比（估計值）</td>${['1', '2', '3', '4', '5', '6'].map(g => `<td>${fmt(GEAR_I[g], 2)}</td>`).join('')}</tr></table><table class="steps tq-tab"><tr><th>汽車</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr><tr><td>齒輪比</td>${['1', '2', '3', '4', '5'].map(g => `<td>${fmt(CAR_I[g], 3)}</td>`).join('')}</tr></table><p class="small">之後還要經過差速器與最終減速：曳引機再除以 24（估計值），汽車除以 ${CAR_F}。汽車 4、5 檔小於 1，輸出軸轉得比輸入軸快，也就是<b>超速檔</b>（overdrive）。</p>` } },
+    adv: { has: '進階：各檔齒輪比', html: () => `<p class="small">曳引機 3 速乘 2 段的排列是照年代推測的，它在車上的位置見${go('machinery', 7, '曳引機 3.2')}。汽車的數字取自 1983 年的 AE86，見${go('car', 3.1, '汽車 3.1')}；3D 的軸數與排列為示意，同步器以撥爪代替。</p><table class="steps tq-tab"><tr><th>曳引機</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr><tr><td>齒輪比（估計值）</td>${['1', '2', '3', '4', '5', '6'].map(g => `<td>${fmt(GEAR_I[g], 2)}</td>`).join('')}</tr></table><table class="steps tq-tab"><tr><th>汽車</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr><tr><td>齒輪比</td>${['1', '2', '3', '4', '5'].map(g => `<td>${fmt(CAR_I[g], 3)}</td>`).join('')}</tr></table><p class="small">之後還要經過差速器與最終減速：曳引機再除以 24（估計值），汽車除以 ${CAR_F}。汽車的 5 檔小於 1，輸出軸轉得比輸入軸快，也就是<b>超速檔</b>（overdrive）。</p>` } },
 ];
 const B6 = {
   tr: () => `<p class="lead">曳引機用了一個省齒輪的辦法。前面先加一組<b>副變速</b>（range gear）選高速段或低速段，後面再接 1、2、3 檔，5 對齒輪湊出 6 個檔。動力從橘色的輸入軸下到綠色的副軸（countershaft），再回到上面藍色的主軸。</p>
     ${box(seg('gb-rg', '副變速', [['L', '低速段'], ['H', '高速段']]) + seg('gb-mg', '主變速', [['1', '1'], ['2', '2'], ['3', '3']]) + ctl('gb-n6', '引擎轉速', 750, 2200, 10))}
     ${cv('gb-cv6', '曳引機各檔車速與引擎轉速')}<p id="gb-say"></p>`,
-  car: () => `<p class="lead">一檔一檔往上按，看圖上那個點。相鄰兩檔只差 1.3 倍左右，換上去以後引擎轉速掉得不多，還留在有力的那一段。五對齒輪配三個套筒，每個檔都有同步器。</p>
-    ${box(seg('gb-cg', '檔位', [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']]) + ctl('gb-n6', '引擎轉速', 1000, 8000, 50))}
+  car: () => `<p class="lead">一檔一檔往上按，看圖上那個點。1 檔換 2 檔差 1.8 倍，往上差得愈來愈少，4 檔換 5 檔只有 1.2 倍，高速時換檔，引擎轉速掉得不多，還留在有力的那一段。五對齒輪配三個套筒，每個檔都有同步器。</p>
+    ${box(seg('gb-cg', '檔位', [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']]) + ctl('gb-n6', '引擎轉速', 1000, 7600, 50))}
     ${cv('gb-cv6', '汽車各檔車速與引擎轉速')}<p id="gb-say"></p>`,
 };
 
@@ -235,9 +236,9 @@ function init() {
     if (tr && cad) { const [r, m] = SEL[g], d = run * W(n) * 1.2, dc = d / RANGE[r]; stT.a += d; stT.c += dc; stT.m += dc / MAIN[m]; T.in.rotation.x = -stT.a; T.cnt.rotation.x = stT.c; T.main.rotation.x = -stT.m; T.f.inH.rotation.x = -stT.c * RANGE.H; T.f.inL.rotation.x = -stT.c * RANGE.L; for (const k of ['1', '2', '3']) T.f['m' + k].rotation.x = -stT.c / MAIN[k]; T.f.mR.rotation.x = stT.c / MAIN.R;
       const to = { sRg: SLV.sRg.to[r], s23: m === '1' ? SLV.s23.x : SLV.s23.to[m], s1R: m === '1' ? SLV.s1R.to['1'] : SLV.s1R.x }; for (const k in to) T.s[k].position.x = T.s[k].position.x ? lerp(T.s[k].position.x, to[k], EZ) : to[k]; for (const k in T.g) paint(T.g[k], k === 'in' + r ? C.in : k === 'm' + m ? C.out : C.free); LT.i.set(`輸入軸 <b>${fmt(n)}</b>`); LT.c.set(`副軸 <b>${fmt(n / RANGE[r])}</b>`); LT.o.set(`主軸 <b>${fmt(n / GEAR_I[g])} rpm</b>`); }
     if (!tr) { const t = [0, 0, 0], [j, d] = railOf[g]; t[j] = d; for (let i = 0; i < 3; i++) r4[i] = lerp(r4[i], t[i], EZ); carBox(run, n / 5, r4, false); }
-    lab.put('gb-v', `${fmt(v, 1)} km/h`); const I = tr ? GEAR_I : CAR_I, hi = L[L.length - 1], ix = L.indexOf(g), nx = L[ix + 1], nm = tr ? 2200 : 8000; lab.put('gb-sp', `${fmt(I['1'] / I[hi], 1)} 倍`);
+    lab.put('gb-v', `${fmt(v, 1)} km/h`); const I = tr ? GEAR_I : CAR_I, hi = L[L.length - 1], ix = L.indexOf(g), nx = L[ix + 1], nm = tr ? 2200 : 7600; lab.put('gb-sp', `${fmt(I['1'] / I[hi], 1)} 倍`);
     lab.put('gb-say', (tr ? `副變速 ${fmt(RANGE[s.rg], 2)} × 主變速 ${fmt(MAIN[s.mg], 2)} = ${fmt(I[g], 2)}，也就是 <b>${g} 檔</b>。` : '') + (nx ? `在 ${fmt(nm)} rpm 換到 ${nx} 檔，引擎會掉到 ${fmt(Math.round(nm * I[nx] / I[g] / 10) * 10)} rpm。` : '最高檔。'));
-    const xm = tr ? 25 : 320, ym = tr ? 2400 : 8500; plot(lab.q('gb-cv6'), { x: [0, xm], y: [0, ym], xt: tr ? [0, 5, 10, 15, 20, 25] : [0, 100, 200, 300], yt: tr ? [0, 1500, 2200] : [0, 4000, 8000], yl: '引擎 rpm', xl: '車速 km/h', s: L.map(k => ({ p: [[0, 0], [vOf(k, nm), nm]], c: k === g ? '#e8590c' : '#9aa5b1', w: k === g ? 3 : 1.6 })), dots: [[v, n, '#e8590c']] }); }
+    const xm = tr ? 25 : 240, ym = tr ? 2400 : 8500; plot(lab.q('gb-cv6'), { x: [0, xm], y: [0, ym], xt: tr ? [0, 5, 10, 15, 20, 25] : [0, 50, 100, 150, 200], yt: tr ? [0, 1500, 2200] : [0, 4000, 7600], yl: '引擎 rpm', xl: '車速 km/h', s: L.map(k => ({ p: [[0, 0], [vOf(k, nm), nm]], c: k === g ? '#e8590c' : '#9aa5b1', w: k === g ? 3 : 1.6 })), dots: [[v, n, '#e8590c']] }); }
   // 直接推套筒換檔：取離目前位置最近的檔（曳引機模型左右反過來放，場景 +x = 模型 −x）
   const pull6 = (obj, scale, opts) => { let x0 = 0, l0 = 0; lab.drag(obj, { on: () => lab.step === 5, cursor: 'ew-resize', start: p => { x0 = p.x; l0 = scale > 0 ? obj.position.z : obj.position.x; }, move: p => { const x = l0 + (p.x - x0) / scale, o = opts(); let b = null; for (const [q, f] of o) if (!b || Math.abs(q - x) < Math.abs(b[0] - x)) b = [q, f]; if (b) { b[1](); lab.sync(); } } }); };
   colC.forEach((c, j) => pull6(c, 1, () => [...KEYS.filter(k => k !== 'R' && railOf[k][0] === j).map(k => [SC[j] + railOf[k][1] * 0.25, () => { s.cg = k; }]), ...(railOf[s.cg][0] === j ? [] : [[SC[j], () => {}]])]));

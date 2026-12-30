@@ -47,3 +47,15 @@
 @media (max-width: 760px) { :is([data-view="diff"], [data-view="steering"], [data-view="friction"]) .eg-note { top: 4px; } }
 
 .lab-open { font-size: 1.04rem; line-height: 1.75; margin: 6px 0 10px; color: var(--ink); }
+
+/* 小目標：沒達成是空圈，達成變綠勾（car86-eng-text.js 等） */
+.lab-goal { display: flex; gap: 9px; align-items: flex-start; margin: 10px 0; padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px; font-size: .92rem; line-height: 1.55; }
+.lab-goal i { flex: none; width: 20px; height: 20px; margin-top: 1px; border: 2px solid var(--muted); border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: .72rem; font-weight: 700; }
+.lab-goal i.ok { background: #2f9e44; border-color: #2f9e44; color: #fff; } .lab-goal:has(i.ok) { border-color: #2f9e44; }
+/* 四缸各在哪個行程 */
+.e86-cyl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; }
+.e86-cyl div { border-left: 4px solid var(--c); padding: 3px 0 3px 8px; font-size: .86rem; line-height: 1.35; } .e86-cyl b { display: block; font-size: .78rem; color: var(--muted); font-weight: 500; }
+.e86-dial { display: block; width: 100%; max-width: 380px; margin: 6px 0; color: var(--muted); } .e86-dial text { font-size: 10px; fill: currentColor; text-anchor: middle; }
+/* 舊車與新車（carold-*.js） */
+.lab-l.co-old b { color: #a87a12; } .lab-l.co-new b { color: #1c64c4; } :root[data-mode="dark"] .lab-l.co-old b { color: #e6bf62; } :root[data-mode="dark"] .lab-l.co-new b { color: #7fb2f5; }
+.lab-l.co-la { font-weight: 600; } .lab-l.co-warn { background: #e8590c; color: #fff; } .co-bad { font-style: normal; color: #e8590c; }

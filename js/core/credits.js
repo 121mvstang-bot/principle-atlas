@@ -20,7 +20,7 @@
     <section><h3>3D 模型</h3><ul>
       <li>曳引機外觀：${A('https://sketchfab.com/3d-models/tracteur-fiat-someca-640-167ce586488e4cc3b495d6a527a901fd', 'Tracteur Fiat / Someca 640')}，作者 boitaloran，${BY4}。本站已分系統、剖切、減面並重新上色；引擎與傳動內部為依原廠規格建立的教學模型，不是實車內構。</li>
       <li>犁、旋耕機、割草機：本站自行設計的 CAD 零件（3D Builds），外形為示意，非特定廠牌機型。</li>
-      <li>汽車車殼：Sketchfab「1989 Lamborghini Countach 25th Anniversary」（Ddiaz Design）。開發期暫用，授權未確認，正式公開前會更換。V12 引擎與傳動為依公開規格建立的教學模型，不是實車內構。</li>
+      <li>汽車車殼：${A('https://sketchfab.com/3d-models/toyota-ae86-sprinter-trueno-zenki-a5737bf3cc9b4179a6e5ebe173ff70d9', 'Toyota AE86 Sprinter Trueno Zenki')}，作者 Martin Trafas，${BY4}。本站已分件、減面、移除字樣與車牌；引擎、傳動與底盤為本站依公開規格建立的教學模型，不是實車內構。</li>
       <li>引擎頁的單缸示範引擎：本站以 CAD 自行設計，外形與尺寸為教學用（推測），不是任何實機。</li>
       <li>無人機與各原理頁的其他 3D 模型由本站程式建立。</li>
       <li>無人機 11 相機與雲台：相機、三軸雲台、FPV 相機的 3D 模型與說明欄的相機預覽畫面，都由本站程式繪製（示意，非特定機型）。</li></ul></section>
@@ -29,7 +29,7 @@
       <p>以下照片取自 Wikimedia Commons；點照片放大時，下方也會顯示作者與授權。</p>
       <ul>${photos()}${TLH}</ul></section>
     <section><h3>數據來源</h3><p>各節的規格與文獻來源列在該節說明欄最下方的「來源」收合區。標「估計值」的數字是本站教學模型的假設，標「推測」的敘述尚未查到可靠來源。</p></section>
-    <section><h3>聲明</h3><p>本站為教學用途，非官方網站，與 Fiat、Someca、CNH Industrial、Automobili Lamborghini 及 Lamborghini Trattori 無關。</p></section></div>`;
+    <section><h3>聲明</h3><p>本站為教學用途，非官方網站，與 Fiat、Someca、CNH Industrial、Toyota 及 Lamborghini Trattori 無關。</p></section></div>`;
   const box = document.createElement('div'); box.className = 'toc credits'; box.id = 'credits'; box.hidden = true;
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', '來源與授權');
   document.body.appendChild(box);

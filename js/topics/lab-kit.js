@@ -7,12 +7,12 @@
 //   剖切：lab.mesh(…, { cut: true })，切掉的範圍由 lab.setCut([平面…]) 決定，切面自動補成淺紅色
 // firstVisit(view, init)：第一次進到這一頁才執行 init（建立 WebGL、模型），沒看過的頁不占繪圖資源
 // plot(canvas, {…})：說明欄的折線圖
-import { createGlow } from './grab.js?v=1450';
+import { createGlow } from './grab.js?v=1460';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1450';
-import { studioEnv, studioLights, lookMat, sectionMat } from './lab-look.js?v=1450';
-import { guardLoop } from './loop-guard.js?v=1450';
+import { limitZoom } from './zoom-limit.js?v=1460';
+import { studioEnv, studioLights, lookMat, sectionMat } from './lab-look.js?v=1460';
+import { guardLoop } from './loop-guard.js?v=1460';
 
 export const fmt = (x, d = 0) => (+x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 // 說明欄常用片段
@@ -24,7 +24,7 @@ export const gloss = rows => `<table class="gloss lab-gloss">${rows.map(([s, d])
 export const term = (id, t) => `<span class="term" data-hl="${id}" title="對應的控制">${t}</span>`;   // 內文提到可調的量：點了讓控制項亮一下
 
 export const prob = t => `<p class="lab-open">${t}</p>`;   // 每一小步的開頭：從讀者看得到的情況講起，不加標籤
-export { onFirstVisit as firstVisit } from '../core/first-visit.js?v=1450';
+export { onFirstVisit as firstVisit } from '../core/first-visit.js?v=1460';
 const C2D = { ink: '#17202b', muted: '#5b6573', line: '#e1e4e9' };
 // plot(canvas, { x: [最小, 最大], y: […], xt, yt: 刻度, xl, yl: 軸名, area: [[x0, x1, 顏色, 文字]], s: [{ p: [[x, y]…], c: 顏色, w, dash, fill 填滿多邊形的顏色（可以沒有 c） }], dots: [[x, y, 顏色]], v: 目前 x })
 export function plot(cv, { x, y, xt = [], yt = [], xl = '', yl = '', area = [], s = [], dots = [], v = null }) {

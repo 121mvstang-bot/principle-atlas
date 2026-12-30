@@ -1,0 +1,11 @@
+// 原理圖鑑｜汽車頁整車遠看時的合併繪製：不會動的零件依材質併成幾個大網格，原本的零件搬到第 1 層（不畫，但點零件查名稱還找得到）
+import * as THREE from 'three';
+export function createBatch(root, groups, re, skip) {
+  const B = new THREE.Group(); let L = null, on = false; B.visible = false; root.add(B);
+  function build() { for (const m of B.children) m.geometry.dispose(); B.clear(); L = []; const M = new Map(), inv = new THREE.Matrix4(), m4 = new THREE.Matrix4(), n3 = new THREE.Matrix3(), v = new THREE.Vector3(); root.updateWorldMatrix(true, true); inv.copy(root.matrixWorld).invert();
+    for (const [n, g] of Object.entries(groups)) if (re(n)) { const glass = n === 'body.shell';   // 車殼的大片（1,500 面以上）留給 smooth.js 個別簡化
+      g.traverseVisible(o => { if (!o.isMesh || o.isInstancedMesh || !o.geometry.attributes.position.count || skip(o)) return; const line = !!o.userData.line, t = o.material; if (glass && (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) > 4500) return; if ((t.transparent && !glass) || o.userData.keep || (t.side === THREE.BackSide && !line) || !o.geometry.attributes.normal) return; let k = M.get(t); if (!k) M.set(t, k = { p: [], n: [], c: false, line, ro: o.renderOrder, shell: glass }); if (o.castShadow) k.c = true; L.push(o);
+      const q = o.geometry, P = q.attributes.position, N = q.attributes.normal, ix = q.index, c = ix ? ix.count : P.count; m4.multiplyMatrices(inv, o.matrixWorld); n3.getNormalMatrix(m4); const flip = m4.determinant() < 0; for (let i = 0; i < c; i++) { const j = flip ? i - i % 3 + [0, 2, 1][i % 3] : i, a = ix ? ix.getX(j) : j; v.fromBufferAttribute(P, a).applyMatrix4(m4); k.p.push(v.x, v.y, v.z); v.fromBufferAttribute(N, a).applyMatrix3(n3).normalize(); k.n.push(v.x, v.y, v.z); } }); }
+    for (const [t, k] of M) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(k.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(k.n, 3)); const m = new THREE.Mesh(g, t); m.castShadow = k.c && !k.line; m.receiveShadow = !k.line; m.renderOrder = k.ro; m.userData.line = true; m.userData.noLod = !(k.shell && !k.line); m.raycast = () => {}; B.add(m); } }
+  return { set(v) { if (v === on) return; on = v; if (v && !L) build(); B.visible = v; for (const o of L || []) o.layers.set(v ? 1 : 0); }, drop() { if (on) this.set(false); L = null; }, get on() { return on; }, g: B };
+}

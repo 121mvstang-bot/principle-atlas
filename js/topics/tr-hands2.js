@@ -1,7 +1,7 @@
 // 原理圖鑑｜曳引機頁第 3–6 章：每一小步可以抓的零件與後果（機制在 tr-grab.js；第 2 章在 tr-hands.js）
 // HX 多用到：grip 台架車輪先停（手正在轉齒輪）、dW 手轉出來的車輪角、stopW 握住的半軸、ph 手轉液壓泵
 import * as THREE from 'three';
-import { HX } from './tr-hands.js?v=1450';
+import { HX } from './tr-hands.js?v=1460';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), R2D = 180 / Math.PI;
 
 export function restHands(H) {

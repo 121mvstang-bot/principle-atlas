@@ -4,43 +4,43 @@
 // 3D 引擎的活塞、連桿、曲軸尺寸沿用原本的模型比例（GEO），不跟著 ENG 縮小。
 // 3D 引擎內部依這組尺寸換算；連桿長 180 mm 為估計值（原廠未公開），選這個長度讓活塞上死點不穿出缸體頂面（和缸頭、缸套幾何相容）。
 import * as THREE from 'three';
-import { guardLoop } from './loop-guard.js?v=1450';
+import { guardLoop } from './loop-guard.js?v=1460';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { LIFT as TM_LIFT, loadTractor, UNIT, buildLeftSide, THR, INJ_WIN, HYDP, HROD, SBOX } from './tractor-model.js?v=1450';
-import * as DT from './tractor-drive.js?v=1450';
-import * as TRC from './tr-trc.js?v=1450';   // 12/22 trc：3.3 差速器、3.4 最終減速與煞車、3.6 PTO 的零件細節與小步
-import { loadDrivetrain, loadEngine, applyCad } from './tr-cad.js?v=1450';   // 12/22：傳動系 CAD 零件（資料和模型一起延後載入）
-import { loadMisc } from './tr-cad.js?v=1450';
-import { MISC_STEPS, prepare as prepMisc, kit as miscKit } from './tr-misc.js?v=1450';   // 12/22：PTO、鼓煞、液壓、轉向 CAD 零件（畫面出來後才下載）
-import * as TL from './tractor-tools.js?v=1450';
-import * as FD from './tractor-field.js?v=1450';   // 駕駛模式的田區場景與作業效果
-import { createQuality } from './drive-quality.js?v=1450';   // 駕駛模式的自動畫質
-import { createLight } from './drive-light.js?v=1450';   // 駕駛模式的曳引機輕量版（合併、簡化、剔除看不到的零件）
-import * as LOOK from './mach-look.js?v=1450';   // 分色／實際外觀切換（和汽車共用）
-import * as MP from './mach-pick.js?v=1450';     // 零件點選與零件介紹面板（和汽車共用）
-import * as MI from './mach-intro.js?v=1450';    // 讀取進度、就緒淡入、開場運鏡（和汽車共用）
-import * as ML from './mach-light.js?v=1450';   // 12/11：均勻打光、地面陰影
-import * as MS from './mach-settings.js?v=1450';   // 12/10：「顯示設定」浮動面板（和汽車共用）
-import * as MO from './mach-orbit.js?v=1450';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和汽車共用）
-import * as MT from './mach-tour.js?v=1450';     // 12/11：「自動講解」播放器（和汽車共用）
-import * as TT from './tractor-tour.js?v=1450';  // 曳引機的講解腳本（先做 1.1、1.2）
-import { tractorFlow } from './tractor-flow.js?v=1450';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、液壓油、齒輪油
-import { createTrbSteps } from './tr-trb-steps.js?v=1450';   // 12/22 幫手 trb：3.1 離合器、3.2 變速箱小步
-import { createSteerPedal } from './tr-tre.js?v=1450';   // 12/22 幫手 tre：5.1 轉向、5.2 踏板的小步與 3D 補件
-import { createTyreLab } from './tr-trf.js?v=1450';   // 12/22 幫手 trf：6.1 車輪與輪胎的小步與 3D 補件（土槽、配重、輪距、氣嘴）
-import { createHydDetail, VALVE } from './tr-trd.js?v=1450';   // 12/22 幫手 trd：4.1–4.3 的小步、齒輪泵剖面、控制閥與釋壓閥、油缸細節
-import * as TRA from './tr-tra.js?v=1450';   // 12/22 幫手 tra：2.4 水泵／節溫器剖面、2.5 起動馬達剖面
-import { createEngineSteps } from './engine-steps.js?v=1450';   // 12/11：2.1、2.2 一步一步組引擎（小步、拖桿、p–V 圖）；精細引擎模型在 engine-detail.js（進入第 2 章才載入）
-import { createTrCheck } from './tr-check.js?v=1450';   // 1.3 五油三水
-import { createFuelSteps } from './tr-fuel.js?v=1450';   // 2.3 跟著柴油走的小步
-import { createGrab } from './tr-grab.js?v=1450';   // 12/25：3D 裡直接抓零件
-import { HX, engineHands } from './tr-hands.js?v=1450';
-import { restHands } from './tr-hands2.js?v=1450';
+import { LIFT as TM_LIFT, loadTractor, UNIT, buildLeftSide, THR, INJ_WIN, HYDP, HROD, SBOX } from './tractor-model.js?v=1460';
+import * as DT from './tractor-drive.js?v=1460';
+import * as TRC from './tr-trc.js?v=1460';   // 12/22 trc：3.3 差速器、3.4 最終減速與煞車、3.6 PTO 的零件細節與小步
+import { loadDrivetrain, loadEngine, applyCad } from './tr-cad.js?v=1460';   // 12/22：傳動系 CAD 零件（資料和模型一起延後載入）
+import { loadMisc } from './tr-cad.js?v=1460';
+import { MISC_STEPS, prepare as prepMisc, kit as miscKit } from './tr-misc.js?v=1460';   // 12/22：PTO、鼓煞、液壓、轉向 CAD 零件（畫面出來後才下載）
+import * as TL from './tractor-tools.js?v=1460';
+import * as FD from './tractor-field.js?v=1460';   // 駕駛模式的田區場景與作業效果
+import { createQuality } from './drive-quality.js?v=1460';   // 駕駛模式的自動畫質
+import { createLight } from './drive-light.js?v=1460';   // 駕駛模式的曳引機輕量版（合併、簡化、剔除看不到的零件）
+import * as LOOK from './mach-look.js?v=1460';   // 分色／實際外觀切換（和汽車共用）
+import * as MP from './mach-pick.js?v=1460';     // 零件點選與零件介紹面板（和汽車共用）
+import * as MI from './mach-intro.js?v=1460';    // 讀取進度、就緒淡入、開場運鏡（和汽車共用）
+import * as ML from './mach-light.js?v=1460';   // 12/11：均勻打光、地面陰影
+import * as MS from './mach-settings.js?v=1460';   // 12/10：「顯示設定」浮動面板（和汽車共用）
+import * as MO from './mach-orbit.js?v=1460';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和汽車共用）
+import * as MT from './mach-tour.js?v=1460';     // 12/11：「自動講解」播放器（和汽車共用）
+import * as TT from './tractor-tour.js?v=1460';  // 曳引機的講解腳本（先做 1.1、1.2）
+import { tractorFlow } from './tractor-flow.js?v=1460';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、液壓油、齒輪油
+import { createTrbSteps } from './tr-trb-steps.js?v=1460';   // 12/22 幫手 trb：3.1 離合器、3.2 變速箱小步
+import { createSteerPedal } from './tr-tre.js?v=1460';   // 12/22 幫手 tre：5.1 轉向、5.2 踏板的小步與 3D 補件
+import { createTyreLab } from './tr-trf.js?v=1460';   // 12/22 幫手 trf：6.1 車輪與輪胎的小步與 3D 補件（土槽、配重、輪距、氣嘴）
+import { createHydDetail, VALVE } from './tr-trd.js?v=1460';   // 12/22 幫手 trd：4.1–4.3 的小步、齒輪泵剖面、控制閥與釋壓閥、油缸細節
+import * as TRA from './tr-tra.js?v=1460';   // 12/22 幫手 tra：2.4 水泵／節溫器剖面、2.5 起動馬達剖面
+import { createEngineSteps } from './engine-steps.js?v=1460';   // 12/11：2.1、2.2 一步一步組引擎（小步、拖桿、p–V 圖）；精細引擎模型在 engine-detail.js（進入第 2 章才載入）
+import { createTrCheck } from './tr-check.js?v=1460';   // 1.3 五油三水
+import { createFuelSteps } from './tr-fuel.js?v=1460';   // 2.3 跟著柴油走的小步
+import { createGrab } from './tr-grab.js?v=1460';   // 12/25：3D 裡直接抓零件
+import { HX, engineHands } from './tr-hands.js?v=1460';
+import { restHands } from './tr-hands2.js?v=1460';
 
 const $ = id => document.getElementById(id);
 const canvas = $('trcanvas'), stage = canvas.parentElement, info = $('trinfo');
-const active = () => document.body.dataset.view === 'machinery' && document.body.dataset.model !== 'car';   // 同一頁切到汽車（#car）時暫停
+const active = () => document.body.dataset.view === 'machinery';
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TAU = Math.PI * 2, D2R = Math.PI / 180;
 
@@ -1683,7 +1683,7 @@ function groupPumpOld() {
 function loadDE() { if (DE || deLoading) return; deLoading = true;
     // CAD 零件（約 700 KB）和模組同時下載；失敗或 20 秒內沒到就用 engine-detail.js 的程序幾何。這段時間畫面留在簡化引擎
     const eng = Promise.race([loadEngine(), new Promise((_, no) => setTimeout(() => no(new Error('逾時')), 20000))]).catch(e => { console.warn('引擎 CAD 載入失敗，改用程序幾何', e); return null; });
-    Promise.all([import('./engine-detail.js?v=1450'), eng]).then(([m, eng]) => {
+    Promise.all([import('./engine-detail.js?v=1460'), eng]).then(([m, eng]) => {
       const ctx = { M, P, toon, hullGeo: g => hullGeoOf(g), CR, CYL_X, DECK, HEAD_TOP, CAM, ROCK, FLY_X, FLY_R, PIN, OFF, VT, UNIT, gas, spray, cad: model.cad, cr: () => LAB.cr, cutOn: () => ts.cut && !ts.drive, injAdv: () => INJ.start, showPre: () => ts.open && !ts.drive && ts.step === 3 && ES.state.sub[3] === 2,
         coverOn: () => { const it = (bySys.engacc || []).find(x => x.mesh.userData.key === 'engine_acc'); return !!it && it.mesh.visible && it.mesh.material !== ghostMat && it.mesh.material !== ghostCut && !LOOK.isFlowGhost(it.mesh.material); },
         isGhost: mat => mat === ghostMat || mat === ghostCut || LOOK.isFlowGhost(mat) || !!(ORB && ORB.isFade(mat)) };
@@ -1867,7 +1867,7 @@ const STEPS = [
       <li><figure>${TLP.fordson.img}</figure><b>1917</b><span>Ford 開始大量生產 Fordson。它沒有車架，引擎、變速箱和後橋的殼體鎖在一起，直接撐住整台車。價格跟著大降，1923 年約占美國市場 77%。照片是修復過的 Model F。</span>${TLP.fordson.cr}</li>
       <li><figure>${TLP.fiat.img}</figure><b>1918</b><span>Fiat 的第一台曳引機 702 上市，30 hp。1932 年生產線搬到義大利的 Modena。</span>${TLP.fiat.cr}</li>
       <li><figure>${TLP.hitch.img}</figure><b>1926–1939</b><span>Harry Ferguson 發展出三點懸吊和牽引力控制（draft control），1939 年用在 Ford-Ferguson 9N 上。專利到期以後，各家都照著做，成了業界標準（${gl(17, '4.3')}）。照片是 1941 年的 9N。</span>${TLP.hitch.cr}</li>
-      <li><figure>${TLP.lambo.img}</figure><b>1948</b><span>Ferruccio Lamborghini 在義大利 Cento 開了曳引機公司 Lamborghini Trattori，跑車公司是 1963 年才另外成立的（<a href="#car" data-goto="car:15">汽車 1.1</a>）。照片是 1956 年的早期機型 DL25。</span>${TLP.lambo.cr}</li>
+      <li><figure>${TLP.lambo.img}</figure><b>1948</b><span>Ferruccio Lamborghini 在義大利 Cento 開了曳引機公司 Lamborghini Trattori，跑車公司是 1963 年才另外成立的。照片是 1956 年的早期機型 DL25。</span>${TLP.lambo.cr}</li>
       <li><figure><img src="img/photos/tractor/full-front.jpg" alt="實驗室的 Fiat 311R 教具正面" loading="lazy"></figure><b>1950 年代後期</b><span>Fiat 在 Modena 生產小型的 311R，約 30 hp，排在 25R 和 312R 中間。實驗室的教具是這一型（${gl(0, '1.2 本機')}）。</span><small class="tl-cr">照片：本站實驗室教具（2026-11-25 拍攝）</small></li>
       <li><figure>${TLP.rops.img}</figure><b>現在</b><span>新的曳引機都配防翻架（roll-over protective structure, ROPS）和安全帶。在美國，翻車是農場最致命的一種事故，兩樣一起用，估計可以避免 99% 的翻車死亡或重傷（${WK.psu}）。照片裡座椅後面那支可以折下來的架子，就是防翻架。</span>${TLP.rops.cr}</li></ol></li></ul>
     <ul class="simple small"><li>曳引機的英文 tractor 來自拉丁文 trahere，意思是「拉」。</li><li>歷史照片取自 Wikimedia Commons（公有領域或 CC 授權），直接載入原站縮圖。拍的是同型的保存車，和文中提到的不是同一台。</li>

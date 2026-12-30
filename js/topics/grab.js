@@ -3,7 +3,7 @@
 // createGrab：任何視角都順手的拖曳，拖曳量用畫面上的投影換算；把手旁有箭頭與提示。用法見 cross-play.js
 // add({ on, objs, kind: 'rot'｜'lin'｜'press', at, dir, r 箭頭大小, pad 加大可點範圍, tip, start, move(差量, 總量), end(總量) })
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1440';
+import * as PG from './part-geo.js?v=1450';
 const V = (...p) => new THREE.Vector3(...p), HOT = '#ff7a1a';
 const cone = PG.merge(new THREE.ConeGeometry(0.17, 0.36, 18).translate(0, 0.18, 0)), linG = PG.merge([1, -1].map(s => PG.merge(new THREE.CylinderGeometry(0.055, 0.055, 0.5, 12).translate(0, 0.45 * 1, 0), cone.clone().translate(0, 0.7, 0)).rotateX(s > 0 ? 0 : Math.PI)));
 const rotG = PG.merge([1, -1].map(s => PG.merge(new THREE.TorusGeometry(1, 0.05, 8, 18, 0.62).rotateX(-Math.PI / 2), cone.clone().rotateX(-Math.PI / 2).translate(1, 0, 0).rotateY(0.62)).rotateY(s > 0 ? 0.2 : 0).applyMatrix4(new THREE.Matrix4().makeScale(1, 1, s))));   // 繞 +y 的雙向弧形箭頭

@@ -1,8 +1,8 @@
 // 原理圖鑑｜Corolla Cross 1.3 行車前檢查（五油三水）：機油尺、雨刷水箱、檢查點的圈，和「少了會怎樣」的三個剖開示意
 // 機油尺照實際順序：拔出（油痕被抹花，不準）→ 擦乾 → 插到底 → 再拔（油痕＝油面）。兩刻度之間 1.5 L 是估計值
 import * as THREE from 'three';
-import { tank } from './cross-kit.js?v=1440';
-import { merge, at, alongY, turned, tubeAlong, block, tube, rod, spring } from './part-geo.js?v=1440';
+import { tank } from './cross-kit.js?v=1450';
+import { merge, at, alongY, turned, tubeAlong, block, tube, rod, spring } from './part-geo.js?v=1450';
 
 export const ITEMS = [   // k：1 自己查、2 保養廠查、0 這台沒有
   { g: 0, t: '機油', k: 1, a: ['eng.dip'], d: '引擎旁邊有一支帶黃色拉環的油尺，拔出來就看得到油痕。換油連濾芯約 4.2 公升。' },

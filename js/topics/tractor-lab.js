@@ -4,38 +4,39 @@
 // 3D 引擎的活塞、連桿、曲軸尺寸沿用原本的模型比例（GEO），不跟著 ENG 縮小。
 // 3D 引擎內部依這組尺寸換算；連桿長 180 mm 為估計值（原廠未公開），選這個長度讓活塞上死點不穿出缸體頂面（和缸頭、缸套幾何相容）。
 import * as THREE from 'three';
-import { guardLoop } from './loop-guard.js?v=1440';
+import { guardLoop } from './loop-guard.js?v=1450';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { LIFT as TM_LIFT, loadTractor, UNIT, buildLeftSide, THR, INJ_WIN, HYDP, HROD, SBOX } from './tractor-model.js?v=1440';
-import * as DT from './tractor-drive.js?v=1440';
-import * as TRC from './tr-trc.js?v=1440';   // 12/22 trc：3.3 差速器、3.4 最終減速與煞車、3.6 PTO 的零件細節與小步
-import { loadDrivetrain, loadEngine, applyCad } from './tr-cad.js?v=1440';   // 12/22：傳動系 CAD 零件（資料和模型一起延後載入）
-import { loadMisc } from './tr-cad.js?v=1440';
-import { MISC_STEPS, prepare as prepMisc, kit as miscKit } from './tr-misc.js?v=1440';   // 12/22：PTO、鼓煞、液壓、轉向 CAD 零件（畫面出來後才下載）
-import * as TL from './tractor-tools.js?v=1440';
-import * as FD from './tractor-field.js?v=1440';   // 駕駛模式的田區場景與作業效果
-import { createQuality } from './drive-quality.js?v=1440';   // 駕駛模式的自動畫質
-import { createLight } from './drive-light.js?v=1440';   // 駕駛模式的曳引機輕量版（合併、簡化、剔除看不到的零件）
-import * as LOOK from './mach-look.js?v=1440';   // 分色／實際外觀切換（和汽車共用）
-import * as MP from './mach-pick.js?v=1440';     // 零件點選與零件介紹面板（和汽車共用）
-import * as MI from './mach-intro.js?v=1440';    // 讀取進度、就緒淡入、開場運鏡（和汽車共用）
-import * as ML from './mach-light.js?v=1440';   // 12/11：均勻打光、地面陰影
-import * as MS from './mach-settings.js?v=1440';   // 12/10：「顯示設定」浮動面板（和汽車共用）
-import * as MO from './mach-orbit.js?v=1440';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和汽車共用）
-import * as MT from './mach-tour.js?v=1440';     // 12/11：「自動講解」播放器（和汽車共用）
-import * as TT from './tractor-tour.js?v=1440';  // 曳引機的講解腳本（先做 1.1、1.2）
-import { tractorFlow } from './tractor-flow.js?v=1440';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、液壓油、齒輪油
-import { createTrbSteps } from './tr-trb-steps.js?v=1440';   // 12/22 幫手 trb：3.1 離合器、3.2 變速箱小步
-import { createSteerPedal } from './tr-tre.js?v=1440';   // 12/22 幫手 tre：5.1 轉向、5.2 踏板的小步與 3D 補件
-import { createTyreLab } from './tr-trf.js?v=1440';   // 12/22 幫手 trf：6.1 車輪與輪胎的小步與 3D 補件（土槽、配重、輪距、氣嘴）
-import { createHydDetail, VALVE } from './tr-trd.js?v=1440';   // 12/22 幫手 trd：4.1–4.3 的小步、齒輪泵剖面、控制閥與釋壓閥、油缸細節
-import * as TRA from './tr-tra.js?v=1440';   // 12/22 幫手 tra：2.4 水泵／節溫器剖面、2.5 起動馬達剖面
-import { createEngineSteps } from './engine-steps.js?v=1440';   // 12/11：2.1、2.2 一步一步組引擎（小步、拖桿、p–V 圖）；精細引擎模型在 engine-detail.js（進入第 2 章才載入）
-import { createTrCheck } from './tr-check.js?v=1440';   // 1.3 五油三水
-import { createFuelSteps } from './tr-fuel.js?v=1440';   // 2.3 跟著柴油走的小步
-import { createGrab } from './tr-grab.js?v=1440';   // 12/25：3D 裡直接抓零件
-import { HX, engineHands } from './tr-hands.js?v=1440';
+import { LIFT as TM_LIFT, loadTractor, UNIT, buildLeftSide, THR, INJ_WIN, HYDP, HROD, SBOX } from './tractor-model.js?v=1450';
+import * as DT from './tractor-drive.js?v=1450';
+import * as TRC from './tr-trc.js?v=1450';   // 12/22 trc：3.3 差速器、3.4 最終減速與煞車、3.6 PTO 的零件細節與小步
+import { loadDrivetrain, loadEngine, applyCad } from './tr-cad.js?v=1450';   // 12/22：傳動系 CAD 零件（資料和模型一起延後載入）
+import { loadMisc } from './tr-cad.js?v=1450';
+import { MISC_STEPS, prepare as prepMisc, kit as miscKit } from './tr-misc.js?v=1450';   // 12/22：PTO、鼓煞、液壓、轉向 CAD 零件（畫面出來後才下載）
+import * as TL from './tractor-tools.js?v=1450';
+import * as FD from './tractor-field.js?v=1450';   // 駕駛模式的田區場景與作業效果
+import { createQuality } from './drive-quality.js?v=1450';   // 駕駛模式的自動畫質
+import { createLight } from './drive-light.js?v=1450';   // 駕駛模式的曳引機輕量版（合併、簡化、剔除看不到的零件）
+import * as LOOK from './mach-look.js?v=1450';   // 分色／實際外觀切換（和汽車共用）
+import * as MP from './mach-pick.js?v=1450';     // 零件點選與零件介紹面板（和汽車共用）
+import * as MI from './mach-intro.js?v=1450';    // 讀取進度、就緒淡入、開場運鏡（和汽車共用）
+import * as ML from './mach-light.js?v=1450';   // 12/11：均勻打光、地面陰影
+import * as MS from './mach-settings.js?v=1450';   // 12/10：「顯示設定」浮動面板（和汽車共用）
+import * as MO from './mach-orbit.js?v=1450';    // 可改的旋轉中心：雙擊零件、遮擋淡出（和汽車共用）
+import * as MT from './mach-tour.js?v=1450';     // 12/11：「自動講解」播放器（和汽車共用）
+import * as TT from './tractor-tour.js?v=1450';  // 曳引機的講解腳本（先做 1.1、1.2）
+import { tractorFlow } from './tractor-flow.js?v=1450';   // 「流體」外觀：燃油、進排氣、冷卻水、機油、液壓油、齒輪油
+import { createTrbSteps } from './tr-trb-steps.js?v=1450';   // 12/22 幫手 trb：3.1 離合器、3.2 變速箱小步
+import { createSteerPedal } from './tr-tre.js?v=1450';   // 12/22 幫手 tre：5.1 轉向、5.2 踏板的小步與 3D 補件
+import { createTyreLab } from './tr-trf.js?v=1450';   // 12/22 幫手 trf：6.1 車輪與輪胎的小步與 3D 補件（土槽、配重、輪距、氣嘴）
+import { createHydDetail, VALVE } from './tr-trd.js?v=1450';   // 12/22 幫手 trd：4.1–4.3 的小步、齒輪泵剖面、控制閥與釋壓閥、油缸細節
+import * as TRA from './tr-tra.js?v=1450';   // 12/22 幫手 tra：2.4 水泵／節溫器剖面、2.5 起動馬達剖面
+import { createEngineSteps } from './engine-steps.js?v=1450';   // 12/11：2.1、2.2 一步一步組引擎（小步、拖桿、p–V 圖）；精細引擎模型在 engine-detail.js（進入第 2 章才載入）
+import { createTrCheck } from './tr-check.js?v=1450';   // 1.3 五油三水
+import { createFuelSteps } from './tr-fuel.js?v=1450';   // 2.3 跟著柴油走的小步
+import { createGrab } from './tr-grab.js?v=1450';   // 12/25：3D 裡直接抓零件
+import { HX, engineHands } from './tr-hands.js?v=1450';
+import { restHands } from './tr-hands2.js?v=1450';
 
 const $ = id => document.getElementById(id);
 const canvas = $('trcanvas'), stage = canvas.parentElement, info = $('trinfo');
@@ -602,8 +603,8 @@ function driveTrain(dt) {
   const dts = reduceMotion ? 0 : dt * ts.sf, w = VEH.rRear, B = B_REAR, yaw = dv.yaw || 0;
   // 台架模擬（說明欄的檔位、轉彎半徑、煞車、差速鎖控制）：左右輪速度由 bench() 給，車子不動；其餘情況由駕駛模型的車速與偏航率算
   const Bn = bench(), gear = Bn ? Bn.gear : dv.gear, lockOn = Bn ? !!Bn.lock : dv.lock;
-  const yw = dv.lock ? 0 : yaw, vL = Bn ? Bn.vL : dv.v - yw * B / 2, vR = Bn ? Bn.vR : dv.v + yw * B / 2, vM = (vL + vR) / 2;
-  da.aWL -= vL / w * dts; da.aWR -= vR / w * dts; da.bench = !!Bn;
+  const yw = dv.lock ? 0 : yaw, gp = HX.grip && Bn ? 0 : 1, vL = gp * (Bn ? Bn.vL : dv.v - yw * B / 2), vR = gp * (Bn ? Bn.vR : dv.v + yw * B / 2), vM = (vL + vR) / 2;
+  da.aWL -= vL / w * dts; da.aWR -= vR / w * dts; da.bench = !!Bn; if (HX.dW) { da.aWL += HX.dW; da.aWR += HX.dW; HX.dW = 0; }   // dW：手轉齒輪（tr-hands2.js）
   const { aHL, aHR, aMain } = DT.chain(da.aWL, da.aWR), dMain = aMain - da.mainPrev; da.mainPrev = aMain;
   const dEng = ts.rpm / 60 * TAU * dts; da.aEng += dEng;
   const clLab = !ts.drive && ts.open && ts.step === 6 ? DT.clampK(LAB.clPed) : 1;   // 12/22 trb：自由行程 15%，55% 完全分離（估計值）   // 3.1 的踏板行程：踩到 60% 時壓板完全退開（估計值）
@@ -1185,7 +1186,8 @@ function hydraulics(dt, poseOnly) {
   oil.material.color.set(up && run ? '#ff8c1a' : '#d08a20');
   // 油管內的油流（只在 4.1、4.2 說明欄打開時顯示）：泵在轉就一直送油（中立時經開中心閥流回殼內），所以兩支管都在流；舉升時壓力管的油珠變紅、變大
   const showF = !ts.drive && ts.open && (ts.step === 16 || ts.step === 10) && !(FLW && FLW.on);   // 流體外觀已有液壓油管的光點：不再疊 4.1／4.2 的油珠
-  if (!poseOnly && run) FLOW.ph = (FLOW.ph + dt * 0.12 * ts.rpm / 2400) % 1;
+  if (HX.ph) { FLOW.ph = (FLOW.ph + HX.ph) % 1; HX.ph = 0; }
+  if (!poseOnly && run && !HX.gripP) FLOW.ph = (FLOW.ph + dt * 0.12 * ts.rpm / 2400) % 1;
   const hi = up && run && !HY.blocked;
   for (const f of FLOW.beads) {
     f.b.visible = showF; if (!showF) continue;
@@ -1471,6 +1473,7 @@ function bench() {
   const run = ts.run && ts.crankT <= 0;
   if (ts.step === 8) { const v = LAB.bv / 3.6, y = LAB.bR >= 40 ? 0 : v / LAB.bR, B = B_REAR;   // 半徑拉到最大（40 m）＝直行
     if (LAB.dMode === 'slip') return { vL: 2 * v, vR: 0, gear: '2', yaw: 0 };   // 3.3 小步 4：左輪懸空打滑（開放式差速器：左輪 2 倍殼速、右輪停）
+    if (HX.stopW) return { vL: HX.stopW === 'L' ? 0 : 2 * v, vR: HX.stopW === 'R' ? 0 : 2 * v, gear: '2', yaw: 0 };   // 手握住一邊的半軸
     return { vL: v - y * B / 2, vR: v + y * B / 2, gear: '2', yaw: y }; }
   if (ts.step === 12 && SP) { const sb = SP.bench(run); if (sb) return sb; }   // 5.2 小步 1–3（離合器、煞車、手操縱）；小步 4 差速鎖用下面的情境
   if (ts.step === 12) { const v = run ? vAt('1', ts.rpm) / 3.6 : 0, s = dlCalc(); return { vL: v * s.kL, vR: v * s.kR, gear: '1', lock: LAB.dl === 'lock' }; }
@@ -1680,7 +1683,7 @@ function groupPumpOld() {
 function loadDE() { if (DE || deLoading) return; deLoading = true;
     // CAD 零件（約 700 KB）和模組同時下載；失敗或 20 秒內沒到就用 engine-detail.js 的程序幾何。這段時間畫面留在簡化引擎
     const eng = Promise.race([loadEngine(), new Promise((_, no) => setTimeout(() => no(new Error('逾時')), 20000))]).catch(e => { console.warn('引擎 CAD 載入失敗，改用程序幾何', e); return null; });
-    Promise.all([import('./engine-detail.js?v=1440'), eng]).then(([m, eng]) => {
+    Promise.all([import('./engine-detail.js?v=1450'), eng]).then(([m, eng]) => {
       const ctx = { M, P, toon, hullGeo: g => hullGeoOf(g), CR, CYL_X, DECK, HEAD_TOP, CAM, ROCK, FLY_X, FLY_R, PIN, OFF, VT, UNIT, gas, spray, cad: model.cad, cr: () => LAB.cr, cutOn: () => ts.cut && !ts.drive, injAdv: () => INJ.start, showPre: () => ts.open && !ts.drive && ts.step === 3 && ES.state.sub[3] === 2,
         coverOn: () => { const it = (bySys.engacc || []).find(x => x.mesh.userData.key === 'engine_acc'); return !!it && it.mesh.visible && it.mesh.material !== ghostMat && it.mesh.material !== ghostCut && !LOOK.isFlowGhost(it.mesh.material); },
         isGhost: mat => mat === ghostMat || mat === ghostCut || LOOK.isFlowGhost(mat) || !!(ORB && ORB.isFade(mat)) };
@@ -1700,14 +1703,19 @@ function engSwap(dt) {
   if (was <= 0.5 && DE.mix > 0.5 && ES.cur != null) ES.enter(ES.cur);   // 精細引擎出現：小步的高亮、平衡重、正時偏差套到新模型
   return f;
 }
-const TCK = createTrCheck({ THREE, P, info, q, camera, reduce: reduceMotion, here: () => !!(ts.open && !ts.drive && ts.step === 20), iso: f => { ts.iso = f; applyFocus(); }, fly: s => flyShot(s), markDirty: () => markDirty() });
-TRD = createHydDetail({ THREE, M, hyd, HYDP, HK, HY, pist, q, fmt, info, goShot: () => { applyFocus(); goShot(); }, mergeGeometries, liftGeo, VEH, plowDraft: TL.TOOLS.plow.draft, ui: () => ({ ctl, labSeg, labRpm, res }), hasTool: () => !!toolSoon(), tool: (k, only) => { if (LAB.tool === 'none' || (only && LAB.tool !== k)) { LAB.tool = k; toolQ = true; labApply(); toolQ = false; } },
+const TCK = createTrCheck({ M, THREE, P, info, q, camera, reduce: reduceMotion, here: () => !!(ts.open && !ts.drive && ts.step === 20), iso: f => { ts.iso = f; applyFocus(); }, fly: s => flyShot(s), markDirty: () => markDirty() });
+TRD = createHydDetail({ spin: () => HX.gripP || HX.pg ? { d: (() => { const d = HX.pg || 0; HX.pg = 0; return d; })() } : null, THREE, M, hyd, HYDP, HK, HY, pist, q, fmt, info, goShot: () => { applyFocus(); goShot(); }, mergeGeometries, liftGeo, VEH, plowDraft: TL.TOOLS.plow.draft, ui: () => ({ ctl, labSeg, labRpm, res }), hasTool: () => !!toolSoon(), tool: (k, only) => { if (LAB.tool === 'none' || (only && LAB.tool !== k)) { LAB.tool = k; toolQ = true; labApply(); toolQ = false; } },
   CYL: { front: cylFront, rear: cylRear, y: HK.RS.y - HY.rCrank, ro: CYL_RO, r: CYL_R, pw: PIST_W } });
 // ---------- 12/25：3D 裡直接抓零件（tr-grab.js；第 2 章的把手與後果 tr-hands.js） ----------
 const subNow = () => { const b = info.querySelector('.es-sub, .trs-sub, .trb-sub'); if (!b) return 0; const L = [...b.children], i = L.findIndex(x => (x.getAttribute('aria-selected') || x.getAttribute('aria-pressed')) === 'true'); return i < 0 ? 0 : i; };
-const GRAB = createGrab({ canvas, stage, camera, controls, veh, P, info, reduce: reduceMotion, active: () => active() && ts.open && !ts.drive && !!model.root, key: () => ts.open && !ts.drive && model.root && !pkPart ? ts.step + '.' + subNow() : '', markDirty: () => markDirty(), quiet: () => PK && PK.hideTip(), leave: () => HANDS.reset() });
+const GRAB = createGrab({ canvas, stage, camera, controls, veh, P, info, reduce: reduceMotion, active: () => active() && ts.open && !ts.drive && !!model.root, key: () => ts.open && !ts.drive && model.root && !pkPart ? ts.step + '.' + subNow() : '', markDirty: () => markDirty(), quiet: () => PK && PK.hideTip(), leave: () => { HANDS.reset(); HANDS2.reset(); } });
 const HANDS = engineHands({ grab: GRAB, ts, LAB, P, M, veh, DE: () => (DE && DE.mix > 0.5 ? DE : null), CYL_X, CR, CAM, DECK, R, L, INJ_X: TRA.INJ_X, TH: TRA.TH, LIFT: TM_LIFT, CO: TRA_CO, tapPos: TRA.TANK_TAP, markDirty: () => markDirty(), info, ENG, CW, model: () => model, fuel: FUEL, es: ES.state, setTheta: a => { ts.theta = ((a % 720) + 720) % 720; },
   liftPumpKnob: () => (model.parts && model.parts.liftpump || [])[1], starter, liftOf: (a, k) => liftOf(a, k), VT, MM: ENG.stroke * 1000 / (2 * R), SEAT: () => (DE ? DE.dims.SEAT_Y : 0.2), GRILLE: { x: 1.2, y0: -0.9, y1: 1.05, z: 1.3 }, CAPP: [-0.73, 1.06, 0], BELT: [[-1.85, -1.55, 0.22], [-1.85, -1.75, -0.62], [-1.85, -0.42, -0.45]], STMP: [[-5.1, STM.y, STM.z], [-5.3, STM.y + 0.33, STM.z + 0.19]] });
+TCK.hands(GRAB, () => CW.T);
+const setLab = (k, v) => { const b = info.querySelector(`.seg[data-lab="${k}"] [data-v="${v}"]`); if (b) b.click(); else { LAB[k] = v; labApply(); updLab(); markDirty(); } };
+const HANDS2 = restHands({ grab: GRAB, ts, LAB, P, M, W, QUAD, HK, HY, dv, veh, info, setLab, setThr: v => setThr(v), DT, TY: () => TY.state, TS: () => TS, THR, AX_R, UNIT, model: () => model, ghost: () => TY.ghost(), slopeRoot: () => TY.ground(), topLink: () => [topLink.g], column: () => (model.parts.steering || []).filter(m => m.userData.sub === '轉向柱'),
+  front: () => { const m = LAB.toolM; return ((1 - VEH.rearShare) * VEH.m - m * LAB.dTool / VEH.L) / (VEH.m + m); },
+  pitch: a => { ts.pitch = a; } });
 const STEPS = [
   { t: '本機：Fiat 311R 教具與操作方式', e: 'This Tractor & How to Use This Page', s: '本機', shot: [[6, 7, 27], [-8, -1.5, 0]], html: () => `
     <p class="lead">它是實驗室的 <b>Fiat 311R</b>，義大利 Fiat 在 1950 年代後期生產的小型曳引機，只有後輪驅動。從水箱往車尾看，引擎、離合器、變速箱、後橋一段接一段，沒有東西擋著。</p>
@@ -2992,9 +3000,10 @@ guardLoop(renderer, canvas, () => {
   else if (ts.run) ts.rpm += (ts.target - ts.rpm) * Math.min(1, dt * 2.5);
   else ts.rpm = Math.max(0, ts.rpm - dt * 900);
   if (!reduceMotion) ts.theta = (ts.theta + ts.rpm / 60 * 360 * dt * ts.sf) % 1440;
-  if (ts.drive) { veh.rotation.x = veh.rotation.z = 0; veh.position.y = 0; }
+  if (ts.drive) { veh.rotation.x = veh.rotation.z = 0; veh.position.y = 0; ts.pitch = 0; } else if (ts.pitch != null) { veh.rotation.z = 0; veh.position.y = 0; veh.position.x = dv.x - AX_R.x * Math.cos(dv.psi); }   // pitch：4.3 農具太重，車頭翹起來（先扶正，鏡頭才不會跟著轉）
   veh.updateMatrixWorld(true); const M0 = _M0.copy(veh.matrixWorld); if (model.root) driveStep(dt); veh.updateMatrixWorld(true);
   if (!tween && model.root) followCam(dt, M0);
+  if (ts.pitch) { const a = ts.pitch, c = Math.cos(a), s = Math.sin(a), x = AX_R.x, y = -6.79; veh.rotation.z = a; veh.position.x += x - (x * c - y * s); veh.position.y = y - (x * s + y * c); veh.updateMatrixWorld(true); }   // 繞後輪著地點
   groundTilt(dt);
   veh.updateMatrixWorld(true);
   if (ts.cut && !ts.drive) CUT.copy(CUT0).applyMatrix4(veh.matrixWorld); else CUT.set(CUT0.normal, 1e4);
@@ -3021,7 +3030,7 @@ guardLoop(renderer, canvas, () => {
     const ph = ts.drive && !drv.hidden && w <= 600 ? drv.offsetHeight : 0;   // 手機：駕駛台在下方，把畫面往上推半個駕駛台高
     if (pw && w > 600) camera.setViewOffset(w, h, -pw * 0.42, field && field.type ? h * 0.04 : h * 0.1, w, h); else if (ph > 60) camera.setViewOffset(w, h, 0, ph * (field && field.type ? 0.3 : 0.5), w, h); else if (!ts.drive && ts.open && w >= 760 && !legend.hidden) camera.setViewOffset(w, h, legend.offsetWidth * 0.45, -h * 0.03, w, h);   // 說明欄打開時右上目錄蓋住畫面：把主體往左、往下移到空的地方
     else if (camera.view && camera.view.enabled) camera.clearViewOffset(); }
-  const grabbing = GRAB.tick() | HANDS.tick(dt) | GRAB.fx(dt);
+  const grabbing = GRAB.tick() | HANDS.tick(dt) | HANDS2.tick(dt) | GRAB.fx(dt);
   controls.update(); if (ORB && !ts.drive) ORB.update();
   if (field && ts.drive && field.type) field.view(camera.position, controls.target, dark, stage.clientWidth, stage.clientHeight);   // 近裁切面、遮擋淡出
   const sig = motionSig(), moved = !(Math.abs(sig - sig0) < 1e-4); sig0 = sig;   // 1e-4：鏡頭阻尼的尾巴（肉眼看不出）不再一直重畫
@@ -3033,4 +3042,4 @@ guardLoop(renderer, canvas, () => {
   lightStep(dt); renderer.render(scene, camera); RS.n++; drawLabels(LABELS[ts.open ? ts.step : 0](), ts.open ? ts.step : 0);
 });
 
-window.TRACTOR_LAB = { GRAB, HANDS, HX, CW, shoot: () => renderer.render(scene, camera), TS, HK, flyShot, goShot, go, ts, LAB, camera, controls, veh };   // 測試用
+window.TRACTOR_LAB = { GRAB, HANDS, HANDS2, HX, CW, shoot: () => renderer.render(scene, camera), TS, HK, flyShot, goShot, go, ts, LAB, camera, controls, veh };   // 測試用

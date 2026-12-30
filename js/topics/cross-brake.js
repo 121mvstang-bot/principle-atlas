@@ -1,8 +1,8 @@
 // 原理圖鑑｜Corolla Cross 煞車：前通風碟、後實心碟、浮動卡鉗、後輪電子手煞車、主缸、煞車控制器與油管。碟盤尺寸與控制器位置是估計值／推測
 import * as THREE from 'three';
-import { C, PG, TAU, V, aim, box, clamp, cube, fine, solo, hex, hose, hoseGeo, limb, lx, ly, lz, merge, pipe, shell } from './cross-geo.js?v=1440';
-import { ang, F, R } from './cross-rig.js?v=1440';
-import { follow, grp } from './cross-susp.js?v=1440';
+import { C, PG, TAU, V, aim, box, clamp, cube, fine, solo, hex, hose, hoseGeo, limb, lx, ly, lz, merge, pipe, shell } from './cross-geo.js?v=1450';
+import { ang, F, R } from './cross-rig.js?v=1450';
+import { follow, grp } from './cross-susp.js?v=1450';
 const S = (r0, r1, z0, z1, h, n = 48, c = 0.015) => PG.alongZ(PG.turned([[r0, z0], [r1, z0], [r1, z1], [r0, z1]], c, { n, a0: -h, a1: h }));     // 扇形塊，中心朝 +y
 // 碟盤：z 從 −0.35 往外；前 282 × 26 mm 通風、後 259 × 9 mm 實心（估計值）
 function disc(R0, w, vent) { const z0 = -0.38, z1 = z0 + w, ri = R0 * 0.6, rh = ri - 0.06, f = w * 0.3, sl = Array.from({ length: 5 }, (_, i) => PG.circle(0.07, Math.cos((i + 0.5) / 5 * TAU + Math.PI / 2) * 0.57, Math.sin((i + 0.5) / 5 * TAU + Math.PI / 2) * 0.57, 10));

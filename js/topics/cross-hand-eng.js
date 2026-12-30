@@ -1,5 +1,5 @@
 // 原理圖鑑｜Corolla Cross 頁第 2 章：用手推活塞、轉凸輪軸、開節氣門、按住水泵。抓取、發亮與下方面板的共用部分在 cross-hand.js
-import { X0, DK, ZC, CR, OFF, LI, pin, cyc, liftIn, ivcOf, strokeOf } from './cross-engine.js?v=1440';
+import { X0, DK, ZC, CR, OFF, LI, pin, cyc, liftIn, ivcOf, strokeOf } from './cross-engine.js?v=1450';
 const D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const NAME = ['做功', '排氣', '進氣', '壓縮'], CC = ['#f76707', '#8a6f5c', '#1c7ed6', '#7048e8'];
 export function engineHand({ lab, s, U, eng, grab, cyl, cube }) {

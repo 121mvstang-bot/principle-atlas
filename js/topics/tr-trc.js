@@ -7,8 +7,8 @@
 // host 由 tractor-lab.js 提供（見 TRC.create 呼叫處）
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { sliceZ } from './tr-cad.js?v=1440';
-import * as DT from './tractor-drive.js?v=1440';
+import { sliceZ } from './tr-cad.js?v=1450';
+import * as DT from './tractor-drive.js?v=1450';
 
 const css = `
 .trs-sub{margin:2px 0 8px}.trs-sub button{font-size:12.5px;padding:6px 2px;line-height:1.25}
@@ -232,7 +232,7 @@ export function create(host) {
       { o: 1, t: '接合與分離', c: '接合', fade: true, shot: [[-14.5, -1.7, 3.6], [-14.1, -2.75, 0.4]], hl: 'p:pto:PTO 撥爪離合器', set: L => { L.pto = 'off'; L.tool = 'none'; },
         p: '排檔桿左邊的小桿子管 PTO。按「PTO 接合」，黃色的套筒往後滑，6 個爪咬進後段軸，車尾才開始轉。這種<b>撥爪離合</b>（dog clutch，推測）不能慢慢接，要等引擎怠速、農具停住再扳，原因見<a href="#gearbox" data-goto="gearbox:1">三種接合方式</a>。',
         ctl: h => h.labSeg('pto', [['off', 'PTO 分離'], ['on', 'PTO 接合']]), r: [['trs-b', '後段軸轉速']] },
-      { o: 3, t: '540 rpm 與農具', c: '帶農具', shot: [[-29.5, 5, 18.5], [-17.2, -2.7, 0]], hl: 'p:pto:PTO 安全護罩（示意）', set: L => { L.pto = 'on'; L.tool = 'tiller'; }, rpm: 1970,
+      { o: 3, t: '540 rpm 與農具', c: '帶農具', shot: [[-37, 6.5, 25], [-19, -2.9, 0]], hl: 'p:pto:PTO 安全護罩（示意）', set: L => { L.pto = 'on'; L.tool = 'tiller'; }, rpm: 1970,
         p: '農具的刀和齒輪都照 <b>540 rpm</b> 設計，這台要把手油門定在 1,970 rpm 才剛好（減速比 3.65，估計值）。想走快走慢就換檔，不動油門。轉動中的傳動軸會捲住衣服，農機的重傷事故常常這樣發生，所以軸上面要有護罩（橘色，教具沒有裝，這裡是示意）。',
         ctl: h => h.labSeg('tool', [['none', '無農具'], ['tiller', '旋耕機'], ['mower', '割草機']]) + h.ctl('l-ptoP', '農具吸收功率', 2, 25, 0.5), r: [['trs-a', 'PTO 轉速'], ['trs-b', 'PTO 軸扭矩']] },
     ],

@@ -1,15 +1,15 @@
 // 原理圖鑑｜各頁的 3D 程式第一次進到那一頁才載入（元件、理論新頁面用 lab-kit.js 的 firstVisit，自己處理）
 // 新增：在 VIEWS 加一行。跳轉的參數存在 sessionStorage（js/core/links.js），程式載入後才取用，所以可以先跳轉再載入。
-import { onFirstVisit } from './first-visit.js?v=1440';
+import { onFirstVisit } from './first-visit.js?v=1450';
 const VIEWS = {
-  motor: () => import('../topics/motor-lab.js?v=1440'), prop: () => import('../topics/prop-lab.js?v=1440'), esc: () => import('../topics/esc-lab.js?v=1440'),
-  battery: () => import('../topics/battery-lab.js?v=1440'), pm: () => import('../topics/pm-lab.js?v=1440'), sensor: () => import('../topics/sensor-lab.js?v=1440'),
-  control: () => import('../topics/control-lab.js?v=1440'), comms: () => import('../topics/comms-lab.js?v=1440'), vtx: () => import('../topics/vtx-lab.js?v=1440'),
-  frame: () => import('../topics/frame-lab.js?v=1440'), camera: () => import('../topics/camera-lab.js?v=1440'),
+  motor: () => import('../topics/motor-lab.js?v=1450'), prop: () => import('../topics/prop-lab.js?v=1450'), esc: () => import('../topics/esc-lab.js?v=1450'),
+  battery: () => import('../topics/battery-lab.js?v=1450'), pm: () => import('../topics/pm-lab.js?v=1450'), sensor: () => import('../topics/sensor-lab.js?v=1450'),
+  control: () => import('../topics/control-lab.js?v=1450'), comms: () => import('../topics/comms-lab.js?v=1450'), vtx: () => import('../topics/vtx-lab.js?v=1450'),
+  frame: () => import('../topics/frame-lab.js?v=1450'), camera: () => import('../topics/camera-lab.js?v=1450'),
 };
 // 同一個區塊的兩台（body[data-model]）、首頁三張封面（目前顯示的那一張才載入）
-const MODELS = { tractor: () => import('../topics/tractor-lab.js?v=1440'), car: () => import('../topics/car-lab.js?v=1440') };
-const HEROES = { drone: () => import('../home/drone-hero.js?v=1440'), tractor: () => import('../home/tractor-hero.js?v=1440'), car: () => import('../home/car-hero.js?v=1440') };
+const MODELS = { tractor: () => import('../topics/tractor-lab.js?v=1450'), car: () => import('../topics/car-lab.js?v=1450') };
+const HEROES = { drone: () => import('../home/drone-hero.js?v=1450'), tractor: () => import('../home/tractor-hero.js?v=1450'), car: () => import('../home/car-hero.js?v=1450') };
 
 const run = load => load().catch(e => { console.error(e); if (window.SITE_TOAST) window.SITE_TOAST('這一頁的 3D 讀取失敗，請重新整理。'); });
 for (const [v, load] of Object.entries(VIEWS)) onFirstVisit(v, () => run(load));

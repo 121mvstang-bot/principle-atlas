@@ -1,8 +1,8 @@
 // 原理圖鑑｜Corolla Cross 頁：給各模型檔用的工具（kit）與外觀切換。介面說明見 docs/CROSS_API.md
 import * as THREE from 'three';
-import { SYS } from './cross-spec.js?v=1440';
-import { GROUPS, ANCHOR } from './cross-names.js?v=1440';
-import { block, turned, alongY, at, merge, tubeAlong } from './part-geo.js?v=1440';
+import { SYS } from './cross-spec.js?v=1450';
+import { GROUPS, ANCHOR } from './cross-names.js?v=1450';
+import { block, turned, alongY, at, merge, tubeAlong } from './part-geo.js?v=1450';
 
 const V = p => p && p.isVector3 ? p : new THREE.Vector3(...p);
 export function createKit(lab) {

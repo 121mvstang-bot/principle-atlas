@@ -1,7 +1,7 @@
 // 原理圖鑑｜Corolla Cross 頁底盤與高壓電零件共用的幾何工具（1 單位 = 100 mm）
 import * as THREE from 'three';
-import * as PG0 from './part-geo.js?v=1440';
-import * as CG from './car-geo.js?v=1440';
+import * as PG0 from './part-geo.js?v=1450';
+import * as CG from './car-geo.js?v=1450';
 // 整車要一起畫，螺栓螺帽用輕量版（軸向 +x、座面在 x = 0，和 part-geo 相同）
 const cyl = (r, a, b, n = 10) => CG.cyX(r, a, b, 0, 0, n), hx = (d, a, b) => new THREE.CylinderGeometry(d, d * 0.99, b - a, 6, 1).toNonIndexed().rotateZ(-Math.PI / 2).translate((a + b) / 2, 0, 0), flatN = g => { g.computeVertexNormals(); return g; };
 const bolt = (d, len = 0) => PG0.merge(cyl(d, 0, d * 0.15, 12), flatN(hx(d * 0.95, d * 0.15, d * 0.85)), len ? cyl(d / 2, -len, 0, 8) : null), nut = (d, stud = 0.3) => PG0.merge(cyl(d, 0, d * 0.15, 12), flatN(hx(d * 0.95, d * 0.15, d)), stud ? cyl(d / 2, d, d * (1 + stud), 8) : null);

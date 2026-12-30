@@ -30,7 +30,9 @@
       return null;
     },
     // 固定序號 → 現在的 [網址, 步驟]（對照表在 js/data/topics.js 的 STEPS）
-    at(str) { const [v, st] = str.split(':'), M = REG().STEPS[v], t = M && st !== undefined ? M[st] : undefined; return typeof t === 'string' ? t.split(':') : [v, t === undefined ? st : String(t)]; },
+    // 有章節編號的系統頁也接受節號：machinery:4.2；節號不存在就到第一節
+    at(str) { let [v, st] = str.split(':'); const m = V(v) && V(v).model; if (m && /^\d+\.\d+$/.test(st || '') && window.MACH_CH) { let k = 0; while (k < 60 && window.MACH_CH.numOf(m, k) !== st) k++; st = String(k < 60 ? k : 0); }
+      const M = REG().STEPS[v], t = M && st !== undefined ? M[st] : undefined; return typeof t === 'string' ? t.split(':') : [v, t === undefined ? st : String(t)]; },
     goto(str) { const [v, st] = LINK.at(str); if (v === 'intro') LINK.go('drone', { open: 'intro:main', tab: st || undefined }, true); else if (v === 'drone' && st) LINK.go('drone', { open: st.replace('-', ':') }, true); else LINK.go(v, { step: +st || 0 }, true); },
     origin(v) { try { const o = JSON.parse(sessionStorage.getItem(KEY)); return o && o.to === v && V(o.view) ? o : null; } catch (e) { return null; } },
     back() { const o = LINK.origin(here()); if (!o) return; try { sessionStorage.removeItem(KEY); } catch (e) {}

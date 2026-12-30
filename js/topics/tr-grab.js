@@ -6,7 +6,7 @@
 //   tip：第一次用之前掛在把手旁的短標籤（6 個字以內），會拖的把手另有橘色箭頭；ar: 箭頭大小
 //   press(on)：按一下；hold(on)：按住／放開；drag(ctx)：自訂。end()：放手
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1440';
+import * as PG from './part-geo.js?v=1450';
 
 const HOT = '#ff7a1a';   // 和其他頁的把手同色（cross-grab.js）
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -32,13 +32,14 @@ export function createGrab(h) {
 
   // ---------- 還沒用過：橘色箭頭和短標籤（樣子同 cross-grab.js） ----------
   const arM = new THREE.MeshBasicMaterial({ color: HOT, transparent: true, opacity: 0.95, depthTest: false }), done = new Set(), UP = new THREE.Vector3(0, 1, 0), d3 = new THREE.Vector3(), tips = document.createElement('div'); tips.className = 'tr-tips'; tips.setAttribute('aria-hidden', 'true'); stage.appendChild(tips);
+  const ov3 = new THREE.Group(); ov3.matrixAutoUpdate = false; (veh.parent || veh).add(ov3);   // 跟著車身走，但車身藏起來時（6.2 斜坡）仍看得到
   function hint(o, on) {
-    if (!o.tip) return; if (!o._tip) { if (!on) return; o._tip = document.createElement('span'); o._tip.textContent = o.tip; tips.appendChild(o._tip); if (o.path || o.turn || o.dir) { o._ar = new THREE.Mesh(o.turn ? rotG : linG, arM); o._ar.renderOrder = 20; o._ar.raycast = () => {}; o._ar.userData.noPick = true; h.P.add(o._ar); } }
+    if (!o.tip) return; if (!o._tip) { if (!on) return; o._tip = document.createElement('span'); o._tip.textContent = o.tip; tips.appendChild(o._tip); if (o.path || o.turn || o.dir) { o._ar = new THREE.Mesh(o.turn ? rotG : linG, arM); o._ar.renderOrder = 20; o._ar.raycast = () => {}; o._ar.userData.noPick = true; ov3.add(o._ar); } }
     if (o._ar) o._ar.visible = on; if (!on) { o._tip.style.display = 'none'; return; }
     const at = o.tipAt ? o.tipAt() : o.at()[0], s = scr(at), r = rect(), b = stage.getBoundingClientRect(), in_ = s.z < 1 && s.x > r.left + 30 && s.x < r.right - 30 && s.y > r.top + 20 && s.y < r.bottom - 20;
-    o._tip.style.display = in_ ? '' : 'none'; if (in_) { const y = s.y - b.top - (o.ar || 0.3) * s.k - 16; o._tip.style.transform = `translate(${Math.round(s.x - b.left)}px, ${Math.round(Math.max(14, y))}px) translate(-50%, -50%)`; }
+    o._tip.style.display = in_ ? '' : 'none'; if (in_) { const y = s.y - b.top - Math.min(46, (o.ar || 0.3) * s.k) - 16; o._tip.style.transform = `translate(${Math.round(s.x - b.left)}px, ${Math.round(Math.max(14, y))}px) translate(-50%, -50%)`; }
     if (o._ar) { if (o.path) { const p0 = o.path(0), p1 = o.path(1); d3.set(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]); } else d3.set(...(o.turn ? o.turn.axis : o.dir)); o._ar.position.set(...(o.turn ? o.turn.c : at)); o._ar.quaternion.setFromUnitVectors(UP, d3.normalize()); o._ar.scale.setScalar((o.ar || 0.3) * (1 + (h.reduce ? 0 : 0.07 * Math.sin(performance.now() / 250)))); } }
-  const hints = () => { let n = 0; for (const o of list) { const on = !!o.tip && !done.has(o.tip) && live(o) && !cur; hint(o, on); if (on) n++; } return n > 0; };
+  const hints = () => { let n = 0; ov3.matrix.copy(veh.matrixWorld); ov3.matrixWorldNeedsUpdate = true; for (const o of list) { const on = !!o.tip && !done.has(o) && live(o) && !cur; hint(o, on); if (on) n++; } return n > 0; };
 
   // ---------- 找把手 ----------
   const live = o => !o.when || o.when();
@@ -54,7 +55,7 @@ export function createGrab(h) {
     return on || (hn && !h.reduce); }
 
   // ---------- 拖、按 ----------
-  function start(o, e) { used.add(key); if (o.tip) done.add(o.tip); else for (const q of list) if (q.like && q.like === o.like) done.add(q.tip); const s = { o, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, id: e.pointerId }; cur = s; controls.enabled = false; try { canvas.setPointerCapture(e.pointerId); } catch (x) {}
+  function start(o, e) { used.add(key); done.add(o); for (const q of list) if (q.like && q.like === o.like) done.add(q); const s = { o, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, id: e.pointerId }; cur = s; controls.enabled = false; try { canvas.setPointerCapture(e.pointerId); } catch (x) {}
     if (o.path) { s.v = get(o); s.off = null; const p = scr(o.path(s.v)); s.ox = p.x - e.clientX; s.oy = p.y - e.clientY; } if (o.press) o.press(e); if (o.hold) o.hold(true); if (o.begin) o.begin(s); canvas.style.cursor = 'grabbing'; h.markDirty(); }
   function move(e) { const s = cur, o = s.o, x = e.clientX, y = e.clientY;
     if (o.path) { const X = x + s.ox, Y = y + s.oy; let b = s.v, bd = 1e9; for (let i = 0; i <= 80; i++) { const v = i / 80, p = scr(o.path(v)), d = Math.hypot(p.x - X, p.y - Y) + Math.abs(v - s.v) * 2; if (d < bd) { bd = d; b = v; } } s.v = b; set(o, b); }
@@ -74,8 +75,8 @@ export function createGrab(h) {
 
   // ---------- 煙、蒸氣、水花、火星：一池小球 ----------
   const N = 90, pool = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.62, depthWrite: false }), N), A = Array.from({ length: N }, () => ({ t: 9, T: 1 })), O = new THREE.Object3D(), col = new THREE.Color(); let pi = 0, liveN = 0;
-  pool.frustumCulled = false; pool.raycast = () => {}; pool.renderOrder = 5; pool.userData.noPick = true; pool.visible = false; h.P.add(pool); for (let i = 0; i < N; i++) { pool.setColorAt(i, col.set('#fff')); O.scale.setScalar(1e-5); O.updateMatrix(); pool.setMatrixAt(i, O.matrix); }
+  pool.frustumCulled = false; pool.raycast = () => {}; pool.renderOrder = 5; pool.userData.noPick = true; pool.visible = false; ov3.add(pool); for (let i = 0; i < N; i++) { pool.setColorAt(i, col.set('#fff')); O.scale.setScalar(1e-5); O.updateMatrix(); pool.setMatrixAt(i, O.matrix); }
   function puff(p, { v = [0, 1, 0], c = '#dfe3e8', s0 = 0.05, s1 = 0.28, T = 1.4, spread = 0.25, g = 0 } = {}) { const a = A[pi], r = () => (Math.random() - 0.5) * 2 * spread; Object.assign(a, { t: 0, T, x: p[0], y: p[1], z: p[2], vx: v[0] + r(), vy: v[1] + r() * 0.5, vz: v[2] + r(), s0, s1, g }); pool.setColorAt(pi, col.set(c)); pool.instanceColor.needsUpdate = true; pi = (pi + 1) % N; pool.visible = true; }
-  function fx(dt) { liveN = 0; A.forEach((a, i) => { if (a.t >= a.T) return; a.t += dt; const u = Math.min(1, a.t / a.T); a.vy -= a.g * dt; a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt; O.position.set(a.x, a.y, a.z); O.scale.setScalar(u >= 1 ? 1e-5 : (a.s0 + (a.s1 - a.s0) * Math.sqrt(u)) * Math.min(1, (1 - u) * 2.2)); O.updateMatrix(); pool.setMatrixAt(i, O.matrix); liveN++; }); if (liveN) pool.instanceMatrix.needsUpdate = true; else pool.visible = false; return liveN > 0; }
+  function fx(dt) { ov3.matrix.copy(veh.matrixWorld); ov3.matrixWorldNeedsUpdate = true; liveN = 0; A.forEach((a, i) => { if (a.t >= a.T) return; a.t += dt; const u = Math.min(1, a.t / a.T); a.vy -= a.g * dt; a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt; O.position.set(a.x, a.y, a.z); O.scale.setScalar(u >= 1 ? 1e-5 : (a.s0 + (a.s1 - a.s0) * Math.sqrt(u)) * Math.min(1, (1 - u) * 2.2)); O.updateMatrix(); pool.setMatrixAt(i, O.matrix); liveN++; }); if (liveN) pool.instanceMatrix.needsUpdate = true; else pool.visible = false; return liveN > 0; }
   return { add: (k, ...L) => reg.set(k, [...(reg.get(k) || []), ...L]), tick, fx, puff, scr, hit, glow, get key() { return key; }, get list() { return list; }, get busy() { return !!cur; }, used, sSet, sGet, inp };
 }

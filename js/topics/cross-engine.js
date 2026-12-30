@@ -2,12 +2,12 @@
 // 鑄件是剖開的實體（js/data/cross-engine-cad.js）；氣門機構、正時鏈、水管、氣體在這裡算。除了缸徑、行程、缸距，外形與尺寸是推測
 // 角度：ang.e = 0 是第 1 缸壓縮上死點，走 4π 一個循環；凸輪軸轉一半。點火 1-3-4-2
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1440';
-import { tank } from './cross-kit.js?v=1440';
-import { ENG, AXIS } from './cross-spec.js?v=1440';
-import { lod } from './cross-geo.js?v=1440';
-import { loadSet } from './engine-cad.js?v=1440';
-import { sectionMat, lookMat } from './lab-look.js?v=1440';
+import * as PG from './part-geo.js?v=1450';
+import { tank } from './cross-kit.js?v=1450';
+import { ENG, AXIS } from './cross-spec.js?v=1450';
+import { lod } from './cross-geo.js?v=1450';
+import { loadSet } from './engine-cad.js?v=1450';
+import { sectionMat, lookMat } from './lab-look.js?v=1450';
 const { merge, at, turned, alongZ, alongY, slab, poly, circle, tubeAlong } = PG, TAU = Math.PI * 2, D = Math.PI / 180, V = (x, y, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const X0 = -2.08, DK = 5.89, ZC = ENG.z, CR = AXIS.input, RC = ENG.stroke / 2, LR = 1.47, OFF = [0, 540, 180, 360], EXO = 130, EXC = 366, DUR = 260;   // 汽缸中心線、缸頭座面、連桿長 147（估計）、各缸壓縮上死點、排氣門開關、進氣門開啟長度（推測）
 const TH = 14 * D, e0 = X0 - CR[0];
@@ -51,7 +51,7 @@ export function createCrossEngine(kit) {
   for (const [b, n] of Object.entries(HOME)) slot(n, b);
   const FAR = { blk: 'eng.block', hed: 'eng.head', cov: 'eng.cover', ccv: 'eng.chain', smp: 'eng.oil', man: 'fuel.intake', exm: 'exh.front' }, farG = Object.fromEntries(Object.entries(FAR).map(([k, n]) => [k, sub(grp(n))]));
   const crank = sub(grp('eng.crank'), CR[0], CR[1], 0), rods = ZC.map(z => sub(grp('eng.pistons'), 0, 0, z)), pis = ZC.map(z => sub(grp('eng.pistons'), X0, 5, z)), thp = sub(grp('fuel.intake'), -3.85, 5.38, -1.10), fans = [-1.48, 1.48].map(z => sub(grp('cool.eng'), -6.77, 4.925, z));
-  const LOD = []; let ready = false; loadSet('../data/cross-engine-cad.js?v=1440').then(cad => {
+  const LOD = []; let ready = false; loadSet('../data/cross-engine-cad.js?v=1450').then(cad => {
     const put = (g, b, only) => { for (const p of cad.spec(b, only)) { if (p.c === 'sec') { const m = new THREE.Mesh(p.g, secM); m.raycast = () => {}; m.userData.keep = true; g.add(m); } else g.add(M(p.g, p.c, { line: p.o.outline !== false, hull: p.o.hull })); } };
     for (const b in HOME) put(V_[b], b); for (const k in FAR) put(farG[k], 'far', ['far_' + k]); put(crank, 'crk'); rods.forEach(g => put(g, 'rod')); pis.forEach(g => put(g, 'pis')); put(thp, 'thp'); fans.forEach(g => put(g, 'fan'));
     kit.name(V_.air, '空氣濾清器', 'Air Filter', '空氣從車頭進來，先在這裡濾掉灰塵。'); kit.name(V_.thb, '節氣門', 'Throttle Body', '一片會轉的圓片，決定放多少空氣進去。'); kit.name(thp, '節氣門片', 'Throttle Plate', '一片會轉的圓片，決定放多少空氣進去。'); for (const b of ['manF', 'manZ']) kit.name(V_[b], '進氣歧管', 'Intake Manifold', '塑膠做的，把空氣分給四個汽缸。'); kit.name(V_.wpe, '電動水泵', 'Electric Water Pump', '用電推水，沒有皮帶。轉多快由電腦決定。'); kit.name(V_.rad, '水箱', 'Radiator', '熱水從扁管流過去，風把熱帶走。'); kit.name(V_.shr, '風扇罩', 'Fan Shroud', '後面有兩顆電動風扇，車子不動的時候靠它們吸風。'); kit.name(V_.wpi, '變頻器水泵', 'Inverter Water Pump', '小的這一套水由它推。'); kit.name(V_.rdi, '變頻器水箱', 'Inverter Radiator', '擺在最前面，先吹到最冷的風。'); kit.name(V_.ccvF, '正時鏈蓋', 'Timing Chain Cover', '蓋住整條正時鏈。引擎腳也鎖在上面。');

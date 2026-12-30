@@ -15,12 +15,21 @@ export function createTrCheck(h) {
   const { THREE, P, info } = h; let k = 0, t0 = performance.now(), was = false;
   const mat = new THREE.MeshBasicMaterial({ color: COL[1], transparent: true, depthTest: false }), g = new THREE.Group(), a = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.055, 10, 44), mat), b = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.03, 8, 44), mat);
   for (const m of [a, b]) { m.renderOrder = 9; m.raycast = () => {}; g.add(m); } g.visible = false; P.add(g); const qp = new THREE.Quaternion(), wp = new THREE.Vector3();
+  // 機油尺：抓著環往上拔，尖端沾著機油，看得到上下兩條刻線（外形示意）
+  const D = ITEMS[0].p, rod = new THREE.Group(), pull = new THREE.Group(); let lift = 0; rod.position.set(...D); rod.visible = false; P.add(rod); rod.add(pull);
+  pull.add(h.M(new THREE.TorusGeometry(0.13, 0.03, 8, 24).translate(0, 0.16, 0), '#f2b705', 'engine'), h.M(new THREE.CylinderGeometry(0.022, 0.022, 0.72, 8).translate(0, -0.3, 0), '#c9cdd1', 'engine'), h.M(new THREE.BoxGeometry(0.075, 0.46, 0.02).translate(0, -0.8, 0), '#c9cdd1', 'engine'), h.M(new THREE.BoxGeometry(0.08, 0.3, 0.026).translate(0, -0.88, 0), '#3b2510', 'engine'));
+  for (const y of [-0.7, -0.94]) pull.add(h.M(new THREE.BoxGeometry(0.1, 0.018, 0.034).translate(0, y, 0), '#f1f3f5', 'engine'));
+  // 3D 裡直接操作：拔機油尺；點車上的位置就換到那一樣；水箱還熱的時候開蓋會噴蒸氣
+  function hands(grab, hot) {
+    grab.add('20.0', { at: () => [[D[0], D[1] + 0.16 + lift, D[2] + lift], [D[0], D[1] - 0.3 + lift, D[2] + lift]], when: () => k === 0, r: 0.3, tip: '拔機油尺', ar: 0.4, glow: () => [pull], get: () => lift / 1.3, set: v => { lift = v * 1.3; }, path: v => [D[0], D[1] + 1.3 * v, D[2] + 1.3 * v] },
+      { at: () => [ITEMS[5].p], when: () => k === 5, r: 0.45, tip: '開水箱蓋', press() { const T = hot(); for (let i = 0; i < (T > 60 ? 26 : 3); i++) grab.puff(ITEMS[5].p, { v: [0, 1.6 + Math.random() * 1.6, 0.2], c: '#a9b8c6', s1: T > 60 ? 0.4 : 0.12, T: 1.6, spread: 0.5 }); } },
+      ...ITEMS.map((o, j) => ({ at: () => [o.p], when: () => k !== j, r: 0.35, press() { info.querySelector(`[data-trck="${j}"]`)?.click(); } }))); }
   const html = () => `<p>下田之前繞車一圈，「五油三水」一樣一樣看。和現在的汽車比，這台少了兩樣，多了一樣要自己加的。</p>
     ${[['五油', 0], ['三水', 1]].map(([n, i]) => `<div class="crx-chk"><b>${n}</b>${ITEMS.map((o, j) => o.g === i ? `<button type="button" data-trck="${j}" class="k${o.k}" aria-pressed="${j === k}">${o.t}</button>` : '').join('')}</div>`).join('')}
     <div class="crx-key"><span style="--c:${COL[1]}"><i></i>自己看</span><span style="--c:${COL[2]}"><i></i>要用工具打開</span><span style="--c:${COL[0]}"><i></i>這台沒有</span></div>
     <p class="crx-d" id="trck-d" aria-live="polite"><b>${ITEMS[k].t}</b>　${ITEMS[k].d}</p>
     <p class="crx-safe">引擎還熱的時候不要開水箱蓋。檢查以前先熄火，農具放到地上，拉起手煞車。</p>`;
   info.addEventListener('click', e => { const x = e.target.closest('[data-trck]'); if (!x || !h.here()) return; k = +x.dataset.trck; info.querySelectorAll('[data-trck]').forEach(y => y.setAttribute('aria-pressed', String(y === x))); h.q('trck-d').innerHTML = `<b>${ITEMS[k].t}</b>　${ITEMS[k].d}`; h.iso(ITEMS[k].iso || null); h.fly(ITEMS[k].shot); h.markDirty(); });
-  return { html, iso: () => ITEMS[k].iso || null, shot: () => ITEMS[k].shot, labels: () => [[ITEMS[k].l, [ITEMS[k].p[0], ITEMS[k].p[1] + 0.15, ITEMS[k].p[2]]]],
-    update() { const on = h.here(); if (g.visible !== on) { g.visible = on; h.markDirty(); } if (!on) return; const o = ITEMS[k]; g.position.set(...o.p); g.parent.getWorldQuaternion(qp).invert(); g.quaternion.copy(qp).multiply(h.camera.quaternion); mat.color.set(COL[o.k]); g.scale.setScalar(h.camera.position.distanceTo(g.getWorldPosition(wp)) * 0.052); const u = h.reduce ? 0.4 : ((performance.now() - t0) / 1250) % 1; b.scale.setScalar(1 + u * 0.9); if (!h.reduce) h.markDirty(); } };
+  return { hands, html, iso: () => ITEMS[k].iso || null, shot: () => ITEMS[k].shot, labels: () => [[ITEMS[k].l, [ITEMS[k].p[0], ITEMS[k].p[1] + 0.15, ITEMS[k].p[2]]]],
+    update() { const on = h.here(); if (g.visible !== on) { g.visible = on; h.markDirty(); } rod.visible = on && k === 0; pull.position.set(0, lift, lift); if (!on) { lift = 0; return; } const o = ITEMS[k]; g.position.set(...o.p); g.parent.getWorldQuaternion(qp).invert(); g.quaternion.copy(qp).multiply(h.camera.quaternion); mat.color.set(COL[o.k]); g.scale.setScalar(h.camera.position.distanceTo(g.getWorldPosition(wp)) * 0.052); const u = h.reduce ? 0.4 : ((performance.now() - t0) / 1250) % 1; b.scale.setScalar(1 + u * 0.9); if (!h.reduce) h.markDirty(); } };
 }

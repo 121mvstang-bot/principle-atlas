@@ -122,7 +122,7 @@ export function createHydDetail(h) {
       { o: 0, s: '泵', t: '齒輪泵的位置', shot: [[-0.8, -0.6, 5.0], [-1.95, -1.3, 1.9]],
         body: u => `<p><b>齒輪泵</b>（gear pump）裝在引擎右前方，由正時齒輪帶動（推測）。引擎一轉，它就一直送油，額定 2,200 rpm 時每分鐘 16.5 公升（312R）。</p><p>按不同的引擎轉速，看油珠跑得多快。引擎熄火它就停了，農具也抬不起來。齒輪怎麼把油擠出去，見${hy(2, '齒輪泵')}。</p>
           ${u.labRpm()}${u.res([['r-hq', '泵流量（L/min）']])}` },
-      { o: 1, s: '油管', t: '從車頭到車尾的油管', shot: [[-7.6, 1.4, 18.5], [-7.6, -2.2, 0.8]],
+      { o: 1, s: '油管', t: '從車頭到車尾的油管', shot: [[-8.6, 1.6, 21.5], [-8.6, -2.0, 0.8]],
         body: u => `<p>兩支鋼管從車頭的泵一路拉到座椅下面。橘色油珠往後走的是<b>壓力管</b>（pressure line），藍色往前走的是<b>回油管</b>（return line）。舉升器、變速箱和後橋共用同一池油，泵就從那裡吸（推測）。</p><p>把控制桿往右拉，農具往上升的時候，壓力管的油珠會變紅、變大。放著不動，油只是繞一圈回來。</p>
           ${u.ctl('l-lever', '控制桿位置（＝想要的高度）', 0, 100, 1)}${u.res([['r-vP', '泵出口壓力（估計值）'], ['r-hpos', '下拉桿離地']])}` },
       { o: 2, s: '控制閥', t: '控制桿與控制閥', shot: [[-11.3, 2.35, 1.9], [-12.72, -0.32, 0.02]],
@@ -139,7 +139,7 @@ export function createHydDetail(h) {
       { o: 0, s: '掛點', t: '三個掛點', shot: [[-31, 5.6, -16.5], [-17.6, -2.2, -1.0]],
         body: u => `<p>車尾左右各有一支<b>下拉桿</b>（lower link），末端的球頭插農具下面的銷。上面還有一支<b>上拉桿</b>（top link），把它轉長或轉短，農具就往前傾或往後仰。沒掛農具時，上拉桿立在舉升器後面。</p><p>掛點的位置和銷子的粗細都有標準（ISO 730），所以不同廠牌的農具可以互換。這台約 22 kW，屬於 Category 1（312R，311R 推測相同），上拉桿銷 19 mm，下拉桿銷 22 mm。選一種農具，看車子倒過去把它掛上。</p>
           ${TOOL(u)}` },
-      { o: 2, s: '前軸荷重', t: '農具與前軸荷重', shot: [[-18, 4.8, 40], [-12.6, -2.4, 0]],
+      { o: 2, s: '前軸荷重', t: '農具與前軸荷重', shot: [[-24, 5.6, 50], [-16.2, -2.4, 0]],
         body: u => `<p>農具舉起來以後，重量都在後軸後面，車頭會變輕。把農具質量往右拉，看藍點往下掉。前軸剩不到總重的 20%（紅線，經驗值），方向盤和煞車就不太可靠了。農具為什麼會把車頭翹起來，見<a href="#torque" data-goto="torque:0">力臂與力矩</a>。</p>
           ${u.ctl('l-toolM', '農具質量', 100, 1500, 10)}${u.ctl('l-dTool', '農具重心到後軸的距離', 0.5, 2.5, 0.05)}
           <canvas class="trd-fig" id="trd-front" aria-label="前軸荷重比與農具質量"></canvas>` },
@@ -257,7 +257,8 @@ export function createHydDetail(h) {
   function update(s) {
     const here = k => !!s.open && !s.drive && s.step === k;   // 要是布林值：three.js 只有 visible === false 才不畫（open 初始是 null）
     pumpWin.visible = here(16) || here(10);
-    if (s.run && s.dt) { st.gearA += s.dt * 9 * s.rpm / 2400; gears[0].rotation.z = -st.gearA; gears[1].rotation.z = Math.PI / GN + st.gearA; }
+    const byHand = h.spin ? h.spin() : null;   // 手轉泵的齒輪（tr-hands2.js）
+    if (byHand || (s.run && s.dt)) { st.gearA += byHand ? -byHand.d : s.dt * 9 * s.rpm / 2400; gears[0].rotation.z = -st.gearA; gears[1].rotation.z = Math.PI / GN + st.gearA; }
     const state = !s.run ? (s.dn ? 'down' : 'off') : s.up ? (s.blocked || s.endStop ? 'relief' : 'up') : s.dn ? 'down' : 'mid';
     st.state = state;
     const want = spoolWant(state, s.target, s.angle);

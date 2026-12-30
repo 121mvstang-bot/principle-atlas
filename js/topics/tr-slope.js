@@ -1,7 +1,7 @@
 // 原理圖鑑｜曳引機 6.2 斜坡上的穩定（12/23）：把 ballast-model.js（lab-kit 格式的從車後看模型）接到曳引機的場景
 // 整台教具暫時藏起來，換成可以調輪距、會隨坡度傾斜與翻倒的小模型；車頭朝 +x，鏡頭從車後（−x）看。
 import * as THREE from 'three';
-import { createBallast, tipAngle, upLoad, VEH } from './ballast-model.js?v=1440';
+import { createBallast, tipAngle, upLoad, VEH } from './ballast-model.js?v=1450';
 
 export { tipAngle };
 export const upN = (track, slope) => upLoad(track, slope) * VEH.m * VEH.share * 9.81;   // 上坡側後輪的荷重（N）
@@ -16,7 +16,7 @@ export function createSlope(host) {
   const B = createBallast(lab, root, s);
   const seen = o => { for (; o && o !== root; o = o.parent) if (!o.visible) return false; return true; };
   let busy = 0, key = '';
-  return { s,
+  return { s, ground: () => [B.g.children[0].children[0]],
     show(on) { if (root.visible === on) return; root.visible = on; host.veh.visible = !on; busy = 3; },
     // 回傳：還在動（要繼續重畫）
     tick(dt) { if (!root.visible) return false; const k = s.track + '|' + s.slope; if (k !== key) { key = k; busy = 3; } if (busy <= 0) return false; busy -= dt; B.tick(dt, Math.min(1, dt * 7)); return true; },

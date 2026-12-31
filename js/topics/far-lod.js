@@ -15,8 +15,10 @@ export function createFar(lab) {
   return {   // errs：允許誤差，由小到大（模型單位 0.1 m，0.03 = 3 mm）；wt：法線的權重，烤漆要大一點反光才不會變；ok()：這時候可不可以換
     add(m, { errs = [0.03], wt = 0.1, ok = null } = {}) { if (m.isMesh && !L.some(o => o.m === m) && (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) > 1500) L.push({ m, hi: m.geometry, lo: null, errs, wt, ok }); },
     // 每幀：依距離選網格。on 為 false 時一律用原本的
-    tick(on = true) { if (on) next(); const c = lab.camera, k = lab.renderer.domElement.height / 2 * c.projectionMatrix.elements[5]; for (const o of L) { let g = o.hi; if (on && o.lo && o.lo.length && (!o.ok || o.ok())) { const b = o.hi.boundingSphere; v.copy(b.center).applyMatrix4(o.m.matrixWorld); s.setFromMatrixScale(o.m.matrixWorld); const d = c.position.distanceTo(v) - b.radius * s.x; if (d > 1) for (const q of o.lo) if (q.e * s.x * k / d < PX) g = q.g; } if (o.m.geometry !== g) o.m.geometry = g; } },
+    tick(on = true) { wake(); if (on) next(); const c = lab.camera, k = lab.renderer.domElement.height / 2 * c.projectionMatrix.elements[5]; for (const o of L) { let g = o.hi; if (on && o.lo && o.lo.length && (!o.ok || o.ok())) { const b = o.hi.boundingSphere; v.copy(b.center).applyMatrix4(o.m.matrixWorld); s.setFromMatrixScale(o.m.matrixWorld); const d = c.position.distanceTo(v) - b.radius * s.x; if (d > 1) for (const q of o.lo) if (q.e * s.x * k / d < PX) g = q.g; } if (o.m.geometry !== g) o.m.geometry = g; } },
     get list() { return L; } };
 }
-// 合併之後剩下的空網格仍然會各送一次繪製，整個跳過
-export function skipEmpty(root) { root.traverse(m => { if (!m.isMesh || !m.geometry.attributes.position) return; const n = m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count; if (!n && m.layers.mask === 1) m.layers.mask = 0; else if (n && m.layers.mask === 0) m.layers.mask = 1; }); }
+// 合併之後剩下的、或暫時換成空幾何的網格，仍然會各送一次繪製：整個跳過。有的剖面會再填回來，所以 tick 每幀檢查藏起來的那些
+const count = m => m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position ? m.geometry.attributes.position.count : 0, hidden = new Set();
+export function skipEmpty(root) { root.traverse(m => { if (m.isMesh && m.layers.mask === 1 && !count(m)) { m.layers.mask = 0; hidden.add(m); } }); }
+const wake = () => { for (const m of hidden) if (count(m)) { m.layers.mask = 1; hidden.delete(m); } };

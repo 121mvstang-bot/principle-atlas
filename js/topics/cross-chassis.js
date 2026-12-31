@@ -1,12 +1,12 @@
 // 原理圖鑑｜Corolla Cross 底盤總成（#cross）：懸吊、轉向、煞車、車輪、半軸外端、車身底部、油箱、排氣後段。介面見 docs/CROSS_API.md
 import * as THREE from 'three';
-import { ang, F, R, frontCorner, rackTravel, rearArm } from './cross-rig.js?v=1480';
-import { createSusp, follow } from './cross-susp.js?v=1480';
-import { createSteer } from './cross-steer.js?v=1480';
-import { ACT, MC, createBrake } from './cross-brake.js?v=1480';
-import { tyreCut, wheelParts } from './cross-wheel.js?v=1480';
-import { lod } from './cross-geo.js?v=1480';
-import { createBody, createExhaust, createHalf, createTank } from './cross-under.js?v=1480';
+import { ang, F, R, frontCorner, rackTravel, rearArm } from './cross-rig.js?v=1490';
+import { createSusp, follow } from './cross-susp.js?v=1490';
+import { createSteer } from './cross-steer.js?v=1490';
+import { ACT, MC, createBrake } from './cross-brake.js?v=1490';
+import { tyreCut, wheelParts } from './cross-wheel.js?v=1490';
+import { lod } from './cross-geo.js?v=1490';
+import { createBody, createExhaust, createHalf, createTank } from './cross-under.js?v=1490';
 const P = (x, y, z, d) => new THREE.Plane(new THREE.Vector3(x, y, z), d);
 // 哪一節要看哪些群組的細部
 const CLOSE = { 2.3: /^(fuel|exh)/, 3.4: /^(tr\.half|wheel\.f)/, 5.1: /^(steer|wheel\.f)/, 5.2: /^brake/, 5.3: /^brake/, 6.1: /^(susp\.front|steer\.rack|body\.sub|wheel\.f)/, 6.2: /^(susp\.rear|wheel\.r)/, 6.3: /^wheel\.f/ }, NEAR = (sec, n) => !!(CLOSE[sec] && CLOSE[sec].test(n));
@@ -15,7 +15,7 @@ export function createCrossChassis(kit) {
   createBody(kit); const susp = createSusp(kit), steer = createSteer(kit), brake = createBrake(kit), half = createHalf(kit), tank = createTank(kit); createExhaust(kit);
   // 車輪
   const wp = wheelParts(kit), W = {}; let cutTyre = null;
-  for (const [k, s] of [['fl', 1], ['fr', -1], ['rl', 1], ['rr', -1]]) { const g = parts['wheel.' + k], side = new THREE.Group(), kn = new THREE.Group(), spin = wp.make(); side.scale.z = s; g.add(side); side.add(kn); kn.add(spin); spin.position.copy(k[0] === 'f' ? F.hub : R.hub); kit.name(spin.userData.tyre, '輪胎', 'Tyre', '225/50 R18：胎寬 225 mm，胎側高是寬度的 50%，裝在 18 吋圈上。'); kit.name(spin, '鋁圈', 'Alloy wheel', '五顆螺帽把它壓緊在輪轂上，靠接觸面的摩擦傳力。'); if (k === 'fl') { cutTyre = tyreCut(kit); spin.add(cutTyre); } W[k] = { kn, spin }; }
+  for (const [k, s] of [['fl', 1], ['fr', -1], ['rl', 1], ['rr', -1]]) { const g = parts['wheel.' + k], side = new THREE.Group(), kn = new THREE.Group(), spin = wp.make(); side.scale.z = s; g.add(side); side.add(kn); kn.add(spin); spin.position.copy(k[0] === 'f' ? F.hub : R.hub); kit.name(spin.userData.tyre, '輪胎', 'Tyre', '225/50 R18：胎寬 225 mm，胎側高是寬度的 50%，裝在 18 吋圈上。'); kit.name(spin, '鋁圈', 'Alloy wheel', '五顆螺帽把它壓緊在輪轂上，靠接觸面的摩擦傳力。'); if (k === 'fl') { cutTyre = tyreCut(kit); spin.add(cutTyre); kit.name(cutTyre, '輪胎', 'Tyre', '225/50 R18：胎寬 225 mm，胎側高是寬度的 50%，裝在 18 吋圈上。'); } W[k] = { kn, spin }; }
   const st = {}, hc = F.hub.y, LOD = Object.entries(parts).map(([n, g]) => [n, g, lod(g, n.startsWith('wheel') ? 0.15 : 0.12)]);
   return { parts, ref: { steer, brake, W, cutTyre },
     anchors: { 'brake.res': [MC.x - 1.6, MC.y + 1.6, MC.z], 'brake.absL': [ACT.x, ACT.y + 0.9, ACT.z + 0.5], 'brake.fl': [-1.3, hc + 0.5, 7.5], 'brake.rl': [27.6, hc + 0.6, 7.4], 'brake.pedal': [6.9, 5.4, MC.z], 'fuel.cap': tank.cap.toArray(), 'fuel.tankL': [20.4, 2.4, -2],

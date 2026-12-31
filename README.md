@@ -49,6 +49,6 @@ python -m http.server 8000
 
 第三方模型、照片與數據的來源列在網站右上角「設定 → 來源與授權」。曳引機零件照片為實驗室剖切教具，2026-11-25 拍攝。
 
-自行撰寫的程式、文字與圖片保留所有權利，見 [LICENSE](LICENSE)；第三方素材依各自授權使用。Toyota、Lamborghini、Fiat、Someca 為各自所有者的商標，本網站僅供教學，與上述公司無關。
+自行撰寫的程式、文字與圖片保留所有權利，見 [LICENSE](LICENSE)；第三方素材依各自授權使用。其中油電車車殼 `js/data/cross-shell-data.js` 改作自 Ddiaz Design 的 [2021 Toyota Corolla Cross](https://sketchfab.com/3d-models/2021-toyota-corolla-cross-6412b1bba68848af88169be2c75e10a6)，以 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 釋出，限非商業用途。Toyota、Lamborghini、Fiat、Someca 為各自所有者的商標，本網站僅供教學，與上述公司無關。
 
 國立臺灣大學生物機電工程學系 LMAL 實驗室

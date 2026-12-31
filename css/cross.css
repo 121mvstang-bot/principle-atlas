@@ -20,4 +20,4 @@
 .crx .res b .crx-bad { font: inherit; color: #e03131; } :root[data-mode="dark"] .crx .res b .crx-bad { color: #ff8787; }
 .crx .stage-labels .lab-l.hy-grab { background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 2px 10px; font-weight: 600; pointer-events: none; }
 .crx #cx-go { width: 100%; margin: 6px 0; }
-@media (max-width: 860px) { .crx .crx-shell + .mlook { top: auto; bottom: 48px; } .crx .crx-shell button { padding: 5px 7px; } }
+@media (max-width: 860px) { .crx .crx-shell + .mlook { top: auto; bottom: 8px; left: 134px; } .crx .crx-shell + .mlook button { padding: 5px 6px; } .crx .crx-shell button { padding: 5px 7px; } }

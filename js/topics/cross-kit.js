@@ -1,8 +1,8 @@
 // 原理圖鑑｜Corolla Cross 頁：給各模型檔用的工具（kit）與外觀切換。介面說明見 docs/CROSS_API.md
 import * as THREE from 'three';
-import { SYS as SYS0 } from './cross-spec.js?v=1480';
-import { GROUPS as GROUPS0, ANCHOR as ANCHOR0 } from './cross-names.js?v=1480';
-import { block, turned, alongY, at, merge, tubeAlong } from './part-geo.js?v=1480';
+import { SYS as SYS0 } from './cross-spec.js?v=1490';
+import { GROUPS as GROUPS0, ANCHOR as ANCHOR0 } from './cross-names.js?v=1490';
+import { block, turned, alongY, at, merge, tubeAlong } from './part-geo.js?v=1490';
 
 const V = p => p && p.isVector3 ? p : new THREE.Vector3(...p);
 // 別的車（car86-lab.js）可以傳自己的系統色、群組與錨點

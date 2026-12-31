@@ -1,8 +1,8 @@
 // 原理圖鑑｜Corolla Cross 車底：地板、門檻、縱樑、橫樑、前副車架、引擎腳、半軸外端、油箱、排氣後段。形狀是一般單體式車身的示意，不是原廠外形
 import * as THREE from 'three';
-import { bold, C, PG, TAU, V, aim, alongX, bellows, box, clamp, cube, fine, flat, flex, hex, solo, lerp, limb, lx, ly, lz, merge, pipe, sheet, shell } from './cross-geo.js?v=1480';
-import { ang, F, R } from './cross-rig.js?v=1480';
-import { follow, grp } from './cross-susp.js?v=1480';
+import { bold, C, PG, TAU, V, aim, alongX, bellows, box, clamp, cube, fine, flat, flex, hex, solo, lerp, limb, lx, ly, lz, merge, pipe, sheet, shell } from './cross-geo.js?v=1490';
+import { ang, F, R } from './cross-rig.js?v=1490';
+import { follow, grp } from './cross-susp.js?v=1490';
 export function createBody(kit) {
   const gb = kit.group('body.floor'), gs = kit.group('body.sub'), M = (g, c, o) => kit.M(g, c, o), mz = f => merge(f(1), f(-1)), t = 0.05;
   // 前半地板：中間隧道、兩側壓出的加強筋
@@ -74,7 +74,7 @@ export function createTank(kit) {
   const px = 20.2, pz = -1.0, pump = merge(ly([[0, 2.83], [0.62, 2.83], [0.62, 2.92], [0, 2.92]], 30, 0.015), ly([[0, 2.05], [0.4, 2.05], [0.4, 2.7], [0.36, 2.74], [0, 2.74]], 26, 0.02)), post = merge([[0.44, 0.2], [-0.44, 0.2], [0, -0.48]].map(([a, b]) => ly([[0, 2.4], [0.035, 2.4], [0.035, 2.85], [0, 2.85]], 8, 0).translate(a, 0, b)), pipe([[0.42, 2.4, 0], [0.9, 2.5, -0.5], [1.5, 2.62, -1.2]], 0.02, 10, 5)), flt = box(0.36, 0.16, 0.26, 1.55, 2.64, -1.25, 0.05, 0.03);
   const pm = M(pump.translate(px, 0, pz), C.dark), ps = M(post.translate(px, 0, pz), C.steel, { line: false }), pf = M(flt.translate(px, 0, pz), C.orange, { line: false });
   // 加油管：左後方，沿後輪拱前緣上去
-  const neck = [[22.3, 2.75, 1.3], [22.9, 2.95, 2.0], [23.02, 3.7, 3.4], [22.95, 4.6, 5.1], [22.6, 6.0, 6.35], [23.3, 7.35, 6.7], [24.6, 8.05, 7.3], [25.5, 8.22, 7.85]], cap = V(25.85, 8.36, 8.25), cd = [0.3, 0.16, 0.94];
+  const neck = [[22.3, 2.75, 1.3], [22.9, 2.95, 2.0], [23.02, 3.7, 3.4], [22.95, 4.6, 5.1], [22.6, 6.0, 6.35], [23.3, 7.45, 6.6], [25.0, 8.5, 6.6], [26.5, 9.15, 7.2]], cap = V(27.1, 9.4, 7.85), cd = [0.05, 0.2, 0.97];
   const nk = merge(pipe(neck, 0.22, 26, 10), pipe(neck.map(([x, y, z], i) => [x + 0.3, y + (i ? 0.05 : 0.12), z - 0.12]), 0.07, 30, 6), aim(ly([[0.18, -0.4], [0.24, -0.4], [0.42, 0], [0.42, 0.14], [0.36, 0.14], [0.34, 0]], 26, 0.01), cap.toArray(), cd)), cp = aim(merge(ly([[0, 0.02], [0.36, 0.02], [0.38, 0.1], [0.38, 0.26], [0.3, 0.34], [0, 0.34]], 26, 0.02), cube(0.62, 0.16, 0.12, 0, 0.4, 0)), cap.toArray(), cd), brk = limb([[23.3, 5.9, 5.0], [23.0, 6.3, 5.8], [22.85, 6.6, 6.7]], [[0.3, 0.06], [0.24, 0.06], [0.3, 0.06]]);
   const fi = kit.anchor('fuel.in'), f = fi.toArray ? fi.toArray() : fi, line = pipe([[px - 0.3, 2.88, pz], [px - 0.5, 2.98, -1.6], [18.4, 2.98, -1.9], [17.6, 2.6, -2.05], [16.8, 2.4, -2.1], [6.2, 2.4, -2.1], [5.0, 2.75, -2.3], [4.35, 4.0, -2.9], [4.2, 6.2, -3.0], [lerp(4.2, f[0], 0.5), Math.max(7.2, f[1] + 0.2), lerp(-3, f[2], 0.6)], f], 0.055, 64, 5);
   g.add(tank, M(merge(seam), '#96a1ad'), solo(M(strap, C.steel2)), pm, ps, pf, M(merge(nk, brk), C.dark), M(cp, C.rubber), M(merge(line), C.steel, { line: false }), M(merge([7, 10, 13, 16].map(x => box(0.24, 0.2, 0.5, x, 2.42, -2.1, 0.03, 0.01))), C.rubber, { line: false }));

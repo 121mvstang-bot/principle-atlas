@@ -11,8 +11,8 @@ const MOD = 0.03;                                   // 畫齒用的模數（場�
 export const Y0 = -2.41, YC = -2.99, CD = Y0 - YC;  // 主軸／輸入軸高度、副軸高度、兩軸中心距 0.58
 export const R_IN = CD * 15 / 37, R_CM = CD * 22 / 37, K = R_CM / R_IN;   // 常嚙合齒輪：輸入軸 → 副軸（0.235、0.345；比例同原本 0.30 : 0.44）
 export const BEVEL = 4, FINAL = 6;                  // 盤形齒輪 ÷ 小齒輪 = 4；最終減速大齒圈 ÷ 小齒輪 = 6
-export { GEAR_I, GEAR_KEYS, GEAR_NAME, gearPath, cntRatio, clampK, EX as TRB_EX } from './tr-trb.js?v=1480';   // 12/22：6 前進 2 倒（3 速 × 高低速段，估計值），見 tr-trb.js
-import { buildClutch, buildGearbox, GEAR_I, EX as TRB_EX } from './tr-trb.js?v=1480';
+export { GEAR_I, GEAR_KEYS, GEAR_NAME, gearPath, cntRatio, clampK, EX as TRB_EX } from './tr-trb.js?v=1490';   // 12/22：6 前進 2 倒（3 速 × 高低速段，估計值），見 tr-trb.js
+import { buildClutch, buildGearbox, GEAR_I, EX as TRB_EX } from './tr-trb.js?v=1490';
 export const AX_X = -12.83, AX_Y = -2.405;          // 後軸（車輪）中心
 // 最終減速（教具照片：右後輪拆下後看得到綠色下垂殼體內的大齒圈）：半軸末端小齒輪 → 輪軸大齒圈，正齒輪外嚙合
 // 12/03 幫手 R2（教具影片 walk2_t18–20）：最終減速殼是「下垂式」（drop box）：喇叭管從後橋殼往外、往下接進圓形殼體上方，
@@ -147,7 +147,7 @@ export function buildDrivetrain(parent, mk, opt = {}) {
     const bull = grp(AX_X, AX_Y, s * Z_HUB); H.side[k].bull = bull;
     bull.add(H.gears['bull' + k] = old(mk(alongZ(gearGeo(R_BULL, 0.22, { teeth: 54 })), 'gear')));
     // 右側大齒圈齒尖漆黃（教具影片 walk2_t18–19：開窗裡的大齒圈齒頂一圈黃色）：同一齒形略放大，只留外圈（半徑 > R_BULL − 0.01）的三角形
-    if (k === 'R') { const tg = alongZ(gearGeo(R_BULL + 0.004, 0.226, { teeth: 54 })).toNonIndexed(), tp = tg.attributes.position, keep = [];
+    if (k === 'R') { const tg = alongZ(gearGeo(R_BULL + 0.006, 0.23, { teeth: 54 })).toNonIndexed(), tp = tg.attributes.position, keep = [];
       for (let i = 0; i < tp.count; i += 3) { let ok = true; for (let j = 0; j < 3; j++) if (Math.hypot(tp.getX(i + j), tp.getY(i + j)) < R_BULL - 0.01) ok = false; if (ok) for (let j = 0; j < 3; j++) keep.push(tp.getX(i + j), tp.getY(i + j), tp.getZ(i + j)); }
       const tip = new THREE.BufferGeometry(); tip.setAttribute('position', new THREE.Float32BufferAttribute(keep, 3)); tip.computeVertexNormals();
       bull.add(H.bullTipR = old(mk(tip, 'tip'))); }

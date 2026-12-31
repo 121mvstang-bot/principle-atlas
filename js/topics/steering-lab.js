@@ -3,13 +3,14 @@
 // 顏色：橘 = 方向盤與轉向機、藍 = 左、綠 = 右、紫 = 連桿、深灰 = 車架與輪胎。俯視時車頭朝畫面上方（−z）。
 // 數值：曳引機 5.1（tractor-lab.js VEH、LK）與汽車 4.3（car86-rig.js）；3、4 步的零件為 tr-cad.js loadMisc，關節點與姿態算法同 tractor-lab.js poseLinkage。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1480';
-import { contactShadow } from './mach-light.js?v=1480';
-import { profile } from './gear-geo.js?v=1480';
-import { hydKit, C as HC, TAU, clamp, lerp, rodG } from './hyd-kit.js?v=1480';
-import * as PG from './part-geo.js?v=1480';
-import { wheelG } from './lab-parts.js?v=1480';
-import { loadMisc, weld } from './tr-cad.js?v=1480';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1490';
+import { contactShadow } from './mach-light.js?v=1490';
+import { profile } from './gear-geo.js?v=1490';
+import { hydKit, C as HC, TAU, clamp, lerp, rodG } from './hyd-kit.js?v=1490';
+import { NOW, bo, pt as P, take, todo, tracker, why } from './explain.js?v=1490';
+import * as PG from './part-geo.js?v=1490';
+import { wheelG } from './lab-parts.js?v=1490';
+import { loadMisc, weld } from './tr-cad.js?v=1490';
 
 const D2R = Math.PI / 180, C = { in: '#f2a33a', L: '#5b8def', R: '#4dab8c', rod: '#9a8fd0', steel: '#c9d1da', dark: '#8b96a3', ink: '#5a5f68', tyre: '#4a4f57', bad: '#e8590c', ok: '#2f8f6c', gnd: '#e4e8ed' };
 // ---------- 規格 ----------
@@ -38,63 +39,81 @@ const TYPES = { four: '四輪轉向', crab: '蟹行', art: '鉸接' };
 const CHAIN = ['方向盤', '轉向機', '轉向搖臂', '直拉桿', '中央轉向臂', '橫拉桿', '轉向節', '主銷'];
 const CTXT = ['駕駛轉動方向盤，經轉向柱帶動蝸桿。', '蝸桿推扇形齒（sector），轉 18 圈，扇形齒才會轉完一圈。實際只擺動一小段。', '搖臂（pitman arm）鎖在扇形齒的軸上，把轉動變成前後擺動。', '直拉桿（drag link）把擺動往前送到前軸，兩端都是球頭。', '中央轉向臂（bell crank）把前後的推拉，變成左右的推拉。', '橫拉桿（tie rod）左右各一支，推動兩側的轉向節。', '轉向節（steering knuckle）帶著車輪轉。', '主銷（kingpin）是轉向節的轉軸，要承受車重，也要定期打黃油。'];
 const ATXT = {
-  cas: `<p>拖一下車輪再放開，它會自己轉回去。橘色的主銷上端往後斜，叫<b>主銷後傾</b>（castor），所以軸線碰到地面的點落在輪胎前面。車子往前走，地面的力在後面拖著車輪，跟超市推車的小輪一樣。把車子改成停著，它就不會回正了。</p>`,
-  kpi: `<p>從車子後面看，主銷的上端往中央斜，叫<b>主銷內傾</b>（kingpin inclination）。車輪一轉，車頭會被稍微抬高，車重又把它壓回最低的位置，所以車子停著也會回正。軸線因此更靠近輪胎中心，方向盤也比較輕。</p>`,
-  toe: `<p>從上面往下看，兩個前輪的前緣靠得比後緣近一點，叫<b>前束</b>（toe-in）。車子跑起來，地面會把兩輪往外推開一些，吃掉連桿的間隙，剛好變成平行。留太多的話，輪胎會一直往旁邊滑，磨得很快。</p>`,
+  cas: `<p>從側面看，${P('kpx', '主銷', C.in)}的上端往後斜，叫後傾（castor）。軸線碰到地面的點在${P('w6', '輪胎', C.L)}接地點的前方，兩點的距離叫拖曳距（trail）。</p>${todo([{ do: '拖動車輪，再放開', see: '車輪自己轉回直線。' }, { do: '車子切到「停著」，再拖動車輪', see: '沒有地面往後拉的力，車輪停在原來的角度。' }, { do: '後傾角拉到 12°', see: '拖曳距從 31 增加到 77 mm。' }])}`,
+  kpi: `<p>從後面看，${P('kpx', '主銷', C.in)}的上端往車子中央斜，叫內傾（kingpin inclination）。${P('w6', '車輪', C.L)}轉動時，車頭會稍微抬高（3D 放大 10 倍）。</p>${todo([{ do: '拖動車輪，再放開', see: '車頭先抬高，再降回最低點，車輪回到直線。' }, { do: '內傾角拉到 0°，再拖一次', see: '車頭沒有抬高，放開後車輪不會回正。' }])}`,
+  toe: `<p>從上面看，${P('tw', '兩個前輪', C.L)}的前緣比後緣靠近一點，叫前束（toe-in）。3D 的偏轉放大 8 倍。</p>${todo([{ do: '前束拉到 0 mm', see: '兩輪完全平行。' }, { do: '前束拉到 20 mm', see: '每輪偏 0.8°，輪胎一直側滑，磨到發熱變紅。' }])}`,
+};
+const AWHY = {
+  cas: why('為什麼會自己回正', '<p>車子前進時，地面的力在軸線後方拉著車輪，車輪一偏，這個力就對主銷產生力矩，把車輪轉回直線。拖曳距長，力矩就大。車子停著時沒有這個力，所以不會回正。</p>'),
+  kpi: why('停著為什麼也會回正', '<p>車輪繞著傾斜的軸轉動，接地點會往下移，把車頭撐高。車重要回到最低的位置，就把車輪推回直線。軸線也因此靠近輪胎中心，轉向時的力臂變短，方向盤比較輕。</p>'),
+  toe: why('為什麼要留前束', '<p>車子前進時，地面的阻力把兩輪往外推，連桿的間隙被推開，兩輪剛好變成平行。前束太多，輪胎會一直往旁邊滑，磨得很快。</p>'),
 };
 const VTXT = {
-  four: `<p>後輪往相反的方向轉，圓心就從後軸移到車子中段，轉彎半徑跟著變小，叫<b>四輪轉向</b>（four-wheel steering）。後輪會走在前輪壓過的路線上，作物少壓一次。</p>`,
-  crab: `<p>前後輪往同一邊轉，車身不轉，整台車斜斜地走，叫<b>蟹行</b>（crab steering）。這時候沒有圓心。在山坡上作業，或是要貼著牆邊移動時會用到。</p>`,
-  art: `<p>這種車的輪子不轉向，車身從中間折彎，用液壓缸推，叫<b>鉸接轉向</b>（articulated steering）。四個輪子都能做得很大，後輪也跟著前輪的路線走，大型曳引機和裝載機多用這種。軸距一樣時，轉彎半徑不一定比較小。油缸的原理見${go('hydraulic', 5, '油缸與液壓馬達')}。</p>`,
+  four: `<p>四輪轉向（four-wheel steering）的${P('rearw', '後輪', C.L)}往相反方向轉，圓心從後軸移到車子中段，轉彎半徑變小。後輪走在前輪壓過的路線上，作物少壓一次。</p>`,
+  crab: `<p>蟹行（crab steering）的${P('frontw', '前輪', C.L)}和${P('rearw', '後輪', C.L)}往同一邊轉，車身不轉，整台車斜向移動，沒有圓心。用在山坡作業或貼著牆邊移動。</p>`,
+  art: `<p>鉸接轉向（articulated steering）的車輪不轉向，${P('halves', '前後車身', C.in)}從中間折彎，由液壓缸推動。四個車輪都能做得很大，大型曳引機和裝載機多用這種。見${go('hydraulic', 5, '油缸與液壓馬達')}。</p>`,
 };
 
 const STEPS = [
   { s: '圓心', t: '前輪的轉角', src: [SRC.ack, SRC.tr],
-    html: () => `<p class="lead">拖動橘色的圓心。輪子只肯往正前方滾，要它不往旁邊滑，每個輪軸的延長線都得通過車子繞的那個圓心。左邊的輪子離圓心近，所以轉得比較多。</p>
+    html: () => `${take('轉彎時內側前輪要轉得比外側多，兩輪的軸線才會通過同一個圓心。')}
+      <p>車輪只能沿著自己的方向滾動。四個輪軸的延長線都通過${P('ctr', '圓心', HC.force)}，輪胎才不會側滑。${P('fl', '左前輪', C.L)}離圓心近，轉角大。${P('fr', '右前輪', C.R)}離圓心遠，轉角小。</p>
+      ${todo([{ do: '圓心拉到 15 m', see: '兩個前輪的轉角只差 0.6°，幾乎平行。' }, { do: '圓心拉到 2.4 m', see: '內側 48°、外側 33°，差了 16°。' }, { do: '兩個前輪切到「轉一樣多」', see: '兩條軸線不再交會，輪胎變紅，箭頭是側滑的方向。' }])}${NOW}
       ${box(ctl('st-r', '圓心到車子中央', 2.4, 15, 0.1) + seg('st-m', '兩個前輪', [['own', '各自對準圓心'], ['par', '轉一樣多']]))}
-      ${bars([['', '前輪角度'], ['st-a', '內側（左）', C.L], ['st-b', '外側（右）', C.R]])}
-      <p>把兩個前輪改成「轉一樣多」，兩條線變成平行，碰不到一起，輪胎就一邊滾一邊往旁邊磨，圖上變成紅色。圓心拉近，兩輪的角度差會更大。</p>`,
+      ${bars([['', '前輪轉角'], ['st-a', '內側（左）', C.L], ['st-b', '外側（右）', C.R]])}
+      ${why('兩輪轉角相同會怎樣', `<p>內側和外側的路徑半徑不同，轉角相同時，至少有一輪的行進方向和輪胎方向不一致。輪胎一面滾動、一面往旁邊滑，磨耗增加，轉向也變重。轉彎半徑愈小，需要的角度差愈大。</p>`)}`,
     adv: { has: '進階：理想的角度關係', html: () => `<div class="fx"><span class="main">cot δ<sub>外</sub> − cot δ<sub>內</sub> = B ÷ L</span></div>${gloss([['δ', '前輪轉角（steer angle，°）。'], ['B', '兩個主銷的距離（kingpin spacing，m）：1.32 m（估計值）。'], ['L', '軸距（wheelbase，m）：前後軸的距離，1.95 m（由模型量得）。']])}<p class="small">這個關係叫<b>阿克曼幾何</b>（Ackermann geometry）。只適用於低速；高速轉彎時輪胎本來就要有一點側滑角，才能產生側向力。</p>` } },
   { s: '連桿', t: '梯形連桿', src: [SRC.ack, SRC.tr, '轉向節臂長 0.2 m 為教學模型的設定值'],
-    html: () => `<p class="lead">拖左邊的車輪。兩個前輪各裝在一個<b>轉向節</b>（steering knuckle）上，後面伸出一支短臂，用<b>橫拉桿</b>（tie rod）連起來。兩支臂都往內斜，和前軸圍成梯形，內側輪轉 25°，外側輪只跟著轉 21°。</p>
+    html: () => `${take('轉向節臂往內斜，前軸和橫拉桿圍成梯形，內側輪自然轉得比較多。')}
+      <p>兩個前輪各裝在一個${P('kn', '轉向節', C.L)}（steering knuckle）上，後面伸出${P('arm', '轉向節臂', C.R)}，由${P('tie', '橫拉桿', C.rod)}（tie rod）連接。橫拉桿的長度固定，左輪轉動就會推動右輪。</p>
+      ${todo([{ do: '轉向節臂往內斜拉到 0°', see: '梯形變成長方形，兩輪都轉 25°，外側輪多轉了 5.5°。' }, { do: '拉回 19°', see: '外側輪變成 21°，接近理想的 19.5°。' }, { do: '內側輪角拉到 40°', see: '外側輪 29.5°，理想值 28.2°。四支桿只能接近理想值。' }])}${NOW}
       ${box(ctl('st-arm', '轉向節臂往內斜', 0, 35, 0.5) + ctl('st-d2', '內側輪角', 0, 40, 0.5))}
       ${cv('st-cv', '外側輪角與理想值的誤差')}${key([[C.bad, '這個連桿的誤差'], ['#b6bec8', '兩臂不斜（平行）']])}
-      <p>斜角拉到 0，梯形變成長方形，兩輪就轉得一樣多。一般先讓兩支臂的延長線指到後軸中央，這台大約 19°。四支桿子只能湊到接近理想值，看上面的曲線，幾乎每個位置都差一點。</p>`,
+      ${why('斜角怎麼決定', `<p>兩支臂的延長線指到後軸中央，這台大約 19°，轉角就接近理想值。連桿只有一個可以調的角度，無法在每個位置都準確，所以設計時先照顧最常用的小轉角。</p>`)}`,
     adv: { has: '進階：怎麼算誤差、斜角怎麼選', html: () => `<p class="small">橫拉桿的長度不變：給定內側輪角，就能解出外側輪角，再減去理想的阿克曼角。誤差為正，表示外側輪轉得太多。</p><div class="fx"><span class="main">tan β = (B ÷ 2) ÷ L</span></div>${gloss([['β', '轉向節臂往內斜的角度（steering-arm angle，°）：1.32 m、1.95 m 時約 18.7°。']])}<p class="small">車子大多只轉小角度，設計時會讓常用範圍的誤差最小，再接受大角度的誤差。</p>` } },
   { s: '省力', t: '蝸桿與扇形齒', src: [SRC.worm, SRC.tr, SRC.own],
-    html: () => `<p class="lead">停著的時候轉方向盤最吃力，輪胎得在原地扭轉。方向盤下面接一支<b>蝸桿</b>（worm），螺紋推著<b>扇形齒</b>慢慢走，方向盤轉 18 度，搖臂才擺 1 度，手的力氣就放大了，道理和${go('torque', 2, '齒輪減速')}一樣。</p>
-      ${box(ctl('st-sw', '方向盤角度', -680, 640, 5) + ctl('st-ir', '改變減速比', 6, 30, 1))}
-      ${res([['st-t', '從一邊打到另一邊'], ['st-f', '原地轉向的手力（估計值）']])}
-      <p>減速比拉大，手變輕，不過要多轉好幾圈。教具的齒是 18 : 1，改減速比時看紅色箭頭（手要出的力），拖方向盤也會跟著變重。蝸桿的螺紋很平緩，路面的衝擊不容易倒推回方向盤。磨損後齒和螺紋之間有了間隙，方向盤會鬆鬆的。</p>`,
+    html: () => `${take('轉向機用很大的減速比，把手的力放大。手力變小，方向盤就要多轉幾圈。')}
+      <p>${P('sw', '方向盤', C.in)}帶動${P('worm', '蝸桿', C.steel)}（worm），螺紋推著${P('sec', '扇形齒', C.in)}（sector）轉動，${P('pit', '轉向搖臂', C.in)}跟著擺動。方向盤轉 18°，搖臂擺 1°。紅色箭頭是原地轉向需要的手力。</p>
+      ${todo([{ do: '方向盤拉到左 180°', see: '搖臂只擺動 10°。' }, { do: '減速比拉到 30 : 1', see: '手力從 150 降到 90 N，但是總共要轉 6.3 圈。' }, { do: '減速比拉到 6 : 1', see: '只要轉 1.3 圈，手力升到 450 N。' }])}${NOW}
+      ${box(ctl('st-sw', '方向盤角度', -680, 640, 5) + ctl('st-ir', '減速比', 6, 30, 1))}
+      ${res([['st-t', '左右打到底的圈數'], ['st-f', '原地轉向的手力（估計值）']])}
+      ${why('蝸桿為什麼適合農機', `<p>蝸桿的螺紋很平緩，和${go('torque', 2, '齒輪減速')}一樣放大扭矩，摩擦也大，所以路面的衝擊不容易倒推回方向盤。齒面磨損以後會有間隙，方向盤要先空轉一小段，車輪才會動。</p>`)}`,
     adv: { has: '進階：手力的算法', html: () => `<div class="fx"><span class="main">F = T ÷ (i · η · r)</span></div>${gloss([['F', '手施在方向盤邊緣的力（hand force，N）。'], ['T', `原地轉動兩個前輪需要的扭矩（steering torque，N·m）：約 ${SW.Tk} N·m（估計值）。`], ['i', '減速比（steering ratio）：18。'], ['η', '效率（efficiency）：蝸桿滑動摩擦大，用 0.5（估計值）。'], ['r', '方向盤半徑（wheel radius，m）：0.2 m（估計值）。']])}<p class="small">車子開始走以後，輪胎邊滾邊轉，需要的扭矩小很多。所以原地打方向盤最重，也最傷輪胎。</p>` } },
   { s: '傳遞', t: '方向盤到前輪的連桿', src: [SRC.tr, SRC.kp, '3D 為曳引機教具的 CAD 零件；中央轉向臂、拉桿、轉向節與前軸為簡化模型，車架省略'],
-    html: () => `<p class="lead">方向盤在駕駛座前面，前輪在車頭，中間隔著整顆引擎。從 1 按到 8，順著力量看一遍。拉桿兩端接的都是<b>球頭</b>（ball joint），能轉也能擺，前軸上下晃的時候才不會卡住。</p>
+    html: () => `${take('方向盤離前輪很遠，轉動要經過搖臂、直拉桿和橫拉桿，才傳到兩個轉向節。')}
+      <p>力的路線：${P('sw', '方向盤', C.in)}→${P('box', '轉向機', C.in)}→${P('pit', '轉向搖臂', C.in)}→${P('drag', '直拉桿', C.rod)}→${P('bell', '中央轉向臂', C.in)}→${P('ties', '橫拉桿', C.rod)}→${P('kns', '轉向節', C.L)}。拉桿兩端都是${P('ball', '球頭', C.rod)}（ball joint）。</p>
+      ${todo([{ do: '照順序按 1 到 8', see: '下面會說明每一件的功用。' }, { do: '方向盤拉到左 540°', see: '左前輪轉 34°，右前輪轉 28°，內側輪轉得比較多。' }])}${NOW}
       <div class="cl-parts" id="st-chain">${CHAIN.map((p, i) => `<button type="button" data-p="${i}"><span>${i + 1}</span>${p}</button>`).join('')}</div>
       <p class="cl-desc" id="st-desc"></p>
       ${box(ctl('st-sw', '方向盤角度', -680, 640, 5))}
       ${res([['st-l', '左前輪'], ['st-rr', '右前輪']])}
-      <p>球頭磨久了會鬆，方向盤要先空轉一小段，輪子才開始動，這一段叫<b>游隙</b>（free play）。零件在車上的位置見${go('machinery', 11, '曳引機 5.1')}。</p>`,
+      ${why('拉桿兩端為什麼用球頭', `<p>前軸會跟著地面左右擺動，拉桿的角度一直在變，球頭可以同時轉動和擺動，才不會卡住。球頭磨損後產生間隙，方向盤轉一小段車輪才動，叫游隙（free play）。在車上的位置見${go('machinery', 11, '曳引機 5.1')}。</p>`)}`,
     adv: { has: '進階：各連桿的角度', html: () => `<p class="small" id="st-adv4"></p><p class="small">每一支拉桿的長度不變，由前一個接點解出下一個接點的位置，所以各段不是等比例：前輪角只是約等於方向盤角 ÷ 18。</p>` } },
   { s: '齒條', t: '齒條齒輪', src: [SRC.car, SRC.gil],
-    html: () => `<p class="lead">轉轉看這個方向盤。軸的末端有一個小齒輪，直接咬著一根橫放的齒條。齒條左右移動，兩端的拉桿再去推轉向節。這套叫<b>齒條齒輪</b>（rack and pinion），小客車多半用它。</p>
+    html: () => `${take('小齒輪直接推動齒條，零件少，反應快，小客車大多使用。')}
+      <p>${P('sw5', '方向盤', C.in)}的軸末端有${P('pg', '小齒輪', C.steel)}，和橫放的${P('rk', '齒條', C.in)}嚙合。齒條左右移動，兩端的${P('t5', '拉桿', C.rod)}推動轉向節。這種機構叫齒條齒輪（rack and pinion）。</p>
+      ${todo([{ do: '方向盤拉到左 540°', see: '齒條移動 85 mm，左前輪轉 37°，右前輪 27°。' }, { do: '方向盤拉到右 540°', see: '兩輪的角度左右對調。' }])}${NOW}
       ${box(ctl('st-s5', '方向盤角度', -540, 540, 3))}
       ${res([['st-x', '齒條移動'], ['st-dd', '左輪／右輪']])}
-      <p>汽車打到底只要 3 圈，曳引機的蝸桿要 3.8 圈。接頭少，方向盤一動車輪就跟著動，坑洞的衝擊也直接傳到手上，曳引機整天在田裡走，還是蝸桿式合適。</p>`,
+      ${why('曳引機為什麼仍用蝸桿', `<p>汽車左右打到底只要 3 圈，曳引機的蝸桿要 3.8 圈。齒條齒輪的接頭少，方向盤一動車輪就跟著動，但是路面的衝擊也直接傳到手上。曳引機整天在不平的地面工作，不容易倒推的蝸桿比較合適。</p>`)}`,
     adv: { has: '進階：齒條行程、減速比', html: () => `<div class="fx"><span class="main">x = r<sub>p</sub> · θ</span></div>${gloss([['x', '齒條位移（rack travel，mm）。'], ['r<sub>p</sub>', '小齒輪節圓半徑（pinion pitch radius，mm）：9 mm（估計值）。'], ['θ', '方向盤角（steering-wheel angle，rad）。']])}<p class="small">AE86 滿舵 3 圈、前輪最大 38°（估計值），整體減速比約 ${fmt(CAR.i, 1)}，比曳引機的 18 小一點。差別主要在接點數、摩擦與手感。圖中的齒條、齒輪與臂長放大，並調整成滿舵時前輪轉 32°。</p>` } },
-  { s: '回正', t: '後傾、內傾與前束', prob: '前輪裝上去的時候，故意留了幾個小角度。放開方向盤，車輪會自己轉回直線，靠的是前面兩個。', src: [SRC.al, SRC.kp, SRC.gil],
-    html: () => `<div class="lab-seg cl-type"><div class="seg" id="st-al" role="group" aria-label="角度">${[['cas', '後傾'], ['kpi', '內傾'], ['toe', '前束']].map(([k, v]) => `<button type="button" data-v="${k}">${v}</button>`).join('')}</div></div><div id="st-ab"></div>`,
+  { s: '回正', t: '後傾、內傾與前束', src: [SRC.al, SRC.kp, SRC.gil],
+    html: () => `<div class="lab-seg cl-type"><div class="seg" id="st-al" role="group" aria-label="角度">${[['cas', '後傾'], ['kpi', '內傾'], ['toe', '前束']].map(([k, v]) => `<button type="button" data-v="${k}">${v}</button>`).join('')}</div></div>${take('主銷和車輪都留有小角度，放開方向盤後，車輪會自己回到直線。')}<div id="st-ab"></div>`,
     adv: { has: '進階：拖曳距、抬高量、回正的模型', html: () => `<div class="fx"><span class="main">t = r · tan τ</span></div>${gloss([['t', '拖曳距（trail，mm）：軸線落地點到輪胎接地點的距離。'], ['r', '輪胎半徑（tyre radius，mm）：360 mm。'], ['τ', '後傾角（castor angle，°）。']])}<p class="small">抬高量用斜軸的旋轉計算，假設軸線落地點與接地中心相距 60 mm（估計值）。放開後的回正用簡化的阻尼模型：回正力和拖曳距（或內傾角）、車速成正比，再加上固定的阻力；快慢只供比較，不是實測。只算主銷幾何，沒有計入輪胎本身的回正力矩（self-aligning torque）；實車高速時，輪胎的回正力矩也很重要。</p>` } },
-  { s: '型式', t: '其他轉向方式', prob: '前輪打到底了還是轉不過來，就要換別的辦法。曳引機也會踩住單邊後輪來轉小彎，見<a href="#machinery" data-goto="machinery:12">曳引機 5.2</a>。', src: [SRC.tr, SRC.goe, '各型式都用同一台車的軸距計算；鉸接角 40° 為估計值'],
-    html: () => `<div class="lab-seg cl-type"><div class="seg" id="st-ty" role="group" aria-label="型式">${Object.entries(TYPES).map(([k, v]) => `<button type="button" data-v="${k}">${v}</button>`).join('')}</div></div><div id="st-tb"></div>
+  { s: '型式', t: '其他轉向方式', src: [SRC.tr, SRC.goe, '各型式都用同一台車的軸距計算；鉸接角 40° 為估計值'],
+    html: () => `<div class="lab-seg cl-type"><div class="seg" id="st-ty" role="group" aria-label="型式">${Object.entries(TYPES).map(([k, v]) => `<button type="button" data-v="${k}">${v}</button>`).join('')}</div></div>${take('只轉前輪的半徑有極限。要更靈活，就讓後輪也轉向，或是把車身折彎。')}<div id="st-tb"></div>
+      ${todo([{ do: '轉向程度拉到 50%', see: '四輪轉向的半徑從 1.68 增加到 3.27 m。' }, { do: '切到「蟹行」', see: '四輪同方向，圓心消失，車子斜向移動。' }, { do: '切到「鉸接」，轉向程度拉到 100%', see: '車身折彎 40°，半徑 2.68 m，比只轉前輪的 2.50 m 大一點。' }])}${NOW}
       ${box(ctl('st-st', '轉向程度', 0, 1, 0.01))}
-      ${bars([['', '轉彎半徑（車子中央到圓心）'], ['st-a', '只轉前輪', C.dark], ['st-b', '這種型式', C.in]])}`,
+      ${bars([['', '轉彎半徑（車子中央到圓心）'], ['st-a', '只轉前輪', C.dark], ['st-b', '這種型式', C.in]])}
+      ${why('四輪轉向的半徑為什麼不是一半', `<p>圓心移到車子中段，後輪也離圓心很近，內側後輪會先到達最大轉角。限制了內側輪，半徑大約是原來的三分之二。曳引機也可以踩住單邊後輪來轉小彎，見${go('machinery', 12, '曳引機 5.2')}。</p>`)}`,
     adv: { has: '進階：各型式的半徑', html: () => `<div class="fx"><span class="main">R<sub>前輪</sub> = L ÷ tan δ</span></div><div class="fx"><span class="main">R<sub>四輪</sub> = L ÷ (2 tan δ)</span></div><div class="fx"><span class="main">R<sub>鉸接</sub> = L ÷ (2 tan (γ ÷ 2))</span></div>${gloss([['R', '轉彎半徑（turning radius，m）。'], ['δ', '前輪平均轉角（steer angle，°）：最大 38°（估計值）。'], ['γ', '鉸接角（articulation angle，°）：前後車身的夾角，最大 40°（估計值），鉸點在兩軸正中間。']])}<p class="small">四輪轉向的內側後輪離圓心最近，角度會先到極限。本頁限制內側輪的轉角和只轉前輪時相同，所以半徑是原來的約三分之二，不是一半。</p>` } },
 ];
 
 const $c = document.getElementById('stcanvas'); if ($c) firstVisit('steering', init);
 
 function init() {
-  const lab = createLab({ view: 'steering', canvas: 'stcanvas', info: 'stinfo', eyebrow: '元件 · 操縱', title: '轉向', concept: 'steering', steps: STEPS, enter, tick, shot });
+  const lab = createLab({ view: 'steering', canvas: 'stcanvas', info: 'stinfo', eyebrow: '元件 · 操縱', title: '轉向', concept: 'steering', steps: STEPS, enter, tick, shot,
+    parts: { ctr: () => [ctr], fl: () => [W1.fl.st], fr: () => [W1.fr.st], kn: () => ['L', 'R'].map(k => AX.k[k]).flatMap(k => k.kn.children.filter(o => o !== k.w && o !== k.arm)), arm: () => ['L', 'R'].map(k => AX.k[k].arm), tie: () => [tie], sw: () => [Q.sw], worm: () => [Q.worm], sec: () => [Q.sec], pit: () => [Q.pit], box: () => [Q.worm, Q.sec, Q.house], drag: () => [Q.drag], bell: () => [Q.bell], ties: () => [Q.tL, Q.tR], kns: () => [Q.kL, Q.kR].flatMap(g => g.children.slice(0, -1)), ball: () => Q.j, sw5: () => [sw5], pg: () => pg.children.filter(o => o !== sw5), rk: () => [rk], t5: () => t5, kpx: () => tilt.children.filter(o => o !== stg), w6: () => [w6], tw: () => tw, rearw: () => [W1.rl.st, W1.rr.st], frontw: () => [W1.fl.st, W1.fr.st], halves: () => [fB, rB] } });
   const { scene, mesh, label, camera } = lab, { V, grp, pt, arrow, cast, bolts, small, trim } = hydKit(lab);
   const shade = contactShadow(scene, { w: 1, d: 1, opacity: 0.7 }), floor = (x, w, y, d = 5, z = 0) => { shade.visible = w > 0; shade.position.set(x, y, z); shade.scale.set(w, d, 1); };
   const setBars = (rows, mx) => rows.forEach(([id, v, t]) => { const e = lab.q(id); if (e) e.style.width = Math.max(0.5, clamp(v / mx, 0, 1) * 100) + '%'; lab.put(id + 'v', t); });
@@ -183,15 +202,15 @@ function init() {
     plot(lab.q('st-cv'), { x: [0, 40], y: [-8, 12], xt: [0, 10, 20, 30, 40], yt: [-5, 0, 5, 10], yl: '外側輪誤差 °', xl: '內側輪角 °', s: [{ p: [[0, 0], [40, 0]], c: '#868e96', w: 1.2, dash: [4, 4] }, { p: f(0), c: '#b6bec8', w: 1.6 }, { p: f(be), c: C.bad }], dots: [[s.d2, e, C.bad]] });
     }
   // 5 齒條
-  const AC = mkAxle(CAR.B), l5 = 1.25, be5 = 0, rk = grp(AC.g, 0, 0, 1.55), rkL = 2.3, m5 = 0.16, z5 = 12, rp = m5 * z5 / 2; { const p = Math.PI * m5, t = Math.tan(20 * D2R), n = 9, sh = new THREE.Shape(), a = m5, b = m5 * 1.2, w = p / 4 - 0.008; sh.moveTo(-rkL, -0.42); sh.lineTo(-rkL, -b); for (let i = -(n - 1) / 2; i <= (n - 1) / 2; i++) { const c = i * p; sh.lineTo(c - w - b * t, -b); sh.lineTo(c - w + a * t, a); sh.lineTo(c + w - a * t, a); sh.lineTo(c + w + b * t, -b); } sh.lineTo(rkL, -b); sh.lineTo(rkL, -0.42); sh.closePath(); mesh(PG.slab(sh, -0.21, 0.21, { b: 0.018, fold: 0.3 }), C.in, { parent: rk }); mesh(PG.merge(...[-1, 1].map(q => { const g = PG.merge(PG.turned([[0, rkL - 0.02], [0.17, rkL - 0.02], [0.13, rkL + 0.1], [0.13, 2.62], [0, 2.62]], 0.02, { n: 28 }), new THREE.SphereGeometry(0.2, 24, 16).translate(2.75, 0, 0)); return (q > 0 ? g : PG.flipX(g)).translate(0, -0.28, 0); })), C.steel, { parent: rk }); { const g = grp(AC.g, 0, 0, 1.55); cast(PG.merge(PG.plate(PG.poly([[-0.4, -0.7], [0.4, -0.7], [0.4, -0.24], [0.26, -0.24], [0.26, -0.45], [-0.26, -0.45], [-0.26, -0.24], [-0.4, -0.24]], 0.03), -1.5, 1.5, { b: 0.03 }), ...[-1, 1].map(q => PG.block(0.34, 0.2, 1.35, 0.04, 0.03).translate(q * 1.15, -0.55, -0.95))), '#6f7b88', { parent: g }); bolts(g, [-1.15, -0.4, 0.4, 1.15].map(x => [x, -0.36, 0.4, 0, 0, 1]), 0.07); } }
+  const AC = mkAxle(CAR.B), l5 = 1.4, be5 = 0, rk = grp(AC.g, 0, 0, 1.55), rkL = 2.3, m5 = 0.16, z5 = 12, rp = m5 * z5 / 2; { const p = Math.PI * m5, t = Math.tan(20 * D2R), n = 9, sh = new THREE.Shape(), a = m5, b = m5 * 1.2, w = p / 4 - 0.008; sh.moveTo(-rkL, -0.42); sh.lineTo(-rkL, -b); for (let i = -(n - 1) / 2; i <= (n - 1) / 2; i++) { const c = i * p; sh.lineTo(c - w - b * t, -b); sh.lineTo(c - w + a * t, a); sh.lineTo(c + w - a * t, a); sh.lineTo(c + w + b * t, -b); } sh.lineTo(rkL, -b); sh.lineTo(rkL, -0.42); sh.closePath(); mesh(PG.slab(sh, -0.21, 0.21, { b: 0.018, fold: 0.3 }), C.in, { parent: rk }); mesh(PG.merge(...[-1, 1].map(q => { const g = PG.merge(PG.turned([[0, rkL - 0.02], [0.17, rkL - 0.02], [0.13, rkL + 0.1], [0.13, 2.62], [0, 2.62]], 0.02, { n: 28 }), new THREE.SphereGeometry(0.2, 24, 16).translate(2.75, 0, 0)); return (q > 0 ? g : PG.flipX(g)).translate(0, -0.28, 0); })), C.steel, { parent: rk }); { const g = grp(AC.g, 0, 0, 1.55); cast(PG.merge(PG.plate(PG.poly([[-0.4, -0.7], [0.4, -0.7], [0.4, -0.24], [0.26, -0.24], [0.26, -0.45], [-0.26, -0.45], [-0.26, -0.24], [-0.4, -0.24]], 0.03), -1.5, 1.5, { b: 0.03 }), ...[-1, 1].map(q => PG.block(0.34, 0.2, 1.35, 0.04, 0.03).translate(q * 1.15, -0.55, -0.95))), '#6f7b88', { parent: g }); bolts(g, [-1.15, -0.4, 0.4, 1.15].map(x => [x, -0.36, 0.4, 0, 0, 1]), 0.07); } }
   const pn = grp(AC.g, 0, rp, 1.55), pg = grp(pn); { mesh(PG.slab(new THREE.Shape(profile(m5, z5)), -0.25, 0.25, { b: 0.02, fold: 0.3 }), '#aeb8c4', { parent: pg }); } mesh(PG.alongZ(PG.shaft([[0.13, 0.5], [0.2, 0.75], [0.26, 0.14], [0.26, 0.55], [0.17, 0.12], [0.13, 1.1], [0.17, 0.3], [0.12, 1.0]], { x: -1.95, n: 32 })), C.steel, { parent: pg }); { const P = PG.pedestal({ h: rp - 0.2, bore: 0.14, Ro: 0.34, W: 1.0, d: 0.32, foot: 0.1 }), h = grp(AC.g, 0, rp, 0); cast(PG.alongZ(P.cast), '#6f7b88', { parent: h }); mesh(PG.alongZ(P.steel), C.steel, { parent: h }); mesh(PG.alongZ(P.cage), '#c8953a', { parent: h, line: false }); } const sw5 = steerWheel(pg, 1.35); sw5.position.z = 2.5; const t5 = [];
   const L5 = { r: label('齒條', pt(rk, -1.6, 0.35, 0)), p: label('小齒輪', pt(AC.g, 0.5, rp + 1.1, 1.0)), t: label('拉桿', pt(AC.g, 3.1, 0.2, 2.0)), g: grab('↻ 拖方向盤', pt(AC.g, 1.2, rp + 1.5, 4.05)) };
   for (let i = 0; i < 2; i++) t5.push(tieM(AC.g, Math.hypot(pt2(1, AC.b, be5, l5, 0)[0] - 2.75, pt2(1, AC.b, be5, l5, 0)[1] - 1.55), 0.1));
-  const rackEnd = x => q => [q * 2.75 + x, 1.55], Tl = Math.hypot(pt2(1, AC.b, be5, l5, 0)[0] - 2.75, pt2(1, AC.b, be5, l5, 0)[1] - 1.55), side5 = (q, x) => { const e = rackEnd(x)(q), f = d => { const p = pt2(q, AC.b, be5, l5, d); return Math.hypot(p[0] - e[0], p[1] - e[1]) - Tl; }; let d = clamp(x / l5, -0.9, 0.9); for (let i = 0; i < 12; i++) { const h = 1e-4, y = f(d), g = (f(d + h) - y) / h; if (Math.abs(g) < 1e-6) break; d = clamp(d - y / g, -1.1, 1.1); } return d; }, x5 = (() => { let b = 0.5; for (let x = 0.2; x < 1.2; x += 0.005) { if ((Math.abs(side5(-1, x)) + Math.abs(side5(1, x))) / 2 >= CAR.d * D2R) { b = x; break; } } return b; })();
+  const rackEnd = x => q => [q * 2.75 + x, 1.55], Tl = Math.hypot(pt2(1, AC.b, be5, l5, 0)[0] - 2.75, pt2(1, AC.b, be5, l5, 0)[1] - 1.55), side5 = (q, x) => { const e = rackEnd(x)(q), f = d => { const p = pt2(q, AC.b, be5, l5, d); return Math.hypot(p[0] - e[0], p[1] - e[1]) - Tl; }; let d = clamp(x / l5, -0.9, 0.9); for (let i = 0; i < 12; i++) { const h = 1e-4, y = f(d), g = (f(d + h) - y) / h; if (Math.abs(g) < 1e-6) break; d = clamp(d - y / g, -1.1, 1.1); } return d; }, x5 = (() => { let b = 0.5; for (let x = 0.2; x < 1.2; x += 0.005) { if ((side5(-1, x) + side5(1, x)) / 2 >= 32 * D2R) { b = x; break; } } return b; })();
   drag(sw5, { cursor: 'grab', start: p => { D.a = Math.atan2(p.y - rp, p.x); }, move: p => { const a = Math.atan2(p.y - rp, p.x); let d = a - D.a; d -= Math.round(d / TAU) * TAU; D.a = a; s.st5 = clamp(s.st5 + d / D2R, -540, 540); lab.sync(); } }, [L5.g]);
   drag(rk, { cursor: 'ew-resize', start: p => { D.x = p.x - s.st5 / 540 * x5; }, move: p => { s.st5 = clamp((p.x - D.x) / x5 * 540, -540, 540); lab.sync(); } }, [L5.g]);
   // 齒條在小齒輪下方、前輪軸後方：方向盤左轉（逆時針）→ 小齒輪下緣往右 → 齒條往右 → 臂端往右 → 車輪左轉
-  function tick5() { const x = s.st5 / 540 * x5, dl = side5(-1, x), dr = side5(1, x); rk.position.x = x; pg.rotation.z = x / rp + Math.PI / z5 - Math.PI / 2; sw5.rotation.z = s.st5 * D2R - pg.rotation.z; poseK(AC, 'L', dl, be5, l5); poseK(AC, 'R', dr, be5, l5); [[-1, dl], [1, dr]].forEach(([q, d], i) => setTie(t5[i], rackEnd(x)(q), pt2(q, AC.b, be5, l5, d), -0.28)); lab.put('st-x', `${s.st5 > 0 ? '往右' : s.st5 < 0 ? '往左' : ''} ${fmt(Math.abs(s.st5) * D2R * CAR.rp * 1000)} mm`); lab.put('st-dd', `${fmt(dl / D2R)}°／${fmt(dr / D2R)}°`); const tt = 2 * TR.d * TR.i / 360; setBars([['st-a', tt, `${fmt(tt, 1)} 圈`], ['st-b', CAR.turns, `${CAR.turns} 圈`]], 4.5); }
+  function tick5() { const x = s.st5 / 540 * x5, dl = side5(-1, x), dr = side5(1, x); rk.position.x = x; pg.rotation.z = x / rp + Math.PI / z5 - Math.PI / 2; sw5.rotation.z = s.st5 * D2R - pg.rotation.z; poseK(AC, 'L', dl, be5, l5); poseK(AC, 'R', dr, be5, l5); [[-1, dl], [1, dr]].forEach(([q, d], i) => setTie(t5[i], rackEnd(x)(q), pt2(q, AC.b, be5, l5, d), -0.28)); lab.put('st-x', `${s.st5 > 0 ? '往右' : s.st5 < 0 ? '往左' : ''} ${fmt(Math.abs(s.st5) * D2R * CAR.rp * 1000)} mm`); lab.put('st-dd', `${fmt(dl / D2R).replace('-', '−')}°／${fmt(dr / D2R).replace('-', '−')}°`); const tt = 2 * TR.d * TR.i / 360; setBars([['st-a', tt, `${fmt(tt, 1)} 圈`], ['st-b', CAR.turns, `${CAR.turns} 圈`]], 4.5); }
 
   // ==================== 3、4 曳引機 CAD（車身座標；+x 車頭、+z 右）。群組轉 180°：車頭在左、左側朝讀者 ====================
   const G3 = grp(), S3 = grp(G3); S3.rotation.y = Math.PI; const Q = {}, msg = label('載入 CAD 零件…', pt(scene, 0, 0, 0)); msg.on = false; let cad = null, busy = false;
@@ -241,22 +260,34 @@ function init() {
     else { lab.put('st-6a', `${fmt(lift / K6 * 1000, 1)} mm`); lab.put('st-6b', `${fmt(st6.d / D2R)}°`); } return Math.abs(st6.w) > 1e-3 || (dt > 0 && s.v > 0 && m === 'cas'); }
   tw.forEach((g, i) => drag(g, { cursor: 'ew-resize', start: p => { D.x = ground(p)[0]; D.s = s.toe; }, move: p => { s.toe = clamp(Math.round(D.s + (i ? -1 : 1) * (ground(p)[0] - D.x) * 14), 0, 20); lab.sync(); } }));
   const rub = tw.map(g => { const t = g.children[0].children[0], m = t.material = t.material.clone(); m.userData.c = m.color.clone(); return m; }), hotR = new THREE.Color('#e8450c');   // 前束太多：輪胎側滑，磨到發燙
-  function body6() { lab.put('st-ab', ATXT[s.al] + { cas: box(ctl('st-c', '後傾角', 0, 12, 0.5) + seg('st-v', '車子', [['0', '停著'], ['1', '慢行'], ['3', '快行']])) + res([['st-6a', '拖曳距'], ['st-6b', '車輪角度']]), kpi: box(ctl('st-k', '內傾角', 0, 16, 0.5)) + res([['st-6a', '車頭抬高（估計值）'], ['st-6b', '車輪角度']]), toe: box(ctl('st-o', '前束', 0, 20, 1)) + res([['st-6a', '前後緣距離差'], ['st-6b', '每輪偏轉']]) }[s.al] ); st6.d = s.al === 'toe' ? 0 : 0.45; st6.w = 0; G6.visible = s.al !== 'toe'; GT.visible = !G6.visible; const B = (id, f, sh) => lab.bind(id, () => s[f], sh, v => { s[f] = v; }); B('st-c', 'cas', v => `${fmt(v, 1)}°`); B('st-k', 'kpi', v => `${fmt(v, 1)}°`); B('st-o', 'toe', v => `${fmt(v)} mm`); lab.bindSeg('st-v', () => s.v, v => { s.v = +v; }); note.textContent = { cas: '', kpi: '抬高量放大 10 倍', toe: '偏轉放大 8 倍' }[s.al]; hints(s.al === 'toe' ? [] : [L6.g]); lab.frame(); }
+  function body6() { lab.put('st-ab', ATXT[s.al] + NOW + { cas: box(ctl('st-c', '後傾角', 0, 12, 0.5) + seg('st-v', '車子', [['0', '停著'], ['1', '慢行'], ['3', '快行']])) + res([['st-6a', '拖曳距'], ['st-6b', '車輪角度']]), kpi: box(ctl('st-k', '內傾角', 0, 16, 0.5)) + res([['st-6a', '車頭抬高（估計值）'], ['st-6b', '車輪角度']]), toe: box(ctl('st-o', '前束', 0, 20, 1)) + res([['st-6a', '前後緣距離差'], ['st-6b', '每輪偏轉']]) }[s.al] + AWHY[s.al]); st6.d = s.al === 'toe' ? 0 : 0.45; st6.w = 0; G6.visible = s.al !== 'toe'; GT.visible = !G6.visible; const B = (id, f, sh) => lab.bind(id, () => s[f], sh, v => { s[f] = v; }); B('st-c', 'cas', v => `${fmt(v, 1)}°`); B('st-k', 'kpi', v => `${fmt(v, 1)}°`); B('st-o', 'toe', v => `${fmt(v)} mm`); lab.bindSeg('st-v', () => s.v, v => { s.v = +v; }); note.textContent = { cas: '', kpi: '抬高量放大 10 倍', toe: '偏轉放大 8 倍' }[s.al]; hints(s.al === 'toe' ? [] : [L6.g]); lab.frame(); }
 
   // ==================== 共用 ====================
   function shot(k) { if (lab.stage.clientWidth < 620 && (k === 2 || k === 3)) return k === 2 ? { c: [7.95, 0.0, 0.3], w: 4.6, h: 5.3, dir: [0.3, 0.22, 1] } : { c: [4.2, -1.2, 0.6], w: 14.8, h: 12.6, dir: [-0.4, 0.55, 1] }; if (k === 0 && lab.stage.clientWidth < 620) return { c: [-4.3, 0, -1.7], w: 14.6, h: 10.6, dir: [0, 1.25, 1] }; if (k === 0) return { c: [-2.7, 0, -1.7], w: 13.4, h: 10.6, dir: [0, 1.25, 1] }; if (k === 1) return { c: [0, 0, 0.8], w: 11.8, h: 8.2, dir: [0, 1.3, 1] }; if (k === 2) return { c: [7.95, -0.3, 0.3], w: 4.6, h: 4.3, dir: [0.3, 0.22, 1] }; if (k === 3) return { c: [4.2, -2.1, 0.6], w: 14.8, h: 11.4, dir: [-0.4, 0.55, 1] }; if (k === 4) return { c: [0, 0.4, 1.0], w: 12.4, h: 7.6, dir: [0.1, 0.75, 1] };
     if (k === 5) return s.al === 'cas' ? { c: [0, 2.3, -0.2], w: 8.4, h: 7.4, dir: [-1, 0.32, 0.35] } : s.al === 'kpi' ? { c: [0.9, 2.4, 0], w: 9, h: 7.4, dir: [0.15, 0.22, 1] } : { c: [0, 0.6, -0.5], w: 11.6, h: 10.6, dir: [0, 1.6, 1] }; return { c: [-1.6, 0, -1.9], w: 11.6, h: 10, dir: [0, 1.25, 1] }; }
   function load() { if (cad || busy) return; busy = true; msg.on = true; loadMisc().then(c => { build(c); lastSW = null; msg.on = false; lab.dirty(); }).catch(e => { busy = false; console.error('steering CAD', e); msg.set('零件模型讀取失敗，請重新整理。'); }); }
   const note = document.createElement('div'); note.className = 'eg-note'; lab.stage.appendChild(note); let kk = -1;
-  function enter(k) { const re = kk !== k; kk = k; G1.visible = k === 0 || k === 6; G2.visible = k === 1 || k === 4; AX.g.visible = k === 1; AC.g.visible = k === 4; G3.visible = k === 2 || k === 3; G6.visible = GT.visible = false; note.textContent = ''; lab.setCut([]); const B = (id, f, sh) => lab.bind(id, () => s[f], sh, v => { s[f] = v; }), swT = v => Math.abs(v) < 1 ? '直行' : `${v > 0 ? '左' : '右'} ${fmt(Math.abs(v))}°`; L1.a.on = L1.b.on = k === 0; L1.c.on = true; for (const q of Object.values(LN)) q.visible = true; L4.forEach(l => { l.on = k === 3; }); Object.values(L3).forEach(l => { l.on = k === 2; });
+  function enter(k) { const re = kk !== k; kk = k; if (re) Object.assign(s, { R: 5, mode: 'own', d2: 25, arm: 19, sw: 0, ir: 18, lk: 0, st5: 0, al: 'cas', cas: 5, kpi: 8, toe: 4, v: 1, type: 'four', st: 1 }); G1.visible = k === 0 || k === 6; G2.visible = k === 1 || k === 4; AX.g.visible = k === 1; AC.g.visible = k === 4; G3.visible = k === 2 || k === 3; G6.visible = GT.visible = false; note.textContent = ''; lab.setCut([]); const B = (id, f, sh) => lab.bind(id, () => s[f], sh, v => { s[f] = v; }), swT = v => Math.abs(v) < 1 ? '直行' : `${v > 0 ? '左' : '右'} ${fmt(Math.abs(v))}°`; L1.a.on = L1.b.on = k === 0; L1.c.on = true; for (const q of Object.values(LN)) q.visible = true; L4.forEach(l => { l.on = k === 3; }); Object.values(L3).forEach(l => { l.on = k === 2; });
     for (const o of [Q.drag, Q.tL, Q.tR, Q.bell, Q.axle, Q.kL, Q.kR]) o.visible = k === 3; if (Q.j) Q.j.forEach((g, i) => { g.visible = k === 3 || i === 0; }); if (Q.kp) Q.kp.forEach(g => { g.visible = k === 3; }); if (k === 2) column(1.55, 0.62); if (k === 3) column(3.2, 1);
     if (k === 0) { B('st-r', 'R', v => `${fmt(v, 1)} m`); lab.bindSeg('st-m', () => s.mode, v => { s.mode = v; }); floor(0, 0, 0); hints([L1.g]); note.textContent = '車子不動，地面繞圓心轉'; } if (k === 1) { B('st-arm', 'arm', v => `${fmt(v, 1)}°`); B('st-d2', 'd2', v => `${fmt(v, 1)}°`); floor(0, 11, -1.47, 5, 0); hints([L2.g, L2.g2]); }
     if (k === 2) { B('st-sw', 'sw', swT); B('st-ir', 'ir', v => `${v} : 1`); floor(8, 5, -2.25, 3); note.textContent = '轉向柱縮短、方向盤縮小'; hints([L3.g]); load(); } if (k === 3) { if (re && Math.abs(s.sw) < 5) s.sw = 300; B('st-sw', 'sw', swT); lab.info.querySelectorAll('#st-chain button').forEach(b => b.addEventListener('click', () => { selLink(+b.dataset.p); lab.dirty(); })); selLink(s.lk); floor(4, 15, -5.95, 9); hints([]); load(); note.textContent = '車頭在左'; }
-    if (k === 4) { if (re && !s.st5) s.st5 = 180; B('st-s5', 'st5', swT); floor(0, 12, -1.47, 5); hints([L5.g]); note.textContent = '齒條與臂長放大示意'; } if (k === 5) { floor(0, 0, 0); lab.bindSeg('st-al', () => s.al, v => { s.al = v; body6(); }); body6(); } if (k === 6) { const f = () => { lab.put('st-tb', VTXT[s.type]); }; lab.bindSeg('st-ty', () => s.type, v => { s.type = v; f(); }); f(); B('st-st', 'st', v => fmt(v * 100) + '%'); floor(0, 0, 0); hints([]); note.textContent = '車子不動，地面在移動'; } syncBar(); }
+    if (k === 4) { if (re && !s.st5) s.st5 = 180; B('st-s5', 'st5', swT); floor(0, 12, -1.47, 5); hints([L5.g]); note.textContent = '齒條與臂長放大示意'; } if (k === 5) { floor(0, 0, 0); lab.bindSeg('st-al', () => s.al, v => { s.al = v; Object.assign(s, { cas: 5, kpi: 8, toe: 4, v: 1 }); body6(); }); body6(); } if (k === 6) { const f = () => { lab.put('st-tb', VTXT[s.type]); }; lab.bindSeg('st-ty', () => s.type, v => { s.type = v; f(); }); f(); B('st-st', 'st', v => fmt(v * 100) + '%'); floor(0, 0, 0); hints([]); note.textContent = '車子不動，地面在移動'; } syncBar(); }
   const bar = document.createElement('div'); bar.className = 'eg-bar'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '動畫控制'); bar.innerHTML = '<button type="button" class="tool-btn eg-play"></button><button type="button" class="tool-btn" data-r>⟲ 重設視角</button>'; lab.stage.appendChild(bar);
   const bp = bar.querySelector('.eg-play'), syncBar = () => { bp.hidden = ![0, 5, 6].includes(lab.step); bp.textContent = s.play ? '❚❚ 暫停' : '▶ 播放'; bp.setAttribute('aria-pressed', String(!s.play)); }; if (lab.reduce) s.play = false;
   bp.addEventListener('click', () => { s.play = !s.play; syncBar(); lab.dirty(); }); bar.querySelector('[data-r]').addEventListener('click', () => lab.frame());
+  const deg = v => `${fmt(v / D2R, 1)}°`, back = m => { if (st6.hold) { m.h = Math.max(m.h || 0, Math.abs(st6.d)); m.t = performance.now(); } return m.h > 0.12 && !st6.hold; }, err = () => (outer(s.arm * D2R, s.d2 * D2R) - ideal(s.d2 * D2R)) / D2R;
+  const still = m => performance.now() - m.t > 400 && Math.abs(st6.d) > 0.1, track = tracker(lab, {
+    0: { ok: m => { if (s.R >= 14.5) m.a = 1; if (s.R <= 2.6) m.b = 1; return [m.a, m.b, s.mode === 'par']; }, now: () => { const a = Math.atan2(TR.L, s.R - TR.B / 2), b = Math.atan2(TR.L, s.R + TR.B / 2); return s.mode === 'own' ? `內側 ${deg(a)} − 外側 ${deg(b)} = 差 ${bo(deg(a - b))}，沒有側滑。` : `兩輪都是 ${deg((a + b) / 2)}，各偏離理想值 ${bo(deg((a - b) / 2))}，${bo('輪胎側滑')}。`; } },
+    1: { ok: m => { if (s.arm <= 1) m.a = 1; if (m.a && Math.abs(s.arm - 19) <= 1.5) m.b = 1; return [m.a, m.b, s.d2 >= 39]; }, now: () => `外側輪 ${deg(outer(s.arm * D2R, s.d2 * D2R))}，理想值 ${deg(ideal(s.d2 * D2R))}，誤差 ${bo(`${fmt(err(), 1).replace('-', '−')}°`)}。` },
+    2: { ok: () => [s.sw >= 175, s.ir >= 29, s.ir <= 7], now: () => `減速比 ${bo(`${s.ir} : 1`)}，方向盤轉 ${fmt(Math.abs(s.sw))}°，輸出軸轉 ${bo(`${fmt(Math.abs(s.sw) / s.ir, 1)}°`)}。` },
+    3: { ok: m => { (m.v ||= new Set()).add(s.lk); return [m.v.size >= 8, s.sw >= 530]; }, now: m => `已看過 ${bo(`${m.v ? m.v.size : 1}／8`)} 件。方向盤${s.sw > 0 ? '左轉' : s.sw < 0 ? '右轉' : '置中'} ${fmt(Math.abs(s.sw))}°。` },
+    4: { ok: () => [s.st5 >= 530, s.st5 <= -530], now: () => `方向盤轉 ${fmt(Math.abs(s.st5) / 360, 1)} 圈，小齒輪把齒條往${s.st5 >= 0 ? '右' : '左'}推 ${bo(`${fmt(Math.abs(s.st5) * D2R * CAR.rp * 1000)} mm`)}，車子往${s.st5 >= 0 ? '左' : '右'}轉。` },
+    cas: { ok: m => { const r = back(m); if (r && s.v === 0 && still(m)) m.b = 1; if (r && s.v > 0 && Math.abs(st6.d) < 0.05) { m.a = 1; m.h = 0; } return [m.a, m.b, s.cas >= 11.5]; }, now: () => s.v ? `拖曳距 ${bo(`${fmt(Math.tan(s.cas * D2R) * TR.rf * 1000)} mm`)}，車子前進，車輪會回到直線。` : '車子停著，沒有回正力矩。' },
+    kpi: { ok: m => { const r = back(m); if (r && s.kpi < 1 && still(m)) m.b = 1; if (r && s.kpi >= 4 && Math.abs(st6.d) < 0.05) { m.a = 1; m.h = 0; } return [m.a, m.b]; }, now: () => s.kpi < 1 ? '內傾角是 0，轉動車輪不會抬高車頭。' : `車輪轉 ${fmt(Math.abs(st6.d) / D2R)}°，車重把它推回最低點。` },
+    toe: { ok: () => [s.toe < 1, s.toe >= 19], now: () => `前緣比後緣近 ${bo(`${fmt(s.toe)} mm`)}，${s.toe < 1 ? '兩輪平行' : s.toe > 8 ? '輪胎側滑，磨耗很快' : '行駛時會被推成平行'}。` },
+    6: { ok: () => [s.type === 'four' && s.st <= 0.56 && s.st >= 0.4, s.type === 'crab', s.type === 'art' && s.st >= 0.97], now: () => s.type === 'crab' ? `四輪都轉 ${bo(`${fmt(TR.d * 0.7 * s.st)}°`)}，車身方向不變。` : s.type === 'art' ? `車身折彎 ${bo(`${fmt(40 * s.st)}°`)}，四個車輪都不轉向。` : `前後輪往相反方向轉，${bo('後輪跟著前輪的路線')}。` },
+  }, () => lab.step === 5 ? s.al : lab.step);
   let last = '', n6 = 0, dark = false;
-  function tick(dt) { const dk = document.documentElement.dataset.mode === 'dark'; if (dk !== dark) { dark = dk; for (const m of [pad, gp6, pT]) m.material.color.set(dk ? '#262d37' : C.gnd); dm.material.color.set(dk ? '#566273' : '#7f8893'); } const k = lab.step, d = s.play ? dt : 0, mv = [tick1, tick2, tick3, tick4, tick5, tick6, tick7][k](d), sig = JSON.stringify(s) + st6.d.toFixed(4) + (cad ? 1 : 0); if (sig !== last) { last = sig; n6 = 20; } if (mv) n6 = 20; return n6-- > 0; }
-  trim(scene, 0.3); lab.start(); window.STEER_LAB = { AX, AC, side5, x5, s, lab, Q, st6, W1, get link() { return link_; }, outer, ideal };   // 測試用
+  function tick(dt) { track(); const dk = document.documentElement.dataset.mode === 'dark'; if (dk !== dark) { dark = dk; for (const m of [pad, gp6, pT]) m.material.color.set(dk ? '#262d37' : C.gnd); dm.material.color.set(dk ? '#566273' : '#7f8893'); } const k = lab.step, d = s.play ? dt : 0, mv = [tick1, tick2, tick3, tick4, tick5, tick6, tick7][k](d), sig = JSON.stringify(s) + st6.d.toFixed(4) + (cad ? 1 : 0); if (sig !== last) { last = sig; n6 = 20; } if (mv) n6 = 20; return n6-- > 0; }
+  trim(scene, 0.3); lab.start(); window.STEER_LAB = { tick, AX, AC, side5, x5, s, lab, Q, st6, W1, get link() { return link_; }, outer, ideal };   // 測試用
 }

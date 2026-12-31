@@ -3,17 +3,18 @@
 // createGrab：任何視角都順手的拖曳，拖曳量用畫面上的投影換算；把手旁有箭頭與提示。用法見 cross-play.js
 // add({ on, objs, kind: 'rot'｜'lin'｜'press'｜'free'（只給 dx、dy 像素）, at, dir, r 箭頭大小, pad 加大可點範圍, tip, start, move(差量, 總量, dx, dy), end(總量), glow() 發光的零件（省略＝objs）, arrow: true 沒有 tip 也畫箭頭 })
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1480';
+import * as PG from './part-geo.js?v=1490';
 const V = (...p) => new THREE.Vector3(...p), HOT = '#ff7a1a';
 const cone = PG.merge(new THREE.ConeGeometry(0.17, 0.36, 18).translate(0, 0.18, 0)), linG = PG.merge([1, -1].map(s => PG.merge(new THREE.CylinderGeometry(0.055, 0.055, 0.5, 12).translate(0, 0.45 * 1, 0), cone.clone().translate(0, 0.7, 0)).rotateX(s > 0 ? 0 : Math.PI)));
 const rotG = PG.merge([1, -1].map(s => PG.merge(new THREE.TorusGeometry(1, 0.05, 8, 18, 0.62).rotateX(-Math.PI / 2), cone.clone().rotateX(-Math.PI / 2).translate(1, 0, 0).rotateY(0.62)).rotateY(s > 0 ? 0.2 : 0).applyMatrix4(new THREE.Matrix4().makeScale(1, 1, s))));   // 繞 +y 的雙向弧形箭頭
 // userData.glowI：陣列網格（InstancedMesh，例如皮帶）也要發光的，由該頁自己標
-export function createGlow(dirty, { through = false } = {}) {   // through：被擋住的零件也看得到光
-  const M = new THREE.MeshBasicMaterial({ color: HOT, transparent: true, opacity: 0.27, depthWrite: false, depthTest: !through, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), over = [], cut = new Map();
-  const matOf = m => { const c = m.material.clippingPlanes; if (!c || !c.length) return M; if (!cut.has(c)) { const k = M.clone(); k.clippingPlanes = c; k.clipIntersection = m.material.clipIntersection; k.side = THREE.DoubleSide; /* 切面是背面，也要亮 */ cut.set(c, k); } return cut.get(c); };
+export function createGlow(dirty, { through = false, alt = '' } = {}) {   // through：被擋住的零件也看得到光；alt：本來就是橘紅色的零件改用這個顏色發光
+  const M = new THREE.MeshBasicMaterial({ color: HOT, transparent: true, opacity: 0.27, depthWrite: false, depthTest: !through, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), over = [], cutA = new Map(), cutB = new Map(), M2 = alt ? M.clone() : null; if (M2) M2.color.set(alt);
+  const hsl = {}, warm = m => { if (!M2 || !m.material.color) return false; m.material.color.getHSL(hsl, THREE.SRGBColorSpace); return hsl.s > 0.5 && hsl.l > 0.25 && (hsl.h < 0.11 || hsl.h > 0.97); };
+  const matOf = m => { const B = warm(m) ? M2 : M, c = m.material.clippingPlanes; if (!c || !c.length) return B; const cut = B === M ? cutA : cutB; if (!cut.has(c)) { const k = B.clone(); k.clippingPlanes = c; k.clipIntersection = m.material.clipIntersection; k.side = THREE.DoubleSide; /* 切面是背面，也要亮 */ cut.set(c, k); } return cut.get(c); };
   return { set(objs) { for (const g of over) g.removeFromParent(); over.length = 0; const L = new Set(); if (objs) for (const o of objs) o.traverseVisible(m => { if (m.isMesh && (!m.isInstancedMesh || m.userData.glowI) && !m.userData.line && !m.userData.glow && (m.material.isMeshStandardMaterial || m.material.isMeshToonMaterial)) L.add(m); });
       for (const m of L) { const g = m.isInstancedMesh ? new THREE.InstancedMesh(m.geometry, matOf(m), m.count) : new THREE.Mesh(m.geometry, matOf(m)); if (m.isInstancedMesh) g.instanceMatrix = m.instanceMatrix; g.raycast = () => {}; g.userData.glow = g.userData.noLod = true; g.renderOrder = Math.max(3, m.renderOrder); g.frustumCulled = m.frustumCulled; m.add(g); over.push(g); } dirty(); },
-    level(v) { M.opacity = v; for (const k of cut.values()) k.opacity = v; }, sync() { for (const g of over) if (g.parent && g.geometry !== g.parent.geometry) g.geometry = g.parent.geometry; }, get n() { return over.length; } };
+    level(v) { M.opacity = v; if (M2) M2.opacity = Math.min(1, v * 1.35); for (const k of cutA.values()) k.opacity = v; for (const k of cutB.values()) k.opacity = Math.min(1, v * 1.35); }, sync() { for (const g of over) if (g.parent && g.geometry !== g.parent.geometry) g.geometry = g.parent.geometry; }, get n() { return over.length; } };
 }
 export function createGrab(lab) {
   const cv = lab.renderer.domElement, L = [], ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), arM = new THREE.MeshBasicMaterial({ color: HOT, transparent: true, opacity: 0.95, depthTest: false });

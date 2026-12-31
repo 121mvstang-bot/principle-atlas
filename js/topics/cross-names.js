@@ -33,7 +33,7 @@ export const GROUPS = {
   'hv.cable': ['hv', '高壓電纜', 'High-Voltage Cable', '橘色外皮就是高壓電，不可以自己拆。'],
   'lv.batt': ['lv', '12 V 電瓶', '12 V Battery', '供電給燈、螢幕和各個電腦。'],
   'lv.wire': ['lv', '12 V 線路', '12 V Wiring', '從電瓶接到各個用電的地方。'],
-  'body.shell': ['body', '車身', 'Body Shell', '本站自己設計的外形，用來標出每樣東西在車上的位置。'],
+  'body.shell': ['body', '車身', 'Body Shell', '外形是別人分享的 Corolla Cross 模型，標誌已移除。'],
   'cabin.seat': ['body', '座椅', 'Seats', '前座鎖在地板的橫樑上，後座底下是油箱和高壓電池。'],
   'cabin.dash': ['body', '儀表台與鞍座', 'Dashboard & Console', '鎖在儀表橫樑上，轉向柱從底下穿出來。'],
   'body.floor': ['body', '地板與門檻', 'Floor & Sills', '示意的通用結構，不是原廠外形。'],

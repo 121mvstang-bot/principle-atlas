@@ -2,12 +2,12 @@
 // 骨架接法（cross-lab.js，模組都建好之後）：const hand = createCrossHand({ lab, s, want, U, hand: mods.trans.hand });  tick 裡在 m.update(s) 之前：hand.update(dt)
 // 每個可以抓的零件有一個看不見的簡單形狀當抓取範圍，不必對幾萬個三角形做點選。
 import * as THREE from 'three';
-import { engineHand } from './cross-hand-eng.js?v=1480';
-import { TEETH as Z, RATIO, WHEEL, CAR } from './cross-spec.js?v=1480';
+import { engineHand } from './cross-hand-eng.js?v=1490';
+import { TEETH as Z, RATIO, WHEEL, CAR } from './cross-spec.js?v=1490';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 // 三個零件一組，角度滿足 Σ 係數 × 角度 = 0：抓一個、固定一個，第三個就定下來
 const PSD = { m: { e: { n: '引擎', c: '#3c74c8', k: -(Z.sun + Z.ring) }, r: { n: '環齒輪', c: '#3d9a5f', k: Z.ring }, s: { n: 'MG1', c: '#e0861a', k: Z.sun } }, lock: { e: 'r', r: 'e', s: 'r' },
-  say: { 'e|r': '車輪不動，引擎的力只能去轉 MG1。停車充電走的就是這條路。', 'r|e': '引擎熄火，車子在走。MG1 倒著空轉，不出力。', 's|r': 'MG1 反過來帶引擎，引擎就這樣被發動。車上沒有另外裝啟動馬達。', 'e|s': '把 MG1 固定住，引擎的力就全部走到車輪那一邊。', 'r|s': 'MG1 固定住的時候，推動車輪，引擎也得跟著轉。', 's|e': '引擎固定住，MG1 和車輪轉的方向相反。' } };
+  say: { 'e|r': '車輪固定，引擎扭矩只能帶動 MG1。停車充電就是這個狀態。', 'r|e': '引擎熄火，車子在走。MG1 倒著空轉，不出力。', 's|r': 'MG1 反過來帶引擎，引擎就這樣被發動。車上沒有另外裝啟動馬達。', 'e|s': 'MG1 固定時，引擎的轉速全部傳到車輪。', 'r|s': 'MG1 固定住的時候，推動車輪，引擎也得跟著轉。', 's|e': '引擎固定住，MG1 和車輪轉的方向相反。' } };
 const DIF = { m: { l: { n: '左輪', c: '#4f7fb8', k: 1 }, c: { n: '差速器殼', c: '#7d8896', k: -2 }, r: { n: '右輪', c: '#b06a3b', k: 1 } }, lock: { l: 'c', r: 'c', c: null },
   say: { 'l|c': '殼不動，轉左輪，右輪就往反方向轉。中間的小傘齒輪在傳力。', 'r|c': '殼不動，轉右輪，左輪就往反方向轉。中間的小傘齒輪在傳力。', 'c|': '直走的時候，兩輪跟著殼一起轉，裡面的小齒輪不動。', 'c|l': '左輪卡住，右輪會用兩倍的速度轉。一邊打滑的時候很像這樣。', 'c|r': '右輪卡住，左輪會用兩倍的速度轉。一邊打滑的時候很像這樣。', 'l|r': '右輪固定，左輪轉兩圈，殼才轉一圈。', 'r|l': '左輪固定，右輪轉兩圈，殼才轉一圈。' } };
 const F1 = x => (Math.abs(x) < 0.05 ? 0 : x).toFixed(1);
@@ -69,13 +69,13 @@ export function createCrossHand({ lab, s, want, U = {}, hand: H, eng = null }) {
 .crx-hand i { display: block; height: 4px; margin-top: 4px; border-radius: 2px; background: var(--line); overflow: hidden; } .crx-hand i::before { content: ""; display: block; height: 100%; width: var(--p); background: var(--c); }
 .crx-hand[hidden], .crx-hand [hidden] { display: none !important; }
 @media (max-width: 860px) { .crx-hand { bottom: 46px; max-width: calc(100% - 16px); padding: 7px 8px; font-size: .78rem; } .crx-hand .r > * { min-width: 0; padding: 3px 7px 4px; } .crx-hand .r b { font-size: .92rem; } }`; document.head.appendChild(css);
-  const box = document.createElement('div'); box.className = 'crx-hand'; box.hidden = true; box.setAttribute('aria-live', 'off'); box.innerHTML = '<div class="r"></div><button type="button" class="go">讓它自己轉</button><p></p>'; lab.stage.appendChild(box);
+  const box = document.createElement('div'); box.className = 'crx-hand'; box.hidden = true; box.setAttribute('aria-live', 'off'); box.innerHTML = '<div class="r"></div><button type="button" class="go">恢復自動運轉</button><p></p>'; lab.stage.appendChild(box);
   const [row, go, txt] = box.children; go.onclick = release; row.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b || !act) return; const S = sec === '3.4' ? DIF : PSD, k = b.dataset.m; if (k === act) return; lock = lock === k && S === DIF ? null : k; n = {}; hud(true); });
-  const HINT = { '3.1': '抓住任何一根軸繞圈拖，看哪幾根跟著轉。', '3.2': '抓住藍色的行星架繞圈拖。橘色和綠色也可以抓。', '3.3': '抓住 MG2 的轉子繞圈拖，試著讓車輪走完一圈。', '3.4': '按住一個前輪不讓它轉，看另一邊。也可以抓著繞圈拖。', '4.2': '在銅腳上左右拖，自己切換三相電。蓋子可以往上掀。', ...(EX ? EX.hint : {}) };
+  const HINT = { '3.1': '抓住任何一根軸，繞圈拖。', '3.2': '抓住藍色的行星架繞圈拖。橘色和綠色也可以抓。', '3.3': '抓住 MG2 的轉子繞圈拖，試著讓車輪走完一圈。', '3.4': '按住一個前輪不讓它轉，看另一邊。也可以抓著繞圈拖。', '4.2': '在銅腳上左右拖，自己切換三相電。蓋子可以往上掀。', ...(EX ? EX.hint : {}) };
   function hud(full) { if (!HINT[sec]) { box.hidden = true; return; } const ex = EX && EX.hud[sec]; box.hidden = false; go.hidden = !on; row.hidden = !on && !ex; if (!on && !ex) { txt.textContent = HINT[sec]; return; }
     let R, say; if (ex) { ({ R, say } = ex(on)); if (!used) say = HINT[sec]; } else if (sec === '4.2') { const a = s.ang.mg2 * 4; R = ['U 相', 'V 相', 'W 相'].map((t, i) => { const v = Math.sin(a - i * TAU / 3); return { t, c: v >= 0 ? '#e8590c' : '#3b6fc4', v: `${v >= 0 ? '+' : '−'}${Math.round(Math.abs(v) * 100)}%`, p: Math.abs(v) }; }); say = `三相輪完一次，轉子走四分之一圈，因為它有 8 個磁極。目前 ${(n.mg2 || 0).toFixed(2)} 圈。`; }
-    else if (sec === '3.3') { const W = n.w || 0, p = Math.abs(W); R = [['MG2', '#5b80bd', n.mg2], ['中間軸', '#8b95a1', n.ct], ['車輪', '#3d9a5f', W]].map(([t, c, v], i) => ({ t, c, v: `${F1(v || 0)} 圈`, p: i === 2 ? Math.min(1, p) : null })); say = p >= 1 ? `車輪走完一圈，MG2 轉了 ${F1(Math.abs(n.mg2))} 圈。車子前進 ${(p * TAU * CAR.Rl / 10).toFixed(1)} 公尺。` : `車子移動了 ${(p * TAU * CAR.Rl / 10).toFixed(2)} 公尺。轉得多，換來的力氣大約是 10.8 倍。`; }
-    else { const S = sec === '3.4' ? DIF : PSD; R = Object.entries(S.m).map(([k, o]) => ({ k, t: o.n, c: o.c, v: k === lock ? '固定' : `${F1(n[k] || 0)} 圈`, tag: k === act ? '你在轉' : k === lock ? '' : S === DIF || k ? '點我固定' : '', cls: k === act ? 'me' : k === lock ? 'hold' : '' })); say = S.say[`${act}|${lock || ''}`] || ''; }
+    else if (sec === '3.3') { const W = n.w || 0, p = Math.abs(W); R = [['MG2', '#5b80bd', n.mg2], ['中間軸', '#8b95a1', n.ct], ['車輪', '#3d9a5f', W]].map(([t, c, v], i) => ({ t, c, v: `${F1(v || 0)} 圈`, p: i === 2 ? Math.min(1, p) : null })); say = p >= 1 ? `車輪走完一圈，MG2 轉了 ${F1(Math.abs(n.mg2))} 圈。車子前進 ${(p * TAU * CAR.Rl / 10).toFixed(1)} 公尺。` : `車子移動了 ${(p * TAU * CAR.Rl / 10).toFixed(2)} 公尺。轉速降為 1/10.8，扭矩放大約 10.8 倍。`; }
+    else { const S = sec === '3.4' ? DIF : PSD; R = Object.entries(S.m).map(([k, o]) => ({ k, t: o.n, c: o.c, v: k === lock ? '固定' : `${F1(n[k] || 0)} 圈`, tag: k === act ? '轉動中' : k === lock ? '' : S === DIF || k ? '點一下固定' : '', cls: k === act ? 'me' : k === lock ? 'hold' : '' })); say = S.say[`${act}|${lock || ''}`] || ''; }
     if (full || row.children.length !== R.length) row.innerHTML = R.map(o => `<${o.k ? `button type="button" data-m="${o.k}" aria-pressed="${o.k === lock}"` : 'div'}><span><em style="font-style:normal"></em><small></small></span><b></b><i hidden></i></${o.k ? 'button' : 'div'}>`).join('');
     R.forEach((o, i) => { const el = row.children[i], [a, b, c] = el.children, set = (x, t) => { if (x.textContent !== t) x.textContent = t; }; el.style.setProperty('--c', o.c); if (o.cls !== undefined) el.className = o.cls; set(a.children[0], o.t); set(a.children[1], o.tag || ''); set(b, o.v); c.hidden = o.p == null; if (o.p != null) el.style.setProperty('--p', `${Math.round(o.p * 100)}%`); }); if (txt.textContent !== say) txt.textContent = say; }
 
@@ -90,7 +90,7 @@ export function createCrossHand({ lab, s, want, U = {}, hand: H, eng = null }) {
     for (let i = 0; i < N; i++) { const b = i % 2, j = i >> 1, f = (j / k + (b ? -run : run) + 1) % 1; o3.position.set(-2.62 + 2.08 * f, 7.185, b ? 1.34 : 0.72); o3.scale.setScalar(j < k ? 1 : 0); o3.updateMatrix(); dots.setMatrixAt(i, o3.matrix); } dots.instanceMatrix.needsUpdate = true;
     H.inv.bar.material.emissive.copy(hot).multiplyScalar(Math.min(1, (200 / u) ** 2) * 0.75); H.inv.phase.forEach((q, r) => q.forEach((m, i) => { const v = Math.sin((r ? s.ang.mg2 : s.ang.mg1) * 4 - i * TAU / 3); m.material.emissive.set(v >= 0 ? '#ff5a14' : '#2f6bff').multiplyScalar(Math.abs(v) ** 1.5 * 0.95); })); }
 
-  return { prox, get on() { return on; }, release, update(dt) {
+  return { prox, get on() { return on; }, get act() { return act; }, get turned() { return n; }, release, update(dt) {
     if (s.sec !== sec) { if (on) { on = false; saved = null; if (s.mode === 'hand') s.mode = 'cruise'; } act = lock = spin = null; light(null); if (EX) EX.leave(); sec = s.sec; used = false; pulse = HINT[sec] && !lab.reduce ? 3.2 : 0; lift = 0; H.lid.position.y = 0; prox.forEach(p => { if (p.free) p.mesh.position.y = 0; p.mesh.visible = p.secs.includes(sec); }); hud(true); }
     if (!HINT[sec]) return false; if (on && (want.v || want.e)) release();   // 動了滑桿或按了情況：交回給頁面
     for (const p of prox) if (p.when) p.mesh.visible = p.secs.includes(sec) && p.when(); hover(); let mv = false;

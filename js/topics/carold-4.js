@@ -1,8 +1,8 @@
 // 舊車與新車 4 穩定：沒有 ↔ 車身穩定系統（VSC／ESC）。彎中油門太大，車尾滑出去，電腦單獨煞外側前輪把車頭拉回來
-import { THREE, PG, V, D, clamp, go, bad, take, pt, todo, why, NOW, bo } from './carold-kit.js?v=1480';
-import { ctl, box, seg, res, gloss, fmt } from './lab-kit.js?v=1480';
-import { BODY_SRC } from './carold-drive.js?v=1480';
-import { createPair, ground } from './carold-drive.js?v=1480';
+import { THREE, PG, V, D, clamp, go, bad, take, pt, todo, why, NOW, bo } from './carold-kit.js?v=1490';
+import { ctl, box, seg, res, gloss, fmt } from './lab-kit.js?v=1490';
+import { BODY_SRC } from './carold-drive.js?v=1490';
+import { createPair, ground } from './carold-drive.js?v=1490';
 const R = 28, L0 = 34, HALF = Math.PI / 2, OFFS = [[15, 15], [0, 0]], RAW = 22 * D;
 // 自己開的時候，前輪會被後傾角帶著轉向車子真正在走的方向（和汽車 4.5 相同）
 const AL = 0.62, feel = S => S.u > 2 ? Math.atan2(S.v + 1.13 * S.r, S.u) : 0;

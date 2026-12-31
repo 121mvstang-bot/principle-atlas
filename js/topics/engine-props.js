@@ -1,6 +1,6 @@
 // 原理圖鑑｜引擎頁給手操作的小道具：注油針筒、卡住活塞的插銷、拉繩把手。和其他零件一樣登錄在舞台上，按在上面就能拖
 import * as THREE from 'three';
-import { u, COL, cyl, at, merge, lathe, box } from './engine-parts.js?v=1480';
+import { u, COL, cyl, at, merge, lathe, box } from './engine-parts.js?v=1490';
 Object.assign(COL, { grip: '#e8590c', gasoline: '#f0b429' });
 const lx = (p, o) => lathe(p, { seg: 28, ...o }).rotateZ(Math.PI / 2);   // 旋轉體，軸向 −x：輪廓 [r, 往左的距離]
 export const SYR = { x: -64, len: 34, y: 186, z: 4 };                     // 針筒：油從左往右推進罐子

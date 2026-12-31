@@ -1,8 +1,8 @@
 // 原理圖鑑｜汽車頁第 2 章「引擎」（AE86 的 4A-GE）：說明文字、控制項、目標。模型在 car86-engine.js
 // 每一節：enter(lab, s) 在說明欄畫好以後呼叫；read(put, s) 每幀呼叫；標籤 lab 用錨點名稱
-import { ctl, box, res, seg, gloss, fmt } from './lab-kit.js?v=1480';
-import { take, pt, todo, why } from './explain.js?v=1480';
-import { cyc, strokeOf, STROKE, SNAME, shakeF, speed, TVN } from './car86-engine.js?v=1480';
+import { ctl, box, res, seg, gloss, fmt } from './lab-kit.js?v=1490';
+import { take, pt, todo, why } from './explain.js?v=1490';
+import { cyc, strokeOf, STROKE, SNAME, shakeF, speed, TVN } from './car86-engine.js?v=1490';
 let E = null; export const bindText = e => { E = e; };
 const G = (to, t) => `<a href="#${to.split(':')[0]}" data-goto="${to}">${t}</a>`, U = () => E.U;
 const NOW = '<p class="ex-now" id="c8-now" aria-live="polite"></p>';

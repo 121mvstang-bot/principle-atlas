@@ -19,7 +19,7 @@
       { topic: 'tractor', num: '2.2', label: '配氣機構：凸輪、推桿與氣門（OHV）', goto: 'machinery:2' },
       { topic: 'car', num: '2.2', label: '正時皮帶與雙凸輪軸', goto: 'car:2.2' },
       { topic: 'car', num: '5.2', label: '舊車固定正時、新車可變正時', goto: 'car:5.2' },
-      { topic: 'cross', num: '2.2', label: '進氣門晚一點關（阿特金森循環）', goto: 'cross:2.2' },
+      { topic: 'cross', num: '2.2', label: '進氣門延後關閉（阿特金森循環）', goto: 'cross:2.2' },
     ] },
     { id: 'diesel', layer: 2, name: '柴油與壓燃', en: 'Compression Ignition', page: 'engine:diesel', 出現處: [
       { topic: 'tractor', num: '2.3', label: '燃油與進氣：噴油與壓縮點火（預燃室柴油）', goto: 'machinery:3' },
@@ -64,7 +64,7 @@
       { topic: 'cross', num: '5.1', label: '電動助力齒條轉向', goto: 'cross:5.1' },
     ] },
     { id: 'ecvt', layer: 2, name: '油電變速', en: 'e-CVT Power Split', page: 'ecvt:0', theory: ['torque', 'magnet', 'energy'], 出現處: [
-      { topic: 'cross', num: '3.2', label: '動力分配：引擎的力分兩路', goto: 'cross:3.2', short: '油電傳動' },
+      { topic: 'cross', num: '3.2', label: '動力分配：引擎扭矩分兩路', goto: 'cross:3.2', short: '油電傳動' },
     ] },
     { id: 'brake', layer: 2, name: '煞車', en: 'Brakes', page: 'brake:2', theory: ['friction', 'energy', 'pressure', 'torque'], 出現處: [
       { topic: 'tractor', num: '3.4', label: '最終減速與煞車', goto: 'machinery:9' },

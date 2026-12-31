@@ -1,8 +1,8 @@
 // 舊車與新車 3 煞車：沒有 ABS ↔ 有 ABS。濕地 70 km/h，箱子突然掉到路上，一邊煞車一邊閃
-import { THREE, PG, V, D, clamp, go, bad, take, pt, todo, why, NOW, bo } from './carold-kit.js?v=1480';
-import { box, seg, res, gloss, fmt } from './lab-kit.js?v=1480';
-import { BODY_SRC } from './carold-drive.js?v=1480';
-import { createPair, ground } from './carold-drive.js?v=1480';
+import { THREE, PG, V, D, clamp, go, bad, take, pt, todo, why, NOW, bo } from './carold-kit.js?v=1490';
+import { box, seg, res, gloss, fmt } from './lab-kit.js?v=1490';
+import { BODY_SRC } from './carold-drive.js?v=1490';
+import { createPair, ground } from './carold-drive.js?v=1490';
 const V0 = 70 / 3.6, XB = 34, X0 = -24, LZ = [-5.2, 5.2], RAW = 7 * D;
 export default function create({ lab, grab }) {
   const g = new THREE.Group(); lab.scene.add(g); const P = createPair({ lab, grab, g, lanes: [[0, LZ[0]], [0, LZ[1]]] }), { world, cars } = P;

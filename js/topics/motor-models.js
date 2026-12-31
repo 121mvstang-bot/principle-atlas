@@ -1,12 +1,12 @@
 // 原理圖鑑｜馬達頁的四個 3D 模型：有刷直流（教學用）、無刷外轉子 12N14P、RC 伺服、NEMA 17 步進。
 // 零件幾何在 motor-geo.js，材質與描邊在 drone-kit.js；動作與說明欄在 motor-lab.js。
 import * as THREE from 'three';
-import { plastic, lamMat } from './drone-kit.js?v=1480';
-import * as MG from './motor-geo.js?v=1480';
-import * as PG from './part-geo.js?v=1480';
-import * as EM from './motor-em.js?v=1480';
-import { sectionMat } from './lab-look.js?v=1480';
-import { pcb, addPcb } from './pcb-geo.js?v=1480';
+import { plastic, lamMat } from './drone-kit.js?v=1490';
+import * as MG from './motor-geo.js?v=1490';
+import * as PG from './part-geo.js?v=1490';
+import * as EM from './motor-em.js?v=1490';
+import { sectionMat } from './lab-look.js?v=1490';
+import { pcb, addPcb } from './pcb-geo.js?v=1490';
 
 export const C = { N: '#e5484d', S: '#3b8fd6', steel: '#c3cad3', dark: '#5b6573', copper: '#e39b4f', shaft: '#a7b0ba', yellow: '#f6c445', white: '#f4f6f8', orange: '#ff8a3d' };
 export const DCC = { B: '#7048e8', I: '#ffd43b', F: '#2f9e44', wire: '#8d5b3e' };
@@ -22,15 +22,15 @@ const CUT = new THREE.Plane(new THREE.Vector3(0, -1, 0), 10), BA = Math.PI * 1.2
 const OR = MG.outrunner(RW, 0.15);
 models.bldc = (() => {
   const g = new THREE.Group(), coils = [], add = (geo, c, x, y, z, o, p = g) => { const m = M(geo, c, o !== false); m.position.set(x || 0, y || 0, z || 0); p.add(m); return m; };
-  add(OR.core, lamMat('#aeb8c4', LAM));
+  const core = add(OR.core, lamMat('#aeb8c4', LAM));
   const W = EM.windTeeth(12, 7);
   for (let k = 0; k < 12; k++) { const base = EM.PH_COL[W[k].x], mat = toon(base), c = add(OR.coil, mat, 0, 0, 0, false); c.rotation.y = W[k].phi; coils.push({ mesh: c, mat, x: W[k].x, s: W[k].s, base }); }   // 線圈繞在齒頸上（剖面圖中的 ⊙ ⊗ 就是它的兩邊）
   add(OR.base, '#7d8794', 0, -0.12); for (const y of [0.05, -0.11]) { add(OR.bearing.steel, '#cfd6de', 0, y, 0, false); add(OR.bearing.cage, '#c59a35', 0, y, 0, false); }
   const leads = OR.leads.map((l, i) => [add(l.skin, plastic(EM.PH_COL[i]), 0, -0.12), add(l.tip, C.copper, 0, -0.12, 0, false)]).flat();
   // 轉子：磁鐵、外殼（剖掉一半，剖口固定朝向預設鏡頭）、軸、槳螺帽，一起轉
   const rotor = new THREE.Group(), mw = Math.PI / 7; g.add(rotor);
-  for (const s of [0, 1]) rotor.add(M(PG.merge(Array.from({ length: 7 }, (_, k) => OR.magnet.clone().rotateY((k * 2 + s) * mw))), s ? EM.N_COL : EM.S_COL));
-  rotor.add(M(OR.bell, C.dark, true, { planes: [HALF, CUT] })); add(OR.shaft, C.shaft, 0, 0.02, 0, true, rotor); add(OR.nut, '#8d96a3', 0, 0.16, 0, false, rotor); add(OR.clip, '#5b6573', 0, -0.15, 0, false, rotor);
+  const mag = [0, 1].map(s => M(PG.merge(Array.from({ length: 7 }, (_, k) => OR.magnet.clone().rotateY((k * 2 + s) * mw))), s ? EM.N_COL : EM.S_COL)); rotor.add(...mag);
+  const bell = M(OR.bell, C.dark, true, { planes: [HALF, CUT] }); rotor.add(bell); const shaft = add(OR.shaft, C.shaft, 0, 0.02, 0, true, rotor); add(OR.nut, '#8d96a3', 0, 0.16, 0, false, rotor); add(OR.clip, '#5b6573', 0, -0.15, 0, false, rotor);
   // 剖面卡：EM.drawSection 畫在離屏畫布，貼在切面上
   const cv = document.createElement('canvas'); cv._css = { w: 420, h: 420, dpr: 2.4 }; cv.width = cv.height = 1008;
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
@@ -38,7 +38,7 @@ models.bldc = (() => {
   card.rotation.x = -Math.PI / 2; card.position.y = 0.002; card.renderOrder = 4; g.add(card);
   // 描邊在剖面步驟中隱藏
   const outlines = [], under = [...leads]; g.traverse(o => { if (!o.material || o === card) return; if (o.userData.outline) outlines.push(o); else if (!o.material.clippingPlanes) { o.material.clippingPlanes = [CUT]; o.material.clipShadows = true; } });
-  return { group: g, rotor, coils, ang: 0, card, cv, tex, outlines, under, floor: -0.125 };
+  return { group: g, rotor, coils, parts: { core: [core], mag, bell: [bell], shaft: [shaft], coil: coils.map(c => c.mesh), wire: leads }, ang: 0, card, cv, tex, outlines, under, floor: -0.125 };
 })();
 
 // 2) 伺服（RC 舵機）：前壁剖掉，看得到馬達、兩級齒輪、電位器與控制板
@@ -46,14 +46,14 @@ models.servo = (() => {
   const g = new THREE.Group(), S = MG.servo(), add = (geo, c, x, y, z, o, p = g) => { const m = M(geo, c, o !== false); m.position.set(x || 0, y || 0, z || 0); p.add(m); return m; }, CASE = '#4a5a6e', WH = '#eceff2';
   // 平面圖的 (x, y) 對到 (x, −z)：後壁在 −z、開口朝 +z
   add(S.wall, plastic(CASE)); add(S.floor, plastic(CASE)); add(S.ears, plastic(CASE)); { const m = new THREE.Mesh(S.cut, sectionMat({ side: THREE.DoubleSide, color: '#dea698' })); g.add(m); }
-  add(S.can, C.steel, -0.24, -0.055, 0.02); add(S.canDark, '#39424e', -0.24, -0.055, 0.02, false); add(S.tabs, C.copper, -0.24, -0.055, 0.02, false);
+  const can = add(S.can, C.steel, -0.24, -0.055, 0.02); add(S.canDark, '#39424e', -0.24, -0.055, 0.02, false); add(S.tabs, C.copper, -0.24, -0.055, 0.02, false);
   const gears = []; [[-0.24, 0.105, C.yellow], [-0.08, 0.105, WH], [-0.08, 0.142, C.yellow], [0.13, 0.142, WH]].forEach(([x, y, c], i) => { const grp = new THREE.Group(); grp.position.set(x, y, 0.02); grp.add(M(S.gears[i], plastic(c))); g.add(grp); gears.push({ grp }); });
   add(S.pin, C.shaft, -0.08, 0.09, 0.02, false);
-  add(S.pot, plastic(C.orange), 0.13, -0.13, 0.02); add(S.potPins, C.copper, 0.13, -0.13, 0.02, false); add(S.potShaft, C.shaft, 0.13, 0.0, 0.02, false);
+  const pot = add(S.pot, plastic(C.orange), 0.13, -0.13, 0.02); add(S.potPins, C.copper, 0.13, -0.13, 0.02, false); add(S.potShaft, C.shaft, 0.13, 0.0, 0.02, false);
   // 控制板：直立在後壁前
-  const bd = pcb({ w: 0.3, h: 0.17, t: 0.012, holes: [[-0.13, 0.065], [0.13, 0.065]], parts: [['soic', -0.05, 0.0, 8], ['soic', 0.06, 0.0, 8], ['r', -0.12, -0.05], ['r', -0.12, -0.02], ['c', 0.12, -0.05], ['c', 0.12, -0.02], ['r', 0.0, 0.06], ['r', 0.03, 0.06]], pads: [[-0.1, -0.072], [-0.075, -0.072], [-0.05, -0.072], [0.05, -0.072], [0.08, -0.072]], traces: [[[-0.1, -0.072], [-0.1, -0.03], [-0.07, 0]], [[0.05, -0.072], [0.05, -0.03]], [[-0.02, 0.0], [0.03, 0.0]]] }); addPcb(g, bd, M).position.set(-0.03, -0.06, -0.155);
+  const bd = pcb({ w: 0.3, h: 0.17, t: 0.012, holes: [[-0.13, 0.065], [0.13, 0.065]], parts: [['soic', -0.05, 0.0, 8], ['soic', 0.06, 0.0, 8], ['r', -0.12, -0.05], ['r', -0.12, -0.02], ['c', 0.12, -0.05], ['c', 0.12, -0.02], ['r', 0.0, 0.06], ['r', 0.03, 0.06]], pads: [[-0.1, -0.072], [-0.075, -0.072], [-0.05, -0.072], [0.05, -0.072], [0.08, -0.072]], traces: [[[-0.1, -0.072], [-0.1, -0.03], [-0.07, 0]], [[0.05, -0.072], [0.05, -0.03]], [[-0.02, 0.0], [0.03, 0.0]]] }); const board = addPcb(g, bd, M); board.position.set(-0.03, -0.06, -0.155);
   const out = new THREE.Group(); out.position.set(0.13, 0.17, 0.02); add(S.boss, C.shaft, 0, 0.02, 0, true, out); add(S.spline, C.shaft, 0, 0.01, 0, false, out); add(S.horn, plastic(C.white), 0, 0.0, 0, true, out); add(S.hornScrew, '#8d96a3', 0, 0, 0, false, out); g.add(out);
-  return { group: g, gears, out, angle: 0, target: 0, motorAng: 0, floor: -0.226 };
+  return { group: g, gears, out, parts: { can: [can], pot: [pot], gears: gears.map(x => x.grp), out: [out], board: [board] }, angle: 0, target: 0, motorAng: 0, floor: -0.226 };
 })();
 // 3) 步進（NEMA 17 混合式，200 步）：軸朝上，俯視即為剖面。角度慣例同無刷模型。
 //    定子 8 極（A：0、2、4、6；B：1、3、5、7），極面各 5 齒；轉子兩片 50 齒齒盤（上 N、下 S）錯開半齒距。
@@ -65,15 +65,15 @@ models.stepper = (() => {
   for (let k = 0; k < 8; k++) {
     const a = k * Math.PI / 4, ph = k % 2 ? 'B' : 'A', sign = (k % 4 < 2) ? 1 : -1;
     const fmat = lamMat(C.steel, LP), sp = add(S.pole, fmat); sp.rotation.y = a; add(S.bobbin, plastic('#eef0f2'), 0, 0, 0, false).rotation.y = a;
-    const base = ph === 'A' ? EM.PH_COL[0] : EM.PH_COL[1], cmat = toon(base); add(S.coil, cmat, 0, 0, 0, false).rotation.y = a;
-    poles.push({ k, ph, sign, fmat, cmat, base, a });
+    const base = ph === 'A' ? EM.PH_COL[0] : EM.PH_COL[1], cmat = toon(base), coil = add(S.coil, cmat, 0, 0, 0, false); coil.rotation.y = a;
+    poles.push({ k, coil, ph, sign, fmat, cmat, base, a });
   }
   add(S.plug, plastic('#eef0f2'), 0.345, -0.13, 0); add(S.pins, '#d9b24a', 0.345, -0.13, 0, false);
   const rotor = new THREE.Group(); g.add(rotor);
-  const disc = (col, y, off) => { const m = add(S.disc, lamMat(col, 0.0125), 0, y, 0, true, rotor); m.rotation.y = -0.35 * P + off; };
-  disc('#ef8f92', 0.015, 0); disc('#7fb2e3', -0.115, P / 2);
+  const disc = (col, y, off) => { const m = add(S.disc, lamMat(col, 0.0125), 0, y, 0, true, rotor); m.rotation.y = -0.35 * P + off; return m; };
+  const teeth = [disc('#ef8f92', 0.015, 0), disc('#7fb2e3', -0.115, P / 2)];
   add(S.magnet, '#4b5563', 0, 0, 0, false, rotor); add(S.shaft, C.shaft, 0, 0, 0, true, rotor); add(S.flat, C.yellow, 0, 0, 0, false, rotor);   // 黃色標記在軸的平面上，看轉了多少
-  return { group: g, rotor, poles, phase: 0, P, floor: -H / 2 - 0.092 };
+  return { group: g, rotor, poles, parts: { teeth, rotor: [rotor], A: poles.filter(p => p.ph === 'A').map(p => p.coil), B: poles.filter(p => p.ph === 'B').map(p => p.coil) }, phase: 0, P, floor: -H / 2 - 0.092 };
 })();
 // 4) 教學用有刷直流：一對磁鐵、可換成單匝線圈或三組線圈、換向器、電刷、電池
 function label(text, color = '#17202b', size = 0.09) {
@@ -114,7 +114,7 @@ models.dc = (() => {
   g.add(field);
   // 轉子：軸、單匝線圈、三組線圈、兩種換向器
   const rotor = new THREE.Group(); g.add(rotor);
-  rotor.add(M(PG.alongZ(PG.rod(0.014, -0.55, 0.6, 0.003)), C.shaft));
+  const shaft = M(PG.alongZ(PG.rod(0.014, -0.55, 0.6, 0.003)), C.shaft); rotor.add(shaft);
   const coil1 = new THREE.Group(), cu = DCC.wire;
   coil1.add(M(MG.bent([[0.05, 0, ZC], [0.05, 0, LZ / 2], [RC, 0, LZ / 2], [RC, 0, -LZ / 2], [-RC, 0, -LZ / 2], [-RC, 0, LZ / 2], [-0.05, 0, LZ / 2], [-0.05, 0, ZC]], 0.016, 0.036), cu));   // 一條銅線彎成的單匝線圈，兩端接到換向片
   rotor.add(coil1);
@@ -149,7 +149,7 @@ models.dc = (() => {
   const forces = Array.from({ length: 6 }, () => { const a = arrowMesh(DCC.F); g.add(a); return a; });
   // 力臂
   const arm = new THREE.Mesh(tubeX(0.005, 2 * RC), new THREE.MeshBasicMaterial({ color: '#17202b', transparent: true, opacity: 0.5 })); rotor.add(arm);
-  return { group: g, rotor, field, flow, coil1, coil3, comm1, comm3, dots, path, brushes, brush, forces, arm, RC, LZ, ZC, ang: 0, floor: -0.475 };
+  return { group: g, rotor, mags: [magN, magS], shaft, field, flow, coil1, coil3, comm1, comm3, dots, path, brushes, brush, forces, arm, RC, LZ, ZC, ang: 0, floor: -0.475 };
 })();
 models.brushed = models.dc; delete models.dc;
 

@@ -3,14 +3,16 @@
 // 左側是 GPS 磁力計與電源線。換步驟只移動鏡頭、開關圖層。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { group as quadGroup } from '../drone/quad-model.js?v=1480';
-import { limitZoom } from './zoom-limit.js?v=1480';
-import * as PG from './part-geo.js?v=1480';
-import { droneKit, plastic } from './drone-kit.js?v=1480';
-import { pcb, addPcb, PACK } from './pcb-geo.js?v=1480';
-import { BC, place, flat, block, lead, jstHeader, silk } from './board-kit.js?v=1480';
-import { droneGrab } from './drone-grab.js?v=1480';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1480';
+import { group as quadGroup } from '../drone/quad-model.js?v=1490';
+import { limitZoom } from './zoom-limit.js?v=1490';
+import * as PG from './part-geo.js?v=1490';
+import { droneKit, plastic } from './drone-kit.js?v=1490';
+import { pcb, addPcb, PACK } from './pcb-geo.js?v=1490';
+import { BC, place, flat, block, lead, jstHeader, silk } from './board-kit.js?v=1490';
+import { droneGrab } from './drone-grab.js?v=1490';
+import { step3, guide, refs, list, legend, chart, dress } from './p2-step.js?v=1490';
+import { pt as P } from './explain.js?v=1490';
+import { inOrder } from './ex-seq.js?v=1490';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scanvas'), stage = canvas.parentElement, info = $('sninfo');
@@ -79,7 +81,7 @@ const AX = [arrow(fc, [0, 0.6, 0], [1, 0, 0], 2.9, '#e03131'), arrow(fc, [0, 0.6
 // 減震球與下方機架板（第 8 步）
 const damp = new THREE.Group(); fcRoot.add(damp);
 { const ball = PG.alongY(PG.turned([[0.07, -0.5], [0.24, -0.5], [0.24, -0.44], [0.13, -0.4], [0.13, -0.35], [0.24, -0.3, -0.05], [0.29, -0.2, -0.08], [0.24, -0.1, -0.05], [0.13, -0.05], [0.13, 0.12], [0.22, 0.14], [0.2, 0.2], [0.07, 0.2]], 0.015, { n: 32, fold: 1.1 }));
-  damp.add(M(merge(FH.map(([x, z]) => at(ball, x, 0, z))), plastic('#7a63cf', { roughness: 0.85 })));
+  damp.add(M(merge(FH.map(([x, z]) => at(ball, x, 0, z))), plastic('#7a63cf', { roughness: 0.85 }))); damp.userData.ball = damp.children[0];
   const cut = [poly([[-1.5, -0.35], [1.5, -0.35], [1.5, 0.35], [-1.5, 0.35]], 0.3), rect(1.4, 0.34, 0.16, 0, 1.35), rect(1.4, 0.34, 0.16, 0, -1.35), ...FH.map(([x, z]) => circle(0.13, x, -z, 24)), ...[-1, 1].flatMap(s => [-1, 1].map(t => circle(0.09, s * 2.95, t * 1.0, 18)))];
   damp.add(M(flat(poly([[-3.3, -1.5], [-2.7, -2.2], [2.7, -2.2], [3.3, -1.5], [3.3, 1.5], [2.7, 2.2], [-2.7, 2.2], [-3.3, 1.5]], 0.3), -0.64, -0.44, { b: 0.025, seg: 2, holes: cut }), plastic(BC.carbon, { roughness: 0.4 })), M(merge([-1, 1].flatMap(s => [-1, 1].map(t => at(PG.alongY(PG.capScrew(0.16)), s * 2.95, -0.44, t * 1.0)))), '#8d96a3')); }
 
@@ -110,9 +112,9 @@ function meander(n, amp, w) { const o = [], h = T1 - T0, X = i => i / n; for (le
 const AXG = new THREE.Group(); AXG.position.set(12, 0, 0); scene.add(AXG);
 const axTilt = new THREE.Group(); AXG.add(axTilt); die(axTilt, 5.0, 3.6);
 const proof = new THREE.Group(); axTilt.add(proof);
-const FP = 0.44;                                                                                               // 梳齒間距
+let axElec, drvFrame, piezo; const FP = 0.44;                                                                                               // 梳齒間距
 { const f = [-2, -1, 0, 1, 2].flatMap(i => [-1, 1].map(s => layer(rect(0.07, 0.62, 0.02, i * FP, s * 0.79)))); proof.add(M(merge(layer(rect(2.1, 1.04, 0.04), { holes: holes(0.28, 0.27, 7, 3, 0.1) }), f), plastic(MASS, { roughness: 0.4, metalness: 0.15 }))); }
-{ const g = []; for (const s of [-1, 1]) { g.push(at(flat(rect(2.75, 0.2, 0.04), 0.06, T1, { b: 0.014 }), 0, 0, s * 1.32)); for (let i = -3; i < 3; i++) g.push(layer(rect(0.07, 0.6, 0.02, (i + 0.5) * FP, s * 0.95))); } axTilt.add(M(merge(g), plastic(ELEC, { roughness: 0.45 }))); }
+{ const g = []; for (const s of [-1, 1]) { g.push(at(flat(rect(2.75, 0.2, 0.04), 0.06, T1, { b: 0.014 }), 0, 0, s * 1.32)); for (let i = -3; i < 3; i++) g.push(layer(rect(0.07, 0.6, 0.02, (i + 0.5) * FP, s * 0.95))); } axElec = M(merge(g), plastic(ELEC, { roughness: 0.45 })); axTilt.add(axElec); }
 axTilt.add(M(merge(foot(0.36, 0.62, -1.98, 0), foot(0.36, 0.62, 1.98, 0)), plastic(SI2, { roughness: 0.35, metalness: 0.35 })), M(merge(wire2([[1.3, 1.32], [1.72, 1.32], [1.98, 1.1]]), wire2([[1.3, -1.32], [1.72, -1.32], [1.98, -1.1]]), wire2([[1.98, 0.3], [1.98, 0.62]]), [1.0, -1.0, 0.68].map(z => flat(rect(0.3, 0.26, 0.03, 1.98, z), 0.03, 0.05, { b: 0 }))), BC.gold, false));
 // 折疊彈簧（左右各一，隨質量塊伸縮）
 const springs = [-1, 1].map(s => { const g = new THREE.Group(); g.add(M(meander(7, 0.3, 0.05), plastic(SI2, { roughness: 0.35, metalness: 0.35 }), true)); g.position.set(s * 1.8, (T0 + T1) / 2, 0); g.rotation.y = s > 0 ? Math.PI : 0; axTilt.add(g); return { g, s }; });
@@ -124,7 +126,7 @@ const GYG = new THREE.Group(); GYG.position.set(24, 0, 0); scene.add(GYG);
 const gyPlat = new THREE.Group(); GYG.add(gyPlat); die(gyPlat, 5.0, 4.2);
 const drive = new THREE.Group(); gyPlat.add(drive);
 const siM = plastic(SI2, { roughness: 0.35, metalness: 0.35 }), GC = [-2, -1, 0, 1, 2];
-drive.add(M(merge(layer(rect(2.44, 2.04, 0.05), { holes: [rect(2.12, 1.72, 0.04)] }), [-1, 1].flatMap(s => GC.map(i => layer(rect(0.44, 0.06, 0.02, s * 1.43, i * 0.22))))), plastic(ELEC, { roughness: 0.45 })));
+drive.add(drvFrame = M(merge(layer(rect(2.44, 2.04, 0.05), { holes: [rect(2.12, 1.72, 0.04)] }), [-1, 1].flatMap(s => GC.map(i => layer(rect(0.44, 0.06, 0.02, s * 1.43, i * 0.22))))), plastic(ELEC, { roughness: 0.45 })));
 const sense = new THREE.Group(); drive.add(sense); sense.add(M(layer(rect(1.4, 1.0, 0.04), { holes: holes(0.2, 0.2, 6, 4, 0.085) }), plastic(MASS, { roughness: 0.4, metalness: 0.15 })));
 gyPlat.add(M(merge([-1, 1].flatMap(s => [foot(0.28, 1.3, s * 2.05, 0), ...[-1, 0, 1, 2].map(i => layer(rect(0.44, 0.06, 0.02, s * 1.71, (i - 0.5) * 0.22)))]), [-1, 1].flatMap(s => [-1, 1].map(t => foot(0.42, 0.2, s * 0.85, t * 1.62)))), siM));
 gyPlat.add(M(merge([-1, 1].flatMap(t => [-1, 1].map(s => merge(wire2([[s * 0.85, t * 1.62], [s * 1.5, t * 1.62], [s * 1.7, t * 1.62]]), flat(rect(0.3, 0.2, 0.03, s * 1.85, t * 1.62), 0.03, 0.05, { b: 0 }))))), BC.gold, false));
@@ -148,7 +150,7 @@ const memb = M(memGeo, memMat, false); memb.position.y = 0.3625; BAG.add(memb);
 const lipGeo = new THREE.BoxGeometry(2.04, 0.075, 0.012, 28, 1, 1), lip0 = lipGeo.attributes.position.array.slice(), lip = M(lipGeo, plastic('#e8703a', { roughness: 0.6 }), false); lip.position.set(0, 0.3625, ZC); BAG.add(lip);
 // 壓阻：貼在薄膜邊緣、彎彎折折的電阻條；金線路接到焊墊，再打線到封裝底板
 { const zr = [], L = 0.2; for (let i = 0; i < 4; i++) { zr.push(at(block(L, 0.016, 0.028, 0.006, 0.003), 0, 0, (i - 1.5) * 0.062)); if (i < 3) zr.push(at(block(0.028, 0.016, 0.09, 0.006, 0.003), (i % 2 ? -1 : 1) * L / 2, 0, (i - 1) * 0.062)); }
-  const r = merge(zr); BAG.add(M(merge(at(r, -0.86, 0.41, -0.15), at(r, 0.86, 0.41, -0.15), at(r.clone().rotateY(HP), 0, 0.41, -0.84)), plastic('#e03131', { roughness: 0.5 }), false));
+  const r = merge(zr); BAG.add(piezo = M(merge(at(r, -0.86, 0.41, -0.15), at(r, 0.86, 0.41, -0.15), at(r.clone().rotateY(HP), 0, 0.41, -0.84)), plastic('#e03131', { roughness: 0.5 }), false));
   const y = 0.37, w = pts => wire2(pts, 0.045).translate(0, y, 0), P = [[-1.42, -0.15], [1.42, -0.15], [-0.6, -1.1], [0.6, -1.1], [-1.42, -0.8], [1.42, -0.8]];
   BAG.add(M(merge(w([[-0.98, -0.15], [-1.42, -0.15]]), w([[0.98, -0.15], [1.42, -0.15]]), w([[-0.05, -0.96], [-0.05, -1.1], [-0.6, -1.1]]), w([[0.05, -0.96], [0.05, -1.1], [0.6, -1.1]]), w([[-1.42, -0.15], [-1.42, -0.8]]), w([[1.42, -0.15], [1.42, -0.8]]), P.map(([x, z]) => flat(rect(0.2, 0.18, 0.03, x, -z), 0.4, 0.418, { b: 0 }))), BC.gold, false));
   const pk = [[-2.15, -0.15], [2.15, -0.15], [-0.75, -1.72], [0.75, -1.72], [-2.15, -0.95], [2.15, -0.95]];
@@ -257,58 +259,74 @@ const dampT = (f, fn = 30, z = 0.15) => { const r = f / fn; return Math.sqrt((1 
 // ---------- 步驟 ----------
 const REFS = refs(['TDK InvenSense, ICM-42688-P Datasheet, DS-000347；TE Connectivity, MS5611-01BA03 Datasheet.', 'V. Kaajakari, <i>Practical MEMS</i>, Small Gear Publishing, 2009, Ch. 19–20（加速度計、陀螺儀）。', 'R. Mahony, T. Hamel, J.-M. Pflimlin, “Nonlinear Complementary Filters on the Special Orthogonal Group,” <i>IEEE TAC</i>, 53(5), 2008.', 'PX4 User Guide, “Sensor and Estimator Tuning,” “Filter/Control Latency Tuning.”']);
 const STEPS = [
-  { t: '板子上的感測器', html: () => step({
-    p: ['拆開飛控的外殼，電路板上有幾顆米粒大的黑色晶片。它們每秒量上千次，告訴處理器機身斜了多少、轉多快、飛多高。',
-      '陀螺儀量轉多快，加速度計量往哪邊歪，兩個做在同一顆晶片裡，叫 <b>IMU</b>。旁邊貼黃色泡棉的是氣壓計，用氣壓猜高度。指北用的磁力計放在 GPS 模組裡，離電源線遠一點才準。'],
+  { t: '板子上的感測器', html: () => step3({
+    take: `飛控不會直接知道機身的姿態。它靠幾顆晶片每秒量上千次，再算出傾斜、轉速和高度。`,
+    p: `${P('imu', '兩顆 IMU')}（慣性測量單元）各含一個陀螺儀和一個加速度計，量轉速和傾斜。${P('baro', '氣壓計')}蓋著泡棉，用氣壓換算高度。讀數送進中間的${P('mcu', '處理器')}計算。量方向的磁力計放在 GPS 模組裡，不在這塊板子上。`,
+    todo: [{ do: `在 3D 裡抓住板子，快速轉動`, see: `兩顆 IMU 亮起來。轉得愈快，愈亮。` }, { do: `把後面的外殼拖過來，蓋回板子上`, see: `外殼上的箭頭指向機頭。裝反了，角度會全部算錯。` }],
+    why: [`為什麼 IMU 要兩顆`, `每顆晶片都可能故障，也可能被振動干擾。只有一顆時，飛控沒有辦法知道讀數是錯的。兩顆互相比較，差距太大就能發現問題，改用比較穩定的那一顆。兩顆的廠牌不同，同時出錯的機會更低。`],
     notes: '<table class="steps"><tr><th>感測器</th><th>型號</th><th>量什麼</th></tr><tr><td>陀螺儀、加速度計</td><td>ICM-42688-P、BMI055</td><td>轉多快、往哪邊歪</td></tr><tr><td>氣壓計</td><td>MS5611</td><td>氣壓，換算成高度</td></tr><tr><td>磁力計</td><td>IST8310</td><td>地球磁場，換算成方向</td></tr></table>' + list(['IMU 有兩顆，廠牌不同。一顆壞掉或被振動弄亂時，飛控可以改信另一顆。', '泡棉擋住槳吹來的風和光線，MS5611 照到光讀數會跑掉。', '紅、綠、藍箭頭是機身的前、右、下，飛控裡的角度都照這三個方向算。']), src: REFS }) },
-  { t: '加速度計', html: () => step({
-    p: ['手上提一個用橡皮筋吊著的重物，走路一加速，重物就往後甩。加速度計裡面也有這樣一小塊，用矽做的細彈簧撐著，兩旁有一排梳子狀的電極，專門量它偏了多少。',
-      '把板子傾斜看看。重力把小方塊往低的一邊拉，偏的量就對應傾斜的角度，所以靜止的時候，它能分辨哪邊是下面。飛機加速時多了別的力，光靠它就會看錯。'],
+  { t: '加速度計', html: () => step3({
+    take: `加速度計量的是一小塊矽被推偏了多少。靜止時只有重力，所以能換算成傾斜角。`,
+    p: `藍色的${P('proof', '質量塊', '#5fb0f2')}掛在兩側的${P('spr', '彈簧', '#98a4b4')}上，可以左右移動。它伸出的梳齒插在${P('elec', '固定電極', '#ee8a10')}之間。質量塊一偏，間隙改變，電容（capacitance）跟著改變，晶片量的就是這個電容。`,
+    todo: [{ do: `傾斜角度調到 30°`, see: `讀到 4.90 m/s²，剛好是半個重力。質量塊偏向低的一側。` }, { do: `調到 90°`, see: `讀到 9.81 m/s²，整個重力都落在這個方向。` }, { do: `在 3D 裡把質量塊推開再放手`, see: `它來回晃幾次才停。晃動的時候量到的值不能用。` }],
+    why: [`飛行時為什麼會看錯`, `晶片分不出重力和加速度，兩者都會推動質量塊。飛機往前加速時，質量塊往後偏，讀數和機頭上仰時一樣。所以加速度計只在平穩飛行時可靠，要和陀螺儀一起用。`],
     act: ctl('s-tilt', '傾斜角度', -90, 90, 1),
     out: res([['r-fx', '讀到的加速度'], ['r-x', '小方塊偏了']]),
     calc: fx(`x = f ÷ ω<sub>0</sub>²，f<sub>x</sub> = g · sin ${T('s-tilt', 'θ')}`, 'c-ax') + fx('ΔC ÷ C<sub>0</sub> ≈ 2x ÷ d，θ = atan2(f<sub>x</sub>, −f<sub>z</sub>)', 'c-dc') + res([['r-dc', '電容變化'], ['r-res', '分得出的最小值']]) + gloss([['f', '比力（specific force，m/s²）：加速度減去重力。靜止時讀到 1 g 朝上。'], ['ω<sub>0</sub>', `彈簧和小方塊的共振頻率，2π × ${MEMS.fa / 1000} kHz（估計值）。`], ['d', `電極的間隙，${MEMS.gap * 1e6} µm（估計值）。`], ['C', '電極之間的電容，間隙改變時跟著變。']]),
     notes: list(['真正的位移只有幾奈米，畫面放大了約一億倍。', '這種在矽晶片上刻出來、會動的小零件叫 MEMS。', '藍箭頭是重力，紅箭頭是讀到的值，兩個方向相反。']), src: REFS }) },
-  { t: '陀螺儀', html: () => step({
-    p: ['老式的陀螺儀裡有個高速旋轉的輪子，晶片裡沒有。它讓一小塊矽一直來回抖動，每秒兩萬多次。機身一轉，抖動中的小塊會被推向側面，轉得快就推得多。',
-      '拉動轉速，藍色那塊開始往旁邊擺，紅色箭頭就是推它的力，叫<b>科氏力</b>（Coriolis force）。站在旋轉的遊樂設施上往前走，身體會被帶歪，也是這個力。量側面擺多大，就知道機身轉多快。'],
+  { t: '陀螺儀', html: () => step3({
+    take: `晶片裡沒有轉動的輪子。它讓一小塊矽一直來回振動，機身一轉，這塊矽就會往側面偏。`,
+    p: `橘色的${P('drv', '驅動框', '#ee8a10')}帶著藍色的${P('sen', '感測塊', '#5fb0f2')}沿一個方向振動，每秒約 25,000 次（估計值）。機身旋轉時，感測塊受到側向的<b>科氏力</b>（Coriolis force），往垂直的方向擺動。擺幅和轉速成正比。`,
+    todo: [{ do: `轉速調到 0`, see: `感測塊只跟著驅動框來回，側推的力是 0。` }, { do: `調到 500 °/s`, see: `側推的力增加到 27 nN，藍色塊明顯往側面擺。` }, { do: `在 3D 裡用手轉動底座`, see: `轉速讀數跟著手的快慢改變，放手後慢慢停下來。` }],
+    why: [`科氏力從哪裡來`, `旋轉的平台上，離中心愈遠，移動得愈快。感測塊往外振動時，原本的側向速度跟不上新的位置，就落在後面；往內時則超前。從平台上看，就像有力把它推向側面。平台不轉，這個力就消失。`],
     act: ctl('s-rate', '機身轉多快', -500, 500, 5),
     out: res([['r-fc', '側推的力'], ['r-y', '往旁邊擺了']]),
     calc: fx(`F = −2m (${T('s-rate', 'Ω')} × v)，v<sub>最大</sub> = 2π f<sub>d</sub> A<sub>d</sub>`, 'c-cor') + fx('y = F ÷ k，k = m (2π f<sub>s</sub>)²', 'c-y') + res([['r-v', '抖動的最高速度'], ['r-gres', '分得出的最小值']]) + gloss([['m', `小塊的質量，${MEMS.m} kg（估計值）。`], ['f<sub>d</sub>', `抖動頻率，${MEMS.fd / 1000} kHz（估計值）。`], ['A<sub>d</sub>', `抖動幅度，${MEMS.Ad * 1e6} µm（估計值）。`], ['f<sub>s</sub>', `側面的共振頻率，${MEMS.fs / 1000} kHz（估計值）。`]]),
     notes: list(['側面只擺零點幾奈米。晶片把兩個方向的頻率調得接近，利用共振把訊號放大。', `最快量到每秒 ${IMU.gFS} 度，特技翻滾可以超過每秒 1000 度。`]), src: REFS }) },
-  { t: '漂移', html: () => step({
-    p: ['板子放在桌上沒有動，陀螺儀的讀數卻常常不是零，可能每秒多出 0.3 度。這點誤差叫<b>偏差</b>（bias）。飛控把轉速一直加起來算角度，過了一分鐘，就以為自己已經斜了 18 度。',
-      '左邊的板子其實完全沒動，歪掉的是它自己的想像。加速度計剛好相反，不會一直累積，可是一有振動就亂跳。飛控得兩個一起用，下一步來看怎麼合。'],
-    act: ctl('s-bias', '陀螺儀的偏差', 0, 1, 0.01) + ctl('s-aoff', '加速度計的偏差', 0, 50, 1),
-    out: chart('cv-drift', 160, '角度誤差隨時間累積') + legend([['#d9480f', '偏差累積出來的角度'], ['#8e6bd8', '雜訊的範圍', 1]]),
-    calc: fx(`θ<sub>誤差</sub>(t) = ${T('s-bias', 'b')} · t ± 3 N √t`, 'c-drift') + fx(`δθ = asin(${T('s-aoff', 'b<sub>a</sub>')} ÷ g)`, 'c-aoff') + res([['r-d60', '60 秒後的誤差'], ['r-arw', '其中雜訊'], ['r-atilt', '加速度計看錯的角度']]) + gloss([['N', `雜訊密度，${IMU.gN} °/s/√Hz。`], ['b<sub>a</sub>', '加速度計的偏差，單位 mg（千分之一的重力）。']]),
+  { t: '漂移', html: () => step3({
+    take: `陀螺儀有一點固定的誤差。飛控把轉速累加成角度，誤差也跟著累加，時間愈長偏得愈多。`,
+    p: `這塊板子其實靜止不動，半透明的框是它真正的位置。3D 裡歪掉的是只靠${P('imu', '陀螺儀')}算出來的角度，放大 3 倍。這個誤差叫<b>偏差</b>（bias），單位是每秒幾度。`,
+    todo: [{ do: `陀螺儀的偏差調到 1 °/s`, see: `60 秒後誤差到 60°，飛控會以為機身快翻了。` }, { do: `在 3D 裡按 IMU 晶片，做一次校正`, see: `偏差歸零，角度不再偏離。飛控開機時要靜置，就是在做這件事。` }],
+    why: [`加速度計為什麼不會累加`, `角度是轉速乘上時間一筆一筆加起來的，每一筆的誤差都留在總和裡。加速度計直接由重力方向算角度，每次都重新量，誤差不會留到下一次。它的缺點是短時間內會隨振動亂跳。兩種感測器的缺點剛好不同，下一步把它們合起來。`],
+    act: ctl('s-bias', '陀螺儀的偏差', 0, 1, 0.01),
+    out: chart('cv-drift', 160, '角度誤差隨時間累積') + legend([['#d9480f', '偏差累積出來的角度'], ['#8e6bd8', '雜訊的範圍', 1]]) + res([['r-d60', '60 秒後的誤差']]),
+    calc: fx(`θ<sub>誤差</sub>(t) = ${T('s-bias', 'b')} · t ± 3 N √t`, 'c-drift') + fx(`δθ = asin(${T('s-aoff', 'b<sub>a</sub>')} ÷ g)`, 'c-aoff') + ctl('s-aoff', '加速度計的偏差', 0, 50, 1) + res([['r-d60b', '60 秒後的誤差'], ['r-arw', '其中雜訊'], ['r-atilt', '加速度計看錯的角度']]) + gloss([['N', `雜訊密度，${IMU.gN} °/s/√Hz。`], ['b<sub>a</sub>', '加速度計的偏差，單位 mg（千分之一的重力）。']]),
     notes: list([`規格書寫的最大偏差：陀螺儀 ±${IMU.zro} °/s、加速度計 ±${IMU.aOff * 1000} mg。`, '偏差會隨溫度變。飛控開機時要放平不動，就是在量這個偏差，飛行中還會繼續修。', '3D 畫面把角度放大 3 倍。']), src: REFS }) },
-  { t: '合起來猜角度', html: () => step({
-    p: ['陀螺儀反應快，但是時間久了會跑掉。加速度計短時間亂跳，長時間平均下來卻是對的。飛控主要聽陀螺儀，每次再往加速度計的答案靠過去一點點，這種做法叫<b>互補濾波</b>。',
-      '圖上的灰線是加速度計，紫線是陀螺儀，橘線是合起來的結果，幾乎貼著真正的角度。把權重往 1 拉，它更相信陀螺儀，曲線平滑，可是偏差也修得慢。'],
+  { t: '合起來猜角度', html: () => step3({
+    take: `短時間相信陀螺儀，長時間靠加速度計修正。兩個合起來，比單獨用任何一個都準。`,
+    p: `三支桿子是三種算法的角度：${P('b0', '灰桿', '#adb5bd')}只用加速度計，一直抖；${P('b1', '紫桿', '#8e6bd8')}只用陀螺儀，慢慢偏掉；${P('b2', '橘桿', '#d9480f')}是<b>互補濾波</b>（complementary filter）合起來的結果。板子的傾斜是真正的角度。陀螺儀的偏差設為每秒 0.3°。`,
+    todo: [{ do: `振動調到 10`, see: `灰線散得很開，誤差約 10°。橘線的誤差只有 1° 左右。` }, { do: `權重調到 0.999`, see: `橘線變平滑，但陀螺儀的偏差修得慢，誤差反而變大。` }, { do: `在 3D 裡抓住板子左右搖`, see: `四條線跟著手動。灰線抖、紫線偏，橘線最接近。` }],
+    why: [`權重為什麼不能調到 1`, `每次更新，結果大部分來自陀螺儀，小部分往加速度計的答案靠。權重 0.98 時，約 0.2 秒就把誤差拉回來。權重愈接近 1，拉回來的速度愈慢；等於 1 就完全不修正，和只用陀螺儀一樣。實際的飛控會自動調整這個比例，見<a class="lk" href="#control" data-goto="control:7">飛行控制</a>。`],
     act: ctl('s-alpha', '多相信陀螺儀', 0.9, 0.999, 0.001) + ctl('s-an', '振動有多大', 0, 10, 0.5),
-    out: chart('cv-fuse', 180, '三種角度比較') + legend([['#17202b', '真正的角度'], ['#ced4da', '加速度計'], ['#8e6bd8', '陀螺儀'], ['#d9480f', '合起來']]),
-    calc: fx(`θ<sub>新</sub> = ${T('s-alpha', 'α')} (θ<sub>舊</sub> + ω Δt) + (1 − α) θ<sub>加速度計</sub>`, 'c-cf') + fx('τ = α Δt ÷ (1 − α)', 'c-tau') + res([['r-rfu', '合起來平均差'], ['r-racc', '只用加速度計'], ['r-rgy', '只用陀螺儀'], ['r-tau', '時間常數 τ']]) + gloss([['ω', '陀螺儀量到的轉速。'], ['Δt', '更新一次的時間，這裡每秒 250 次。'], ['τ', '比 τ 慢的變化信加速度計，比 τ 快的信陀螺儀。']]),
+    out: chart('cv-fuse', 180, '三種角度比較') + legend([['#17202b', '真正的角度'], ['#ced4da', '加速度計'], ['#8e6bd8', '陀螺儀'], ['#d9480f', '合起來']]) + res([['r-rfu', '合起來的誤差'], ['r-racc', '只用加速度計'], ['r-rgy', '只用陀螺儀']]),
+    calc: fx(`θ<sub>新</sub> = ${T('s-alpha', 'α')} (θ<sub>舊</sub> + ω Δt) + (1 − α) θ<sub>加速度計</sub>`, 'c-cf') + fx('τ = α Δt ÷ (1 − α)', 'c-tau') + res([['r-tau', '時間常數 τ']]) + gloss([['ω', '陀螺儀量到的轉速。'], ['Δt', '更新一次的時間，這裡每秒 250 次。'], ['τ', '比 τ 慢的變化信加速度計，比 τ 快的信陀螺儀。']]),
     notes: list(['陀螺儀的偏差用上一步的設定。', '真的飛控用卡爾曼濾波器，把 GPS、氣壓、磁力也一起合進來，並且自動決定該相信誰，見<a class="lk" href="#control" data-goto="control:7">飛行控制</a>。']), src: REFS }) },
-  { t: '用氣壓猜高度', html: () => step({
-    p: ['坐高鐵進隧道或搭電梯，耳朵會悶，因為外面的氣壓變了。氣壓計裡也有一片小耳膜，是蓋在真空小盒上的矽薄膜。氣壓高，薄膜就被壓得彎一點，邊緣的電阻跟著改變。',
-      '往上拉高度，薄膜慢慢彈回來。在平地每升高 1 公尺，氣壓只少 0.12 hPa，晶片還是分得出十幾公分的差別。天氣一變氣壓也會變，所以起飛前先把當時的高度當成零。'],
+  { t: '用氣壓猜高度', html: () => step3({
+    take: `愈高氣壓愈低。氣壓計量薄膜彎了多少，再換算成高度，分得出十幾公分的差別。`,
+    p: `${P('mem', '矽薄膜', '#5fb0f2')}蓋在抽真空的小腔上，上面是大氣。氣壓把薄膜往下壓彎，邊緣紅色的${P('pz', '壓阻', '#e03131')}（piezoresistor）跟著變形，電阻改變。${P('arr', '藍色箭頭', '#1c7ed6')}的長短代表氣壓大小。這是剖開的樣子。`,
+    todo: [{ do: `高度從 100 調到 1,000 m`, see: `氣壓從 1,001 降到 899 hPa，薄膜彈回來一些。` }, { do: `調到 3,000 m`, see: `氣壓剩 701 hPa。每升高 1 m 的變化也從 12 縮小到 9 Pa。` }],
+    why: [`高處為什麼比較不準`, `氣壓是頭頂上空氣的重量。愈往上空氣愈稀，走同樣的 1 m，少掉的重量就比較少，氣壓變化也小。晶片能分辨的最小氣壓固定，換算成高度就變粗。天氣變化也會改變氣壓，所以起飛前要先把當時的高度設成零。`],
     act: ctl('s-h', '海拔高度', 0, 3000, 10),
     out: res([['r-p', '氣壓'], ['r-dpm', '每升高 1 m 少了']]),
     calc: fx(`p = p<sub>0</sub> (1 − ${T('s-h', 'h')} ÷ 44330)<sup>5.255</sup>`, 'c-p') + fx('Δh ≈ −Δp ÷ (ρ g)', 'c-dh') + res([['r-rho', '空氣密度'], ['r-hres', '分得出的高度']]) + gloss([['p<sub>0</sub>', '海平面的標準氣壓，1013.25 hPa。'], ['ρ', '空氣密度（kg/m³）。']]),
     notes: list(['槳吹的風、飛得快、靠近地面，都會讓讀數跑掉，所以要貼泡棉、外殼的孔也要挑位置。', '晶片同時量溫度，用來修正電阻受熱的變化。']), src: REFS }) },
-  { t: '指北的敵人', html: () => step({
-    p: ['磁力計像指南針，靠地球的磁場找北邊。電線通了電，<a href="#magnet" data-goto="magnet:1">周圍也會冒出磁場</a>，大電流的電池線靠近一點，指針就被拉歪，飛控以為機頭偏了，會往錯的方向修。',
-      '把電線拉近、把電流調大，看紫色箭頭怎麼偏。改成正負線並排，兩條線的磁場方向相反，大半互相抵消。所以 GPS 和磁力計要離電源線遠遠的，紅黑線也要貼在一起走。'],
+  { t: '指北的敵人', html: () => step3({
+    take: `電線通電就有磁場。大電流的電源線靠近磁力計，飛控就會算錯機頭的方向。`,
+    p: `${P('ndl', '指針', '#e03131')}代表磁力計讀到的方向，下面是電池的${P('wire', '電源線')}。藍箭頭是地球磁場，橘箭頭是電線的磁場，兩個相加成紫箭頭，指針就跟著紫箭頭走。`,
+    todo: [{ do: `走線改成「只有一條」，電流調到 60 A`, see: `指針偏掉七十幾度，方向完全錯了。` }, { do: `改成「正負並排」`, see: `兩條線的磁場大半抵消，偏差降到 10° 左右。` }, { do: `在 3D 裡把電線往下拖，拉到 20 cm`, see: `偏差剩不到 3°。` }],
+    why: [`正負並排為什麼有效`, `兩條線的電流大小相同、方向相反，產生的<a href="#magnet" data-goto="magnet:1">磁場</a>也相反。兩條線靠得愈近，到磁力計的距離愈接近，抵消得愈乾淨。剩下的磁場隨距離平方減弱，單獨一條線只隨距離減弱，所以並排以後再拉遠，效果特別好。`],
     act: ctl('s-I', '電線的電流', 0, 120, 1) + ctl('s-r', '離磁力計多遠', 2, 30, 1) + `<div class="ctl"><label>走線</label>${seg('s-pair', [[0, '只有一條'], [1, '正負並排']], ss.pair)}</div>`,
     out: res([['r-psi', '方向最多偏'], ['r-bw', '電線的磁場']]),
     calc: fx(`B<sub>一條</sub> = μ<sub>0</sub> ${T('s-I', 'I')} ÷ (2π ${T('s-r', 'r')})，B<sub>並排</sub> ≈ μ<sub>0</sub> I d ÷ (2π r²)`, 'c-bw') + fx('ψ = atan(B<sub>線</sub> ÷ H<sub>地</sub>)', 'c-psi') + res([['r-ratio', '和地磁的比例']]) + gloss([['μ<sub>0</sub>', '4π × 10⁻⁷ T·m/A。'], ['d', '正負線相距 5 mm。'], ['H<sub>地</sub>', `地磁的水平部分，臺灣約 ${HEARTH * 1e6} µT（估計值）。`]]),
     notes: list(['藍箭頭是地磁，橘箭頭是電線的磁場，紫箭頭是兩個加起來的結果。', '機身上的鐵螺絲也會影響，不過大小固定，起飛前拿著飛機轉幾圈校正就能扣掉。電流造成的干擾會隨油門變，校正抓不到。']), src: REFS }) },
-  { t: '振動與濾波', html: () => step({
-    p: ['馬達和槳轉起來，整台飛機都在抖，感測器也跟著抖。抖動的頻率很固定，懸停時每秒一百多次。飛控會把太快的變化削掉，叫低通濾波，再對準馬達的頻率挖一個洞，叫<b>陷波</b>（notch）。',
-      '把截止頻率往下拉，振動變乾淨了，可是訊號也變慢，飛控會晚一點才知道機身歪了。所以先從減振做起，用軟墊托住飛控、換掉缺角的槳，濾波就可以少用一點。'],
+  { t: '振動與濾波', html: () => step3({
+    take: `濾波可以去掉振動，但會讓訊號變慢。先減少振動，濾波才能用得少。`,
+    p: `馬達轉動時整塊板子都在抖，${P('imu', 'IMU')}也跟著抖。下面四顆${P('damp', '減振球', '#7a63cf')}把板子和機架隔開。<b>低通濾波</b>去掉所有太快的變化，<b>陷波</b>（notch filter）只在馬達的頻率挖一個洞。`,
+    todo: [{ do: `關掉陷波`, see: `圖上馬達頻率的尖峰變高，振動多留下來。` }, { do: `在 3D 裡按減振球，換成沒有`, see: `板子抖得更厲害，尖峰變高。` }, { do: `兩樣都裝回來，截止頻率調到 15 Hz`, see: `振動壓得更低，但訊號慢了 16 ms。調回 80 Hz，只慢 3 ms。` }],
+    why: [`慢幾毫秒有什麼關係`, `低通濾波要參考前後一段時間的數值，才能分辨快慢，所以輸出一定比輸入晚。飛控根據過時的角度修正，等動作做出來，機身已經又偏了一些，修正就容易過頭，嚴重時會來回振盪。`],
     act: ctl('s-fc', '低通截止頻率', 10, 200, 1) + `<div class="ctl"><label>陷波</label>${seg('s-notch', [[0, '關'], [1, '開']], ss.notch)}</div>` + `<div class="ctl"><label>減振軟墊</label>${seg('s-damp', [[0, '無'], [1, '有']], ss.damp)}</div>`,
-    top: true, out: chart('cv-vib', 170, '振動頻譜') + legend([['#ced4da', '原來的振動'], ['#d9480f', '濾過之後'], ['#2f9e44', '控制用得到的範圍', 1]]),
-    calc: fx(`|H| = 1 ÷ √(1 + (f ÷ ${T('s-fc', 'f<sub>c</sub>')})⁴)，φ = atan2(√2 x, 1 − x²)`, 'c-lp') + fx('f<sub>馬達</sub> = n ÷ 60，f<sub>槳葉</sub> = 2 f<sub>馬達</sub>', 'c-fm') + res([['r-fm', '懸停馬達頻率'], ['r-att', '馬達振動剩下'], ['r-lag', '訊號晚了'], ['r-ph', '10 Hz 時的相位延遲']]) + gloss([['f<sub>c</sub>', '截止頻率；PX4 參數 IMU_GYRO_CUTOFF，預設 40 Hz。'], ['x', 'f ÷ f<sub>c</sub>。'], ['φ', '相位延遲（°）。']]),
+    top: true, out: chart('cv-vib', 170, '振動頻譜') + legend([['#ced4da', '原來的振動'], ['#d9480f', '濾過之後'], ['#2f9e44', '控制用得到的範圍', 1]]) + res([['r-att', '馬達振動剩下'], ['r-lag', '訊號晚了']]),
+    calc: fx(`|H| = 1 ÷ √(1 + (f ÷ ${T('s-fc', 'f<sub>c</sub>')})⁴)，φ = atan2(√2 x, 1 − x²)`, 'c-lp') + fx('f<sub>馬達</sub> = n ÷ 60，f<sub>槳葉</sub> = 2 f<sub>馬達</sub>', 'c-fm') + res([['r-fm', '懸停馬達頻率'], ['r-ph', '10 Hz 時的相位延遲']]) + gloss([['f<sub>c</sub>', '截止頻率；PX4 參數 IMU_GYRO_CUTOFF，預設 40 Hz。'], ['x', 'f ÷ f<sub>c</sub>。'], ['φ', '相位延遲（°）。']]),
     notes: list(['馬達轉速一直在變，陷波要跟著移動。電變如果能回報轉速，就能對得很準。', '軟墊只隔得掉快的振動，慢的反而會放大。圖中軟墊共振頻率取 30 Hz（估計值）。', '陷波最深取 −30 dB（估計值）。']), src: REFS }) },
 ];
 
@@ -352,7 +370,8 @@ function render() {
   segBind('s-pair', ss, 'pair', update); segBind('s-notch', ss, 'notch', update); segBind('s-damp', ss, 'damp', update);
   bindTerms(); info.scrollTop = 0; update();
 }
-function go(k) { ss.step = Math.max(0, Math.min(STEPS.length - 1, k)); render(); goShot(); enter3(); }
+function go(k) { ss.step = Math.max(0, Math.min(STEPS.length - 1, k)); if (ss.step === 4 && ss.bias < 0.1) ss.bias = 0.3;   // 上一步校正成 0，這一步就看不出陀螺儀會偏
+  render(); goShot(); enter3(); }
 
 let FU = null, fuseKey = '';
 function update() {
@@ -371,7 +390,7 @@ function update() {
   // 4 誤差
   const arw = 3 * IMU.gN * Math.sqrt(60), atilt = Math.asin(Math.min(1, ss.aoff / 1000)) / D2R;
   put('o-s-bias', fmt(ss.bias, 2) + ' °/s'); put('o-s-aoff', fmt(ss.aoff) + ' mg');
-  put('r-d60', fmt(ss.bias * 60, 1) + '°', ss.bias * 60 > 10); put('r-arw', fmt(arw, 3) + '°'); put('r-atilt', fmt(atilt, 2) + '°'); put('r-spec', '');
+  put('r-d60', fmt(ss.bias * 60, 1) + '°', ss.bias * 60 > 10); put('r-d60b', fmt(ss.bias * 60, 1) + '°'); put('r-arw', fmt(arw, 3) + '°'); put('r-atilt', fmt(atilt, 2) + '°'); put('r-spec', '');
   put('c-drift', `60 s：${fmt(ss.bias, 2)} × 60 = <b>${fmt(ss.bias * 60, 1)}°</b>，雜訊 ±<b>${fmt(arw, 3)}°</b>`);
   put('c-aoff', `= asin(${fmt(ss.aoff)} mg ÷ 1 g) = <b>${fmt(atilt, 2)}°</b>`);
   const cd = q('cv-drift'); if (cd && cd.offsetParent) { const b = [], up = [], dn = []; for (let t = 0; t <= 60; t += 1) { b.push([t, ss.bias * t]); const s3 = 3 * IMU.gN * Math.sqrt(t) * 40; up.push([t, ss.bias * t + s3]); dn.push([t, ss.bias * t - s3]); }
@@ -424,7 +443,29 @@ const lit = (g, a, c = '#ff922b') => g.traverse(m => { if (!m.isMesh || !m.mater
 // 5：三根指示桿——灰＝加速度計、紫＝陀螺儀、橘＝合起來（顏色同說明欄）
 const bars = [['#adb5bd', 2.35], ['#8e6bd8', 2.6], ['#d9480f', 2.85]].map(([c, x]) => { const g = new THREE.Group(); g.position.set(x, 0.1, 0); g.add(M(at(block(0.09, 0.09, 5.4, 0.03, 0.02), 0, 0, 0), plastic(c, { roughness: 0.5 }))); g.visible = false; fcRoot.add(g); return g; });
 const ghost = new THREE.Mesh(new THREE.BoxGeometry(5.3, 0.16, 3.9), new THREE.MeshBasicMaterial({ color: '#7f8b99', transparent: true, opacity: 0.22, depthWrite: false })); ghost.position.y = YB - 0.08; ghost.raycast = () => {}; ghost.visible = false; ghost.add(new THREE.LineSegments(new THREE.EdgesGeometry(ghost.geometry), new THREE.LineBasicMaterial({ color: '#5b6573' }))); fcRoot.add(ghost);
-function enter3() { Object.assign(H, { tw: [0, 0], tv: 0, push: 0, pv: 0, hand: false, roll: 0, live: null, bob: 0, bv: 0, spin: 0, was: null }); G3.enter(ss.step); }
+// ---------- 說明欄 v3：零件、即時結果句、打勾 ----------
+const PARTS = { imu: () => [icm, bmi], baro: () => [ms, foam], mcu: () => [mcu], proof: () => [proof], spr: () => springs.map(s => s.g), elec: () => [axElec], drv: () => [drvFrame], sen: () => [sense], b0: () => [bars[0]], b1: () => [bars[1]], b2: () => [bars[2]], mem: () => [memb, lip], pz: () => [piezo], arr: () => pArrows, ndl: () => [needle], wire: () => wires, damp: () => [damp.userData.ball] };
+const seq = inOrder(info), n1 = v => fmt(v, 1), txt = id => (q(id) || {}).textContent || '';
+const GD = guide({ info, find: id => (PARTS[id] || (() => []))(), step: () => ss.step,
+  say: [
+    () => H.kase > 0.9 ? '外殼蓋好了，箭頭朝前。' : H.tv > 0.25 ? '板子在轉，兩顆 IMU 都量得到。' : '板子靜止，IMU 沒有量到轉動。',
+    () => `傾斜 ${fmt(ss.tilt)}°，讀到重力的 <b>${fmt(Math.abs(Math.sin(ss.tilt * D2R)) * 100)}%</b>。`,
+    () => Math.abs(ss.rate) < 3 ? '機身沒有轉，感測塊不往側面偏。' : `機身每秒轉 <b>${fmt(Math.abs(ss.rate))}°</b>，感測塊往側面擺。`,
+    () => ss.bias < 0.005 ? '偏差是 0，角度停在正確的位置。' : `過了 ${Math.floor((tt - (H.t0 || 0)) % 20)} 秒，算出來歪了 <b>${n1(ss.bias * Math.floor((tt - (H.t0 || 0)) % 20))}°</b>，實際是 0°。`,
+    () => H.live ? '現在顯示的是你搖出來的角度。' : `合起來平均差 <b>${txt('r-rfu')}</b>。`,
+    () => `高度 ${fmt(ss.h)} m，氣壓是海平面的 <b>${fmt(100 * Math.pow(1 - ss.h / 44330, 5.255))}%</b>。`,
+    () => magPsi > 30 ? '方向完全錯了，飛機會往別處飛。' : magPsi > 5 ? '方向偏掉，飛行路線會彎。' : '方向的誤差很小，可以使用。',
+    () => `馬達的振動剩下原來的 <b>${fmt(100 * 10 ** (parseFloat(txt('r-att')) / 20), 2)}%</b>，訊號慢了 <b>${txt('r-lag')}</b>。`],
+  done: [
+    T => seq(T, [() => H.tv > 0.5, () => H.kase > 0.9]),
+    T => seq(T, [() => Math.abs(Math.abs(ss.tilt) - 30) <= 2, () => Math.abs(ss.tilt) >= 88, () => { if (H.held && Math.abs(H.push) > 0.05) T.p = 1; return T.p && !H.held; }]),
+    T => seq(T, [() => Math.abs(ss.rate) < 3, () => Math.abs(ss.rate) >= 480, () => H.hand && Math.abs(H.w || 0) > 0.6]),
+    T => seq(T, [() => ss.bias >= 0.95, () => ss.bias < 0.005]),
+    T => seq(T, [() => ss.an >= 9.5, () => ss.alpha >= 0.9985, () => { if (H.live) { T.lo = Math.min(T.lo ?? 0, H.roll); T.hi = Math.max(T.hi ?? 0, H.roll); } return H.live && T.hi - T.lo > 15; }]),
+    T => seq(T, [() => Math.abs(ss.h - 1000) <= 60, () => ss.h >= 2950]),
+    T => seq(T, [() => !ss.pair && ss.I >= 58, () => !!ss.pair && ss.I >= 58, () => !!ss.pair && ss.r >= 19.5]),
+    T => seq(T, [() => !ss.notch, () => !ss.damp, () => ss.damp && ss.notch && ss.fc <= 16])] });
+function enter3() { GD.reset(); Object.assign(H, { tw: [0, 0], tv: 0, push: 0, pv: 0, hand: false, roll: 0, live: null, bob: 0, bv: 0, spin: 0, was: null }); G3.enter(ss.step); }
 G3.add(0, { kind: 'free', objs: () => [fc], at: W3(fc, 0.6, 0.5, 0), dir: AXV(1, 0, 0), r: 0.9, id: '轉動板子', move(d, s, dx, dy) { H.tw[0] = Math.max(-0.9, Math.min(0.9, H.tw[0] + dy * 0.008)); H.tw[1] = Math.max(-1.2, Math.min(1.2, H.tw[1] + dx * 0.008)); H.tv = Math.min(1, H.tv + (Math.abs(dx) + Math.abs(dy)) * 0.03); } });
 G3.add(0, { kind: 'lin', objs: () => [caseG], at: W3(caseG, 0, 1.0, 0), dir: AXV(0, 0, 1), r: 0.9, id: '蓋回去', move(d) { H.kase = Math.max(0, Math.min(1, H.kase + d / 4.9)); }, end() { H.snap = H.kase > 0.55 ? 1 : 0; if (H.snap) G3.ok(caseG); } });
 G3.add(1, { kind: 'lin', objs: () => [proof], at: W3(proof, 0, 0.4, 0), dir: () => new THREE.Vector3(1, 0, 0).applyQuaternion(axTilt.quaternion), r: 0.55, id: '推一下再放開', start() { H.held = true; }, move(d) { H.push = Math.max(-0.17, Math.min(0.17, H.push + d)); }, end() { H.held = false; } });
@@ -503,5 +544,5 @@ renderer.setAnimationLoop(() => {
   tick(dt);
   if (tween) { const k = Math.min(1, (performance.now() - tween.s) / 900), e = 1 - Math.pow(1 - k, 3);
     camera.position.lerpVectors(tween.p0, tween.p, e); controls.target.lerpVectors(tween.t0, tween.t, e); if (k >= 1) tween = null; }
-  controls.update(); G3.tick(dt); renderer.render(scene, camera); drawLabels(LABELS[ss.step]());
+  controls.update(); G3.tick(dt); GD.tick(dt); renderer.render(scene, camera); drawLabels(LABELS[ss.step]());
 });

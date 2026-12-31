@@ -1,15 +1,15 @@
 // 原理圖鑑｜Corolla Cross 7.1 行車前檢查（五油三水）：機油尺、雨刷水箱、檢查點的圈，和「少了會怎樣」的三個剖開示意
 // 機油尺照實際順序：拔出（油痕被抹花，不準）→ 擦乾 → 插到底 → 再拔（油痕＝油面）。兩刻度之間 1.5 L 是估計值
 import * as THREE from 'three';
-import { tank } from './cross-kit.js?v=1480';
-import { merge, at, alongY, turned, tubeAlong, block, tube, rod, spring } from './part-geo.js?v=1480';
+import { tank } from './cross-kit.js?v=1490';
+import { merge, at, alongY, turned, tubeAlong, block, tube, rod, spring } from './part-geo.js?v=1490';
 
 export const ITEMS = [   // k：1 自己查、2 保養廠查、0 這台沒有
   { g: 0, t: '機油', k: 1, a: ['eng.dip'], d: '引擎旁邊有一支帶黃色拉環的油尺，拔出來就看得到油痕。換油連濾芯約 4.2 公升。' },
   { g: 0, t: '變速箱油', k: 2, a: ['tr.fill'], d: '變速驅動裡約 3.6 公升，沒有油尺（推測），保養的時候請技師檢查。' },
   { g: 0, t: '煞車油', k: 1, a: ['brake.res'], d: '駕駛這一側靠近擋風玻璃的半透明小壺，液面要在兩條刻線中間。' },
   { g: 0, t: '方向機油', k: 0, a: ['steer.motor'], d: '這台沒有。以前靠油壓幫忙轉方向，現在換成轉向柱上的這顆馬達（位置是推測）。', shot: { c: [5.6, 7.6, 2.2], w: 17, h: 11, dir: [-0.8, 0.8, 0.9] } },
-  { g: 0, t: '汽油', k: 1, a: ['fuel.cap'], d: '看儀表就知道。油箱 36 公升，加油口在車尾側邊（左右邊是推測）。', shell: ['solid', { flap: 1 }], shot: { c: [25.2, 7.4, 8], w: 13, h: 8.4, dir: [0.42, 0.28, 1] } },
+  { g: 0, t: '汽油', k: 1, a: ['fuel.cap'], d: '看儀表就知道。油箱 36 公升，加油口在左後側。', shell: ['solid', { flap: 1 }], shot: { c: [26.4, 8.2, 8], w: 13, h: 8.4, dir: [0.42, 0.28, 1] } },
   { g: 1, t: '水箱水', k: 1, a: ['cool.engTank', 'cool.invTank'], d: '有兩個副桶，一個給引擎，一個給變頻器。冷車的時候看液面，兩桶都要看。' },
   { g: 1, t: '電瓶水', k: 0, a: ['lv.batt'], d: '現在的電瓶多半是免加水的，不用補。順便看接頭有沒有鬆、有沒有長白色粉末。' },
   { g: 1, t: '雨刷水', k: 1, a: ['washer.cap'], d: '蓋子上畫著擋風玻璃和水柱。日規的容量是 4.8 公升，少了自己加就好。' },

@@ -1,9 +1,9 @@
 // 原理圖鑑｜Corolla Cross 頁第 3–6 章：可以直接玩的東西，和做錯的後果
 // 打方向盤、壓卡鉗、踩踏板、抬輪子、打氣、拔維修插頭、拆 12 V 接頭；鎖死的輪胎會滑、壞掉的避震器會一直彈、沒氣的輪胎會塌
 import * as THREE from 'three';
-import { CAR } from './cross-spec.js?v=1480';
-import { C, PG, TAU, V, box, clamp, cube, flex, hose, hoseGeo, lerp, ly, lz, merge } from './cross-geo.js?v=1480';
-import { createGrab } from './grab.js?v=1480';
+import { CAR } from './cross-spec.js?v=1490';
+import { C, PG, TAU, V, box, clamp, cube, flex, hose, hoseGeo, lerp, ly, lz, merge } from './cross-geo.js?v=1490';
+import { createGrab } from './grab.js?v=1490';
 export function createPlay({ lab, kit, mods, s, want, U, UI, sh }) {
   const G = createGrab(lab), ch = mods.chassis.ref, hv = mods.hv.ref, M = (g, c, o) => { const m = kit.M(g, c, o); return m; }, root = new THREE.Group(); lab.scene.add(root); const grp = (...k) => { const g = new THREE.Group(); for (const o of k) g.add(o); root.add(g); return g; }, sec = n => s.sec === n, D = Math.PI / 180;
   Object.assign(U, { eps: 1, abs: 1, damp: 1, bq: 0, plug: 1, clamp12: 1, hold: '', wheelHold: '' });
@@ -98,7 +98,7 @@ export function createPlay({ lab, kit, mods, s, want, U, UI, sh }) {
       if (r53) { drive(dt); m = true; } else if (S.ctlB) { if (want.brake > 0.01) { s.v = Math.max(0, s.v - want.brake * 0.9 * 9.81 * 3.6 * dt * 0.4); want.v = s.v; } else want.v = 50; const q = s.hyd * s.v / 50; heat = clamp(heat + (q * 1.1 - heat * 0.16) * dt); if (heat > 0.003 || s.v > 0) m = true; }
       if (!S.ctlB) heat = 0; heatM[0].opacity = heat * 0.95; heatM[1].opacity = heat * 0.5; { const v = heat > 0.004 && kit.group('brake.front').userData.on !== false; for (const o of heatO) o.visible = v; }
       if (t3) { if (leak) { setP(U.bar - 45 * dt); m = true; } ta += dt; air.forEach((o, i) => { const a = (ta * 1.6 + i / 10) % 1; o.visible = leak; o.position.set(2.05 - Math.sin(i * 7) * a * 0.8, 3.3 + Math.cos(i * 5) * a * 0.8, 9.1 + a * 1.9); o.material.opacity = 0.8 * (1 - a); }); hnd.position.set(px, 5.0 + ph * 2.6, pz); tyre(); } else for (const o of air) o.visible = false;
-      const was = U.plug + '' + U.clamp12; if (sec('4.1')) { U.plug = py > 0.5 ? 0 : 1; hv.grip.position.y = hv.gripY + py; } else hv.grip.position.y = hv.gripY; if (sec('4.3')) U.clamp12 = cy > 0.45 ? 0 : 1; hv.setClamp(sec('4.3') ? cy : 0); if (was !== U.plug + '' + U.clamp12) { sync(); m = true; } if (sec('4.1') || sec('4.3')) s.on = !!hvOn(); lampM.color.set(U.clamp12 ? (U.key ? '#51cf66' : '#f59f00') : '#343a40'); btn.children[1].position.z = U.key ? -0.05 : 0;
+      const was = U.plug + '' + U.clamp12; if (sec('4.1')) { U.plug = py > 0.5 ? 0 : 1; hv.grip.position.y = hv.gripY + py; } else hv.grip.position.y = hv.gripY; if (sec('4.3')) { const c = cy > 0.45 ? 0 : 1; if (U.clamp12 && !c) U.key = 0; U.clamp12 = c; } hv.setClamp(sec('4.3') ? cy : 0); if (was !== U.plug + '' + U.clamp12) { sync(); m = true; } if (sec('4.1') || sec('4.3')) s.on = !!hvOn(); lampM.color.set(U.clamp12 ? (U.key ? '#51cf66' : '#f59f00') : '#343a40'); btn.children[1].position.z = U.key ? -0.05 : 0;
       hotO.visible = sec('4.2'); if (hotO.visible) hotM.opacity = clamp((200 / U.u) ** 2 * 0.85 - 0.05);
       return m; } };
 }

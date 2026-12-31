@@ -1,9 +1,9 @@
 // 原理圖鑑｜AE86 傳動：離合器、五速手排（T50 的齒數）、兩截式傳動軸、整根的後軸與差速器。齒數有出處，外形、尺寸、兩截式與中央軸承是推測
 import * as THREE from 'three';
-import { bold, box, C, clamp, fine, hex, lerp, limb, lx, ly, lz, merge, PG, solo, TAU, V } from './cross-geo.js?v=1480';
-import { R } from './car86-rig.js?v=1480';
-import { CAR, GEAR, TE } from './car86-names.js?v=1480';
-import { follow, grp, putY } from './car86-chassis.js?v=1480';
+import { bold, box, C, clamp, fine, hex, lerp, limb, lx, ly, lz, merge, PG, solo, TAU, V } from './cross-geo.js?v=1490';
+import { R } from './car86-rig.js?v=1490';
+import { CAR, GEAR, TE } from './car86-names.js?v=1490';
+import { follow, grp, putY } from './car86-chassis.js?v=1490';
 export const GX = { c: 4.95, 3: 5.95, 2: 6.55, 1: 7.75, 5: 9.35 }, SL = { a: 5.45, b: 7.15, c: 9.95 }, YM = 3.55, CD = 0.74, YC = YM - CD;   // 各對齒輪、同步套筒的位置；主軸與副軸的高度
 export const JOINT = [V(11.75, YM, 0), V(17.0, 3.42, 0), V(21.95, 3.0, 0)];                                                      // 三個萬向節
 const PI = Math.PI, U = V(0, 1, 0), X1 = V(1, 0, 0), D = PI / 180;

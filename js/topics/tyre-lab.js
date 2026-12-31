@@ -3,10 +3,11 @@
 // 顏色：深灰 = 橡膠、淺灰 = 輪圈、橘 = 力、藍 = 土壤或路面的反力、褐 = 土。車輪的軸沿 z（朝讀者），前進方向 = 右（+x）。
 // 長度以公尺計算，畫面放大 U 倍。胎的尺寸、土壤數值與曳引機頁 6.1（tr-trf.js、tractor-lab.js 的 SOIL）相同。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1480';
-import * as G from './part-geo.js?v=1480';
-import { tyreKit, U, C, TR, CR, STEEL_L, patch, sink, roll } from './tyre-model.js?v=1480';
-import { contactShadow } from './mach-light.js?v=1480';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1490';
+import * as G from './part-geo.js?v=1490';
+import { tyreKit, U, C, TR, CR, STEEL_L, patch, sink, roll } from './tyre-model.js?v=1490';
+import { NOW, bo, pt as P, take, todo, tracker, why } from './explain.js?v=1490';
+import { contactShadow } from './mach-light.js?v=1490';
 
 const TAU = Math.PI * 2, D = Math.PI / 180, G9 = 9.81, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 const GRIP = {                                                     // 最大牽引係數、曲線斜率、滾動阻力係數；耕地與濕泥的人字紋和曳引機 6.1 相同，其餘估計值
@@ -32,7 +33,7 @@ const key = a => `<div class="lab-key">${a.map(([c, t]) => `<span><i style="--c:
 const cv = (id, l) => `<canvas class="lab-cv" id="${id}" role="img" aria-label="${l}"></canvas>`;
 const cmp = (...a) => `<div class="cl-cmp">${a.map(([id, l, c]) => `<span>${l}</span><div><i id="${id}" style="background:${c}"></i></div><em id="${id}v"></em>`).join('')}</div>`;
 const PARTS = [
-  ['內胎', 'inner tube', '有氣嘴的橡膠氣囊，把空氣封住。車重其實由空氣撐著。沒有內胎的輪胎改在內壁貼一層氣密橡膠。'],
+  ['內胎', 'inner tube', '有氣嘴的橡膠氣囊，把空氣封住。車重由空氣撐住。沒有內胎的輪胎改在內壁貼一層氣密橡膠。'],
   ['簾布層', 'carcass ply', '包著橡膠的纖維布，承受空氣往外撐的拉力。排列方向決定它是斜交胎或輻射胎。'],
   ['胎圈', 'bead', '兩圈鋼絲，把簾布層收在輪圈邊上，不讓輪胎滑出來。'],
   ['帶束層', 'belt', '胎面底下一圈繞的硬帶，把胎面拉平。只有輻射胎有。'],
@@ -41,40 +42,56 @@ const PARTS = [
 ];
 
 const STEPS = [
-  { s: '接地', t: '接地面積與胎壓', prob: '曳引機一個後輪扛 460 kg，貼著路面的橡膠只有 451 cm²，比一張 A4 紙還小。把上面的紅球往下拉，旁邊那塊藍色的<b>接地面積</b>（contact patch）會跟著變大。', src: [SRC.kv, SRC.size, SRC.own, SRC.wong],
-    html: () => `<p class="lead">再切到鋼輪比比看。鋼輪不變形，重量全壓在一條細線上。充氣胎會一直扁下去，扁到撐得住為止，所以地面受到的<a href="#pressure" data-goto="pressure:0">壓力</a>跟胎壓差不多。下田前把胎壓放低，土就比較不會被壓實（soil compaction）。</p>
+  { s: '接地', t: '接地面積與胎壓', src: [SRC.kv, SRC.size, SRC.own, SRC.wong],
+    html: () => `${take('充氣胎的接地壓力大約等於胎壓。荷重增加，輪胎壓扁，接地面積跟著變大。')}
+      <p>${P('t1', '後輪', '#5c6570')}承受上方${P('ld1', '紅球', C.force)}代表的荷重。旁邊藍色的${P('pm1', '接地印痕', C.print)}（contact patch）是輪胎貼著地面的範圍，箭頭是地面撐住輪胎的壓力。</p>
+      ${todo([{ do: '荷重拉到 1,000 kg', see: '面積從 451 增加到 981 cm²，壓力仍是 1 bar。' }, { do: '胎壓拉到 2 bar', see: '面積減成一半，壓力加倍。' }, { do: '車輪切到「鋼輪」', see: '鋼輪不變形，接觸面是一條細線，壓力 31 bar。' }])}<p id="ty-say" class="ex-now" aria-live="polite"></p>
       ${box(seg('ty-wh', '車輪', [['steel', '鋼輪'], ['tyre', '充氣胎']]) + ctl('ty-kg', '一輪的荷重', 200, 1000, 10) + ctl('ty-p', '胎壓', 0.8, 3, 0.1))}
-      ${res([['ty-a', '接地面積'], ['ty-q', '平均接地壓力']])}`,
+      ${res([['ty-a', '接地面積'], ['ty-q', '平均接地壓力']])}
+      ${why('下田前為什麼要降低胎壓', `<p>車重由輪胎裡的空氣撐住，輪胎會壓扁到面積乘上<a href="#pressure" data-goto="pressure:0">壓力</a>等於荷重為止。胎壓降低，面積變大，每平方公分的土受到的壓力變小，土壤比較不會被壓實（soil compaction），作物的根才長得下去。</p>`)}`,
     adv: { has: '進階：公式、簡化的地方', html: () => `<div class="fx"><span class="main">A = W ÷ p</span></div>${gloss([['A', '接地面積（contact area，m²）。'], ['W', '一輪的荷重（wheel load，N）；預設 460 kg，為曳引機一個後輪分到的重量（估計值）。'], ['p', '胎壓（inflation pressure，Pa；1 bar = 100,000 Pa）。']])}<p class="small">胎體本身有硬度，也撐住一部分重量，所以實際接地壓力比胎壓略高。人字紋胎在硬路面只有胎紋碰地，真正接觸的面積更小。鋼輪的接觸長度取 1 cm（估計值）。</p>` } },
-  { s: '構造', t: '斜交胎與輻射胎', prob: '橡膠很軟，單靠它包不住高壓空氣，真正出力的是埋在裡面的簾布層（carcass ply）。3D 把輪胎一層一層掀開，點零件就能看它在哪裡。', src: [SRC.size, '各層厚度已放大，簾線數量與角度為示意', SRC.goer],
-    html: () => `<p class="lead">簾布斜著交叉疊的叫<b>斜交胎</b>，胎側硬，便宜又耐刺，可是胎側一彎，胎面也跟著縮。<b>輻射胎</b>（radial tyre）的簾線從一邊胎圈直直拉到另一邊，胎側軟，外面再繞兩層帶束層把胎面拉平，所以印痕比較長，壓力也比較平均。</p>
+  { s: '構造', t: '斜交胎與輻射胎', src: [SRC.size, '各層厚度已放大，簾線數量與角度為示意', SRC.goer],
+    html: () => `${take('撐住高壓空氣的是橡膠裡的簾布層。簾線的方向決定輪胎的性質。')}
+      <p>${P('tube', '內胎', C.tube)}封住空氣，${P('ply', '簾布層', C.ply)}（carcass ply）承受往外撐的拉力。${P('bead', '胎圈', C.bead)}的鋼絲把簾布固定在${P('rim', '輪圈', C.rim)}上，${P('tread', '胎面', C.lug)}負責抓地和耐磨。</p>
+      ${todo([{ do: '簾布排列切到「輻射胎」', see: '簾線和胎圈垂直，外面多兩層帶束層。印痕從 19 變成 22 cm。' }, { do: '依序按 1 到 6', see: '3D 會標出那一層，下面說明它的功用。' }])}<p id="ty-say" class="ex-now" aria-live="polite"></p>
       ${box(seg('ty-type', '簾布排列', [['bias', '斜交胎'], ['radial', '輻射胎']]))}
       <div class="cl-parts" id="ty-parts">${PARTS.map((p, i) => `<button type="button" data-p="${i}"><span>${i + 1}</span>${p[0]}</button>`).join('')}</div>
       <p class="cl-desc" id="ty-desc"></p>
-      ${cv('ty-cv2', '兩種輪胎的接地印痕')}`,
+      ${cv('ty-cv2', '兩種輪胎的接地印痕')}
+      ${why('輻射胎的印痕為什麼比較長', `<p>斜交胎的簾布互相交叉，胎側彎曲時，胎面也被拉著收縮。輻射胎（radial tyre）的胎側和胎面分開變形，胎側軟，帶束層把胎面拉平，所以貼地的長度增加，壓力也平均。斜交胎的胎側硬，價格低，比較耐刺。</p>`)}`,
     adv: { has: '進階：規格代號', html: () => `<p class="small">斜交胎的英文是 bias-ply tyre。12.4-28：胎寬 12.4 吋、輪圈 28 吋，中間的「-」表示斜交胎。同尺寸的輻射胎寫成 12.4R28 或 320/85R28，R 表示輻射（radial），85 是胎高佔胎寬的百分比。</p><p class="small">相同荷重與胎壓下，輻射胎的印痕較長，面積約大一到兩成（估計值），圖中取 15%。</p>` } },
-  { s: '抓地', t: '胎紋推土與滑轉率', prob: '硬路面上，輪胎靠橡膠的<a href="#friction" data-goto="friction:0">摩擦</a>抓地。到了鬆土這招不夠用，因為土自己會先滑開。', src: [SRC.own, SRC.wong, SRC.asabe],
-    html: () => `<p class="lead">看底下那條橘色胎紋（tread lug）。它插進土裡往後推，土要先被擠緊才給得出力，輪子就得多轉一點，多轉的比例叫<b>滑轉率</b>（slip）。把滑轉率拉到 40%，地上的印子會擠在一起，拉力只多三成，車速也掉了三成，動力都拿去挖土了。</p>
+  { s: '抓地', t: '胎紋推土與滑轉率', src: [SRC.own, SRC.wong, SRC.asabe],
+    html: () => `${take('在鬆土上，胎紋要先把土往後擠緊，才有拉力，所以輪子一定會多轉一點。')}
+      <p>插進土裡的${P('push', '胎紋', C.force)}（tread lug）往後推土，反作用力讓車子前進。輪子多轉的比例叫滑轉率（slip）。${P('fl', '旗子', C.force)}插在地上，顯示車子實際走的距離。</p>
+      ${todo([{ do: '滑轉率拉到 40%', see: '淨拉力 1.9 → 2.5 kN，效率 74 → 53%。' }, { do: '地面切到「濕泥」', see: '同樣的滑轉率，淨拉力只剩 1.1 kN。' }, { do: '胎紋切到「公路花紋」', see: '細溝推不動泥，沒有多餘的拉力。' }])}<p id="ty-say" class="ex-now" aria-live="polite"></p>
       ${box(seg('ty-g3', '地面', [['road', '鋪面'], ['till', '耕地'], ['mud', '濕泥']]) + seg('ty-tr', '胎紋', [['lug', '人字紋'], ['car', '公路花紋']]) + ctl('ty-s', '滑轉率', 0, 50, 1))}
+      ${res([['ty-f', '淨拉力'], ['ty-e', '牽引效率']])}
       ${cv('ty-cv3', '牽引係數與效率隨滑轉率變化')}${key([['#e8590c', '牽引係數'], ['#2f8f6c', '牽引效率']])}
-      <p id="ty-say"></p>`,
+      ${why('滑轉率高，效率為什麼下降', `<p>土被擠緊以後，拉力接近土壤強度的上限，再多滑也增加有限。滑轉率 40% 時，車子只走了輪子轉動距離的六成，其他的動力都用在挖土。硬路面則靠<a href="#friction" data-goto="friction:0">摩擦</a>。</p>`)}`,
     adv: { has: '進階：公式、符號表', html: () => `<div class="fx"><span class="main">F = μ N (1 − e<sup>−k s</sup>) − c<sub>rr</sub> N</span></div>${gloss([['s', '滑轉率（slip）= 1 − 車速 ÷ 輪周速度。'], ['μ, k', '最大牽引係數與曲線斜率：耕地 0.65、12；濕泥 0.4、8（估計值，與曳引機 6.1 相同）。'], ['N', '輪荷重（N）：460 kg，約 4.5 kN。'], ['c<sub>rr</sub>', '滾動阻力係數（rolling resistance coefficient）：下一步說明。'], ['牽引效率', '淨拉力 × 車速 ÷ 輪子輸出的功率（tractive efficiency）。']])}<p class="small">這裡只算一個後輪。整台曳引機還要推著前輪走，效率較低，最佳滑轉率約 12%（曳引機 6.1）。</p><p class="small">土壤的剪切強度 = 黏聚力 + 壓力 × tan(內摩擦角)。黏土靠黏聚力，胎越寬越好；砂土靠壓力，車越重越好。鋪面的曲線在一成多有峰值，超過後橡膠整片滑動，摩擦下降（估計曲線）。</p>` } },
-  { s: '下陷', t: '下陷與滾動阻力', prob: '在耕過的地上，後面什麼都不拖，光往前走也很費力。輪胎陷下去 3 cm（估計值），前面就一直擋著一小段坡，走過的地方留下車轍（rut）。', src: [SRC.own, SRC.wong, SRC.asabe],
-    html: () => `<p class="lead">往後拖的這股力就是<a href="#friction" data-goto="friction:3">滾動阻力</a>，軟地上多了爬坡這一份。在鬆土上放低胎壓，印痕變長，陷得淺，阻力就小了。切到鋪面再試一次會剛好相反，胎壓低的輪胎每轉一圈都要大變形，又熱又耗油，所以上馬路前要把胎壓打回去。</p>
+  { s: '下陷', t: '下陷與滾動阻力', src: [SRC.own, SRC.wong, SRC.asabe],
+    html: () => `${take('輪胎陷進土裡，前方就一直有一段坡要爬，這是軟地上阻力大的原因。')}
+      <p>${P('t4', '輪胎', '#5c6570')}經過後留下車轍（rut），深度就是下陷量。${P('ar4', '往後的箭頭', C.force)}是<a href="#friction" data-goto="friction:3">滾動阻力</a>（rolling resistance）。</p>
+      ${todo([{ do: '胎壓拉到 3 bar', see: '車轍 3.0 → 4.2 cm，阻力 349 → 504 N。' }, { do: '地面切到「鋪面」', see: '沒有下陷，阻力只剩 39 N。' }, { do: '胎壓拉回 0.8 bar', see: '在鋪面上，低胎壓的阻力反而比較大，76 N。' }])}<p id="ty-say" class="ex-now" aria-live="polite"></p>
       ${box(seg('ty-g4', '地面', [['road', '鋪面'], ['till', '耕地'], ['mud', '濕泥']]) + ctl('ty-p4', '胎壓', 0.8, 3, 0.1) + ctl('ty-kg4', '一輪的荷重', 200, 1000, 10))}
+      ${res([['ty-z', '下陷深度'], ['ty-r', '滾動阻力']])}
       ${cv('ty-cv4', '滾動阻力係數隨胎壓變化')}${key([['#868e96', '鋪面'], ['#a8683a', '耕地'], ['#5a4030', '濕泥']])}
-      <p id="ty-say"></p>`,
+      ${why('胎壓在田裡和路上為什麼相反', `<p>鬆土上，低胎壓的印痕長，壓力小，陷得淺，坡就低。鋪面上沒有坡，阻力來自輪胎反覆變形，胎壓低，變形大，發熱也多。所以下田放低，上路前打回去。</p>`)}`,
     adv: { has: '進階：公式、符號表', html: () => `<div class="fx"><span class="main">q = k z<sup>n</sup>　　c<sub>rr</sub> = c<sub>0</sub> ÷ √p + z ÷ [(n + 1) L]</span></div>${gloss([['z', '下陷深度（sinkage，m）；460 kg、1 bar 時取耕地 3 cm、濕泥 8 cm（估計值，與曳引機 6.1 相同）。'], ['q, k', '輪胎對土的平均壓力（Pa）、土的承載係數。'], ['p', '胎壓（bar）。'], ['n', '下陷指數（sinkage exponent）：耕地 0.54、濕泥 0.43，調到和曳引機 6.1 的阻力係數一致（估計值）。'], ['L', '接地長度（m）：壓平的一段，加上前方貼著斜坡的弧。'], ['c<sub>0</sub>', '輪胎反覆變形的阻力（遲滯，hysteresis），取 0.015（估計值）。']])}<p class="small">第二項是把土壓出車轍所做的功，除以荷重與前進距離。</p>` } },
-  { s: '比較', t: '曳引機胎與汽車胎', prob: '同一塊濕泥地，曳引機還推得動，一般汽車多半陷在裡面。左邊是曳引機後胎，右邊是汽車胎，兩個照相同比例畫。', src: [SRC.size, SRC.car, SRC.own],
-    html: () => `<p class="lead">換地面看下面的長條。鋪面上汽車胎贏，它的橡膠幾乎整片貼著地，人字紋只有胎紋頂面碰得到。進了鬆土就反過來，人字紋有 35 mm 高，泥巴會自己掉出來，汽車胎的細溝一下就塞滿了。</p>
+  { s: '比較', t: '曳引機胎與汽車胎', src: [SRC.size, SRC.car, SRC.own],
+    html: () => `${take('鋪面上汽車胎抓地較好，鬆土和濕泥上是人字紋胎較好。')}
+      <p>左邊是${P('t6a', '曳引機後胎', '#5c6570')}，右邊是${P('t6b', '汽車胎', '#5c6570')}，依相同比例畫。人字紋高 35 mm，泥土會自己掉出來。汽車胎的溝很細，用來排水。</p>
+      ${todo([{ do: '地面切到「濕泥」', see: '曳引機胎的牽引係數 0.40，汽車胎 0.15。汽車胎陷得比較深。' }, { do: '按住任一顆輪胎，往下拖', see: '荷重增加，輪胎再往下陷，放手就回來。' }, { do: '地面切回「鋪面」', see: '汽車胎 0.90，曳引機胎 0.75，兩者都不下陷。' }])}<p id="ty-say" class="ex-now" aria-live="polite"></p>
       ${box(seg('ty-g6', '地面', [['road', '鋪面'], ['till', '耕地'], ['mud', '濕泥']]))}
-      ${cmp(['ty-c1', '曳引機抓地', '#e8590c'], ['ty-c2', '汽車抓地', '#1971c2'], ['ty-d1', '曳引機下陷', '#e8590c'], ['ty-d2', '汽車下陷', '#1971c2'])}`,
+      ${cmp(['ty-c1', '曳引機抓地', '#e8590c'], ['ty-c2', '汽車抓地', '#1971c2'], ['ty-d1', '曳引機下陷', '#e8590c'], ['ty-d2', '汽車下陷', '#1971c2'])}
+      ${why('花紋為什麼不能通用', `<p>鋪面靠橡膠接觸的面積，汽車胎幾乎整片貼地，人字紋只有胎紋頂面接觸，受力時還會彎曲、磨耗。鬆土靠胎紋推土，汽車胎的細溝很快被泥填滿，就像光滑的輪胎。</p>`)}`,
     adv: { has: '規格比較、人字紋不適合高速的原因', html: () => `<table class="ty-tab"><tr><th></th><td><b>曳引機 12.4-28</b></td><td><b>汽車 185/60R14</b></td></tr><tr><th>外徑</th><td>1,245 mm</td><td>578 mm</td></tr><tr><th>胎壓</th><td>約 1 bar</td><td>約 1.9 bar（估計值）</td></tr><tr><th>接地面積</th><td id="ty-t1"></td><td id="ty-t2"></td></tr><tr><th>花紋</th><td>高約 35 mm 的人字紋，泥土會自己掉出來</td><td>細溝排水，接觸面大</td></tr></table><p class="small">抓地是可用的最大牽引係數（估計值）。</p><p class="small">這兩輛車的數字：${go('machinery', 18, '曳引機 6.1')}、${go('car', 4.5, '汽車 4.5')}。</p><p class="small">人字紋在鋪面上只有一小部分橡膠碰地，胎紋受力會彎曲、磨得快，也有噪音與振動。厚橡膠反覆變形產生的熱不易散出，所以農用胎有較低的速限。</p><p class="small">汽車胎壓高、面積小，在鬆土上陷得深，細溝又很快被泥填滿，等於光滑的輪胎。</p>` } },
 ];
 const $c = document.getElementById('tycanvas'); if ($c) firstVisit('tyre', init);
 
 function init() {
-  const lab = createLab({ view: 'tyre', canvas: 'tycanvas', info: 'tyinfo', eyebrow: '元件 · 底盤', title: '輪胎', concept: 'tyre', steps: STEPS, enter, tick, shot });
+  const lab = createLab({ view: 'tyre', canvas: 'tycanvas', info: 'tyinfo', eyebrow: '元件 · 底盤', title: '輪胎', concept: 'tyre', steps: STEPS, enter, tick, shot,
+    parts: { t1: () => s.wh === 'steel' ? [w1] : [t1.g], ld1: () => [hd1, ld1], pm1: () => [pm1, ...ar1], tube: () => m2.tube, ply: () => s.type === 'bias' ? m2.plyB : m2.plyR, bead: () => m2.bead, rim: () => m2.rim, tread: () => m2.tread, push: () => s.tr === 'lug' && s.g3 !== 'road' ? [push] : [t3[s.tr].g], fl: () => flags, t4: () => [t4.g], ar4: () => [a4.r], t6a: () => [t6[0].g], t6b: () => [t6[1].g] } });
   const { scene, mesh, label } = lab, V = (x, y, z = 0) => new THREE.Vector3(x, y, z), grp = (p = scene, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); p.add(g); return g; };
   const pt = (p, x, y, z = 0) => { const o = new THREE.Object3D(); o.position.set(x, y, z); p.add(o); return o; };
   const { drop, rev, ring, bx, join, quads, layer, NS, secP, lugs, tyre, land } = tyreKit(lab);
@@ -95,7 +112,7 @@ function init() {
   function tick1(run) { const st = s.wh === 'steel', q = patch(TR, s.kg, s.p), b = st ? TR.w : TR.b, A1 = st ? STEEL_L * TR.w : q.A, L = st ? STEEL_L : q.L, P = s.kg * G9 / A1 / 1e5; turn(st1, run); st1.L = lerp(st1.L, L, EZ); st1.d = lerp(st1.d, st ? 0 : q.d, EZ); t1.g.parent.visible = !st; w1.visible = st; const cy = (TR.R - st1.d) * U; t1.g.position.y = cy; t1.sp.rotation.z = st1.a; t1.set(st1.d); w1.position.y = TR.R * U; w1.sp.rotation.z = st1.a;
     pm1.scale.set(st1.L * U, 1, b * U); const h = clamp(0.35 + P * 0.32, 0.5, 2.0); ar1.forEach((a, i) => { const ix = i % NA[0], iz = Math.floor(i / NA[0]), fx = st ? 0 : (ix - 3) / 3 * 0.42, fz = (iz - 1) * 0.36; const on = st ? ix === 3 : fx * fx + fz * fz < 0.24; a.set(V(fx * st1.L * U, 0.03, fz * b * U), V(0, 1), on ? h : 0); }); L1.p.at.position.set(st1.L * U / 2 + 0.25, h * 0.7, 0); L1.p.set(`地面 <b>${fmt(P, 1)} bar</b>`);
     const l = 0.5 + s.kg / 1000 * 1.0; hd1.position.y = TR.R * U * 2 + 0.3 + l; ld1.set(V(0, TR.R * U * 2 + 0.25 + l, Z1), V(0, -1), l); L1.w.set(`荷重 <b>${fmt(s.kg * G9 / 1000, 1)} kN</b>`);
-    lab.put('ty-a', `${fmt(A1 * 1e4)} cm²`); lab.put('ty-q', `${fmt(P, 1)} bar`); say(st ? `鋼輪幾乎不變形，接觸面只有 ${fmt(A1 * 1e4)} cm²。壓力是充氣胎的 <b>${fmt(P / s.p)} 倍</b>，會壓壞路面，震動也直接傳上車。` : `印痕長約 ${fmt(L * 100)} cm，輪胎壓扁 ${fmt(q.d * 1000)} mm。面積約等於 <b>${fmt(q.A * 1e4 / 624, 1)} 張 A4 紙</b>。`); }
+    lab.put('ty-a', `${fmt(A1 * 1e4)} cm²`); lab.put('ty-q', `${fmt(P, 1)} bar`); say(st ? `鋼輪幾乎不變形，接觸面 ${fmt(A1 * 1e4)} cm²。壓力是充氣胎的 <b>${fmt(P / s.p)} 倍</b>。` : `印痕長約 ${fmt(L * 100)} cm，輪胎壓扁 ${fmt(q.d * 1000)} mm。面積約等於 <b>${fmt(q.A * 1e4 / 624, 1)} 張 A4 紙</b>。`); }
 
   // ==================== 2 構造 ====================
   const G2 = grp(), a0 = 90 * D, END = { tread: 286, belt2: 310, belt1: 334, ply2: 348, ply1: 376, tube: 402 }, m2 = {}, S2 = ([r, z]) => [r * U, z * U];
@@ -132,8 +149,8 @@ function init() {
     // 胎紋印：間距 = 胎紋節距 ×（1 − 滑轉率）；只畫在輪胎後面
     for (const k of ['lug', 'car']) pr3[k].visible = s.tr === k && g !== 'road'; const m = pr3[s.tr], pp = Math.max(0.12, PT * (1 - x)), x0 = -so3.xb - (s.tr === 'lug' ? 0.35 : PT / 2), ph = (st3.x % pp + pp) % pp; for (let i = 0; i < NP; i++) { const px = x0 - (s.tr === 'lug' ? ph + i * pp : i * PT); M4.makeTranslation(px, -st3.z * U + 0.02, 0); if (px < SX[0] + (s.tr === 'lug' ? 0.05 : PT / 2)) M4.makeScale(0, 0, 0); m.setMatrixAt(i, M4); } m.instanceMatrix.needsUpdate = true;
     const span = SX[1] - SX[0] - 0.4; flags.forEach((fl, i) => { const px = SX[1] - 0.2 - ((st3.x + i * span / 3) % span + span) % span; fl.position.set(px, 0, -0.95); }); { const fl = flags.find(q => q.position.x > -4 && q.position.x < -1.6); L3.b.on = !!fl; if (fl) L3.b.at.position.x = fl.position.x - 0.3; }
-    const l = f > 0.01 ? 0.5 + f * 1.7 : 0, yy = -st3.z * U; a3.f.set(V(0.35, T.g.position.y, 0.75), V(1, 0), l); a3.s.set(V(-0.45, yy - 0.12, TR.w * U / 2 + 0.1), V(-1, 0), l); L3.f.at.position.set(0.5 + l, T.g.position.y + 0.3, 0.75); L3.f.set(`地面推車 <b>${fmt(f * N / 1000, 1)} kN</b>`); L3.f.on = l > 0; L3.s.at.position.set(0.1, yy - 0.3, 0.75); L3.s.set(g === 'road' ? '輪胎往後磨' : s.tr === 'lug' ? '橘色胎紋往後推土' : '胎面往後推土'); L3.s.on = l > 0; L3.a.on = g !== 'road' && s.tr === 'lug'; L3.a.set(`印痕間距 <b>${fmt(PT / U * 100 * (1 - x))} cm</b>`);
-    lab.put('ty-f', `${fmt(Math.max(0, net) / 1000, 1)} kN`); lab.put('ty-e', `${fmt(effi(s.tr, g, x) * 100)}%`); const b = best(s.tr, g); say(net <= 0 ? '拉力還不夠抵過滾動阻力，沒有多餘的力拉農具。' : Math.abs(s.slip - b) <= 3 ? `接近效率最高的滑轉率（約 ${b}%）。` : s.slip < b ? `滑轉率偏低：再滑一點，拉力與效率都會上升（最佳約 ${b}%）。` : `滑轉率偏高：拉力增加不多，車子卻少走 ${s.slip}%（最佳約 ${b}%）。`);
+    const l = f > 0.01 ? 0.5 + f * 1.7 : 0, yy = -st3.z * U; a3.f.set(V(0.35, T.g.position.y, 0.75), V(1, 0), l); a3.s.set(V(-0.45, yy - 0.12, TR.w * U / 2 + 0.1), V(-1, 0), l); L3.f.at.position.set(0.5 + l, T.g.position.y + 0.3, 0.75); L3.f.set(`地面推力 <b>${fmt(f * N / 1000, 1)} kN</b>`); L3.f.on = l > 0; L3.s.at.position.set(0.1, yy - 0.3, 0.75); L3.s.set(g === 'road' ? '輪胎往後磨' : s.tr === 'lug' ? '橘色胎紋往後推土' : '胎面往後推土'); L3.s.on = l > 0; L3.a.on = g !== 'road' && s.tr === 'lug'; L3.a.set(`印痕間距 <b>${fmt(PT / U * 100 * (1 - x))} cm</b>`);
+    lab.put('ty-f', `${fmt(Math.max(0, net) / 1000, 1)} kN`); lab.put('ty-e', `${fmt(effi(s.tr, g, x) * 100)}%`); const b = best(s.tr, g); say(net <= 0 ? '推力小於滾動阻力，沒有多餘的力可以拉農具。' : Math.abs(s.slip - b) <= 3 ? `接近效率最高的滑轉率（約 ${b}%）。` : s.slip < b ? `滑轉率偏低：再增加一點，拉力和效率都會上升（最佳約 ${b}%）。` : `滑轉率偏高：車子少走 ${s.slip}%（最佳約 ${b}%）。`);
     const S = Array.from({ length: 51 }, (_, i) => i), z = S.map(i => [i, effi(s.tr, g, i / 100) * 100]); plot(lab.q('ty-cv3'), { x: [0, 50], y: [0, 100], xt: [0, 10, 20, 30, 40, 50], yt: [0, 50, 100], yl: '%', xl: '滑轉率 %', area: b ? [[Math.max(0, b - 4), b + 5, 'rgba(47,143,108,.12)', b > 5 ? '最佳' : '']] : [], s: [{ p: S.map(i => [i, grip(s.tr, g, i / 100) * 100]), c: '#e8590c' }, { p: z, c: '#2f8f6c' }], v: s.slip, dots: [[s.slip, f * 100, '#e8590c'], [s.slip, effi(s.tr, g, x) * 100, '#2f8f6c']] }); }
 
   // ==================== 4 下陷 ====================
@@ -142,7 +159,7 @@ function init() {
   const near = (a, b) => Math.abs(a - b) < 4e-4 ? b : a;
   function tick4(run) { const g = s.g4, q = patch(TR, s.kg4, s.p4), z = sink(TR, g, s.kg4, s.p4), c = roll(TR, g, s.kg4, s.p4), F = c * s.kg4 * G9; st4.d = near(lerp(st4.d, q.d, EZ), q.d); st4.z = near(lerp(st4.z, z, EZ), z); turn(st4, run); so4.set(g, st4.d, st4.z, st4.x); const cy = (TR.R - st4.d - st4.z) * U; t4.g.position.y = cy; t4.sp.rotation.z = st4.a; t4.set(st4.d); const l = 0.55 + Math.min(1.7, F / 1200 * 1.7); a4.r.set(V(-0.35, cy, 0.75), V(-1, 0), l); L4.r.at.position.set(-0.75 - l, cy + 0.32, 0.75); L4.r.set(`往後拖 <b>${fmt(F)} N</b>`); const w = 0.5 + s.kg4 / 1000 * 0.9; a4.w.set(V(0, TR.R * 2 * U + 0.2 + w, 0), V(0, -1), w);
     dim4.scale.y = Math.max(0.001, st4.z * U); dim4.visible = st4.z > 0.002; L4.z.set(`車轍 <b>${fmt(z * 100, 1)} cm</b>`); L4.z.on = z > 0; const xf = Math.sqrt(Math.max(0, (TR.R * U) ** 2 - cy * cy)); L4.b.at.position.set((so4.xf || xf) + (so4.bump || 0) * 2.6, (so4.bump || 0) + 0.5, -0.4); L4.b.on = z > 0.01; lab.put('ty-z', z ? `${fmt(z * 100, 1)} cm` : '0 cm'); lab.put('ty-r', `${fmt(F)} N`);
-    const lo = roll(TR, g, s.kg4, 0.8), hi = roll(TR, g, s.kg4, 3); say(`滾動阻力是荷重的 <b>${fmt(c * 100, 1)}%</b>。${g === 'road' ? `胎壓打到 3 bar，會降到 ${fmt(hi * 100, 1)}%。` : `同樣的荷重，胎壓 3 bar 時是 ${fmt(hi * 100)}%，0.8 bar 時是 ${fmt(lo * 100)}%。`}`);
+    const lo = roll(TR, g, s.kg4, 0.8), hi = roll(TR, g, s.kg4, 3); say(`滾動阻力是荷重的 <b>${fmt(c * 100, 1)}%</b>。${g === 'road' ? `胎壓打到 3 bar，會降到 ${fmt(hi * 100, 1)}%。` : `3 bar 時 ${fmt(hi * 100)}%，0.8 bar 時 ${fmt(lo * 100)}%。`}`);
     const f = g2 => Array.from({ length: 45 }, (_, i) => { const p = 0.8 + i * 0.05; return [p, roll(TR, g2, s.kg4, p) * 100]; }), col = { road: '#868e96', till: '#a8683a', mud: '#5a4030' }; plot(lab.q('ty-cv4'), { x: [0.7, 3.1], y: [0, 40], xt: [1, 2, 3], yt: [0, 10, 20, 30, 40], yl: '滾動阻力 ÷ 荷重 %', xl: '胎壓 bar', s: ['road', 'till', 'mud'].map(k => ({ p: f(k), c: col[k], w: k === g ? 3 : 1.6 })), dots: [[s.p4, c * 100, '#e8590c']] }); }
 
 
@@ -151,11 +168,12 @@ function init() {
   // 用手壓其中一顆：荷重最多加到 3 倍，放手就回來
   const add6 = [0, 0], to6 = [0, 0]; t6.forEach((t, i) => lab.drag(t.g, { cursor: 'ns-resize', start: p => { st6.o = p.y; to6[i] = 0.5; }, move: p => { to6[i] = clamp(0.5 + (st6.o - p.y) * 1.2, 0, 2); }, end: () => { to6[i] = 0; } }));
   function tick6(run) { const g = s.g6; turn(st6, run); st6.b -= run * 0.75 * TR.R / CR.R; [TR, CR].forEach((T, i) => { add6[i] = near(lerp(add6[i], to6[i], EZ), to6[i]); const kg = T.mass * (1 + add6[i]), q = patch(T, kg, T.p), z = sink(T, g, kg, T.p); st6.z[i] = near(lerp(st6.z[i], z, EZ), z); so6[i].set(g, q.d, st6.z[i], st6.x); t6[i].g.position.y = (T.R - q.d - st6.z[i]) * U; t6[i].sp.rotation.z = i ? st6.b : st6.a; t6[i].set(q.d); lab.put('ty-t' + (i + 1), `約 ${fmt(q.A * 1e4)} cm²`); const m = GRIP[i ? 'car' : 'lug'][g][0]; for (const [id, v, mx, t] of [['ty-c', m, 1, fmt(m, 2)], ['ty-d', z, 0.18, `${fmt(z * 100, 1)} cm`]]) { const e = lab.q(id + (i + 1)); if (e) e.style.width = Math.max(0.5, Math.min(100, v / mx * 100)) + '%'; lab.put(id + (i + 1) + 'v', t); } });
-    say({ road: '鋪面上汽車胎的橡膠幾乎整片貼地，抓地較好；人字紋只有胎紋的頂面碰到路面。', till: '鬆土上人字紋插進土裡推土；汽車胎壓高又沒有大花紋，陷得較深、容易空轉。', mud: '濕泥裡兩者都差，但人字紋仍可推土；汽車胎的細溝一下就塞滿泥。' }[g]); }
+    say({ road: '鋪面上汽車胎的橡膠幾乎整片貼地，抓地較好；人字紋只有胎紋的頂面碰到路面。', till: '鬆土上人字紋插進土裡推土；汽車胎壓高又沒有大花紋，陷得較深、容易空轉。', mud: '濕泥裡兩者都差，但人字紋仍可推土；汽車胎的細溝很快塞滿泥。' }[g]); }
 
   // ==================== 共用 ====================
   function shot(k) { return [{ c: [0.0, 0.3, 0.2], w: 8.8, h: 7.9, dir: [0.85, 0.42, 1] }, { c: [0, 0, 0], w: 4.9, h: 4.6, dir: [0.75, 0.22, 1] }, { c: [-0.45, -0.1, 0], w: 9.2, h: 6.2, dir: [-0.95, 0.42, 1] }, { c: [-0.3, 0.05, 0], w: 9.2, h: 7.0, dir: [0.8, 0.34, 1] }, { c: [0, -0.15, 0], w: 9.6, h: 5.6, dir: [0.35, 0.28, 1] }][k]; }
-  function enter(k) { [G1, G2, G3, G4, G6].forEach((g, i) => { g.visible = i === k; }); const kg = v => `${fmt(v)} kg`, bar = v => `${fmt(v, 1)} bar`;
+  let kk = -1;
+  function enter(k) { if (kk !== k) { kk = k; Object.assign(s, { wh: 'tyre', kg: 460, p: 1, type: 'bias', part: 1, g3: 'till', tr: 'lug', slip: 12, g4: 'till', p4: 1, kg4: 460, g6: 'road' }); } [G1, G2, G3, G4, G6].forEach((g, i) => { g.visible = i === k; }); const kg = v => `${fmt(v)} kg`, bar = v => `${fmt(v, 1)} bar`;
     if (k === 0) { lab.bindSeg('ty-wh', () => s.wh, v => { s.wh = v; }); lab.bind('ty-kg', () => s.kg, kg, v => { s.kg = v; }); lab.bind('ty-p', () => s.p, bar, v => { s.p = v; s.wh = 'tyre'; lab.sync(); }); floor(0, 10, YG - 0.4, 7); }
     if (k === 1) { build2(); lab.bindSeg('ty-type', () => s.type, v => { s.type = v; type2(); }); lab.info.querySelectorAll('#ty-parts button').forEach(b => b.addEventListener('click', () => sel2(+b.dataset.p))); type2(); floor(0, 5, -2.05, 2.6); }
     if (k === 2) { lab.bindSeg('ty-g3', () => s.g3, v => { s.g3 = v; }); lab.bindSeg('ty-tr', () => s.tr, v => { s.tr = v; }); lab.bind('ty-s', () => s.slip, v => `${fmt(v)}%`, v => { s.slip = v; }); floor(-0.6, 10, YG - 0.95, 4); }
@@ -164,7 +182,13 @@ function init() {
   const barE = document.createElement('div'); barE.className = 'eg-bar'; barE.setAttribute('role', 'group'); barE.setAttribute('aria-label', '動畫控制'); barE.innerHTML = '<button type="button" class="tool-btn eg-play"></button><button type="button" class="tool-btn" data-r>⟲ 重設視角</button>'; lab.stage.appendChild(barE);
   const bp = barE.querySelector('.eg-play'), syncBar = () => { bp.textContent = s.play ? '❚❚ 暫停' : '▶ 播放'; bp.setAttribute('aria-pressed', String(!s.play)); bp.hidden = lab.step === 1; }; if (lab.reduce) s.play = false;
   bp.addEventListener('click', () => { s.play = !s.play; syncBar(); lab.dirty(); }); barE.querySelector('[data-r]').addEventListener('click', () => lab.frame());
+  const track = tracker(lab, [
+    { ok: m => { if (s.wh === 'tyre' && s.kg >= 970) m.a = 1; return [m.a, s.wh === 'tyre' && s.p >= 1.9, s.wh === 'steel']; } },
+    { ok: m => { (m.v ||= new Set()).add(s.part); return [s.type === 'radial', m.v.size >= 6]; } },
+    { ok: m => { if (s.slip >= 38 && s.slip <= 44) m.a = 1; return [m.a, s.g3 === 'mud', s.tr === 'car' && s.g3 === 'mud']; } },
+    { ok: m => { if (s.g4 === 'till' && s.p4 >= 2.9) m.a = 1; if (s.g4 === 'road') m.b = 1; return [m.a, m.b, s.g4 === 'road' && s.p4 <= 0.9]; } },
+    { ok: m => { if (s.g6 === 'mud') m.a = 1; if (Math.max(...add6) > 0.45) m.b = 1; return [m.a, m.b, m.a && s.g6 === 'road']; } } ], () => lab.step);
   let last = '', settle = 0;
-  function tick(dt) { EZ = 1 - Math.exp(-12 * Math.max(dt, 0.012)); const k = lab.step, run = s.play ? dt : 0; [tick1, tick2, tick3, tick4, tick6][k](run); const sig = JSON.stringify(s) + [k, st1.a, st3.a, st4.a, st6.a, ...add6].join(); if (sig !== last) { last = sig; settle = 40; } if (settle > 0) { settle--; return true; } return false; }
-  lab.start(); window.TYRE_LAB = { s, lab, patch, roll, sink, grip, effi, best };   // 測試用
+  function tick(dt) { track(); EZ = 1 - Math.exp(-12 * Math.max(dt, 0.012)); const k = lab.step, run = s.play ? dt : 0; [tick1, tick2, tick3, tick4, tick6][k](run); const sig = JSON.stringify(s) + [k, st1.a, st3.a, st4.a, st6.a, ...add6].join(); if (sig !== last) { last = sig; settle = 40; } if (settle > 0) { settle--; return true; } return false; }
+  lab.start(); window.TYRE_LAB = { s, lab, tick, to6, patch, roll, sink, grip, effi, best };   // 測試用
 }

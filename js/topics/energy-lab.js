@@ -2,9 +2,10 @@
 // 1 功 = 力 × 距離（斜坡）→ 2 動能與速度的平方（兩台小車）→ 3 功率（兩個捲筒）→ 4 效率（彈跳的球）→ 5 溫度與散熱（加熱的鐵塊）
 // 顏色：藍 = 還能用的能量（動能、位能）、橘 = 變成熱的能量與作的功、紅橘 = 力與可以拖的把手。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1480';
-import * as G from './part-geo.js?v=1480';
-import { contactShadow } from './mach-light.js?v=1480';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1490';
+import * as G from './part-geo.js?v=1490';
+import { take, pt as P, todo, why } from './explain.js?v=1490';
+import { contactShadow } from './mach-light.js?v=1490';
 
 const TAU = Math.PI * 2, G9 = 9.81, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 const C = { force: '#e8590c', use: '#5b8def', use2: '#8fb1f5', heat: '#f08c4a', steel: '#c9d1da', bed: '#aab4bf', cast: '#59616c', rub: '#3a3f47', wood: '#c79a62', wood2: '#a87c4a', brass: '#c79a3c', in: '#f2a33a', iron: '#aeb6bf' };
@@ -26,37 +27,58 @@ const cv = (id, l) => `<canvas class="lab-cv" id="${id}" role="img" aria-label="
 const bars = (rows, cols) => `<div class="tq-bars" style="--n:${cols.length}"><div class="tq-r tq-hd"><span></span>${cols.map(c => `<b>${c}</b>`).join('')}</div>${rows.map(([id, l]) => `<div class="tq-r" data-k="${id}"><span>${l}</span>${cols.map((_, i) => `<div class="tq-c"><i id="${id}${i}"></i><em id="${id}${i}v"></em></div>`).join('')}</div>`).join('')}</div>`;
 
 const STEPS = [
-  { s: '功', t: '功：力乘上距離', prob: '要把 30 kg 的砝碼送上 1 公尺高的台子。直接抬上去得出 294 N 的力，推上斜坡輕鬆得多，只是要走比較遠。', src: [SRC.later, '輪子的摩擦忽略不計'],
-    html: () => `<p class="lead">拖小車上坡，再把斜坡拉長看看。後面那塊橘色面積，高是你出的力，寬是走過的距離。斜坡一長，它變矮也變寬，面積卻一直是 294 J。力乘上走過的距離叫<b>功</b>（work），單位是焦耳（J）。省力的工具都是這樣，力氣少出一半，路就多走一倍，扳手的${go('torque', 0, '力臂')}也一樣。</p>
+  { s: '功', t: '功：力乘上距離', src: [SRC.later, '輪子的摩擦忽略不計'],
+    html: () => `${take('把東西抬高需要固定的功。斜坡讓拉力變小，但是要走比較長的距離，功沒有減少。')}
+      <p>要把 30 kg 的${P('w', '砝碼', '#59616c')}送上 1 m 高的台子。${P('cart', '小車', '#c79a62')}沿著${P('ramp', '斜坡', '#a87c4a')}往上拉，後面的${P('area', '橘色長方形', '#f08c4a')}高度是拉力，寬度是走過的距離，面積就是<b>功</b>（work），單位是焦耳（J）。</p>
+      ${todo([{ do: '抓住小車，拉到台子上', see: '拉力 118 N，走了 2.5 m，做功 294 J。' }, { do: '斜坡拉長到 4 m', see: '拉力降到 74 N，長方形變矮也變寬，面積還是 294 J。' }, { do: '斜坡縮短到 1.2 m', see: '路程短了，拉力增加到 245 N，功仍然不變。' }])}
+      <p id="ng-say" class="ex-now" aria-live="polite"></p>
       ${box(ctl('ng-l', '斜坡長度', 1.2, 4, 0.1) + ctl('ng-m1', '砝碼', 10, 40, 1))}
-      ${res([['ng-f1', '拉力'], ['ng-w1', '送到台上的功']])}`,
+      ${res([['ng-f1', '拉力'], ['ng-w1', '送到台上的功']])}
+      ${why('省力為什麼不省功', `<p>砝碼到了台上，增加的位能只跟重量和高度有關，走哪一條路都一樣。路程變長，每走 1 m 上升的高度就變少，所以需要的拉力變小，兩者相乘剛好不變。槓桿、滑輪和扳手的${go('torque', 0, '力臂')}也是同樣的道理。真實的斜坡有摩擦，還要多花一點功。</p>`)}`,
     adv: { has: '公式、符號表', html: () => `<div class="fx"><span class="main">W = F · d　　F = m · g · h ÷ L</span></div>${gloss([['W', '功（work，J）：1 J = 1 N 的力推著東西走 1 m。'], ['F', '沿著移動方向的力（force，N）。'], ['d', '移動距離（displacement，m）。'], ['h, L', '台子的高度、斜坡的長度（m）。'], ['g', '重力加速度，9.81 m/s²。']])}<p class="small">砝碼到了台上，這些功就存成位能（potential energy），大小是 m · g · h。</p>` } },
-  { s: '動能', t: '動能與速度的平方', prob: '兩台一樣重的小車同時壓過橘線，後面那台快一倍。它滑到停下來的距離，是前面那台的 4 倍。', src: [SRC.later, '橡膠墊上的減速度 4 m/s² 為示例值'],
-    html: () => `<p class="lead">方塊代表小車帶著的<b>動能</b>（kinetic energy），邊長是車速，所以快一倍，面積剛好裝得下四塊小的。拖小方塊角上的橘球改車速。橡膠墊把車拖慢的時候，藍色一點一點換成橘色，那是${go('friction', 5, '摩擦')}磨出來的熱，能量沒有少，只是變了樣子。</p>
+  { s: '動能', t: '動能與速度的平方', src: [SRC.later, '橡膠墊上的減速度 4 m/s² 為示例值'],
+    html: () => `${take('動能和速度的平方成正比。車速加倍，動能變成 4 倍，煞停距離也變成 4 倍。')}
+      <p>兩台小車一樣重，${P('car1', '後面那台', '#c79a62')}的車速永遠是${P('car0', '前面那台', '#c79a62')}的兩倍。牆上的${P('sq', '藍色方塊', '#5b8def')}是<b>動能</b>（kinetic energy），邊長代表車速。壓過橘線以後，橡膠墊把車拖慢，藍色逐漸換成橘色的熱。</p>
+      ${todo([{ do: '拖方塊角上的橘球，把車速加到 2 m/s', see: '前面那台 20 J，後面那台 80 J，大方塊裝得下四個小方塊。' }, { do: '小車重量加到 30 kg', see: '兩台的動能都變成 3 倍，停下來的位置沒有改變。' }])}
+      <p id="ng-say" class="ex-now" aria-live="polite"></p>
       ${box(ctl('ng-v', '前面那台的車速', 0.5, 2.5, 0.1) + ctl('ng-m2', '每台小車的重量', 5, 30, 1))}
-      ${cv('ng-cv2', '動能隨車速變化')}`,
+      ${cv('ng-cv2', '動能隨車速變化')}${key([['#3b6fd6', '前面那台'], ['#e8590c', '後面那台']])}
+      ${why('煞停距離為什麼也是 4 倍', `<p>車子要停下來，${go('friction', 5, '摩擦力')}必須做功，把動能全部變成熱。摩擦力大小固定，動能變成 4 倍，就要拖 4 倍的距離。車重增加時，動能和摩擦力同時增加，互相抵銷，所以距離不變。時速從 50 加到 100 公里，煞車距離要用 4 倍來估計。</p>`)}`,
     adv: { has: '公式、停下來的距離', html: () => `<div class="fx"><span class="main">E = ½ m v²　　d = v² ÷ (2a)</span></div>${gloss([['E', '動能（kinetic energy，J）。'], ['m', '質量（mass，kg）。'], ['v', '速度（speed，m/s）。'], ['a', '減速度（deceleration，m/s²）：本步固定 4（示例值）。'], ['d', '停下來的距離（stopping distance，m）。']])}<p class="small">減速度固定時，距離只跟車速有關，重的車和輕的車停在同一個地方；重車的動能大，拖住它的力也大。</p>` } },
-  { s: '功率', t: '功率：做得多快', prob: '兩邊吊一樣重的砝碼，升到一樣高，做的功也一樣。左邊花 3.2 秒，右邊只花 1.6 秒。', src: [SRC.power],
-    html: () => `<p class="lead">每秒做多少功叫<b>功率</b>（power），單位是瓦特（W），右邊現在是左邊的兩倍。換到轉軸上看，兩個捲筒拉的重量相同，${go('torque', 0, '扭矩')}也就相同，差在轉速，所以功率等於扭矩乘上轉速。把右邊轉快一點，功率那條跟著變長，扭矩那條動也不動。</p>
+  { s: '功率', t: '功率：做得多快', src: [SRC.power],
+    html: () => `${take('做同樣的功，花的時間越短，功率越大。對轉軸來說，功率等於扭矩乘上轉速。')}
+      <p>兩個${P('drum', '捲筒', '#c79a3c')}吊起一樣重的${P('wt', '砝碼', '#59616c')}，都升高 2 m，做的功相同。左邊固定 30 rpm，右邊的轉速可以用${P('kn', '搖桿', '#e8590c')}調整。每秒做多少功叫<b>功率</b>（power），單位是瓦特（W）。</p>
+      ${todo([{ do: '右邊的轉速加到 120 rpm', see: '只花 0.8 秒就到頂，功率是左邊的 4 倍，扭矩一樣。' }, { do: '兩邊的砝碼加到 40 kg', see: '扭矩加倍，兩邊的功率也跟著加倍，花的時間不變。' }])}
+      <p id="ng-say" class="ex-now" aria-live="polite"></p>
       ${box(ctl('ng-n', '右邊捲筒的轉速', 30, 120, 5) + ctl('ng-m3', '兩邊的砝碼', 10, 40, 1))}
-      ${bars([['bT', '扭矩'], ['bN', '轉速'], ['bP', '功率']], ['左', '右'])}`,
+      ${bars([['bT', '扭矩'], ['bN', '轉速'], ['bP', '功率']], ['左', '右'])}
+      ${why('同樣的功率，可以有不同的扭矩', `<p>${go('torque', 0, '扭矩')}由砝碼的重量和捲筒半徑決定，和轉多快無關。轉速加倍，每秒拉上來的距離加倍，每秒做的功也加倍。反過來說，功率固定時，轉速降低，扭矩就能增加。變速箱就是利用這一點，讓引擎用同樣的功率推得動更重的東西。</p>`)}`,
     adv: { has: '公式、符號表、馬力', html: () => `<div class="fx"><span class="main">P = W ÷ t = T · ω</span></div>${gloss([['P', '功率（power，W）：1 W = 1 J/s。'], ['t', '花的時間（s）。'], ['T', '扭矩（torque，N·m）：砝碼的重量 × 捲筒半徑 0.2 m。'], ['ω', '角速度（angular velocity，rad/s）：轉速 × 2π ÷ 60。']])}<p class="small">1 公制馬力（PS）約 735.5 W。剛起動要讓砝碼加速，瞬間會多出一點力，這裡忽略。</p>` } },
-  { s: '效率', t: '效率與跑掉的能量', prob: '從 2 公尺高放手，彈力球彈回 1.6 公尺，再下一次剩 1.28 公尺，一次比一次矮。', src: [SRC.later, '每次彈跳留住的比例：彈力球 0.80、籃球 0.58、黏土球 0，為估計值；空氣阻力忽略不計'],
-    html: () => `<p class="lead">每彈一次，它只留住八成（估計值），這個比例叫<b>效率</b>（efficiency）。看右邊的管子，藍色少掉多少，橘色就多出多少，加起來一直是滿的。跑掉的那兩成讓球和地板變熱，還有一點變成聲音。效率要一次一次乘下去，彈三次就只剩五成。換黏土球試試，它落地就停，全部變成熱。</p>
+  { s: '效率', t: '效率與跑掉的能量', src: [SRC.later, '每次彈跳留住的比例：彈力球 0.80、籃球 0.58、黏土球 0，為估計值；空氣阻力忽略不計'],
+    html: () => `${take('能量不會消失，但是每次轉換都有一部分變成熱。留下來的比例就是效率。')}
+      <p>${P('ball', '球', '#4dab8c')}從${P('rel', '夾板', '#e8590c')}放開，每次彈回的高度都比上一次低。右邊的管子把能量分成兩部分，${P('fb', '藍色', '#5b8def')}是球還有的，${P('fo', '橘色', '#f08c4a')}是讓球和地板變熱的，加起來永遠是滿的。</p>
+      ${todo([{ do: '換成黏土球', see: '落地就停住，全部的能量變成熱，效率是 0。' }, { do: '換成籃球，等它彈三次', see: '每次留下 58%，三次以後剩不到 20%。' }, { do: '換回彈力球，高度降到 1 m', see: '彈回 0.8 m。留下的比例還是 80%，和放手的高度無關。' }])}
+      <p id="ng-say" class="ex-now" aria-live="polite"></p>
       ${box(seg('ng-b', '球', Object.entries(BALL).map(([k, v]) => [k, v[0]])) + ctl('ng-h', '放手的高度', 0.5, 2, 0.1))}
-      ${cv('ng-cv4', '每彈一次剩下的能量')}`,
+      ${cv('ng-cv4', '每彈一次剩下的能量')}${key([['#e8590c', '目前'], ['#3b6fd6', '前幾次'], ['#8fb1f5', '計算值']])}
+      ${why('效率要用乘的', `<p>第一次留下 80%，第二次是從剩下的 80% 再留 80%，所以是 64%，第三次剩 51%。機器也一樣，能量每經過一個裝置就損失一次，總<b>效率</b>（efficiency）是每一段相乘。引擎的動力經過離合器、變速箱、差速器才到車輪，中間多一段，車輪得到的就少一點。</p>`)}`,
     adv: { has: '公式、連乘', html: () => `<div class="fx"><span class="main">η = E<sub>留下</sub> ÷ E<sub>原來</sub>　　η<sub>總</sub> = η₁ · η₂ · η₃</span></div>${gloss([['η', '效率（efficiency）：有用的輸出 ÷ 輸入，沒有單位，不會大於 1。'], ['E', '球在最高點的位能（J）：m · g · h。']])}<p class="small">幾個裝置串在一起，總效率也是這樣相乘，例如三級各 98% 的齒輪合起來約 94%。</p>` } },
-  { s: '散熱', t: '溫度與散熱', prob: '電熱盤一直加熱鐵塊，溫度卻不會一直往上衝，到某個高度就停住了。', src: [SRC.heat, '散熱係數 × 面積：光滑 3、加鰭片 10、再吹風 30 W/K，為估計值；鐵塊溫度當成到處一樣，紅色只表示溫度高低（示意）'],
-    html: () => `<p class="lead">鐵塊燙了，就會往空氣散熱，愈燙散得愈快，散掉的追上加進來的，溫度就平了。先把鐵塊加重，它升得慢，最後還是停在同一條線上，重量只決定要多少熱才升一度。再換成<b>鰭片</b>（fin），表面變大，整條線往下掉，吹風又掉一截。</p>
+  { s: '散熱', t: '溫度與散熱', src: [SRC.heat, '散熱係數 × 面積：光滑 3、加鰭片 10、再吹風 30 W/K，為估計值；鐵塊溫度當成到處一樣，紅色只表示溫度高低（示意）'],
+    html: () => `${take('溫度停在哪裡，由加熱和散熱的平衡決定。物體的重量只影響升溫的快慢。')}
+      <p>${P('coil', '電熱盤', '#e8590c')}持續加熱${P('iron', '鐵塊', '#aeb6bf')}。鐵塊比空氣熱，就會往外散熱，溫度差越大散得越快。散掉的熱追上加進來的熱，溫度就不再上升。${P('fan', '風扇', '#5b8def')}可以點一下開關。</p>
+      ${todo([{ do: '鐵塊重量加到 8 kg', see: '升溫速度變成一半，最後還是停在 192 °C。' }, { do: '表面換成「加鰭片」', see: '散熱面積變大，最後的溫度降到 75 °C。' }, { do: '再換成「鰭片＋吹風」', see: '風把熱空氣吹走，再降到 42 °C。' }])}
+      <p id="ng-say" class="ex-now" aria-live="polite"></p>
       ${box(ctl('ng-p', '加熱功率', 0, 800, 10) + ctl('ng-m5', '鐵塊重量', 1, 8, 0.5) + seg('ng-c', '表面', Object.entries(COOL).map(([k, v]) => [k, v[0]])))}
-      ${cv('ng-cv5', '鐵塊溫度隨時間變化')}${key([['#e8590c', '鐵塊溫度'], ['#868e96', '最後會停在這裡']])}`,
+      ${cv('ng-cv5', '鐵塊溫度隨時間變化')}${key([['#e8590c', '鐵塊溫度'], ['#868e96', '最後會停住的溫度']])}
+      ${why('加大表面比加重更有效', `<p>重的鐵塊需要比較多的熱才升高 1 °C，所以升得慢，可是只要一直加熱，遲早會升到同一個溫度。表面積加大，或讓空氣流得快，同樣的溫度差就能散掉更多熱，溫度因此停在比較低的地方。引擎的水箱、電腦的散熱片都用這個方法。</p>`)}`,
     adv: { has: '公式、符號表', html: () => `<div class="fx"><span class="main">ΔT = Q ÷ (m · c)　　T<sub>最後</sub> = T<sub>氣</sub> + P ÷ (h · A)</span></div>${gloss([['ΔT', '溫度變化（temperature rise，°C）。'], ['Q', '熱量（heat，J）。'], ['c', '比熱（specific heat，J/(kg·K)）：1 kg 升 1 °C 要的熱，鐵約 460。'], ['h · A', '散熱係數 × 表面積（W/K）：每高出空氣 1 °C，每秒散掉多少焦耳。'], ['P', '加熱功率（W）。']])}<p class="small">空氣 25 °C。時間加快 60 倍。加熱 4 kg 的鐵塊升 100 °C 要 184 kJ。</p>` } },
 ];
 
 const $c = document.getElementById('ngcanvas'); if ($c) firstVisit('energy', init);
 
 function init() {
-  const lab = createLab({ view: 'energy', canvas: 'ngcanvas', info: 'nginfo', eyebrow: '理論 · 力學', title: '能量與熱', concept: 'energy', steps: STEPS, enter, tick, shot });
+  const lab = createLab({ view: 'energy', canvas: 'ngcanvas', info: 'nginfo', eyebrow: '理論 · 力學', title: '能量與熱', concept: 'energy', steps: STEPS, enter, tick, shot,
+    parts: new Proxy({}, { get: (_, id) => () => ({ w: [w1], cart: [cart1], ramp: [ramp], area: [area, area0], car0: [run2[0]], car1: [run2[1]], sq: Q2.map(q => q.k), drum: rig.map(r => r.d), wt: rig.map(r => r.w), kn: [kn3], ball: [balls[s.ball]], rel: [rel], fb: [fillB], fo: [fillO], coil: [coil], iron: [iron], fan: [fan] })[id] || [] }) });
   const { scene, mesh, label } = lab, V = (x, y, z = 0) => new THREE.Vector3(x, y, z), grp = (p = scene, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); p.add(g); return g; }, pt = (p, x, y, z = 0) => { const o = new THREE.Object3D(); o.position.set(x, y, z); p.add(o); return o; };
   const PC = { cast: C.cast, steel: C.steel, cage: C.brass, dark: C.rub, pad: C.rub, body: '#6f8a96', panel: '#e4e8ed', grid: '#b9c4d0', frame: '#c3ccd6', paint: C.use };
   const matte = (() => { const m = lab.mat('#e4e8ed').clone(); m.metalness = 0; m.roughness = 0.92; m.envMapIntensity = 0.55; return m; })();
@@ -81,7 +103,7 @@ function init() {
   mesh(G.merge(new THREE.BoxGeometry(0.03, HT, 0.03).translate(0, HT / 2, 0), ...[0.01, HT - 0.01].map(y => new THREE.BoxGeometry(0.34, 0.03, 0.03).translate(0, y, 0))), '#1971c2', { parent: G1, line: false }).position.set(XP + 2.85, 0, 0.8);
   function buildRamp() { if (rL === s.L) return; rL = s.L; for (const c of [...ramp.children]) { c.removeFromParent(); c.traverse(o => o.geometry && o.geometry.dispose()); } const L = s.L * U1, a = Math.asin(H1 / s.L), g = ramp; g.position.set(XP, HT, 0); g.rotation.z = a; mesh(G.merge(...[-0.62, -0.31, 0, 0.31, 0.62].map(z => G.block(L, 0.1, 0.29, 0.02, 0.018).translate(-L / 2, -0.05, z))), C.wood2, { parent: g }); mesh(G.merge(...[-0.74, 0.74].map(z => G.slab(G.rect(L, 0.24, 0.03), z - 0.04, z + 0.04, { b: 0.014 }).translate(-L / 2, -0.12, 0)), ...Array.from({ length: Math.max(1, Math.round(L / 1.6)) }, (_, i, A) => G.plate(G.rect(1.4, 0.1, 0.02), -0.04, 0.04, { b: 0.01 }).translate(-L * (i + 0.5) / Math.max(1, Math.round(L / 1.6)), -0.16, 0))), '#c3ccd6', { parent: g });
     const n = Math.floor(s.L * 2); mesh(G.merge(...Array.from({ length: n }, (_, i) => new THREE.BoxGeometry(0.025, 0.012, i % 2 ? 1.2 : 0.5).translate(-L + (i + 1) * U1 / 2, 0.004, 0))), '#f1e6d3', { parent: g, line: false }); }
-  lab.drag(cart1, { cursor: 'ew-resize', start: p => { st1.d = [p.x, p.y, st1.u]; }, move: p => { const a = Math.asin(H1 / s.L); st1.u = clamp(st1.d[2] + ((p.x - st1.d[0]) * Math.cos(a) + (p.y - st1.d[1]) * Math.sin(a)) / (s.L * U1), 0, 1); st1.hold = 0; } });
+  lab.drag(cart1, { cursor: 'ew-resize', start: p => { st1.hand = 1; st1.d = [p.x, p.y, st1.u]; }, move: p => { const a = Math.asin(H1 / s.L); st1.u = clamp(st1.d[2] + ((p.x - st1.d[0]) * Math.cos(a) + (p.y - st1.d[1]) * Math.sin(a)) / (s.L * U1), 0, 1); st1.hold = 0; } });
   function tick1(run) { buildRamp(); if (!lab.dragging) { if (st1.u >= 1) { st1.hold += run; if (st1.hold > 2.2) { st1.u = 0; st1.hold = 0; } } else st1.u = Math.min(1, st1.u + run * 0.75 / s.L); }
     const a = Math.asin(H1 / s.L), F = s.m1 * G9 * H1 / s.L, d = st1.u * s.L, L = s.L * U1, up = 0.98; const x = XP - (L - d * U1 + up) * Math.cos(a), y = HT - (L - d * U1 + up) * Math.sin(a); cart1.position.set(x, y, 0); cart1.rotation.z = a; cart1.roll(d * U1); const k = Math.cbrt(s.m1 / 30); w1.scale.setScalar(k);
     const dir = V(Math.cos(a), Math.sin(a)); ar1.set(V(x, y).add(V(-Math.sin(a), Math.cos(a)).multiplyScalar(0.5)).addScaledVector(dir, 1.08), dir, 0.55 + F / 330 * 1.7); L1.F.at.position.copy(ar1.position).add(V(0.2, 0.55, 0.2)); L1.F.set(`拉力 <b>${fmt(F)} N</b>`);
@@ -151,7 +173,7 @@ function init() {
   let EZ = 0.2; const GR = [G1, G2, G3, G4, G5];
   function shot(k) { return [{ c: [-0.6, 0.3, 0], w: 12.6, h: 6.6, dir: [0.12, 0.24, 1] }, { c: [-0.7, 0.05, 0], w: 12.4, h: 6.6, dir: [0.2, 0.3, 1] }, { c: [0.1, 0.2, 0], w: 9.4, h: 8.1, dir: [0.3, 0.16, 1] }, { c: [0.6, 0.0, 0], w: 12, h: 6.2, dir: [0.16, 0.18, 1] }, { c: [-0.3, -0.45, 0], w: 9.2, h: 6, dir: [0.42, 0.34, 1] }][k]; }
   function enter(k) { GR.forEach((g, i) => { g.visible = i === k; }); const kg = v => `${fmt(v, v % 1 ? 1 : 0)} kg`; if (k !== 3) L4.p.forEach(l => { l.on = false; });
-    if (k === 0) { lab.bind('ng-l', () => s.L, v => `${fmt(v, 1)} m`, v => { s.L = v; }); lab.bind('ng-m1', () => s.m1, kg, v => { s.m1 = v; }); st1.u = 0; floor(-0.6, 13.5, YF - 0.02, 5); }
+    if (k === 0) { lab.bind('ng-l', () => s.L, v => `${fmt(v, 1)} m`, v => { s.L = v; }); lab.bind('ng-m1', () => s.m1, kg, v => { s.m1 = v; }); st1.u = 0; st1.hand = 0; floor(-0.6, 13.5, YF - 0.02, 5); }
     if (k === 1) { lab.bind('ng-v', () => s.v, v => `${fmt(v, 1)} m/s`, v => { s.v = v; st2.t = -1; }); lab.bind('ng-m2', () => s.m2, kg, v => { s.m2 = v; }); st2.t = -1; st2.hold = 0; floor(-0.6, 13.5, YF - 0.52, 5.5); }
     if (k === 2) { lab.bind('ng-n', () => s.n3, v => `${fmt(v)} rpm`, v => { s.n3 = v; }); lab.bind('ng-m3', () => s.m3, kg, v => { s.m3 = v; }); floor(0, 10.5, YF - 0.32, 5); }
     if (k === 3) { const re = () => { st4.t = 0; st4.wait = 0; st4.hold = 0; st4.f = 1; }; lab.bindSeg('ng-b', () => s.ball, v => { s.ball = v; re(); }); lab.bind('ng-h', () => s.h4, v => `${fmt(v, 1)} m`, v => { s.h4 = v; re(); }); re(); floor(0.3, 13, YF - 0.54, 4.6); }
@@ -159,7 +181,14 @@ function init() {
   const bar = document.createElement('div'); bar.className = 'eg-bar'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '動畫控制'); bar.innerHTML = '<button type="button" class="tool-btn eg-play"></button><button type="button" class="tool-btn" data-r>⟲ 重設視角</button>'; lab.stage.appendChild(bar);
   const bp = bar.querySelector('.eg-play'), syncBar = () => { bp.textContent = s.play ? '❚❚ 暫停' : '▶ 播放'; bp.setAttribute('aria-pressed', String(!s.play)); }; if (lab.reduce) s.play = false;
   bp.addEventListener('click', () => { s.play = !s.play; syncBar(); lab.dirty(); }); bar.querySelector('[data-r]').addEventListener('click', () => lab.frame());
+  // 動手清單的條件、即時結果句
+  const DO = [() => [st1.hand && st1.u >= 0.97, s.L >= 3.9, s.L <= 1.3], () => [s.v >= 1.9 && s.v <= 2.1, s.m2 >= 29], () => [s.n3 >= 115 && rig[1].h >= LIFT, s.m3 >= 39], () => { const Pp = path(); return [s.ball === 'clay' && st4.t >= Pp.first, s.ball === 'basket' && Pp.arcs[2] && st4.t > Pp.arcs[2].t0 + Pp.arcs[2].T / 2, s.ball === 'super' && s.h4 <= 1.05 && s.h4 >= 0.9 && st4.t > Pp.arcs[0].t0 + Pp.arcs[0].T / 2]; }, () => [s.m5 >= 7.5, s.cool === 'fins', s.cool === 'fan']];
+  const SAY = [() => { const F = s.m1 * G9 / s.L; return `拉力 <b>${fmt(F)} N</b> × 路程 ${fmt(s.L, 1)} m = <b>${fmt(s.m1 * G9)} J</b>。`; }, () => `前面 <b>${fmt(0.5 * s.m2 * s.v ** 2)} J</b>，滑 ${fmt(s.v ** 2 / 2 / DEC, 2)} m；後面 <b>${fmt(2 * s.m2 * s.v ** 2)} J</b>，滑 ${fmt(2 * s.v ** 2 / DEC, 2)} m。`,
+    () => { const T = s.m3 * G9 * RD, t = n => LIFT / (n * TAU / 60 * RD); return `扭矩都是 ${fmt(T, 1)} N·m。左邊 ${fmt(t(N0), 1)} 秒，右邊 <b>${fmt(t(s.n3), 1)} 秒</b>，功率是左邊的 <b>${fmt(s.n3 / N0, 1)} 倍</b>。`; },
+    () => { const e = BALL[s.ball][1], Pp = path(), n = at4(Pp, st4.t)[1]; return n > Pp.arcs.length ? (e ? '高度剩不到 2 cm，不再計算。' : '落地就停住，<b>全部變成熱</b>。') : n === 0 ? `從 ${fmt(s.h4, 1)} m 放開，每彈一次留下 ${fmt(e * 100)}%。` : `彈了 ${n} 次，還有 <b>${fmt(e ** n * 100)}%</b> 的能量，高度 ${fmt(s.h4 * e ** n, 2)} m。`; },
+    () => { const K = COOL[s.cool][1], out = K * (st5.T - AMB); return `加熱 ${fmt(s.P)} W，散熱 <b>${fmt(out)} W</b>。` + (Math.abs(out - s.P) < Math.max(8, s.P * 0.03) ? `兩者相等，溫度停在 <b>${fmt(st5.T)} °C</b>。` : out < s.P ? '溫度繼續上升。' : '散得比較快，溫度下降。'); }];
+  const check = k => { DO[k]().forEach((ok, i) => { if (ok) lab.did(i); }); lab.put('ng-say', SAY[k]()); };
   let last = '', settle = 0;
-  function tick(dt) { EZ = 1 - Math.exp(-12 * Math.max(dt, 0.012)); const k = lab.step, run = s.play ? dt : 0; [tick1, tick2, tick3, tick4, tick5][k](run); const sig = JSON.stringify(s) + [k, st1.u, st2.t, rig[1].h, rig[0].h, st4.t, st4.f, st5.T.toFixed(2), st5.ph, st5.w.toFixed(2)].join(); if (sig !== last) { last = sig; settle = 20; } if (settle > 0) { settle--; return true; } return false; }
+  function tick(dt) { EZ = 1 - Math.exp(-12 * Math.max(dt, 0.012)); const k = lab.step, run = s.play ? dt : 0; [tick1, tick2, tick3, tick4, tick5][k](run); check(k); const sig = JSON.stringify(s) + [k, st1.u, st2.t, rig[1].h, rig[0].h, st4.t, st4.f, st5.T.toFixed(2), st5.ph, st5.w.toFixed(2)].join(); if (sig !== last) { last = sig; settle = 20; } if (settle > 0) { settle--; return true; } return false; }
   lab.start(); window.ENERGY_LAB = { s, lab, st1, st2, st4, st5 };   // 測試用
 }

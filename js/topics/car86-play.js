@@ -1,11 +1,11 @@
 // 原理圖鑑｜汽車頁（AE86）各節可以直接抓的東西：開車門、踩油門、抬後輪、推後軸
 import * as THREE from 'three';
-import { C, box, clamp, cube, lerp, ly, merge, TAU, V } from './cross-geo.js?v=1480';
-import { createGrab } from './grab.js?v=1480';
-import { U33 } from './car86-text.js?v=1480';
-import { createCheck } from './car86-check.js?v=1480';
-import { F, wheelDeg } from './car86-rig.js?v=1480';
-import { CAR, GEAR, FINAL, TE } from './car86-names.js?v=1480';
+import { C, box, clamp, cube, lerp, ly, merge, TAU, V } from './cross-geo.js?v=1490';
+import { createGrab } from './grab.js?v=1490';
+import { U33 } from './car86-text.js?v=1490';
+import { createCheck } from './car86-check.js?v=1490';
+import { F, wheelDeg } from './car86-rig.js?v=1490';
+import { CAR, GEAR, FINAL, TE } from './car86-names.js?v=1490';
 const D = Math.PI / 180, G9 = 9.81;
 export function createPlay({ lab, kit, s, U, sh, ch, br, dr }) {
   const G = createGrab(lab), root = new THREE.Group(); lab.scene.add(root); const sec = n => s.sec === n, M = (g, c, o) => kit.M(g, c, o), grp = (...k) => { const g = new THREE.Group(); for (const o of k) g.add(o); root.add(g); return g; }, sync = () => lab.sync(), Y = V(0, 1, 0), done = {};

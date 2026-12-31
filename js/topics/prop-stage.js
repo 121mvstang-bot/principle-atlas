@@ -1,13 +1,13 @@
 // 原理圖鑑｜無人機 2 螺旋槳原理：共用的 3D 舞台
 // 七個步驟都用同一顆螺旋槳。換步驟時只移動攝影機、開關圖層（流管、粒子、剖面卡、槳盤負載、聲波、地面）。
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1480';
-import { droneKit } from './drone-kit.js?v=1480';
-import { outrunner } from './motor-geo.js?v=1480';
-import { lat as lathe } from './drone-scene.js?v=1480';
+import * as PG from './part-geo.js?v=1490';
+import { droneKit } from './drone-kit.js?v=1490';
+import { outrunner } from './motor-geo.js?v=1490';
+import { lat as lathe } from './drone-scene.js?v=1490';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { propHand } from './prop-hand.js?v=1480';
-import { limitZoom } from './zoom-limit.js?v=1480';
+import { propHand } from './prop-hand.js?v=1490';
+import { limitZoom } from './zoom-limit.js?v=1490';
 
 const TAU = Math.PI * 2, U = 10;              // 1 m = 10 場景單位
 const COL = { acc: '#e2551b', ink: '#17202b', air: '#3f63c9', v: '#9a4fbf', lift: '#2f9e44', drag: '#e03131', muted: '#5b6573' };
@@ -78,7 +78,8 @@ export function createStage(canvas, api) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 fN, fV;').replace('#include <project_vertex>', '#include <project_vertex>\nfN = normalMatrix * normal; fV = -mvPosition.xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 fN, fV;').replace('#include <opaque_fragment>', 'diffuseColor.a *= 0.35 + 3.2 * pow(1.0 - abs(dot(normalize(fN), normalize(fV))), 2.2);\n#include <opaque_fragment>'); };
   const tubeEdge = new THREE.LineBasicMaterial({ color: COL.air, transparent: true, opacity: 0.6 });
-  let tube = null, tubeLines = null, tubeKey = '';
+  let tube = null, tubeLines = null, tubeKey = '', tubeHit = null;   // tubeHit：看不見的同形狀，說明欄點「氣柱」時發光用
+  const hitMat = new THREE.MeshStandardMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false, side: THREE.DoubleSide });
   const NP = 600, K = 9, pPos = new Float32Array(NP * 3), pCol = new Float32Array(NP * 3);
   const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
   const dot = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.arc(16, 16, 14, 0, TAU); g.fill(); return new THREE.CanvasTexture(c); })();
@@ -233,8 +234,8 @@ export function createStage(canvas, api) {
     for (let k = -1; k <= 1; k++) { const ox = lx0 - wx * sc * 1.25 - wy * k * 70, oy = ly0 - wy * sc * 1.25 + wx * k * 70; ar(ox, oy, ox + wx * sc * 0.75, oy + wy * sc * 0.75, 'rgba(63,99,201,.55)', 3); }
     // 速度三角形（右上角，vᵢ 放大 3 倍）
     // 12/11：三角形大小跟著這一段的 Ωr（轉速 × 半徑）縮放，調轉速時看得到三角形等比例變大、角度幾乎不變
-    const tx = W - 330, ty = 80, L0 = 240 * Math.max(0.3, Math.min(1.25, omr / 104)), Vi = Math.tan(phi) * L0 * 3;
-    txt('速度三角形（vᵢ ×3）', tx, ty - 26, COL.muted, 22);
+    const tx = W - 330, ty = 112, L0 = 240 * Math.max(0.3, Math.min(1.25, omr / 104)), Vi = Math.tan(phi) * L0 * 3;
+    txt('速度三角形（vᵢ ×3）', tx, ty - 56, COL.muted, 22);
     ar(tx, ty, tx + L0, ty, COL.air, 4, 'Ωr', -30, -14); ar(tx + L0, ty, tx + L0, ty + Vi, COL.v, 4, 'vᵢ', 10, 0); ar(tx, ty, tx + L0, ty + Vi, COL.ink, 4, 'U', -50, 30);
     // 力：升力 ⟂ U、阻力 ∥ U、推力（垂直）
     const [mx, my] = toC(...secZY(0.3, 0.04, c, beta)), kf = Math.max(0.12, Math.min(1.7, (omr / 57) ** 2)), Lm = Math.max(0, st.cl) * 170 * kf, Dm = st.cd * 1700 * kf, Tm = Math.max(0, st.cl * Math.cos(phi) - st.cd * Math.sin(phi)) * 170 * kf;   // 力 ∝ 掃過速度的平方
@@ -245,7 +246,7 @@ export function createStage(canvas, api) {
     const arcAt = (r, a0, a1, col, t) => { g2.strokeStyle = col; g2.lineWidth = 4; g2.beginPath(); g2.arc(lx0, ly0, r, Math.PI + Math.min(a0, a1), Math.PI + Math.max(a0, a1)); g2.stroke();
       const am = Math.PI + (a0 + a1) / 2; g2.fillStyle = col; g2.font = 'italic 700 30px "Times New Roman", serif'; g2.fillText(t, lx0 + Math.cos(am) * (r + 26) - 8, ly0 + Math.sin(am) * (r + 26) + 10); };
     g2.strokeStyle = 'rgba(63,99,201,.7)'; g2.setLineDash([6, 8]); g2.lineWidth = 2; g2.beginPath(); g2.moveTo(lx0, ly0); g2.lineTo(lx0 - wx * W * 0.4, ly0 - wy * W * 0.4); g2.stroke(); g2.setLineDash([]);
-    arcAt(W * 0.36, 0, beta, COL.acc, 'β'); arcAt(W * 0.28, 0, phi, COL.air, 'φ'); arcAt(W * 0.2, phi, beta, COL.lift, 'α');
+    arcAt(W * 0.3, 0, beta, COL.acc, 'β'); arcAt(W * 0.23, 0, phi, COL.air, 'φ'); arcAt(W * 0.16, phi, beta, COL.lift, 'α');
     txt('葉片往左轉；空氣相對葉片從左上吹來', 24, H - 24, COL.muted, 22);
     txt(`在 r/R = ${ps.rr.toFixed(2)} 切開，從槳尖往軸心看`, 24, H - 60, COL.ink, 24);
   }
@@ -254,7 +255,7 @@ export function createStage(canvas, api) {
     const Rm = R / U, rAt = x => Rm * Math.sqrt(vi / Math.max(vi * (1 + x / Math.sqrt(x * x + Rm * Rm)), vi * 0.04));
     const prof = []; for (let k = 0; k <= 60; k++) { const y = 2.4 * R - k / 60 * 8.4 * R, x = -y / U, r = Math.min(rAt(x) * U, 3.4 * R); prof.push(new THREE.Vector2(r, y)); }
     if (tube) { scene.remove(tube); tube.geometry.dispose(); scene.remove(tubeLines); tubeLines.geometry.dispose(); }
-    tube = new THREE.Mesh(new THREE.LatheGeometry(prof, 64), tubeMat); scene.add(tube);
+    tube = new THREE.Mesh(new THREE.LatheGeometry(prof, 64), tubeMat); scene.add(tube); if (!tubeHit) { tubeHit = new THREE.Mesh(tube.geometry, hitMat); tubeHit.raycast = () => {}; tubeHit.castShadow = false; scene.add(tubeHit); } tubeHit.geometry = tube.geometry;
     const lp = []; for (const s of [0, Math.PI / 2, Math.PI, 1.5 * Math.PI]) for (let k = 0; k < prof.length - 1; k++) { const a = prof[k], b = prof[k + 1]; lp.push(a.x * Math.cos(s), a.y, a.x * Math.sin(s), b.x * Math.cos(s), b.y, b.x * Math.sin(s)); }
     const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); tubeLines = new THREE.LineSegments(lg, tubeEdge); scene.add(tubeLines);
   }
@@ -329,7 +330,7 @@ export function createStage(canvas, api) {
       if (tween) { tween.p.set(...v.pos); tween.t.set(...v.tgt); } }
     // 圖層
     const vi = Math.sqrt(ps.T / (2 * 1.225 * Math.PI * (ps.D * 0.0254 / 2) ** 2));
-    const tv = fade('tube', [], dt); if (tv > 0.02) updateTube(vi); if (tube) { tube.visible = tubeLines.visible = tv > 0.02; tubeMat.opacity = 0.12 * tv; tubeEdge.opacity = 0.6 * tv; }
+    const tv = fade('tube', [], dt); if (tv > 0.02) updateTube(vi); if (tube) { tube.visible = tubeLines.visible = tubeHit.visible = tv > 0.02; tubeMat.opacity = 0.12 * tv; tubeEdge.opacity = 0.6 * tv; }
     const pv = fade('parts', [], dt); points.visible = trails.visible = pv > 0.02; pMat.opacity = 0.9 * pv; tMat.opacity = pv; if (points.visible) updateParticles(dt, vi, ps.step === 5);
     fade('ring', ring, dt); const cv = fade('card', card, dt); if (cv > 0.02) { drawCard(st, ps.step === 2 ? 'flow' : 'bet'); cardTex.needsUpdate = true; }
     const dv = fade('disk', disk, dt); if (dv > 0.02) updateDisk();
@@ -371,5 +372,6 @@ export function createStage(canvas, api) {
   const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'tool-btn'; rb.textContent = '重設視角';
   rb.addEventListener('click', () => goShot(ps.step)); tools.appendChild(rb); stage.appendChild(tools);
   resize();
-  return { frame, reset: () => goShot(ps.step) };
+  return { frame, reset: () => goShot(ps.step), camera, renderer, hand,   // camera、renderer、hand 測試用
+    find: id => ({ blades, blade: [blades[0]], hub: [hub], motor: [bell], thrust: [aT], vi: [aVi], v2: [aV2], tube: [tubeHit].filter(Boolean), ground: [ground] })[id] || hand.find(id) };
 }

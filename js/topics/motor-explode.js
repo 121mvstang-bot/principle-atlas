@@ -1,12 +1,12 @@
 // 原理圖鑑｜馬達第 4 步的爆炸圖：把外轉子無刷馬達（12N14P）沿轉軸拆開，每個零件標名稱，點了在說明欄看它做什麼。
 // 這裡另建一顆完整、沒剖開的馬達；拆開時原本的剖面模型先藏起來。展開程度由說明欄的滑桿 #xp-k 控制（motor-lab.js 呼叫 set）。
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1480';
-import { plastic, lamMat } from './drone-kit.js?v=1480';
+import * as PG from './part-geo.js?v=1490';
+import { plastic, lamMat } from './drone-kit.js?v=1490';
 
 export function initExplode(X) {
   const { scene, camera, canvas, stage, M, C, RW, EM, OR, LAM } = X;
-  const H = 0.15;
+  const H = 0.15, ROT = ['nut', 'shaft', 'bell', 'mag', 'clip'];
   const root = new THREE.Group(); root.visible = false; scene.add(root);
   const parts = [];
   // def：id、名稱、英文、說明、連結；y0 組裝位置、y1 展開位置（轉軸方向）；r、ay 為標籤錨點（距軸半徑、相對高度）；side 標籤在左或右
@@ -145,7 +145,7 @@ export function initExplode(X) {
   function choose(id) { st.pick = id; const p = parts.find(x => x.id === id), n = q('xp-n'), d = q('xp-d'); if (n) { n.textContent = p.name; d.textContent = p.desc; } for (const x of parts) x.el.classList.toggle('sel', x.id === id); }
   function finish() { st.on = false; setHover(null); root.visible = false; layer.hidden = true; canvas.style.cursor = ''; X.hideMain(false); }
   return {
-    get on() { return st.on; }, get k() { return st.k; }, get floor() { return -0.15 - 0.55 * ease(st.k); },
+    get on() { return st.on; }, get pick() { return st.pick; }, find: id => parts.filter(p => p.id === id).map(p => p.g), get k() { return st.k; }, get floor() { return -0.15 - 0.55 * ease(st.k); },
     panel(f) { q = f; choose(st.pick); },
     choose, grip: () => parts.filter(p => ['bell', 'nut', 'shaft'].includes(p.id)).map(p => p.g),
     set(v) { st.k = v; pose(); if (v > 0 && !st.on) { st.on = true; X.hideMain(true); root.visible = true; } if (!v && st.on) finish(); X.goShot(true); },
@@ -154,6 +154,6 @@ export function initExplode(X) {
       const t = Math.tan(camera.fov * Math.PI / 360), a = Math.max(camera.aspect, 0.3), e = ease(st.k), mix = (p, r) => p + (r - p) * e, d = Math.max(mix(0.42, 1.06) / t, mix(0.6, 0.95) / (t * a)) * 1.05;
       const c = new THREE.Vector3(0, mix(0.02, 0.31), 0); return { p: new THREE.Vector3(1.0, 0.62, 1.3).normalize().multiplyScalar(d).add(c), t: c };
     },
-    tick() { if (st.on) drawLabels(); },
+    tick(dt = 0) { if (!st.on) return; for (const p of parts) if (ROT.includes(p.id)) p.g.rotation.y += dt * 0.7; drawLabels(); },   // 會轉的零件一起慢慢轉
   };
 }

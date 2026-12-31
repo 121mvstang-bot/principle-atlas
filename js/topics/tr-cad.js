@@ -7,8 +7,8 @@ import * as THREE from 'three';
 
 const load = p => p.then(async m => make(await unpack(m.DATA), m.GEOS, m.PARTS));
 let drv = null, eng = null;
-export function loadDrivetrain() { return drv || (drv = load(import('../data/drivetrain-cad.js?v=1480'))); }
-export function loadEngine() { return eng || (eng = load(import('../data/engine-cad.js?v=1480'))); }
+export function loadDrivetrain() { return drv || (drv = load(import('../data/drivetrain-cad.js?v=1490'))); }
+export function loadEngine() { return eng || (eng = load(import('../data/engine-cad.js?v=1490'))); }
 
 async function unpack(DATA) {
   const bin = Uint8Array.from(atob(DATA), c => c.charCodeAt(0));
@@ -106,7 +106,7 @@ export function applyCad({ drive: H, fly, cad, mk, drop }) {
   // ---- 半軸齒輪、最終減速 ----
   for (const k of ['L', 'R']) { put(H.side[k].sg, 'side_' + k, 'gear', 'diff', (k === 'L' ? '左' : '右') + '半軸齒輪');
     gear(H.side[k].fg, 'fp' + k, 'final'); gear(H.side[k].bull, 'bull' + k, 'final'); }
-  put(H.side.R.bull, 'bullTipR', 'tip', 'final', H.bullTipR.userData.sub, m => { m.userData.gk = H.bullTipR.userData.gk; H.bullTipR = m; });
+  put(H.side.R.bull, 'bullTipR', 'tip', 'final', H.bullTipR.userData.sub, m => { m.userData.gk = H.bullTipR.userData.gk; H.bullTipR = m; m.geometry = m.geometry.clone().scale(1.003, 1.003, 1.04); });   // 黃色齒尖比齒圈大一點：端面原本同一平面、齒頂只差 0.002
   // ---- 離合器 ----
   put(C.disc, 'clutch_facing', 'disc', 'clutch', '離合器摩擦片'); put(C.disc, 'clutch_plate', 'plate', 'clutch', '離合器摩擦片'); put(C.disc, 'damper_springs', 'fork', 'clutch', '扭轉減振彈簧', m => { C.damper = m; });
   put(C.plate, 'pressure_plate', 'plate', 'clutch', '壓板'); put(C.cover, 'clutch_cover', 'static', 'clutch', '離合器蓋');
@@ -124,7 +124,7 @@ export function applyCad({ drive: H, fly, cad, mk, drop }) {
 // ---------- 第三批：PTO、鼓煞、液壓、轉向（js/data/misc-cad.js，約 900 KB）；換上的規則在 tr-misc.js ----------
 // 比傳動系多兩個欄位：tilt_z_deg、quat（在 offset 之前轉）；mirror(n) 是左側用的鏡像（z → −z，三角形繞向一併反過來）
 let msc = null;
-export function loadMisc() { return msc || (msc = load(import('../data/misc-cad.js?v=1480')).then(turned)); }
+export function loadMisc() { return msc || (msc = load(import('../data/misc-cad.js?v=1490')).then(turned)); }
 function turned(cad) {
   const own = {}, left = {}, geometry = n => { const p = cad.part(n); if (!p || (!p.tilt_z_deg && !p.quat)) return cad.geometry(n); if (own[n]) return own[n];
     const o = p.offset, g = cad.geometry(n).clone().translate(-o[0], -o[1], -o[2]); if (p.tilt_z_deg) g.rotateZ(p.tilt_z_deg * Math.PI / 180); if (p.quat) g.applyQuaternion(new THREE.Quaternion(...p.quat));

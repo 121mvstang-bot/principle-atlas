@@ -14,8 +14,8 @@
 // 零件點選：每個網格在 userData 標 pid（mach-parts.js 的零件群組）與 sub（專屬零件名稱），由 tractor-lab.js 的 pkClassify 讀取。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { weld, merged, sliceZ } from './tr-cad.js?v=1480';
-import { makeLobeOne } from './cam-lobe.js?v=1480';
+import { weld, merged, sliceZ } from './tr-cad.js?v=1490';
+import { makeLobeOne } from './cam-lobe.js?v=1490';
 
 // c：tractor-lab.js 提供的環境（見 engDetailCtx）
 export function buildEngineDetail(c) {
@@ -351,7 +351,7 @@ export function buildEngineDetail(c) {
     });
     for (const v of valves) {
       const H = P_.hold, l0 = lift(phaseOf(v.i, th), v.k), l = H && H.i === v.i && H.k === v.k ? Math.max(l0, H.l) : l0, pl = LIFT_P * l, α = Math.asin(Math.min(1, pl / ARM_P)), d = ARM_V * Math.sin(α);
-      v.tap.position.y = TAP_Y + pl; v.push.position.y = TAP_Y + TAP_H + pl; v.rock.rotation.x = α; v.vg.position.y = DECK - d;
+      v.tap.position.y = TAP_Y + pl; v.push.position.y = TAP_Y + TAP_H + pl; v.rock.rotation.x = α; v.vg.position.y = DECK - 0.012 - d;
       if (E) v.push.rotation.x = Math.asin((ROCK.z - ARM_P * Math.cos(α) - 0.1 * Math.sin(α) - CAM.z) / PLEN);   // 推桿上端跟著搖臂螺絲前後擺一點
       v.spring.scale.y = Math.max(0.05, RET_Y - d - SEAT_Y) / (E ? RET_Y - SEAT_Y : 1); v.d = d; v.l = l;          // CAD 彈簧本身就是氣門關閉時的長度
     }

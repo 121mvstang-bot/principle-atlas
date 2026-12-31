@@ -4,7 +4,7 @@
 //   G.slide('滑桿 id', 變化量)、G.set('滑桿 id', 值)、G.pick('分段按鈕 id', 值)：改說明欄的控制項，數字和圖表跟著走
 //   G.ok(物件…)：做對了，零件閃綠光；G.enter(步驟)：換步時呼叫；G.tick(dt)：每幀，畫圖之前
 import * as THREE from 'three';
-import { grabLab, proxy } from './grab-lab.js?v=1480';
+import { grabLab, proxy } from './grab-lab.js?v=1490';
 export { proxy };
 export function droneGrab({ view, renderer, scene, camera, controls, info, active }) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, L = grabLab({ view, renderer, scene, camera, active, reduce }), cv = renderer.domElement; let step = 0, ok = null; window.GRABS[view].camera = camera;

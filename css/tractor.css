@@ -300,3 +300,7 @@
 .crx-chk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; } .crx-chk > b { flex: 0 0 2.6em; font-size: .86rem; }
 .crx-chk button { padding: 5px 10px; border: 1px solid var(--line); border-left: 4px solid #e8590c; border-radius: 6px; background: var(--bg); color: var(--ink); font-size: .84rem; cursor: pointer; } .crx-chk button.k2 { border-left-color: #1971c2; } .crx-chk button.k0 { border-left-color: #868e96; color: var(--muted); }
 .crx-chk button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); } .crx-d { min-height: 5.2em; }
+/* 駕駛操作說明：桌面放在駕駛台右邊、加寬；手機在駕駛台上方，太長就在框裡捲動 */
+.trc .rc-pop { box-sizing: border-box; left: calc(100% + 10px); bottom: 0; width: 430px; max-height: calc(100vh - 170px); overflow-y: auto; font-size: .82rem; line-height: 1.5; }
+.trc .rc-pop td { padding: 4px 0; } .trc .rc-pop td:first-child { width: 92px; }
+@media (max-width: 860px) { .trc .rc-pop { left: 0; right: 0; width: auto; bottom: calc(100% + 8px); max-height: calc(100vh - 100% - 340px); max-height: min(46vh, 420px); } }

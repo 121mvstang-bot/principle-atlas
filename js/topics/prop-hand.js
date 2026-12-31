@@ -1,6 +1,6 @@
 // 原理圖鑑｜螺旋槳頁的手：1 拉槳尖改槳徑、拉推力箭頭  2 左右拖剖面換位置  3 扳葉片改攻角  4 扳葉片改螺距、按槳轂加葉片  5 拉槳尖、撥快、按槳轂  6 把槳或地面推近
 import * as THREE from 'three';
-import { grabLab, proxy } from './grab-lab.js?v=1480';
+import { grabLab, proxy } from './grab-lab.js?v=1490';
 const V = (...p) => new THREE.Vector3(...p), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), O = V(0, 0, 0), r1 = x => Math.round(x * 10) / 10;
 export function propHand({ renderer, scene, camera, active, ps, W, resync }) {
   const G = grabLab({ view: 'prop', renderer, scene, camera, active, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches }), on = (...a) => () => a.includes(ps.step), IN = 0.127;   // 1 吋槳徑 = 0.127 場景單位的半徑
@@ -15,5 +15,5 @@ export function propHand({ renderer, scene, camera, active, ps, W, resync }) {
   G.add({ on: on(4), kind: 'rot', objs: () => [disc], glow: () => W.blades(), at: () => O, arrowAt: () => V(0, 0.1, 0), dir: () => up, get r() { return W.R() * 0.55; }, turn: 2.4, move: d => { ps.rpm = Math.round(clamp(ps.rpm - d * 2600, 1000, 20000) / 10) * 10; resync(); } });
   G.add({ on: on(5), objs: () => [disc, W.hub, W.bell], glow: () => [...W.blades(), W.hub, W.bell], at: () => O, arrowAt: () => V(W.R() * 1.12, 0, 0), dir: () => up, r: 0.2, move: d => { ps.h = clamp(ps.h + d / W.R(), 0.6, 5); resync(); } });
   G.add({ on: on(5), objs: () => [W.ground], at: () => V(0, -ps.h * W.R(), 0), arrowAt: () => V(1.5, -ps.h * W.R() + 0.2, 1.1), dir: () => V(0, -1, 0), r: 0.2, move: d => { ps.h = clamp(ps.h + d / W.R(), 0.6, 5); resync(); } });
-  return { reset: () => G.reset(), get dragging() { return G.dragging; }, tick(dt) { const R = W.R(), c = W.c(); rim.scale.setScalar(R); disc.scale.set(R, 1, R); sec.scale.set(1, 1.5 * c, 2 * c); sec.position.set(ps.rr * R + 0.01, 0, -0.2 * c); return G.tick(dt); } };
+  return { find: id => ({ rim: [rim], disc: [disc] })[id], reset: () => G.reset(), get dragging() { return G.dragging; }, tick(dt) { const R = W.R(), c = W.c(); rim.scale.setScalar(R); disc.scale.set(R, 1, R); sec.scale.set(1, 1.5 * c, 2 * c); sec.position.set(ps.rr * R + 0.01, 0, -0.2 * c); return G.tick(dt); } };
 }

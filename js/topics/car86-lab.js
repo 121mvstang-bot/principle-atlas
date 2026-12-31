@@ -1,24 +1,24 @@
 // 原理圖鑑｜汽車頁（AE86）的骨架：步驟與說明欄、鏡頭、系統目錄、車殼開關、點零件、共用狀態。網址 #car，節號連結 car:3.3（對照表在 js/data/topics.js 的 STEPS）
 // 模型：車殼 car86-shell.js（ae86-body.js）、底盤 car86-chassis.js、傳動 car86-drive.js、煞車與踏板 car86-brake.js、引擎 car86-engine.js（引擎章節自己管）；可抓的東西 car86-play.js；甩尾 car86-drift.js ＋ car86-sim.js
 import * as THREE from 'three';
-import { createLab, firstVisit, fmt } from './lab-kit.js?v=1480';
-import { CAR, GEAR, FINAL, GROUPS, ANCHOR, SYS, newState } from './car86-names.js?v=1480';
-import { chapter, createMenu, near } from './car-menu.js?v=1480';
-import { BASE, CHSYS, U33 } from './car86-text.js?v=1480';
-import { createKit } from './cross-kit.js?v=1480';
-import { createChassis, follow } from './car86-chassis.js?v=1480';
-import { createDrive, JOINT } from './car86-drive.js?v=1480';
-import { createBrake } from './car86-brake.js?v=1480';
-import { createPlay } from './car86-play.js?v=1480';
-import { createBody86 } from './car86-body.js?v=1480';
-import { createDo } from './car86-do.js?v=1480';
-import { createBatch } from './car86-batch.js?v=1480';
-import { contactShadow } from './mach-light.js?v=1480';
-import { createDrift } from './car86-drift.js?v=1480';
+import { createLab, firstVisit, fmt } from './lab-kit.js?v=1490';
+import { CAR, GEAR, FINAL, GROUPS, ANCHOR, SYS, newState } from './car86-names.js?v=1490';
+import { chapter, createMenu, near } from './car-menu.js?v=1490';
+import { BASE, CHSYS, U33 } from './car86-text.js?v=1490';
+import { createKit } from './cross-kit.js?v=1490';
+import { createChassis, follow } from './car86-chassis.js?v=1490';
+import { createDrive, JOINT } from './car86-drive.js?v=1490';
+import { createBrake } from './car86-brake.js?v=1490';
+import { createPlay } from './car86-play.js?v=1490';
+import { createBody86 } from './car86-body.js?v=1490';
+import { createDo } from './car86-do.js?v=1490';
+import { createBatch } from './car86-batch.js?v=1490';
+import { contactShadow } from './mach-light.js?v=1490';
+import { createDrift } from './car86-drift.js?v=1490';
 
 firstVisit('car', async () => {
 const info0 = document.getElementById('c8info'); info0.innerHTML = '<div class="step-body"><p>正在把車開進來……</p></div>';
-const [shellMod, eng] = await Promise.all([import('./car86-shell.js?v=1480'), import('./car86-engine.js?v=1480').then(async m => ({ ...m, ...(await import('./car86-eng-text.js?v=1480')) })).catch(() => import('./car86-stub.js?v=1480'))]);
+const [shellMod, eng] = await Promise.all([import('./car86-shell.js?v=1490'), import('./car86-engine.js?v=1490').then(async m => ({ ...m, ...(await import('./car86-eng-text.js?v=1490')) })).catch(() => import('./car86-stub.js?v=1490'))]);
 const EC = { 2.1: ['four-stroke'], 2.2: ['valvetrain'], 2.4: ['cooling'] };   // 第 2 章的層級連結
 for (const S of eng.ENG_STEPS) { if (!S.shell) S.shell = ['off']; if (!S.c && EC[S.n]) S.c = EC[S.n]; }
 const STEPS = [...BASE, ...eng.ENG_STEPS].sort((a, b) => parseFloat(a.n) - parseFloat(b.n));

@@ -4,9 +4,9 @@
 // todo([{ do, see, id }])         動手清單：do 做什麼、see 會看到什麼。做到時呼叫 did(info, 第幾條)
 // why('小標', html)               原因。小標寫具體的名詞句，不寫「原理說明」
 // bindParts(info, 代號 → 物件陣列, 重畫)   整個說明欄綁一次；回傳 sync()，每幀呼叫（幾何會換的頁面才需要）
-import { createGlow } from './grab.js?v=1480';
+import { createGlow } from './grab.js?v=1490';
 export const take = t => `<p class="ex-take">${t}</p>`;
-export const pt = (id, t, c = '') => `<button type="button" class="ex-pt" data-pt="${id}"${c ? ` style="--c:${c}"` : ''} title="在 3D 裡指給我看">${t}</button>`;
+export const pt = (id, t, c = '') => `<span role="button" tabindex="0" class="ex-pt" data-pt="${id}"${c ? ` style="--c:${c}"` : ''} title="在 3D 裡指給我看">${t}</span>`;
 export const todo = L => `<ol class="ex-do" aria-label="動手">${L.map(x => `<li><i aria-hidden="true"></i><div><b>${x.do}</b><span>${x.see}</span></div></li>`).join('')}</ol>`;
 export const why = (h, t) => `<section class="ex-why"><h4>${h}</h4>${t}</section>`;
 export function did(info, k) { const e = info.querySelectorAll('.ex-do > li')[k]; if (e && !e.classList.contains('ok')) { e.classList.add('ok'); return true; } return false; }

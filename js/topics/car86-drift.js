@@ -1,9 +1,9 @@
 // 原理圖鑑｜汽車頁 4.5 甩尾的場地：車子固定在畫面中央，地面、角錐、胎痕往後跑。車輛模型在 car86-sim.js
 // 操作：方向鍵或 WASD、空白鍵手煞車；滑鼠或手指按住畫面當搖桿（左右＝方向盤，往上＝油門，往下＝煞車）
 import * as THREE from 'three';
-import { C, clamp, box, ly, merge, V } from './cross-geo.js?v=1480';
-import { autopilot, createSim, SPEC } from './car86-sim.js?v=1480';
-import { wheelDeg } from './car86-rig.js?v=1480';
+import { C, clamp, box, ly, merge, V } from './cross-geo.js?v=1490';
+import { autopilot, createSim, SPEC } from './car86-sim.js?v=1490';
+import { wheelDeg } from './car86-rig.js?v=1490';
 const D = Math.PI / 180, K = 10, R0 = 11, CG = V(11.3, 0, 0);
 export function createDrift({ lab, kit, s, sh, U }) {
   const root = new THREE.Group(), world = new THREE.Group(), car = new THREE.Group(); root.add(world, car); lab.scene.add(root); root.visible = false; const sim = createSim(), S = sim.s, on = () => s.sec === '4.5' && lab.active(), steerK = 540 / wheelDeg(540);

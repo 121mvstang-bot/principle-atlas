@@ -21,6 +21,7 @@
       <li>曳引機外觀：${A('https://sketchfab.com/3d-models/tracteur-fiat-someca-640-167ce586488e4cc3b495d6a527a901fd', 'Tracteur Fiat / Someca 640')}，作者 boitaloran，${BY4}。本站已分系統、剖切、減面並重新上色；引擎與傳動內部為依原廠規格建立的教學模型，不是實車內構。</li>
       <li>犁、旋耕機、割草機：本站自行設計的 CAD 零件（3D Builds），外形為示意，非特定廠牌機型。</li>
       <li>汽車車殼：${A('https://sketchfab.com/3d-models/toyota-ae86-sprinter-trueno-zenki-a5737bf3cc9b4179a6e5ebe173ff70d9', 'Toyota AE86 Sprinter Trueno Zenki')}，作者 Martin Trafas，${BY4}。本站已分件、減面、移除字樣與車牌；引擎、傳動與底盤為本站依公開規格建立的教學模型，不是實車內構。</li>
+      <li>油電車車殼：${A('https://sketchfab.com/3d-models/2021-toyota-corolla-cross-6412b1bba68848af88169be2c75e10a6', '2021 Toyota Corolla Cross')}，作者 Ddiaz Design，${A('https://creativecommons.org/licenses/by-nc-sa/4.0/', 'CC BY-NC-SA 4.0')}。本站已分件、減面、移除標誌、字樣與車牌，並補上水箱罩的格子；改作後的車殼資料檔（js/data/cross-shell-data.js）同樣以 CC BY-NC-SA 4.0 釋出，限非商業用途。座椅、儀表台、引擎、傳動與底盤為本站建立的教學模型，不是實車內構。</li>
       <li>引擎頁的單缸示範引擎：本站以 CAD 自行設計，外形與尺寸為教學用（推測），不是任何實機。</li>
       <li>無人機與各原理頁的其他 3D 模型由本站程式建立。</li>
       <li>無人機 11 相機與雲台：相機、三軸雲台、FPV 相機的 3D 模型與說明欄的相機預覽畫面，都由本站程式繪製（示意，非特定機型）。</li></ul></section>

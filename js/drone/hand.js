@@ -2,8 +2,8 @@
 // 每一格 SC['零件|分頁'] = { grabs: [...], tick(dt), off() }；數值仍由說明欄的滑桿管（setS 改滑桿並觸發 input），這裡只跟著動模型
 // 其他檔案是一般 script，頂層的 const（craft、props、spec…）在這裡直接讀得到。飛行中（已解鎖）和動作示範時全部讓開
 import * as THREE from 'three';
-import * as PG from '../topics/part-geo.js?v=1480';
-import { grabLab, proxy } from '../topics/grab-lab.js?v=1480';
+import * as PG from '../topics/part-geo.js?v=1490';
+import { grabLab, proxy } from '../topics/grab-lab.js?v=1490';
 
 const V = (...p) => new THREE.Vector3(...p), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), D2R = Math.PI / 180, TAU = Math.PI * 2, IDS = ['M1', 'M2', 'M3', 'M4'], UP = V(0, 1, 0);
 const el = id => info.querySelector('#' + id), setS = (id, v) => { const e = el(id); if (!e) return; const x = clamp(v, +e.min, +e.max); if (Math.abs(+e.value - x) < 1e-9) return; e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); }, getS = id => { const e = el(id); return e ? +e.value : 0; };

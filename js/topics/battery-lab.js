@@ -3,12 +3,13 @@
 //   左：6S1P 軟包電池組（外皮剪開一半）→ 一片軟包電芯攤開的疊層 → 三種外形（圓柱剖面、軟包、方形）→ 右：電極微觀（石墨｜隔離膜｜正極層狀氧化物）
 //   微觀區的鋰離子在兩極之間來回遷移，外部電路的電子同步流動；正、負極結構依電池種類切換。
 import * as THREE from 'three';
-import { droneKit } from './drone-kit.js?v=1480';
-import { batteryHand } from './battery-hand.js?v=1480';
+import { droneKit } from './drone-kit.js?v=1490';
+import { batteryHand } from './battery-hand.js?v=1490';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1480';
-import * as G from './part-geo.js?v=1480';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1480';
+import { limitZoom } from './zoom-limit.js?v=1490';
+import * as G from './part-geo.js?v=1490';
+import { pt as P } from './explain.js?v=1490';
+import { step3, guide, live, refs, list, legend, chart, dress } from './p2-step.js?v=1490';
 
 const $ = id => document.getElementById(id);
 const canvas = $('bcanvas'), stage = canvas.parentElement, info = $('binfo');
@@ -48,6 +49,7 @@ const COL = { can: '#c3cad3', wrap: '#2f6fbf', cap: '#e5e8ec', cu: '#d9894a', al
 const PX = -3.6, pack = new THREE.Group(); pack.position.set(PX, 0, 0); scene.add(pack);
 const flat = (w, d, r, y0, y1, o) => G.slab(G.rect(w, d, r), y0, y1, { b: Math.min(0.012, (y1 - y0) * 0.3), ...o }).rotateX(-Math.PI / 2);   // 平放的薄片（x 長、z 寬）
 const addP = (g, geo, col, line = true) => { const m = M(Array.isArray(geo) ? G.merge(geo) : geo, col, line); g.add(m); return m; };
+const FP = {};   // 說明欄要指給人看的零件
 const cells = [], skins = [], leads = [];   // 每一片電芯、外皮、兩條主電源線（battery-hand.js 會動它們）
 const TC = 0.069, yOf = k => (k - 2.5) * (TC + 0.004), XE = 0.655;   // 一片電芯厚 6.9 mm；XE = 極耳那一端
 {
@@ -56,16 +58,16 @@ const TC = 0.069, yOf = k => (k - 2.5) * (TC + 0.004), XE = 0.655;   // 一片�
     const cm = addP(pack, flat(1.27, 0.42, 0.03, -TC / 2, TC / 2, { b: 0.016, seg: 2 }), '#bcc5cf'); cm.position.y = y; cells.push(cm); seal.push(G.at(flat(0.05, 0.4, 0.008, -0.004, 0.004), XE, y, 0));
     tabA.push(G.at(flat(0.09, 0.09, 0.006, -0.004, 0.004), XE + 0.06, y, s * 0.1)); tabC.push(G.at(flat(0.09, 0.09, 0.006, -0.004, 0.004), XE + 0.06, y, -s * 0.1));
     if (k < 5) link.push(G.at(G.block(0.016, TC + 0.02, 0.1, 0.004, 0.003), XE + 0.108, (y + yOf(k + 1)) / 2, -s * 0.1)); }
-  addP(pack, seal, '#b9c1ca', false); addP(pack, tabA, COL.al); addP(pack, tabC, COL.cu); addP(pack, link, COL.nickel);
+  addP(pack, seal, '#b9c1ca', false); FP.tabs = [addP(pack, tabA, COL.al), addP(pack, tabC, COL.cu), addP(pack, link, COL.nickel)];
   // 外皮：收縮膜，靠極耳的這一半剪掉，斜斜一刀看得到裡面六片
   const H = TC * 6 + 0.02, skin = (x0, x1, t) => G.slab(G.rect(0.43 + t, H + 0.02 + t, 0.05), x0, x1, { b: 0.004, holes: [G.rect(0.43 + t - 0.016, H + 0.004 + t, 0.045)] }).rotateY(Math.PI / 2);
   skins.push(addP(pack, [skin(-0.66, 0.02, 0), G.at(G.block(0.012, H + 0.02, 0.43, 0.03, 0.004), -0.662, 0, 0)], '#2b3340'), addP(pack, skin(-0.06, 0.0, 0.006), '#e0641f', false), addP(pack, [skin(-0.09, -0.075, 0.006), skin(0.006, 0.014, 0.006)], '#f1f3f5', false));
   const lead = p => { leads.push(new THREE.CatmullRomCurve3(p.map(q => new THREE.Vector3(...q)))); return p; };
   // 主電源線（紅：最上面那片的正極、黑：最下面那片的負極）與 XT60
   const xt = G.poly([[-0.04, -0.08], [0.04, -0.08], [0.04, 0.05], [0.016, 0.08], [-0.016, 0.08], [-0.04, 0.05]], 0.008), xg = [G.slab(xt, 0, 0.16, { b: 0.006 }).rotateY(Math.PI / 2)];
-  addP(pack, G.at(G.merge(xg), 1.36, 0.0, -0.18), '#f0b71e'); addP(pack, [0.04, -0.04].map(d => G.at(G.rod(0.027, 1.29, 1.37, 0.004, { n: 18 }), 0, d, -0.18)), '#24262a');
-  addP(pack, G.tubeAlong(lead([[XE + 0.1, yOf(5), 0.1], [0.9, yOf(5) + 0.02, 0.08], [1.08, 0.12, -0.08], [1.2, 0.05, -0.17], [1.32, 0.04, -0.18]]), 0.021, 40, 12), '#d6322a');
-  addP(pack, G.tubeAlong(lead([[XE + 0.1, yOf(0), 0.1], [0.92, yOf(0) - 0.01, 0.08], [1.08, -0.13, -0.06], [1.2, -0.05, -0.17], [1.32, -0.04, -0.18]]), 0.021, 40, 12), '#24262a');
+  FP.xt = [addP(pack, G.at(G.merge(xg), 1.36, 0.0, -0.18), '#f0b71e')]; addP(pack, [0.04, -0.04].map(d => G.at(G.rod(0.027, 1.29, 1.37, 0.004, { n: 18 }), 0, d, -0.18)), '#24262a');
+  FP.red = addP(pack, G.tubeAlong(lead([[XE + 0.1, yOf(5), 0.1], [0.9, yOf(5) + 0.02, 0.08], [1.08, 0.12, -0.08], [1.2, 0.05, -0.17], [1.32, 0.04, -0.18]]), 0.021, 40, 12), '#d6322a');
+  FP.blk = addP(pack, G.tubeAlong(lead([[XE + 0.1, yOf(0), 0.1], [0.92, yOf(0) - 0.01, 0.08], [1.08, -0.13, -0.06], [1.2, -0.05, -0.17], [1.32, -0.04, -0.18]]), 0.021, 40, 12), '#24262a');
 }
 const balance = new THREE.Group(); pack.add(balance);   // 平衡線：六片的七個接點各拉一條細線到白色插頭
 { const B = [], R = []; for (let k = 0; k < 7; k++) { const y = (yOf(k - 0.5)), s = k % 2 ? 1 : -1, z1 = 0.24 + k * 0.025;
@@ -165,13 +167,13 @@ function rebuild() {
   if (anG) micro.remove(anG); if (caG) micro.remove(caG);
   const ch = CHEM[bs.chem];
   const a = buildElectrode(ch.an === 'spinel' ? 'spinel' : 'graphite', AN[0], AN[1], ch.an === 'spinel' ? '#e8590c' : COL.graphite);
-  const c = buildElectrode(ch.ca, CA[0], CA[1], ch.ca === 'olivine' ? '#2f9e44' : ch.col);
+  const c = buildElectrode(ch.ca, CA[0], CA[1], ch.ca === 'olivine' ? '#2f9e44' : ch.an === 'spinel' ? '#3b5bdb' : ch.col);
   anG = a.G; caG = c.G; micro.add(anG, caG); anSites = a.sites; caSites = c.sites;
   sei.visible = ch.an !== 'spinel';
   placeIons();
 }
 // 鋰離子：24 個，SOC = 位於負極的比例
-const NION = 24, ionGeo = new THREE.SphereGeometry(0.045, 14, 10), ionMat = new THREE.MeshBasicMaterial({ color: COL.li });
+const NION = 24, ionGeo = new THREE.SphereGeometry(0.045, 14, 10), ionMat = new THREE.MeshStandardMaterial({ color: COL.li, emissive: COL.li, emissiveIntensity: 0.45, roughness: 0.6 });
 const ions = Array.from({ length: NION }, () => { const m = new THREE.Mesh(ionGeo, ionMat); m.add(new THREE.Mesh(ionGeo, outlineMat)); micro.add(m); return { m, side: 'an', site: 0, fly: null }; });
 function placeIons() {
   const nA = Math.round(bs.soc * NION);
@@ -179,7 +181,7 @@ function placeIons() {
   ions.forEach((o, k) => { o.fly = null; if (k < nA) { o.side = 'an'; o.site = aFree.splice(Math.floor(Math.random() * aFree.length), 1)[0]; o.m.position.copy(anSites[o.site]); }
     else { o.side = 'ca'; o.site = cFree.splice(Math.floor(Math.random() * cFree.length), 1)[0]; o.m.position.copy(caSites[o.site]); } });
 }
-const elecGeo = new THREE.SphereGeometry(0.026, 10, 8), elecMat = new THREE.MeshBasicMaterial({ color: COL.e });
+const elecGeo = new THREE.SphereGeometry(0.026, 10, 8), elecMat = new THREE.MeshStandardMaterial({ color: COL.e, emissive: COL.e, emissiveIntensity: 0.45, roughness: 0.6 });
 const elecs = []; // 正在導線中的電子
 function spawnElectron(dir) { const m = new THREE.Mesh(elecGeo, elecMat); m.add(new THREE.Mesh(elecGeo, outlineMat)); micro.add(m); elecs.push({ m, t: dir > 0 ? 0 : 1, dir }); }
 function occupied(side) { const s = new Set(); ions.forEach(o => { if (o.side === side && !o.fly) s.add(o.site); if (o.fly && o.fly.to === side) s.add(o.fly.site); }); return s; }
@@ -282,53 +284,70 @@ function ccCv(Crate, chem) {
 const REFS = refs(['Battery University, “BU-205: Types of Lithium-ion” 與 “BU-216: Summary Table of Lithium-based Batteries.”', 'J. B. Goodenough, K.-S. Park, “The Li-Ion Rechargeable Battery: A Perspective,” <i>J. Am. Chem. Soc.</i> 135(4), 2013.', 'M. S. Whittingham, “Lithium Batteries and Cathode Materials,” <i>Chem. Rev.</i> 104(10), 2004.']);
 const GR = ['R<sub>cell</sub>', `一片電芯的內阻（Ω）：${CELL.R * 1000} mΩ，含導線與接頭的分攤（估計值）。`];
 const STEPS = [
-  { t: '一包六片', html: () => step({
-    p: ['把電池的外皮剪開，裡面是六片扁扁的電芯，一片接一片疊著。標籤上的 6S 就是六片串聯。每片平常 3.7 V，加起來 22.2 V，充飽是 25.2 V。',
-      '電池有兩組線。粗的紅黑線負責供電，旁邊那排細線接到每一片電芯，叫<b>平衡線</b>。串在一起的電芯，只要一片先放光就會受傷，充電器靠這排細線逐片檢查電壓。'],
-    out: res([['r-vnom', '標稱電壓'], ['r-e', '裝了多少能量']]),
+  { t: '一包六片串聯', html: () => step3({
+    take: '電池裡是六片電芯串聯。每多串一片，電壓就增加 3.7 V，六片合計 22.2 V。',
+    p: `外皮剪開後，看得到六片扁平的${P('cells', '電芯', '#9aa6b4')}疊在一起，用${P('tabs', '極耳', '#d9894a')}一片接一片。粗的${P('lead', '紅黑電源線', '#d6322a')}負責供電，${P('bal', '平衡線', '#c9b98a')}（balance lead）接到每一片，讓充電器逐片檢查。${P('probe', '紅探針', '#d6322a')}可以量不同的位置。`,
+    todo: [{ do: '紅探針往下移一格', see: '少串一片，電壓從 22.2 V 降到 18.5 V。' }, { do: '移到第 1 片', see: '只量到一片的電壓，3.7 V。' }, { do: '抓住黑色外皮，往左拔', see: '六片完整露出來。標籤上的 6S 就是六片串聯。' }],
+    act: ctl('b-node', '紅探針接到第幾片', 0, 6, 1), out: res([['r-node', '量到的電壓'], ['r-e', '整包的能量']]),
+    why: ['為什麼要串這麼多片', '功率等於電壓乘電流。馬達需要的功率固定，電壓越高，電流就越小，電線和電子調速器的發熱跟著減少。串聯之後，每一片流過同樣的電流，但是容量總有一點差異，最弱的一片會最先放光。過度放電會損壞電芯，所以充電時要靠平衡線把六片調到一樣。'],
     calc: fx('V = S · V<sub>cell</sub>，E = V · Q', 'c-pack') + res([['r-vfull', '充飽電壓'], ['r-ch', '懸停電流（全機）'], ['r-chc', '懸停 C 率'], ['r-cf', '滿油門電流（全機）']]) + gloss([['S／P', '串聯片數／並聯組數。6S1P 是六片串聯、沒有並聯。'], ['Q', `容量，${PB.mah / 1000} Ah。`], ['E', '能量（Wh）。'], ['C 率', '電流 ÷ 容量；1C 是一小時剛好放完的電流。']]),
     notes: list(['電流讀的是無人機頁目前的槳、馬達與電池設定，兩頁同步。', '並聯（P）不會提高電壓，只增加容量和能給的電流。']), src: REFS }) },
-  { t: '電芯裡的疊層', html: () => step({
-    p: ['把一片電芯攤開，裡面是一疊很薄的箔。銅箔兩面塗石墨，當負極；鋁箔兩面塗金屬氧化物，當正極。每一種箔都留一小塊沒塗，伸出來焊在一起，就是外面看到的兩片極耳。',
-      '兩極中間夾著一張白色薄膜，叫<b>隔離膜</b>（separator）。它的孔小到眼睛看不見，離子過得去，兩邊的塗層卻碰不到。整疊泡在電解液裡，外面再用鋁箔袋封起來。'],
+  { t: '電芯裡的疊層', html: () => step3({
+    take: '電芯是很多層薄片疊成的。正極和負極面對面，中間一定要有隔離膜，才不會短路。',
+    p: `${P('neg', '負極', '#495057')}是塗了石墨的銅箔，${P('pos', '正極', '#3b5bdb')}是塗了金屬氧化物的鋁箔。中間白色的${P('sepl', '隔離膜', '#b9c1ca')}（separator）有極小的孔，離子能通過，兩邊的塗層碰不到。整疊泡在電解液裡，用${P('bag', '鋁箔袋', '#aab4bf')}封起來。`,
+    todo: [{ do: '抓住最上面的極片往下壓到底', see: '疊緊以後還是分得開，隔離膜夾在中間。' }, { do: '抓住白色的隔離膜往外抽', see: '正負極直接碰在一起，整疊短路，發熱變紅。' }],
+    act: ctl('b-sp', '疊層的間距', 36, 100, 1) + ctl('b-sep', '抽出隔離膜', 0, 0.78, 0.01),
+    why: ['為什麼要做得又薄又多層', '離子只能從兩極面對面的地方通過。面積越大，同一時間通過的離子越多，電池就能提供越大的電流。每一層做薄，離子走的距離短，阻力也小。同樣的厚度裡疊進十幾到二十幾層，面積就大得多。圖中只畫三組，厚度也放大了。'],
     notes: '<table class="steps"><tr><th>部件</th><th>材料</th><th>做什麼</th></tr><tr><td>負極</td><td>銅箔＋石墨</td><td>充電時裝鋰</td></tr><tr><td>正極</td><td>鋁箔＋金屬氧化物</td><td>放電時收鋰，決定電壓</td></tr><tr><td>隔離膜</td><td>多孔塑膠膜</td><td>擋電子、讓離子過</td></tr><tr><td>電解液</td><td>鋰鹽溶在有機溶劑</td><td>載著鋰離子來回</td></tr><tr><td>外袋</td><td>鋁塑膜</td><td>擋水氣</td></tr></table>' + list(['箔很薄、疊很多層，兩極面對面的面積才大，才給得出大電流。', '圖中只畫三組，厚度也放大了。實際一片電芯有十幾到二十幾層。']), src: REFS }) },
-  { t: '放電', micro: true, mode: 'dis', html: () => step({
-    p: ['馬達一轉，鋰離子（紫色）就從左邊的石墨跑出來，穿過隔離膜，鑽進右邊的氧化物。電子（黃色）過不了那張膜，只好走外面的電線繞過去，路上順便推動馬達。',
-      `拉動電流，看粒子跑多快。電池常用 C 來講電流，1C 是一小時剛好放完，這顆電池的 1C 是 ${PB.mah / 1000} A。石墨裡的鋰快搬光時，電壓往下掉，電芯就沒電了。`],
-    act: `<div class="ctl-row"><button type="button" class="tool-btn" id="b-pause" aria-pressed="${bs.paused}">${bs.paused ? '播放' : '暫停'}</button><button type="button" class="tool-btn" id="b-refill">重新充滿</button></div>` + ctl('b-C', '放電電流', 0.2, 10, 0.1),
-    out: res([['r-soc', '剩餘電量'], ['r-tleft', '剩餘時間']]),
-    calc: fx('負極：LiC₆ → C₆ + Li⁺ + e⁻', 'c-an') + fx('正極：Li<sub>1−x</sub>MO₂ + x Li⁺ + x e⁻ → LiMO₂', 'c-ca') + res([['r-v', '端電壓'], ['r-i', '電流']]) + gloss([['M', '過渡金屬，NMC 是鎳、錳、鈷。'], ['嵌入', '鋰擠進材料的層與層之間（intercalation），骨架大致不變，所以能反覆充放。']]),
+  { t: '放電', micro: true, mode: 'dis', html: () => step3({
+    take: '放電時，鋰離子在電池內部移動，電子走外面的電線。兩條路要同時通，電流才會持續。',
+    p: `${P('li', '鋰離子', '#7048e8')}離開左邊的${P('an', '石墨負極', '#495057')}，穿過${P('sep', '隔離膜', '#b9c1ca')}，進入右邊的${P('ca', '正極', '#3b5bdb')}。${P('el', '電子', '#fab005')}過不了隔離膜，只能繞外面的電線，途中推動${P('load', '馬達', '#59626e')}。電流用 C 表示，1C 是一小時剛好放完，這顆是 ${PB.mah / 1000} A。`,
+    todo: [{ do: '放電電流加到 5C', see: '粒子跑得更快，充飽只能用 12 分鐘，原本是 30 分鐘。' }, { do: '加到 10C，等電量降到 12%', see: '端電壓從 4.0 V 降到約 3.3 V。' }, { do: '把馬達往下拔', see: '電線斷開，電子停住，離子也跟著停住。' }],
+    act: ctl('b-C', '放電電流', 0.2, 10, 0.1) + `<div class="ctl-row"><button type="button" class="tool-btn" id="b-pause" aria-pressed="${bs.paused}">${bs.paused ? '播放' : '暫停'}</button><button type="button" class="tool-btn" id="b-refill">重新充滿</button></div>`,
+    out: res([['r-soc', '剩餘電量'], ['r-v', '端電壓'], ['r-tleft', '剩餘時間']]),
+    why: ['電線斷了，離子為什麼也停', '鋰離子帶正電，電子帶負電。離子每過去一個，就要有一個電子從外面趕到正極，兩邊的電荷才平衡。電線一斷，正極聚集多出來的正電，把後面的離子推回去，反應馬上停下。因此開關只要切斷外面的電線，就能控制整顆電池。'],
+    calc: fx('負極：LiC₆ → C₆ + Li⁺ + e⁻', 'c-an') + fx('正極：Li<sub>1−x</sub>MO₂ + x Li⁺ + x e⁻ → LiMO₂', 'c-ca') + res([['r-i', '電流']]) + gloss([['M', '過渡金屬，NMC 是鎳、錳、鈷。'], ['嵌入', '鋰擠進材料的層與層之間（intercalation），骨架大致不變，所以能反覆充放。']]),
     notes: list(['負極表面那層灰色薄膜叫 SEI，第一次充電時長出來，擋住電解液繼續反應。', '電流的方向照慣例和電子相反。', '動畫放慢了很多，剩餘電量用 24 顆離子的位置算。']), src: REFS }) },
-  { t: '充電', micro: true, mode: 'ch', html: () => step({
-    p: ['充電器把電子推回左邊，鋰離子跟著回到石墨裡。前半段電流固定，電壓慢慢爬。碰到 4.2 V 之後改成守住電壓，電流自己慢慢變小，直到充滿。',
-      '把電流調大，前段會變短，後半段還是得慢慢等，所以總時間省得有限。充太快，鋰來不及鑽進石墨，會堆在表面長成細刺，刺破隔離膜就可能起火。LiPo 一般用 1C 充。'],
+  { t: '充電', micro: true, mode: 'ch', html: () => step3({
+    take: '充電把鋰離子推回石墨。電流太大時，鋰來不及鑽進去，會在表面長成細刺，造成短路。',
+    p: `${P('chg', '充電器', '#2b8a3e')}把${P('el', '電子', '#fab005')}推回左邊，${P('li', '鋰離子', '#7048e8')}跟著回到${P('an', '石墨', '#495057')}的層間。前段固定電流，電壓慢慢上升；到了 4.2 V 改成固定電壓，電流自己變小，直到充滿。${P('dial', '旋鈕', '#d9480f')}可以調電流。`,
+    todo: [{ do: '充電電流降到 0.5C', see: '充滿的時間從 67 分鐘增加到 125 分鐘。' }, { do: '加到 3C，等幾秒', see: '只縮短到 31 分鐘，鋰刺（紫色）刺到隔離膜，短路發熱。' }, { do: '把充電器往下拔', see: '沒有外力推動，鋰離子停住。' }],
     act: ctl('b-Cch', '充電電流', 0.2, 3, 0.1),
-    out: chart('cv-cccv', 170, '充電時的電壓與電流') + legend([['#d9480f', '電壓'], ['#3b8fd6', '電流']]),
-    calc: fx(`前段：I = ${T('b-Cch', 'C 率', '調整充電電流')} × Q；後段：I = (4.2 − OCV) ÷ R<sub>eq</sub>`, 'c-cc') + res([['r-tcc', '定電流階段'], ['r-ttot', '充滿總時間'], ['r-scc', '前段結束時的電量'], ['r-ich', '充電電流']]) + gloss([['OCV', '沒有電流時的電壓（open-circuit voltage，V）。'], ['R<sub>eq</sub>', `等效阻抗，${CELL.Rch * 1000} mΩ（估計值）。`]]),
+    out: res([['r-ttot', '充滿總時間'], ['r-tcc', '固定電流的時間']]) + chart('cv-cccv', 140, '充電時的電壓與電流') + legend([['#d9480f', '電壓'], ['#3b8fd6', '電流']]),
+    why: ['為什麼後段要慢慢充', '石墨快裝滿時，空位變少，鋰離子要花更多時間才找得到位置。這時候還用大電流，擠不進去的鋰就變成金屬堆在表面。固定在 4.2 V，電流會隨著空位減少自動變小，剛好配合石墨吸收的速度。LiPo 一般用 1C 充電，低於 0 °C 不要充。鋰刺生長的速度是示意。'],
+    calc: fx(`前段：I = ${T('b-Cch', 'C 率', '調整充電電流')} × Q；後段：I = (4.2 − OCV) ÷ R<sub>eq</sub>`, 'c-cc') + res([['r-scc', '前段結束時的電量'], ['r-ich', '充電電流']]) + gloss([['OCV', '沒有電流時的電壓（open-circuit voltage，V）。'], ['R<sub>eq</sub>', `等效阻抗，${CELL.Rch * 1000} mΩ（估計值）。`]]),
     notes: list(['這種充法叫 CC-CV（定電流、定電壓）。電流降到 0.05C 就停。', '天冷時更容易析出鋰，低於 0 °C 不要充電。', '電池標籤有寫更高的充電倍率時，才可以加快。']), src: REFS }) },
-  { t: '電壓與剩餘電量', micro: true, mode: 'dis', html: () => step({
-    p: ['灰色虛線是沒接東西時的電壓。剛充飽掉得快，中間有一大段很平，快沒電時又突然往下墜。飛手通常留兩成電就降落，免得掉進最後那段陡坡。',
-      '把電流拉大，整條橘線往下壓，也比較早碰到 3.0 V 的底線。飛控如果只看電壓，猛推油門時會誤以為快沒電，所以還要把電流一起算進去。'],
-    act: ctl('b-C2', '放電電流', 0.2, 10, 0.1),
-    out: chart('cv-dis', 180, '放電曲線') + legend([['#9aa6b4', '沒接東西時', 1], ['#d9480f', '放電時'], ['#ff7a1a', '現在']]),
+  { t: '電壓與剩餘電量', micro: true, mode: 'dis', html: () => step3({
+    take: '電壓會隨電量下降，也會被電流拉低。只看電壓猜電量，加油門時就會誤判。',
+    p: `灰色虛線是沒接東西時的電壓。剛充飽和快沒電時下降得快，中間一大段很平。${P('an', '負極', '#495057')}裡的${P('li', '鋰離子', '#7048e8')}越少，電量越低；左右拖動${P('ca', '電極', '#3b5bdb')}可以直接改變電量，${P('dial', '旋鈕', '#d9480f')}調整電流。`,
+    todo: [{ do: '放電電流拉到 10C', see: '橘線整條下降，內阻吃掉 0.2 V，電量沒有變。' }, { do: '電量降到 10% 以下', see: '進入最後的陡坡，每片低於 3.3 V，很快碰到 3.0 V 的底線。' }, { do: '放電電流回到 1C', see: '壓降只剩 0.02 V，兩條線幾乎重疊。' }],
+    act: ctl('b-C2', '放電電流', 0.2, 10, 0.1) + ctl('b-soc', '剩餘電量', 0, 100, 1),
+    out: chart('cv-dis', 160, '放電曲線') + legend([['#9aa6b4', '沒接東西時', 1], ['#d9480f', '放電時'], ['#ff7a1a', '現在']]),
+    why: ['為什麼要留兩成電', '過了平坦的區段，電壓會突然下降，剩下的電量撐不了多久。電流越大，橘線越低，越早碰到 3.0 V。低於 3.0 V 還一直放，負極的銅箔最後會溶解，電芯就壞了。因此飛手通常剩兩成就降落，飛控也會把電流一起算進去，不會只看電壓。'],
     calc: fx(`V = OCV − ${T('b-C2', 'I', '調整電流')} · R<sub>cell</sub>`, 'c-vdis') + res([['r-vnow', '目前單片電壓'], ['r-sag', '壓降'], ['r-usable', '到 3.0 V 前放得出'], ['r-vpk', '整包電壓']]) + gloss([GR]),
     notes: list([`飛控怎麼估剩餘電量，見<a class="lk" href="#pm" data-goto="pm:5">分電板</a>。`, '曲線只算了內阻，沒有算溫度和反應跟不上的部分，大電流時實際會更低（估計值）。']), src: REFS }) },
-  { t: '內阻與壓降', html: () => { const o = packOps(); return step({
-    p: ['油門一推到底，畫面上的電壓會立刻往下跳，放開又回來。電池自己也有一點電阻，叫<b>內阻</b>。電流大的時候，一部分電壓被它吃掉，變成熱。',
-      `拉動電流看兩條線。電流變兩倍，發熱變四倍。這台無人機滿油門約 ${fmt(o.If || 134)} A，超過電池標示的 ${CELL.Imax} A，撐幾秒可以，久了電池會發燙、鼓起來。天冷或用舊的電池，內阻變大，電壓掉得更兇。`],
+  { t: '內阻與壓降', html: () => step3({
+    take: '電池有內阻。電流加倍，電壓降加倍，發熱變成 4 倍，所以大電流最傷電池。',
+    p: `每片${P('cells', '電芯', '#9aa6b4')}都像串了一個小電阻，叫<b>內阻</b>（internal resistance）。電流經過${P('lead', '電源線', '#d6322a')}流出去時，一部分電壓在內阻上變成熱。${P('meter', '電子負載', '#d9480f')}可以調電流，螢幕顯示端電壓。`,
+    todo: [{ do: '電流加到 50 A', see: '端電壓降到 20.3 V 左右，電池發熱 90 W。' }, { do: '加倍到 100 A', see: '發熱變成 360 W，是 4 倍，電芯開始變色。' }, { do: '加到 134 A，滿油門的電流', see: '超過標示的 99 A，發熱 646 W，電芯鼓起。' }],
     act: ctl('b-I', '電池電流', 0, 220, 1),
-    out: chart('cv-sag', 160, '壓降與發熱') + legend([['#d9480f', '端電壓'], ['#3b8fd6', '發熱'], ['#9aa6b4', '懸停、滿油門', 1]]),
-    calc: fx(`V = S · (OCV − ${T('b-I', 'I', '調整電流')} · R<sub>cell</sub>)`, 'c-sag') + fx('P<sub>熱</sub> = I² · S · R<sub>cell</sub>', 'c-heat') + res([['r-vs', '端電壓（剩一半電時）'], ['r-ps', '發熱'], ['r-crate', 'C 率'], ['r-lim', '標示的最大電流'], ['r-hov', '懸停時'], ['r-full', '滿油門時']]) + gloss([GR]),
-    notes: list(['標籤上的 30C 是廠商寫的連續放電倍率，乘上容量就是最大電流。各家標法寬鬆，選的時候留點餘裕。', '內阻隨溫度降低而升高，冬天起飛前先把電池保溫。']), src: REFS }); } },
-  { t: '正極材料', micro: true, mode: 'dis', html: () => step({
-    p: ['都叫鋰電池，正極用的材料可以差很多。飛機要輕，多半用含鎳的 NMC。磷酸鋰鐵（LFP）重一點，但是耐用，也比較不容易燒起來，常用在露營電源和電動車。',
-      '切換看看右邊的骨架和下面的曲線。NMC 是一層一層的，鋰可以在平面上移動；LFP 只留一條一條的通道，曲線特別平，光看電壓很難猜還剩多少電。'],
+    out: res([['r-vs', '端電壓（剩一半電時）'], ['r-ps', '發熱']]) + chart('cv-sag', 150, '壓降與發熱') + legend([['#d9480f', '端電壓'], ['#3b8fd6', '發熱'], ['#9aa6b4', '懸停、滿油門', 1]]),
+    why: ['為什麼冬天電壓掉得更多', '離子在電解液裡移動，溫度低，移動得慢，內阻就變大。同樣的電流因此吃掉更多電壓，端電壓更早碰到底線，飛控會提前警告。電池用舊了，內阻也會上升。起飛前先把電池保溫，推油門時短時間超過標示電流還可以，持續太久會過熱。'],
+    calc: fx(`V = S · (OCV − ${T('b-I', 'I', '調整電流')} · R<sub>cell</sub>)`, 'c-sag') + fx('P<sub>熱</sub> = I² · S · R<sub>cell</sub>', 'c-heat') + res([['r-crate', 'C 率'], ['r-lim', '標示的最大電流'], ['r-hov', '懸停時'], ['r-full', '滿油門時']]) + gloss([GR]),
+    notes: list(['標籤上的 30C 是廠商寫的連續放電倍率，乘上容量就是最大電流。各家標法寬鬆，選的時候留點餘裕。', '內阻隨溫度降低而升高，冬天起飛前先把電池保溫。']), src: REFS }) },
+  { t: '正極材料', micro: true, mode: 'dis', html: () => step3({
+    take: '換正極材料，電壓、重量和壽命都會改變。沒有一種全部占優勢，要看用途選。',
+    p: `${P('ca', '右邊的正極', '#3b5bdb')}用什麼材料，就決定這顆電池的名字。NMC 是一層一層的，${P('li', '鋰離子', '#7048e8')}可以在平面上移動。LTO 比較特別，換掉的是${P('an', '左邊的負極', '#495057')}。點一下正極也可以換材料。`,
+    todo: [{ do: '材料換成 LFP', see: '正極變成一條一條的通道，曲線又低又平，充放 2,000 次以上。' }, { do: '材料換成 LTO', see: '負極換成立體的骨架，電壓剩 2.4 V，能量密度最低。' }],
     act: seg('b-chem', Object.keys(CHEM).map(k => [k, k]), bs.chem),
-    out: chart('cv-chem', 170, '各種材料的電壓曲線'),
+    out: res([['r-cn', '標稱電壓'], ['r-cw', '每公斤能量'], ['r-cc', '充放次數']]) + chart('cv-chem', 160, '各種材料的電壓曲線') + legend(Object.entries(CHEM).map(([k, c]) => [c.col, k])),
+    why: ['無人機為什麼不用 LFP', '飛機要一直撐住自己的重量，電池越重，需要的電流越大。LFP 每公斤只有 90–120 Wh，NMC 有 150–220 Wh，同樣的能量，LFP 重了一半以上，飛行時間反而變短。露營電源和電動車放在地上或由輪子支撐，重一點影響較小，壽命和安全就更重要。'],
     notes: `<div class="chem-card" id="chem-card"></div><table class="steps chem-t"><tr><th></th><th>電壓</th><th>Wh/kg</th><th>可充放次數</th></tr>${Object.entries(CHEM).map(([k, c]) => `<tr data-k="${k}"><td><b>${k}</b></td><td>${c.nom} V</td><td>${c.wh}</td><td>${c.cyc}</td></tr>`).join('')}</table>` + list(['數字是典型範圍，取自 Battery University BU-216。曲線形狀是示意（估計值）。', 'LTO 換的是負極：用鈦酸鋰代替石墨，電壓低，但很耐充放。']), src: REFS }) },
-  { t: '軟包、圓柱與方形', form: true, html: () => step({
-    p: ['同樣的材料可以裝進不同的殼。軟包只用一層鋁箔袋，省下鋼殼的重量，又能一次放出大電流，FPV 幾乎都用它，商品名叫 <b>LiPo</b>。它怕撞、怕刺，老了會鼓。',
-      '圓柱電芯把長長的極片捲起來塞進鋼殼，耐撞也好散熱，想飛久一點的機器常用。方形鋁殼單顆容量大，多半裝在電動車裡。不論哪一種，鼓起來或刺破了就別再用。'],
+  { t: '軟包、圓柱與方形', form: true, html: () => step3({
+    take: '三種外形裡面都是同樣的疊層，差別在外殼。外殼越輕，保護就越少。',
+    p: `${P('cyl', '圓柱電芯', '#2f6fbf')}把長長的${P('strip', '極片', '#495057')}捲起來，裝進鋼殼。${P('pouch', '軟包', '#9aa6b4')}只用一層鋁箔袋，重量最輕，FPV 用的 LiPo 就是這種。${P('prism', '方形電芯', '#8f98a3')}用鋁殼，單顆容量大，多半裝在電動車裡。`,
+    todo: [{ do: '抓住圓柱剖口的極片往左拉', see: '拉出一條長帶，由四層疊在一起。' }, { do: '抓住方形的上蓋往上提', see: '極片是一片一片疊的，和軟包一樣。' }, { do: '把鐵釘往下壓，刺進軟包', see: '正負極被刺穿短路，袋子發熱、鼓起、冒煙。' }],
+    why: ['刺破為什麼會燒起來', '鐵釘同時碰到正極和負極，電流全部集中在刺穿的地方，溫度快速上升。溫度一高，電解液和正極開始分解，放出更多熱和氣體，反應又更快。這種停不下來的升溫叫熱失控（thermal runaway）。鼓起、摔凹或刺破的電池都不要再用。'],
     notes: '<table class="steps"><tr><th>外形</th><th>外殼</th><th>特點</th></tr><tr><td>軟包</td><td>鋁塑膜</td><td>輕、放電倍率高；易鼓脹</td></tr><tr><td>圓柱（18650、21700）</td><td>鋼殼</td><td>堅固、散熱均勻；排在一起有空隙</td></tr><tr><td>方形</td><td>鋁殼</td><td>不浪費空間、單顆容量大</td></tr></table>' + list(['要放一陣子不用，充到每片約 3.8 V 再收。', '過充、短路或刺破時，內部發熱會讓反應更快，一路升溫到起火，叫熱失控（thermal runaway）。', '21700 指直徑 21 mm、長 70 mm。']) + '<table class="steps"><tr><th>不是鋰的電池</th><th>單芯電壓</th><th>Wh/kg（估計值）</th></tr><tr><td>鉛酸</td><td>2.0 V</td><td>30–50</td></tr><tr><td>鎳氫</td><td>1.2 V</td><td>60–120</td></tr></table>', src: REFS }) },
 ];
 
@@ -375,15 +394,17 @@ function render() {
   segBind('b-chem', bs, 'chem', () => { rebuild(); update(); }, false);
   const pb = q('b-pause'); if (pb) pb.addEventListener('click', e => { bs.paused = !bs.paused; e.currentTarget.setAttribute('aria-pressed', bs.paused); e.currentTarget.textContent = bs.paused ? '播放' : '暫停'; });
   const rf = q('b-refill'); if (rf) rf.addEventListener('click', () => { bs.soc = 1; bs.mode = 'dis'; placeIons(); clearElecs(); update(); });
-  bindTerms(); info.scrollTop = 0; update();
+  const hb = (id, get, set) => { const e = q(id); if (e) { e.value = get(); e.addEventListener('input', () => { set(+e.value); update(); }); } }, H = HD && HD.H;
+  if (H) { hb('b-node', () => H.node, v => { H.node = v; }); hb('b-sp', () => H.sp * 100, v => { H.sp = v / 100; }); hb('b-sep', () => H.sep, v => { H.sep = v; }); } hb('b-soc', () => bs.soc * 100, v => setSoc(v / 100));
+  if (GD) GD.reset(); bindTerms(); info.scrollTop = 0; update();
 }
 function resync() { for (const [id, key] of [['b-C', 'C'], ['b-C2', 'C'], ['b-Cch', 'Cch'], ['b-I', 'I']]) { const e = q(id); if (e) e.value = bs[key]; } const e = q('b-chem'); if (e) e.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === bs.chem)); update(); }
 function clearElecs() { elecs.forEach(e => micro.remove(e.m)); elecs.length = 0; }
 function go(k) {
   bs.step = Math.max(0, Math.min(STEPS.length - 1, k)); const S = STEPS[bs.step];
   if (S.mode) { bs.mode = S.mode; if (S.mode === 'ch' && bs.soc > 0.6) { bs.soc = 0.15; placeIons(); clearElecs(); } if (S.mode === 'dis' && bs.soc < 0.3) { bs.soc = 1; placeIons(); clearElecs(); } }
-  if (bs.step === 5) { const o = packOps(); if (o.Ih) bs.I = Math.round(o.Ih); }
-  render(); if (HD) HD.reset(); { const s = SHOT[bs.step]; lamp.fit(s.t, s.r); } goShot();
+  if (bs.step === 5) { const o = packOps(); if (o.Ih) bs.I = Math.round(o.Ih); } if ([2, 4].includes(bs.step)) bs.C = 2; if (bs.step === 3) bs.Cch = 1; if (bs.step === 6) { bs.chem = 'NMC'; bs.C = 2; rebuild(); }
+  if (HD) HD.reset(); render(); { const s = SHOT[bs.step]; lamp.fit(s.t, s.r); } goShot();
 }
 
 function update() {
@@ -398,6 +419,7 @@ function update() {
   put('r-soc', Math.round(bs.soc * 100) + '%'); put('r-v', fmt(V, 2) + ' V'); put('r-i', fmt(I, 1) + ' A'); put('r-tleft', bs.soc > 0 ? fmt(bs.soc * Q / I * 60, 1) + ' 分鐘' : '—');
   put('c-an', bs.mode === 'dis' ? '鋰離子由負極脫出（deintercalation）' : '充電時反應反向');
   put('c-ca', `本例 M = Ni、Mn、Co；OCV ${fmt(ocv, 2)} V − ${fmt(I, 1)} A × ${CELL.R * 1000} mΩ = <b>${fmt(ocv - I * CELL.R, 2)} V</b>`);
+  if (HD) { const H = HD.H; put('r-node', fmt(H.node * 3.7, 1) + ' V'); put('o-b-node', H.node ? `第 ${H.node} 片` : '最下面'); put('o-b-sp', fmt(H.sp * 100) + '%'); put('o-b-sep', fmt(H.sep / 0.78 * 100) + '%'); } put('o-b-soc', Math.round(bs.soc * 100) + '%'); put('r-v5', fmt(6 * V, 1) + ' V');
   // CC-CV
   put('o-b-Cch', fmt(bs.Cch, 1) + 'C · ' + fmt(bs.Cch * Q, 1) + ' A');
   const cv1 = q('cv-cccv');
@@ -429,6 +451,7 @@ function update() {
       plot(cv3, S2, { x0: 0, x1: 220, y0: 14, y1: 23, y2: [0, 220 * 220 * R], fy: v => v + ' V', fy2: v => fmt(v) + ' W', xl: '電池組電流 0 – 220 A（SOC 50%）', L: 34, R: 42 }); } }
   // 種類
   if (q('chem-card')) { const c = CHEM[ch];
+    put('r-cn', c.nom + ' V'); put('r-cw', c.wh + ' Wh'); put('r-cc', /以上/.test(c.cyc) ? c.cyc.replace(' 以上', ' 次以上') : c.cyc + ' 次');
     put('chem-card', `<b>${c.n}</b>　<span class="small">${c.f}</span><br><span class="small">結構：${{ layered: '層狀（二維擴散）', olivine: '橄欖石（一維通道）' }[c.ca]}${c.an === 'spinel' ? '；負極為尖晶石鈦酸鋰（三維），不形成 SEI、不易析鋰' : '；負極為石墨'}　·　用途：${c.use}</span>`);
     info.querySelectorAll('.chem-t tr[data-k]').forEach(r => r.classList.toggle('on', r.dataset.k === ch));
     const cv4 = q('cv-chem'); if (cv4.offsetParent) plot(cv4, Object.entries(CHEM).map(([k, c]) => ({ pts: c.ocv.map((v, i) => [100 - i * 10, v]), c: c.col, w: k === ch ? 3 : 1.2, dash: k === ch ? [] : [3, 3] }))
@@ -439,9 +462,10 @@ function update() {
 // ---------- 每格動畫 ----------
 let spawnAcc = 0, uiT = 0;
 const sepHot = u => { tint(sep.material, new THREE.Color(COL.sep).lerp(new THREE.Color('#ff2a00'), u)); };
-const HD = batteryHand({ renderer, scene, camera, active, reduce: reduceMotion, kit, bs, CELL, resync, volts: open => { const o = ocvOf(bs.chem, bs.soc), Q = PB.mah / 1000; return open ? o : bs.mode === 'dis' ? o - bs.C * Q * CELL.R : Math.min(CHEM[bs.chem].ocv[10], o + bs.Cch * Q * CELL.Rch); },
+const HD = batteryHand({ renderer, scene, camera, active, reduce: reduceMotion, kit, bs, CELL, resync, oc50: ocvOf('NMC', 0.5), volts: open => { const o = ocvOf(bs.chem, bs.soc), Q = PB.mah / 1000; return open ? o : bs.mode === 'dis' ? o - bs.C * Q * CELL.R : Math.min(CHEM[bs.chem].ocv[10], o + bs.Cch * Q * CELL.Rch); },
   nextChem: () => { const K = Object.keys(CHEM); bs.chem = K[(K.indexOf(bs.chem) + 1) % K.length]; rebuild(); resync(); },
   W: { PX, XE, yOf, pack, skin: skins, cells, leads, layers, LAY, LX, LY, MX, micro, load, charger, electrodes: () => [anG, caG], setSoc, sepHot, cell, pouch, prism, strip, stack, unroll } });
+let GD = null;
 function tick(dt) {
   const S = STEPS[bs.step], slow = reduceMotion ? 0.3 : 1;
   const showMicro = !!S.micro;
@@ -474,6 +498,35 @@ function tick(dt) {
   if ((uiT += dt) > 0.15) { uiT = 0; if (showMicro) update(); }
 }
 
+// ---------- 說明欄：零件、即時結果句、打勾 ----------
+function syncUi() { const H = HD.H; if (bs.step === 0 && syncUi.n !== H.node) { syncUi.n = H.node; update(); } if (bs.step === 1 && syncUi.s !== H.sp + H.sep) { syncUi.s = H.sp + H.sep; update(); } live(info, 'b-node', H.node); live(info, 'b-sp', Math.round(H.sp * 100)); live(info, 'b-sep', +H.sep.toFixed(2)); live(info, 'b-soc', Math.round(bs.soc * 100)); }
+const lay = (k, i) => LAY.filter(l => l.kind === k).map(l => i == null ? l.g : l.ms[i]);
+const near = (a, b, e) => Math.abs(a - b) <= e, amp = () => bs.C * PB.mah / 1000;
+GD = guide({ info, step: () => bs.step,
+  find: id => ({ cells, skin: skins, tabs: FP.tabs, bal: [balance], lead: [FP.red, FP.blk], xt: FP.xt, neg: lay('neg'), pos: lay('pos'), sepl: lay('sep'), bag: lay('bag'), cuF: lay('neg', 0), alF: lay('pos', 0),
+    an: [anG], ca: [caG], sep: [sep], li: ions.map(o => o.m), el: elecs.map(e => e.m), load: [load], chg: [charger], cyl: [cell], pouch: [pouch], prism: [prism], strip: [strip], stack: [stack] })[id] || HD.find(id),
+  say: [
+    () => { const n = HD.H.node; return n ? `黑探針接在最下面，紅探針接到第 ${n} 片，中間串了 ${n} 片，量到 <b>${fmt(n * 3.7, 1)} V</b>。` : '兩根探針接在同一點，量到 <b>0 V</b>。'; },
+    () => { const H = HD.H; return H.sep > 0.25 ? '隔離膜抽走了，正負極直接接觸，<b>短路發熱</b>。' : H.sp < 0.5 ? '疊緊了。隔離膜夾在每一對正負極中間，兩邊沒有碰到。' : '現在是攤開的樣子，每一層的厚度都放大了。'; },
+    () => HD.H.open > 0.05 ? '電路斷開。電子過不去，<b>鋰離子也跟著停下</b>。' : `放電 ${fmt(amp(), 1)} A，剩 <b>${Math.round(bs.soc * 100)}%</b>，端電壓 ${fmt(ocvOf(bs.chem, bs.soc) - amp() * CELL.R, 2)} V。`,
+    () => HD.H.open > 0.05 ? '充電器拔掉了，鋰離子停在原地。' : HD.H.short ? '鋰刺碰到對面，<b>電芯內部短路</b>，隔離膜正在發熱。' : HD.H.den > 0.02 ? '鋰離子來不及鑽進石墨，<b>正在表面長成細刺</b>。' : `用 ${fmt(bs.Cch * PB.mah / 1000, 1)} A 充電，鋰離子順利鑽進石墨，已經充到 ${Math.round(bs.soc * 100)}%。`,
+    () => { const v = ocvOf(bs.chem, bs.soc), d = amp() * CELL.R; return `沒接東西時 ${fmt(v, 2)} V，內阻吃掉 ${fmt(d, 2)} V，每片剩 <b>${fmt(v - d, 2)} V</b>。`; },
+    () => { const p = bs.I ** 2 * 6 * CELL.R; return bs.I > CELL.Imax ? `<b>超過標示的 ${CELL.Imax} A</b>，${fmt(p)} W 的熱來不及散掉，電芯開始鼓起。` : `內阻吃掉 ${fmt(bs.I * 6 * CELL.R, 1)} V，電池本身發熱 <b>${fmt(p)} W</b>。`; },
+    () => ({ LCO: '鈷用得多，價格高，現在多半被 NMC 取代。', NMC: '能量密度高，容易燒起來，充放次數中等。', NCA: '能量密度最高，充放次數較少。', LFP: '電壓低、比較重，但是耐用，也<b>不容易燒起來</b>。', LTO: '負極換成鈦酸鋰，<b>電壓只剩 2.4 V</b>，充放次數最多。' })[bs.chem],
+    () => { const H = HD.H; return H.burn > 0.25 ? '軟包裡面短路，溫度越升越高，<b>袋子鼓起並冒煙</b>。' : H.lift > 0.3 ? '方形電芯的極片是一整疊，連著上蓋。' : H.roll > 0.4 ? '圓柱電芯的極片是一條長帶，捲了很多圈。' : '三種外形裝的是同樣的四層：負極、隔離膜、正極、隔離膜。'; },
+  ],
+  done: [
+    () => [HD.H.node === 5, HD.H.node === 1, HD.H.wrap > 0.45],
+    () => [HD.H.sp <= 0.45, HD.H.sep > 0.25 && HD.H.hot > 0.4],
+    () => [near(bs.C, 5, 0.2), bs.C >= 9.5 && bs.soc <= 0.12, HD.H.open > 0.05],
+    () => [near(bs.Cch, 0.5, 0.05), bs.Cch >= 2.9 && HD.H.short > 0.5, HD.H.open > 0.05],
+    () => [bs.C >= 9.8, bs.soc <= 0.1 && bs.C >= 9.8, near(bs.C, 1, 0.15)],
+    () => [near(bs.I, 50, 1), near(bs.I, 100, 1), near(bs.I, 134, 3) && HD.H.puff > 0.1],
+    () => [bs.chem === 'LFP', bs.chem === 'LTO'],
+    () => [HD.H.roll > 0.4, HD.H.lift > 0.3, HD.H.burn > 0.3],
+  ] });
+go(bs.step);
+
 // ---------- 重設視角、切換、迴圈 ----------
 const tools = document.createElement('div'); tools.className = 'stage-tools mtools';
 const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'tool-btn'; rb.textContent = '重設視角';
@@ -487,14 +540,14 @@ function takeLink() {
 }
 addEventListener('hashchange', () => setTimeout(takeLink, 0));
 rebuild(); render(); goShot(true); takeLink();
-window.BATTERY_LAB = { bs, HD, renderer };   // 測試用
+window.BATTERY_LAB = { bs, HD, renderer, camera, skins, load, charger, strip, stack };   // 測試用
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
   if (document.hidden || !active()) return;
   const dark = document.documentElement.dataset.mode === 'dark';
   renderer.setClearColor(dark ? 0x161b22 : 0xffffff, 1);
-  tick(dt); HD.tick(dt);
+  tick(dt); HD.tick(dt); syncUi(); GD.tick(dt);
   if (tween) { tween.k = Math.min(1, tween.k + dt / 0.9); const e = 1 - Math.pow(1 - tween.k, 3);
     camera.position.lerpVectors(tween.p0, tween.p, e); controls.target.lerpVectors(tween.t0, tween.t, e); if (tween.k >= 1) tween = null; }
   controls.update(); renderer.render(scene, camera); drawLabels(LABELS[bs.step]());

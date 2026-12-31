@@ -1,7 +1,7 @@
 // 原理圖鑑｜電子調速器頁的手：1 拔電池插頭  2 按開關（同一組上下都開＝短路）  3、4、5、8 推桿  4 按住馬達加負載  5 晃訊號線  6 按處理器或對調馬達線  7 掀飛控、燒掉一顆開關
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1480';
-import { grabLab, proxy } from './grab-lab.js?v=1480';
+import * as PG from './part-geo.js?v=1490';
+import { grabLab, proxy } from './grab-lab.js?v=1490';
 const V = (...p) => new THREE.Vector3(...p), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), X1 = V(1, 0, 0), Y1 = V(0, 1, 0), TAU = Math.PI * 2;
 const FADE = { 2: { at: [0.62, -0.1, 0.62], key: 'duty', a: 0, b: 100, st: 1 }, 3: { at: [1.02, -0.1, 0.66], key: 'beta', a: 0, b: 30, st: 1 }, 4: { at: [-0.75, -0.1, 0.92], key: 'thr', a: 0, b: 100, st: 1 }, 7: { at: [0, -0.1, 0.54], key: 'I', a: 0, b: 60, st: 0.5 } }, L = 0.86;
 export function escHand({ renderer, scene, camera, active, reduce, es, W, plastic, M, resync, ROWS, PE }) {
@@ -29,7 +29,7 @@ export function escHand({ renderer, scene, camera, active, reduce, es, W, plasti
   G.add({ on: () => es.step === 6 && stk(), kind: 'press', objs: () => fets4.map(f => f.mesh), at: () => V(), start: () => { H.burn = H.burn ? null : 'stack'; } });
   G.add({ on: () => es.step === 6 && !stk(), kind: 'press', objs: () => fets.flat().map(f => f.mesh), at: () => V(), start: () => { H.burn = H.burn ? null : 'single'; } });
   const smoke = Array.from({ length: 14 }, (_, i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), new THREE.MeshBasicMaterial({ color: '#7d858e', transparent: true, opacity: 0, depthWrite: false })); m.raycast = () => {}; m.visible = false; m.userData.t = i / 14; scene.add(m); return m; });
-  return { H, reset() { Object.assign(H, { plug: 0, snap: 0, short: null, goal: null, load: 0, held: false, turn: false, noise: 0, swap: 1, lift: 0, burn: null, burnT: 0, over: 0, stall: 0 }); W.ribbon(0); G.reset(); },
+  return { H, short(p) { H.hp = H.lp = p; H.short = p; H.goal = null; es.paused = true; W.pauseBtn(); }, reset() { Object.assign(H, { plug: 0, snap: 0, short: null, hp: 0, lp: 2, goal: null, load: 0, held: false, turn: false, noise: 0, swap: 1, lift: 0, burn: null, burnT: 0, over: 0, stall: 0 }); W.ribbon(0); G.reset(); },
     tick(dt) { const f = F(), go = (a, b, r) => a + clamp(b - a, -r * dt, r * dt); fd.visible = !!f; if (f) { fd.position.set(...f.at); kn.position.x = ((es[f.key] - f.a) / (f.b - f.a) - 0.5) * L; }
       if (!G.dragging) H.plug = go(H.plug, H.snap, 1.6); plug.position.x = -H.plug; plug.visible = es.step === 0;
       H.load = go(H.load, H.held ? 1 : 0, 3); H.noise = Math.max(0, H.noise - dt * 0.9); H.stall = H.held && es.beta > 18 ? Math.min(1, H.stall + dt * 1.6) : Math.max(0, H.stall - dt * 2);

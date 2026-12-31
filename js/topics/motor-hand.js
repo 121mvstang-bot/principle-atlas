@@ -1,10 +1,10 @@
 // 原理圖鑑｜馬達頁的手：每一步直接抓 3D 零件。數值仍放在 motor-lab.js 的 dc／br／bl／sv／st，這裡只改它們並跟著動模型
 //   1 轉線圈  2 轉線圈、拉開碳刷  3 夾住轉軸  4 把外殼往上拔  5–7 撥外殼、按線圈、轉定子磁場  8–9 拉線圈換粗細、按住外殼  10 加電池  11 扳擺臂  12 撥轉子
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1480';
-import * as MG from './motor-geo.js?v=1480';
-import { plastic } from './drone-kit.js?v=1480';
-import { grabLab, proxy } from './grab-lab.js?v=1480';
+import * as PG from './part-geo.js?v=1490';
+import * as MG from './motor-geo.js?v=1490';
+import { plastic } from './drone-kit.js?v=1490';
+import { grabLab, proxy } from './grab-lab.js?v=1490';
 
 const V = (...p) => new THREE.Vector3(...p), O = V(0, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), X1 = V(1, 0, 0), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), TAU = Math.PI * 2;
 export function motorHand({ renderer, scene, camera, active, reduce, M, models, OR, RW, C, dc, br, bl, sv, st, PM, step, resync, XP, aim, ops }) {
@@ -39,14 +39,14 @@ export function motorHand({ renderer, scene, camera, active, reduce, M, models, 
   let kv0 = 0; G.add({ on: () => kvS.includes(step()), kind: 'lin', objs: coils, at: () => V(0.12, 0, 0.18), arrowAt: () => step() === 9 ? V(0.05, -0.02, 0.4) : V(0.06, 0, 0.36), dir: () => Y, r: 0.12, start: () => { kv0 = bl.kv; }, move: (d, s) => { bl.kv = clamp(Math.round(kv0 * 10 ** (s / (step() === 9 ? 0.9 : 0.45)) / 50) * 50, 300, 3000); all(); } });
   let base = 0; G.add({ on: on(7, 8), kind: 'press', objs: () => [B.rotor], at: () => O, start: () => { H.hold = true; base = step() === 7 ? bl.I : bl.Ih; }, end: () => { H.hold = false; H.back = true; } });
   // 扭力箭頭：繞著外殼的弧，越長越有力
-  const arcs = {}, tauM = new THREE.MeshBasicMaterial({ color: '#3b8fd6' }), tauA = new THREE.Mesh(new THREE.BufferGeometry(), tauM); tauA.position.y = 0.19; tauA.visible = false; B.group.add(tauA);
+  const arcs = {}, tauM = new THREE.MeshStandardMaterial({ color: '#3b8fd6', roughness: 0.6 }), tauA = new THREE.Mesh(new THREE.BufferGeometry(), tauM); tauA.position.y = 0.19; tauA.visible = false; B.group.add(tauA);
   const arc = n => arcs[n] ||= (() => { const a = n * 0.12, R = 0.2; return PG.merge(new THREE.TorusGeometry(R, 0.009, 10, 4 + n * 2, a).rotateX(-Math.PI / 2), new THREE.ConeGeometry(0.026, 0.06, 16).rotateX(-Math.PI / 2).translate(R, 0, -0.024).rotateY(a)); })();
   // 第 10 步：螺旋槳與電池，尺寸照外殼同一個比例
-  const rig = new THREE.Group(), S = RW * 0.96 / 17, cells = [], green = new THREE.MeshBasicMaterial({ color: '#2f9e44' }); let prop = null, lift = null; rig.visible = false; B.group.add(rig);
+  const rig = new THREE.Group(), S = RW * 0.96 / 17, cells = [], green = new THREE.MeshStandardMaterial({ color: '#2f9e44', roughness: 0.6 }); let prop = null, lift = null; rig.visible = false; B.group.add(rig);
   for (let i = 0; i < 6; i++) { const c = M(PG.slab(PG.rect(75 * S, 6 * S, 0.03), -17 * S, 17 * S, { b: 0.02, seg: 2 }), plastic('#ffbf47')); c.position.y = (i + 0.5) * 6.6 * S; cells.push(c); }
   const pack = new THREE.Group(), tray = M(PG.slab(PG.rect(80 * S, 3 * S, 0.02), -19 * S, 19 * S, { b: 0.012 }), '#4d5763'); tray.position.y = -1.6 * S; pack.add(tray, ...cells); pack.position.set(-1.45, -0.1, 0.95); rig.add(pack);
   { const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 14).translate(0, 0.5, 0), green), hd = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.11, 20).translate(0, 0.055, 0), green); lift = new THREE.Group(); lift.add(sh, hd); lift.sh = sh; lift.hd = hd; lift.position.y = 0.32; rig.add(lift); }
-  const loadProp = () => { if (prop === null) { prop = false; import('../drone/quad-model.js?v=1480').then(q => { prop = M(q.driveGeo().ccw.clone().scale(S, S, S), plastic('#4a515b')); prop.position.y = 0.19; B.rotor.add(prop); prop.visible = step() === 9; }); } };
+  const loadProp = () => { if (prop === null) { prop = false; import('../drone/quad-model.js?v=1490').then(q => { prop = M(q.driveGeo().ccw.clone().scale(S, S, S), plastic('#4a515b')); prop.position.y = 0.19; B.rotor.add(prop); prop.visible = step() === 9; }); } };
   let c0 = 0; G.add({ on: on(9), kind: 'lin', objs: () => [tray, ...cells.filter(c => c.visible)], at: () => V(-1.45, -0.1 + bl.cells * 6.6 * S, 0.95), arrowAt: () => V(-1.45, 0.12 + bl.cells * 6.6 * S, 0.95), dir: () => Y, r: 0.15, start: () => { c0 = bl.cells; }, move: (d, s) => { bl.cells = clamp(Math.round(c0 + s / (6.6 * S)), 1, 6); all(); } });
   // 滿油門時槳轉得到多快：電壓的極限和「扭力 ∝ 轉速²」的交點
   const full = () => { const o = ops(), kt = 60 / (TAU * bl.kv), R = PM.R * (PM.kv / bl.kv) ** 2, U = bl.cells * 3.7; if (!o) return { k: 0, I: 0, R }; let a = 0, b = o.full.n; const v = n => (o.full.q * (n / o.full.n) ** 2 / kt) * R + n / bl.kv; if (v(b) > U) for (let i = 0; i < 24; i++) { const m = (a + b) / 2; v(m) > U ? b = m : a = m; } const n = b; return { k: n / o.full.n, I: o.full.q * (n / o.full.n) ** 2 / kt, R }; };
@@ -56,7 +56,7 @@ export function motorHand({ renderer, scene, camera, active, reduce, M, models, 
   G.add({ on: on(10), kind: 'rot', objs: () => [SV.out], at: () => V(0.13, 0.2, 0.02), dir: () => Y, r: 0.15, turn: 0.9, pad: 0.05, start: () => { H.turn = true; }, move: d => { sv.angle = clamp(sv.angle - d * 57.3, -120, 120); }, end: () => { H.turn = false; } });
   G.add({ on: on(11), kind: 'rot', objs: () => [SP.rotor], at: () => O, arrowAt: () => V(0, 0.2, 0), dir: () => Y, r: 0.13, start: () => { H.turn = true; }, move: d => { H.off += d; }, end: () => { H.turn = false; } });
 
-  return { H, full, reset() { H.brush = H.off = H.offV = 0; H.turn = H.hold = H.back = H.lift = false; B.w = 0; for (const c of B.coils) c.mesh.geometry = kvS.includes(step()) ? wound(bl.kv) : OR.coil; if (step() === 9) loadProp(); G.reset(); },
+  return { H, full, find: id => ({ ring: [ring], teeth: phase, A: [phase[0]], B: [phase[1]], C: [phase[2]], jaw: [JU, JD], tau: [tauA], pack: [pack], lift: [lift], prop: prop ? [prop] : [] })[id], reset() { H.brush = H.off = H.offV = 0; H.turn = H.hold = H.back = H.lift = false; H.off0 = 0; B.w = 0; for (const c of B.coils) c.mesh.geometry = kvS.includes(step()) ? wound(bl.kv) : OR.coil; if (step() === 9) loadProp(); G.reset(); },
     tick(dt) { const k = step();
       if (!H.lift && H.brush) H.brush = Math.max(0, H.brush - dt * 0.6); for (const b of D.brush) b.forEach((m, i) => { if (!i && b === D.brush[0]) m.position.x = H.brush; });
       jaw.visible = k === 2; JU.position.y = gap() - 0.016; JD.position.y = -JU.position.y;

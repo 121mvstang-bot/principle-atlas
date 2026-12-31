@@ -1,8 +1,8 @@
 // 原理圖鑑｜電池頁的手：每一步直接抓 3D 零件。數值在 battery-lab.js 的 bs，這裡改它、並跟著動模型
 //   1 移動電表探針、拔外皮  2 壓緊疊層、抽掉隔離膜（短路）  3–5、7 轉電流旋鈕、拔掉負載、搬動鋰  4 充太快長鋰刺  6 轉負載旋鈕，看發熱與鼓脹  8 抽出捲繞極片、鐵釘刺軟包、提出方形的極片
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1480';
-import { grabLab } from './grab-lab.js?v=1480';
+import * as PG from './part-geo.js?v=1490';
+import { grabLab } from './grab-lab.js?v=1490';
 
 const V = (...p) => new THREE.Vector3(...p), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), X1 = V(1, 0, 0), Y1 = V(0, 1, 0), Z1 = V(0, 0, 1), YELL = '#f6c445';
 export function batteryHand(X) {
@@ -57,11 +57,11 @@ export function batteryHand(X) {
   for (const m of W.cells) m.material = m.material.clone();
 
   function soften(a, b, dt, r) { return a + clamp(b - a, -r * dt, r * dt); }
-  return { H, reset() { Object.assign(H, { node: 6, wrap: 0, sp: 1, sep: 0, hot: 0, open: 0, snap: 0, stop: false, den: 0, short: 0, heat: 0, roll: 0, nail: 0, burn: 0, lift: 0 }); wk = ''; G.reset(); },
+  return { H, find: id => ({ probe: [red], meter: [box], dial: [dial.g], knob: [kn.g], spike: spikes, nail: [nail] })[id], reset() { Object.assign(H, { node: 6, wrap: 0, sp: 1, sep: 0, hot: 0, open: 0, snap: 0, stop: false, den: 0, short: 0, heat: 0, roll: 0, nail: 0, burn: 0, lift: 0 }); wk = ''; G.reset(); },
     tick(dt) { const s = k(), held = !!G.dragging;
       if (pack.visible) { const five = s === 5; for (const m of [red, blk]) m.visible = s === 0; if (wires) wires.visible = s === 0; box.visible = s === 0 || five;
         blk.position.set(NX, nodeY(0), -0.1); red.position.lerp(P.set(NX, nodeY(H.node), NZ(H.node)), Math.min(1, dt * 16)); if (s === 0) lead(); for (const m of W.skin) m.position.x = -H.wrap;
-        kn.set(five ? bs.I / 220 : 0.12); kn.g.visible = true; const V6 = 6 * (3.85 - bs.I * CELL.R); D1.set(...(five ? [Math.round(bs.I) + ' A', V6.toFixed(1) + ' V'] : [(H.node * 3.7).toFixed(1) + ' V']));
+        kn.set(five ? bs.I / 220 : 0.12); kn.g.visible = true; const V6 = 6 * (X.oc50 - bs.I * CELL.R); D1.set(...(five ? [Math.round(bs.I) + ' A', V6.toFixed(1) + ' V'] : [(H.node * 3.7).toFixed(1) + ' V']));
         const h = five ? clamp(bs.I ** 2 * 6 * CELL.R / 1000, 0, 1) : 0; H.heat = soften(H.heat, h, dt, 0.7); H.puff = soften(H.puff || 0, five && bs.I > CELL.Imax ? clamp((bs.I - CELL.Imax) / 90, 0.25, 1) : 0, dt, 0.22);
         W.cells.forEach((m, i) => { heat(m, '#bcc5cf', H.heat); m.scale.y = 1 + 0.75 * H.puff; m.position.y = yOf(i) * (1 + 0.72 * H.puff); });
         dots.forEach(d => { d.m.visible = five && bs.I > 1; if (!d.m.visible) return; d.t = (d.t + dt * bs.I / 160) % 1; d.m.position.copy(W.leads[d.c].getPointAt(d.c ? 1 - d.t : d.t)); }); }

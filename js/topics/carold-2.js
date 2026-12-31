@@ -1,7 +1,7 @@
 // 舊車與新車 2 點火與氣門：一組線圈＋分電盤 ↔ 每缸一顆線圈；固定正時 ↔ 可變正時。兩邊同一支轉速針
 // 點火：舊的每次點火只能充電 30/n 秒，新的有 120/n 秒。氣門：低轉時進氣門關太晚，氣被推回去；高轉時氣流有慣性，晚一點關可以多吸。都是估計模型
-import { THREE, PG, V, OLD, NEW, AIR, FUEL, TAU, D, clamp, lerp, dots, halfTube, go, bad, take, pt, todo, why, NOW, bo } from './carold-kit.js?v=1480';
-import { box, seg, res, gloss, fmt } from './lab-kit.js?v=1480';
+import { THREE, PG, V, OLD, NEW, AIR, FUEL, TAU, D, clamp, lerp, dots, halfTube, go, bad, take, pt, todo, why, NOW, bo } from './carold-kit.js?v=1490';
+import { box, seg, res, gloss, fmt } from './lab-kit.js?v=1490';
 const RC = 0.78, LR = 2.2, CY = -1.7, pin = a => RC * Math.cos(a) + Math.sqrt(LR * LR - (RC * Math.sin(a)) ** 2), vr = c => (pin(0) - pin(c * D)) / (2 * RC);
 const IVC = p => 540 + 70 - p, room = (c, n) => { const m = clamp((n - 1500) / 5000), x = c - 540; return x < 0 ? vr(c) : lerp(vr(c), 1 + 0.13 * (1 - (1 - clamp(x / 75)) ** 2), m); };   // p：進氣門比最晚的設定提早幾度（曲軸角）
 export const fill = (p, n) => room(IVC(p), n); export const bestP = n => { let b = 0, v = 0; for (let p = 0; p <= 50; p += 1) { const f = fill(p, n); if (f > v) { v = f; b = p; } } return b; };

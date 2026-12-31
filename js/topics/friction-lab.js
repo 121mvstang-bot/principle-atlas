@@ -3,11 +3,12 @@
 // 顏色：藍 = 拉力、橘 = 摩擦力、黃褐 = 木塊、灰 = 桌面與地面、琥珀 = 油。摩擦係數都是估計值；滾動阻力係數與曳引機 6.1 相同（tractor-lab.js SOIL）。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1480';
-import { contactShadow } from './mach-light.js?v=1480';
-import * as PG from './part-geo.js?v=1480';
-import { wheelG, ropeG } from './lab-parts.js?v=1480';
-import { hydKit, C as HC, TAU, clamp, lerp, ringG, rodG, springG, ramp } from './hyd-kit.js?v=1480';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1490';
+import { NOW, bo, pt as P, take, todo, tracker, why } from './explain.js?v=1490';
+import { contactShadow } from './mach-light.js?v=1490';
+import * as PG from './part-geo.js?v=1490';
+import { wheelG, ropeG } from './lab-parts.js?v=1490';
+import { hydKit, C as HC, TAU, clamp, lerp, ringG, rodG, springG, ramp } from './hyd-kit.js?v=1490';
 
 const G = 9.81, D2R = Math.PI / 180, C = { pull: '#3b6fd6', fr: '#e8590c', wood: '#d9a86a', wood2: '#c48f4e', tab: '#aeb9c6', dark: '#8b96a3', ink: '#5a5f68', steel: '#c9d1da', spr: '#4dab8c', rope: '#c79a62', bump: '#9fb0c4', oil: '#e9b949', load: '#7c8794' };
 // ---------- 規格（估計值） ----------
@@ -35,53 +36,68 @@ const go = (h, k, t) => `<a href="#${h}" data-goto="${h}:${k}">${t}</a>`;
 
 const STEPS = [
   { s: '靜動', t: '靜摩擦與動摩擦', src: [SRC.own, SRC.os],
-    html: () => `<p class="lead">往右拉那顆球。箱子還沒動的時候，摩擦力跟著拉力一起變大，剛好抵銷，叫<b>靜摩擦</b>（static friction）。拉到超過上限，箱子滑出去，摩擦力掉下來一截，變成<b>動摩擦</b>（kinetic friction），所以重箱子一動起來反而變輕。</p>
+    html: () => `${take('靜摩擦會隨拉力增加，直到上限。箱子滑動以後，摩擦力降成較小的動摩擦。')}
+      <p>${P('h1', '紅球', HC.force)}經過${P('sp1', '彈簧', C.spr)}拉動${P('b1', '箱子', C.wood)}。箱子還沒動時，摩擦力和拉力相等，叫靜摩擦（static friction）。開始滑動後，叫動摩擦（kinetic friction）。</p>
+      ${todo([{ do: '抓住紅球，慢慢往右拉', see: '摩擦力升到 19.6 N，箱子滑出去，立刻降到 11.8 N。' }, { do: '木塊與砝碼拉到 8 kg', see: '重量加倍，靜摩擦上限也加倍，變成 39.2 N。' }, { do: '表面切到「鋼對冰」', see: '上限只剩 7.8 N，輕輕一拉就滑動。' }])}${NOW}
       ${box(seg('fn-p', '表面', Object.entries(PAIR).map(([k, v]) => [k, v[0]])) + ctl('fn-m', '木塊與砝碼', 2, 8, 0.5))}
       ${cv('fn-cv', '最近 6 秒的摩擦力')}${key([[C.fr, '摩擦力'], ['#868e96', '虛線：靜摩擦上限、動摩擦']])}
-      <p>慢慢拉，箱子會一頓一頓地往前跳。它一停下來就變回靜摩擦，要重新累積拉力才會再動，這種現象叫黏滑。煞車的尖叫、門軸的吱嘎聲都是這樣來的。</p>`,
+      ${why('箱子為什麼一頓一頓前進', `<p>箱子滑動時，彈簧變短，拉力下降，箱子停住，又變回靜摩擦。拉力要重新累積到上限，才會再滑動，叫黏滑（stick-slip）。煞車的尖叫聲和門軸的吱嘎聲，都來自這種振動。</p>`)}`,
     adv: { has: '進階：公式、符號表', html: () => `<div class="fx"><span class="main">F<sub>靜</sub> ≤ μ<sub>s</sub> · N　　F<sub>動</sub> = μ<sub>k</sub> · N</span></div>${gloss([['F', '摩擦力（friction force，N）。'], ['μ<sub>s</sub>、μ<sub>k</sub>', '靜、動摩擦係數（coefficient of static／kinetic friction）：沒有單位。'], ['N', '正向力（normal force，N）：兩個表面互相壓的力；水平桌面上等於重量。']])}<p class="small">本步的估計值：木對木 0.5／0.3、橡膠對混凝土 0.9／0.7、鋼對冰 0.1／0.05。彈簧 150 N/m。這些是經驗規律，動摩擦也會隨速度與溫度略微改變。一頓一頓前進的黏滑，英文是 stick-slip。</p>` } },
   { s: '面積', t: '重量與接觸面積', src: ['鋼對鋼（乾）0.6、鋼的硬度 1.5 GPa 為估計值；凸點的大小與間距為示意', SRC.bt, SRC.os],
-    html: () => `<p class="lead">把箱子立起來，碰到地面的面積變小，拉起來卻一樣重。按按看三種擺法，最大靜摩擦都沒有變。再平的鋼面，放大以後也是高高低低的，右邊橘色的部分才是<b>真實接觸面積</b>（real contact area）。</p>
+    html: () => `${take('摩擦力由重量決定，和看得到的接觸面積無關。')}
+      <p>左邊是${P('b2', '鋼塊', C.steel)}，右邊把接觸面放大。鋼的表面有很多${P('bg', '凸點', C.bump)}，只有頂端碰得到${P('up2', '上面的鋼板', C.steel)}，橘色的部分是真實接觸面積（real contact area）。</p>
+      ${todo([{ do: '擺法切到「立起」', see: '底面從 200 剩 50 cm²，最大靜摩擦仍是 120 N。' }, { do: '總重量拉到 400 N', see: '凸點壓得更扁，真實接觸面積和摩擦力都加倍，變成 240 N。' }])}${NOW}
       ${box(seg('fn-f', '擺法', [['a', '平放'], ['b', '側放'], ['c', '立起']]) + ctl('fn-n', '總重量', 80, 500, 5))}
-      ${res([['fn-av', '看得到的底面'], ['fn-dv', '最大靜摩擦']])}
-      <p>立起來時底面小，每個凸點卻被壓得更扁，加起來還是一樣多。重量加倍，碰到的地方才會加倍，摩擦力也跟著加倍。橡膠會貼著地面變形，不照這個規則走。</p>`,
+      ${res([['fn-av', '底面面積'], ['fn-dv', '最大靜摩擦']])}
+      ${why('底面變小，摩擦力為什麼不變', `<p>立起來時，接觸的凸點數量少，每一個承受的力大，被壓得更扁，總面積仍然相同。重量增加，凸點壓扁得更多，真實接觸面積才會增加，摩擦力跟著增加。橡膠會貼著地面變形，不適用這個規則。</p>`)}`,
     adv: { has: '進階：真實接觸面積的估算', html: () => `<div class="fx"><span class="main">A<sub>真實</sub> ≈ N ÷ H</span></div>${gloss([['A<sub>真實</sub>', '真實接觸面積（real contact area，mm²）。'], ['H', '硬度（hardness，Pa）：材料被壓扁時能承受的壓力，鋼約 1.5 GPa（估計值）。']])}<p class="small">200 N 壓在鋼上，真正接觸約 0.13 mm²，是底面 200 cm² 的十五萬分之一。摩擦力和真實接觸面積成正比，而真實接觸面積和重量成正比，所以摩擦力和重量成正比，和看得到的面積無關。</p>` } },
   { s: '斜面', t: '斜面與摩擦角', src: [SRC.own, SRC.os],
-    html: () => `<p class="lead">沒有彈簧秤，用一塊木板也量得出摩擦係數。把木板慢慢抬高，沿著板面往下拉的力變大，壓在板上的力變小，到了某個角度箱子就滑下來，這叫<b>摩擦角</b>（angle of friction），木對木是 26.6°。</p>
+    html: () => `${take('木板抬到某個角度，箱子開始滑動。這個角度只和表面有關，和重量無關。')}
+      <p>${P('pk', '木板', C.tab)}抬高，沿板面往下的分力增加，壓在板上的力減少。兩者的比值超過靜摩擦係數，${P('bk', '兩個箱子', C.wood)}就開始滑，這時的角度叫摩擦角（angle of friction）。</p>
+      ${todo([{ do: '木板角度拉到 27°', see: '超過 26.6°，1 kg 和 5 kg 的箱子同時滑動。' }, { do: '表面切到「橡膠對混凝土」', see: '同樣 27°，兩個箱子都停住。' }, { do: '木板角度拉到 43°', see: '超過 42.0°，箱子又一起滑動。' }])}${NOW}
       ${box(ctl('fn-an', '木板角度', 0, 48, 0.5) + seg('fn-p', '表面', Object.entries(PAIR).map(([k, v]) => [k, v[0]])))}
-      ${bars([['', '輕的木塊（1 kg）'], ['fn-a', '往下拉', C.pull], ['fn-b', '摩擦上限', C.fr], ['', '重的木塊（5 kg）'], ['fn-c', '往下拉', C.pull], ['fn-d', '摩擦上限', C.fr]])}
-      <p>1 kg 和 5 kg 的箱子會同時開始滑。重的被拉得比較用力，摩擦的上限也比較高，兩邊剛好抵掉。穀物和砂石堆起來有固定的坡度，也是同樣的道理。</p>`,
+      ${bars([['', '輕的箱子（1 kg）'], ['fn-a', '往下的分力', C.pull], ['fn-b', '摩擦上限', C.fr], ['', '重的箱子（5 kg）'], ['fn-c', '往下的分力', C.pull], ['fn-d', '摩擦上限', C.fr]])}
+      ${why('輕重不同，為什麼同時滑動', `<p>箱子重 5 倍，往下的分力是 5 倍，摩擦的上限也是 5 倍，比值沒有改變。穀物和砂石堆起來有固定的坡度，也是同樣的原因。</p>`)}`,
     adv: { has: '進階：摩擦角', html: () => `<div class="fx"><span class="main">tan θ = μ<sub>s</sub></span></div>${gloss([['θ', '開始滑動的角度（angle of friction，°）。'], ['μ<sub>s</sub>', '靜摩擦係數（coefficient of static friction）。']])}<p class="small">木對木 26.6°、橡膠對混凝土 42.0°、鋼對冰 5.7°。開始滑動後摩擦變成動摩擦，所以會越滑越快；把角度降回一點點還停不下來。</p>` } },
   { s: '滾動', t: '滾動與滑動', src: [SRC.roll, SRC.os],
-    html: () => `<p class="lead">同樣是 100 公斤，拖著走要兩個人，放上推車一隻手就拉得動。把拉力從 0 慢慢加大，看誰先動。輪子碰到地面的那一點，瞬間是靜止的，剩下的阻力來自輪子和地面被壓凹又彈回，叫<b>滾動阻力</b>（rolling resistance）。</p>
+    html: () => `${take('滾動時，輪子和地面接觸的那一點沒有相對滑動，阻力比滑動小很多。')}
+      <p>${P('v0', '雪橇', C.wood2)}和${P('v1', '推車', C.pull)}各載 100 kg，用相同的力拉。推車剩下的阻力，來自輪子和地面反覆壓凹再彈回，叫滾動阻力（rolling resistance）。</p>
+      ${todo([{ do: '拉力拉到 40 N', see: '推車只需要 29 N，開始前進。雪橇不動。' }, { do: '拉力拉到 400 N', see: '超過 392 N，雪橇才開始滑動。' }])}${NOW}
       ${box(ctl('fn-pf', '拉力', 0, 650, 5))}
       ${bars([['', '拉動 100 kg 需要的力'], ['fn-a', '雪橇：滑動', C.wood2], ['fn-b', '推車：滾動', C.pull]])}
-      <p>在這塊硬地上，雪橇要 392 N，推車只要 29 N。滾動還是需要靜摩擦，少了它，輪子會空轉。地面太軟、輪子陷下去的情形，見${go('tyre', 3, '下陷與滾動阻力')}。</p>`,
+      ${why('滾動也需要摩擦力', `<p>輪子要靠靜摩擦抓住地面才能滾動，沒有摩擦，輪子只會空轉。靜摩擦的接觸點沒有滑動，不消耗能量，所以阻力小。地面太軟、輪子陷下去的情形，見${go('tyre', 3, '下陷與滾動阻力')}。</p>`)}`,
     adv: { has: '進階：滾動阻力係數', html: () => `<div class="fx"><span class="main">F<sub>滾</sub> = c<sub>rr</sub> · N</span></div>${gloss([['c<sub>rr</sub>', '滾動阻力係數（rolling resistance coefficient）：硬地 0.03（估計值，充氣胎）。'], ['N', '正向力（normal force，N）：100 kg 約 981 N。']])}<p class="small">雪橇在硬地上的滑動係數 0.4（估計值）。兩台車超過 1.2 m/s 後改成等速，表示拉的人不再加力。</p>` } },
   { s: '繞繩', t: '繞在圓柱上的繩子', src: [SRC.own, SRC.shig],
-    html: () => `<p class="lead">50 公斤的重物用手拉不住，就把繩子繞在柱子上。繩子貼著圓柱，每一小段都有摩擦幫忙扛掉一點，剩下的才傳給下一段。摩擦係數 0.3、繞 1 圈半，手只要出 29 N 就拉得住，再多繞一圈，還可以除以 6.6。</p>
+    html: () => `${take('繩子每貼住圓柱一小段，摩擦就分擔一部分拉力，繞的圈數增加，手力急速變小。')}
+      <p>${P('wt5', '50 kg 的重物', C.load)}拉著${P('rm', '繩子', C.rope)}，另一端由${P('hd5', '手', HC.force)}拉住。繩子的顏色由紅到藍，代表張力（tension）一路減小。</p>
+      ${todo([{ do: '手拉的力降到 20 N', see: '小於需要的 29 N，繩子打滑，重物下降。' }, { do: '繞法切到「2 圈半」', see: '只需要 4.4 N，20 N 就拉得住。' }, { do: '繞法切到「半圈」', see: '需要 191 N，重物又往下掉。' }])}${NOW}
       ${box(seg('fn-t', '繞法', [['0', '半圈'], ['1', '1 圈半'], ['2', '2 圈半']]) + ctl('fn-h', '手拉的力', 0, 300, 1) + ctl('fn-mu', '摩擦係數', 0.1, 0.5, 0.01))}
       ${res([['fn-need', '拉住需要的力'], ['fn-x', '放大倍數']])}
-      <p>圓柱粗細沒有差，只看繩子貼住多少角度。碼頭的纜樁、絞盤和帶式煞車都用這個辦法。皮帶包住皮帶輪的角度太小，或是太鬆，就會打滑。</p>`,
+      ${why('多繞一圈，效果為什麼用乘的', `<p>每一小段的摩擦力，和那一段的張力成正比，所以張力每一段都減少相同的比例。摩擦係數 0.3 時，每多一圈就再除以 6.6。只和貼住的角度有關，和圓柱粗細無關。纜樁、絞盤和帶式煞車都用這個原理。</p>`)}`,
     adv: { has: '進階：繞繩公式', html: () => `<div class="fx"><span class="main">T<sub>大</sub> ÷ T<sub>小</sub> = e<sup>μ θ</sup></span></div>${gloss([['T', '繩子的張力（tension，N）。'], ['θ', '貼住圓柱的角度（wrap angle，rad）：一圈是 2π。'], ['e', '自然對數的底，約 2.718。']])}<p class="small">這條式子叫絞盤方程式（capstan equation）。摩擦係數 0.3 時，每多一圈放大約 6.6 倍。這裡忽略繩子的重量與硬度。</p>` } },
   { s: '熱', t: '摩擦生熱與磨耗', src: [SRC.heat, SRC.bt],
-    html: () => `<p class="lead">把方塊往左壓。滑動的時候，凸點不斷被刮斷、壓扁，${go('energy', 1, '動能')}就變成熱，圓盤慢慢燙起來。熱得多快，看摩擦力有多大、滑得有多快。把轉速調到 0，壓得再用力也不會熱，因為沒有滑動。</p>
+    html: () => `${take('滑動摩擦把動能變成熱。發熱功率等於摩擦力乘上滑動速度。')}
+      <p>${P('pad6', '方塊', '#5a5f68')}壓在轉動的${P('dk', '圓盤', C.tab)}上。接觸面的凸點不斷被刮斷和壓扁，${go('energy', 1, '動能')}變成熱，圓盤升溫。掉下來的碎屑就是磨耗（wear），3D 有放大。</p>
+      ${todo([{ do: '壓緊力拉到 400 N', see: '發熱功率從 330 升到 880 W，溫度上升得更快。' }, { do: '圓盤轉速拉到 0', see: '壓得再緊，沒有滑動就沒有熱，圓盤開始降溫。' }])}${NOW}
       ${box(ctl('fn-fp', '壓緊力', 0, 400, 5) + ctl('fn-rpm', '圓盤轉速', 0, 1500, 10))}
       ${res([['fn-w', '發熱功率'], ['fn-wr', '方塊剩下的厚度（磨耗放大）']])}
-      <p>掉下來的碎屑是<b>磨耗</b>（wear），大致和壓力乘上滑過的距離成正比，3D 有放大。圓盤最後會停在幾度，要看它散熱多快，見${go('energy', 4, '溫度與散熱')}。</p>`,
+      ${why('溫度會停在哪裡', `<p>圓盤溫度升高，散熱也加快。散熱等於發熱時，溫度就不再上升，見${go('energy', 4, '溫度與散熱')}。磨耗量大致和壓力乘上滑動距離成正比，所以煞車來令片用久了會變薄。</p>`)}`,
     adv: { has: '進階：公式、溫度模型', html: () => `<div class="fx"><span class="main">P = μ · N · v</span></div>${gloss([['P', '發熱功率（heat rate，W）。'], ['N', '壓緊力（normal force，N）。'], ['v', '滑動速度（sliding speed，m/s）：摩擦半徑 0.1 m 處。']])}<p class="small">圓盤當成 2 kg 的鑄鐵，溫度均勻，散熱和溫差成正比（8 W/K）。摩擦係數固定為 0.35，沒有計入熱衰退。</p>` } },
   { s: '潤滑', t: '潤滑與油膜', src: [SRC.oil, SRC.shig, SRC.bt],
-    html: () => `<p class="lead">把速度慢慢拉高，看油怎麼把上面那塊鋼撐起來。滑得夠快時，油被帶進縫隙，兩邊的凸點碰不到，剩下的阻力只來自推開油，這叫<b>潤滑</b>（lubrication）。</p>
+    html: () => `${take('滑動夠快時，油被帶進縫隙，把兩個表面撐開，摩擦係數降到 0.01 左右。')}
+      <p>${P('upG', '上面的鋼塊', C.steel)}受壓不動，${P('loM', '下面的表面', C.bump)}往左滑動。凸點相碰的地方用紅點標出。${P('oil7', '油', C.oil)}把兩面隔開，叫潤滑（lubrication）。</p>
+      ${todo([{ do: '滑動速度拉到 3 m/s', see: '油膜變厚，凸點完全分開，摩擦係數從 0.038 降到 0.010。' }, { do: '壓力拉到 500 N', see: '油膜變薄，凸點又碰到，摩擦係數升高。' }, { do: '油切到「沒有」', see: '兩面直接接觸，摩擦係數 0.35。' }])}${NOW}
       ${box(seg('fn-o', '油', [['0', '沒有'], ['1', '有']]) + ctl('fn-v', '滑動速度', 0, 5, 0.05) + ctl('fn-l', '壓力', 50, 500, 10))}
-      ${cv('fn-cv', '摩擦係數與滑動速度')}
-      <p>滑得很慢或壓得很重，油膜太薄，凸點還是會碰到，磨得最兇。太快也不好，攪動油的阻力又會變大。引擎的曲軸就靠這層油膜撐著，見${go('engine', 4.5, '引擎 4.5 潤滑')}。</p>`,
+      ${cv('fn-cv', '摩擦係數與滑動速度')}${key([[C.fr, '摩擦係數（有油）']])}
+      ${why('速度太快，摩擦為什麼又增加', `<p>凸點分開以後，剩下的阻力來自推開油。速度增加，油被攪動得更厲害，阻力慢慢上升。引擎啟動時轉速低、油膜薄，所以磨耗最多。曲軸靠這層油膜支撐，見${go('engine', 4.5, '引擎 4.5 潤滑')}。</p>`)}`,
     adv: { has: '進階：三種潤滑狀態', html: () => `<p class="small">這條先降後升的曲線叫 <b>Stribeck 曲線</b>（Stribeck curve）。</p>${gloss([['邊界潤滑', '（boundary lubrication）：油膜只有分子厚，凸點仍相碰，係數約 0.1（估計值）。'], ['混合潤滑', '（mixed lubrication）：一部分由油膜支撐，一部分由凸點支撐。'], ['流體潤滑', '（hydrodynamic lubrication）：完全由油膜支撐，係數約 0.01 以下（估計值）。']])}<p class="small">橫軸其實是「黏度 × 速度 ÷ 壓力」：油越稠、滑得越快、壓得越輕，油膜越厚。本頁黏度固定。</p>` } },
 ];
 
 const $c = document.getElementById('fncanvas'); if ($c) firstVisit('friction', init);
 
 function init() {
-  const lab = createLab({ view: 'friction', canvas: 'fncanvas', info: 'fninfo', eyebrow: '理論 · 力學', title: '摩擦', concept: 'friction', steps: STEPS, enter, tick, shot });
+  const lab = createLab({ view: 'friction', canvas: 'fncanvas', info: 'fninfo', eyebrow: '理論 · 力學', title: '摩擦', concept: 'friction', steps: STEPS, enter, tick, shot,
+    parts: { h1: () => [h1], sp1: () => [sp1], b1: () => [b1], b2: () => [b2], bg: () => [bgM], up2: () => [up2], pk: () => [pm], bk: () => bk3.map(b => b.g), v0: () => [veh[0].g], v1: () => [veh[1].g], wt5: () => [wt5], rm: () => [rm, rl, rr], hd5: () => [hd5], pad6: () => [pad6], dk: () => [dk], upG: () => [upG], loM: () => [loM], oil7: () => [oil7] } });
   const { scene, mesh, label } = lab, { V, grp, pt, boxG, arrow, weight, cast, bolts, small, trim } = hydKit(lab), CAST = '#6f7b88';
   const shade = contactShadow(scene, { w: 1, d: 1, opacity: 0.7 }), floor = (x, w, y, d = 5) => { shade.visible = w > 0; shade.position.set(x, y, 0); shade.scale.set(w, d, 1); };
   const setBars = (rows, mx) => rows.forEach(([id, v, t]) => { const e = lab.q(id); if (e) e.style.width = Math.max(0.5, clamp(v / mx, 0, 1) * 100) + '%'; lab.put(id + 'v', t); });
@@ -112,7 +128,7 @@ function init() {
   // ==================== 2 面積與真實接觸 ====================
   const G2 = grp(), T2 = -1.6; mesh(PG.block(5.6, 0.3, 3.4, 0.06, 0.04).translate(-4.6, T2 - 0.15, 0), C.tab, { parent: G2 }); { const R = PG.riser(4.4, 0.6, 2.2, 0.1); cast(R.cast.translate(-4.6, T2 - 0.3, 0), CAST, { parent: G2 }); small(mesh(R.steel.translate(-4.6, T2 - 0.3, 0), C.steel, { parent: G2 })); } const b2 = grp(G2, -4.6, T2, 0), body2 = mesh(PG.block(1, 1, 1, 0.03, 0.02).translate(0, 0.5, 0), C.steel, { parent: b2 }), ft2 = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: C.fr, transparent: true, opacity: 0.8 })); ft2.raycast = () => {}; ft2.position.y = 0.012; b2.add(ft2); const wt2 = weight(b2, 0.18);
   const PX = 3.0, PW = 7.2, PD = 4.4, B0 = -1.7, rnd = (i => () => { i = (i * 16807) % 2147483647; return i / 2147483647; })(4711), bumps = [], RB = 0.62; for (let i = 0; i < 9; i++) for (let j = 0; j < 6; j++) bumps.push([PX - PW / 2 + 0.45 + i * 0.79 + (rnd() - 0.5) * 0.28, B0 + 0.1 + rnd() * 0.42, -PD / 2 + 0.42 + j * 0.71 + (rnd() - 0.5) * 0.24]);
-  const capP = new THREE.Plane(V(0, 1, 0), 0), bg = mergeGeometries(bumps.map(([x, y, z]) => new THREE.SphereGeometry(RB, 20, 14).translate(x, y, z))); mesh(bg, C.bump, { parent: G2, cut: true, line: false }); mesh(PG.block(PW + 0.7, 0.7, PD + 0.6, 0.12, 0.06).translate(PX, B0 - 0.2, 0), C.bump, { parent: G2 });
+  const capP = new THREE.Plane(V(0, 1, 0), 0), bg = mergeGeometries(bumps.map(([x, y, z]) => new THREE.SphereGeometry(RB, 20, 14).translate(x, y, z))); const bgM = mesh(bg, C.bump, { parent: G2, cut: true, line: false }); mesh(PG.block(PW + 0.7, 0.7, PD + 0.6, 0.12, 0.06).translate(PX, B0 - 0.2, 0), C.bump, { parent: G2 });
   const dsk = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: C.fr, transparent: true }), bumps.length); dsk.renderOrder = 5; dsk.raycast = () => {}; dsk.frustumCulled = false; G2.add(dsk); const up2 = grp(G2); mesh(PG.block(PW + 0.7, 0.7, PD + 0.6, 0.12, 0.06).translate(PX, 0.35, 0), C.steel, { parent: up2, op: 0.22 }); mesh(PG.alongY(PG.turned([[0, 0.7], [0.42, 0.7], [0.42, 0.8], [0.2, 0.92], [0, 0.92]], 0.02, { n: 32 })), C.steel, { parent: up2 }).position.x = PX; knob(up2, 0.3, 0.75, [0, -1, 0]).position.set(PX, 1.6, 0);
   const areaAt = h => bumps.reduce((a, [, y]) => { const d = h - y; return a + (Math.abs(d) < RB ? Math.PI * (RB * RB - d * d) : 0); }, 0), solveH = A => { let lo = B0 + 0.3, hi = B0 + 0.53 + RB; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (areaAt(m) > A) lo = m; else hi = m; } return (lo + hi) / 2; }, M4x = new THREE.Matrix4(); let hh = B0 + 0.9;
   const L2 = { z: label('放大看接觸面（示意）', pt(G2, PX - 2.2, B0 - 0.95, PD / 2)), k: label('', pt(G2, -5.6, 0, 1), 'tq-f'), c: label('橘色：真正碰到的地方', pt(G2, PX - 3.4, 0.55, PD / 2), 'tq-f'), g: grab('↕ 往下壓', pt(up2, PX + 0.45, 1.6, 0)) };
@@ -177,7 +193,7 @@ function init() {
   const all = [G1, G2, G3, G4, G5, G6, G7];
   function shot(k) { return [{ c: [0, 0.4, 0], w: 13.6, h: 7.2, dir: [0.12, 0.3, 1] }, { c: [-0.6, -0.1, 0], w: 14, h: 7.6, dir: [0.12, 0.5, 1] }, { c: [0.3, 0.4, 0], w: 13.4, h: 10, dir: [0.2, 0.55, 1] }, { c: [0, 0.6, 0], w: 15.4, h: 8, dir: [0.12, 0.5, 1] }, { c: [0.6, -0.6, 0], w: 9.6, h: 8.8, dir: [0.4, 0.24, 1] }, { c: [1.5, 0.2, 0], w: 11.8, h: 7.6, dir: [0.3, 0.22, 1] }, { c: [0, 1.0, 0], w: 10.4, h: 7.8, dir: [0.12, 0.3, 1] }][k]; }
   const note = document.createElement('div'); note.className = 'eg-note'; lab.stage.appendChild(note); let kk = -1;
-  function enter(k) { const re = kk !== k; kk = k; all.forEach((g, i) => { g.visible = i === k; }); lab.setCut(k === 1 ? [capP] : []); note.textContent = ['', '', '滑下來的動作放慢 4 倍', '', '', '圓盤轉動放慢；時間加速 10 倍', '放大的剖面（示意）'][k]; const B = (id, f, sh, set) => lab.bind(id, () => s[f], sh, v => { s[f] = v; if (set) set(v); }), sp = () => lab.bindSeg('fn-p', () => s.pair, v => { s.pair = v; if (k === 0) { reset1(); q1.hist = []; } else for (const b of bk3) { b.d = 8; b.v = 0; } });
+  function enter(k) { const re = kk !== k; kk = k; if (re) Object.assign(s, { pair: 'wood', m: 4, face: 'a', N: 200, ang: 12, F: 0, turns: '1', mu5: 0.3, T: 60, P: 150, rpm: 600, v: 1, L: 200, oil: '1' }); all.forEach((g, i) => { g.visible = i === k; }); lab.setCut(k === 1 ? [capP] : []); note.textContent = ['', '', '滑下來的動作放慢 4 倍', '', '', '圓盤轉動放慢；時間加速 10 倍', '放大的剖面（示意）'][k]; const B = (id, f, sh, set) => lab.bind(id, () => s[f], sh, v => { s[f] = v; if (set) set(v); }), sp = () => lab.bindSeg('fn-p', () => s.pair, v => { s.pair = v; if (k === 0) { reset1(); q1.hist = []; } else for (const b of bk3) { b.d = 8; b.v = 0; } });
     if (k === 0) { if (re) { reset1(); q1.hist = []; q1.auto = true; } sp(); B('fn-m', 'm', v => `${fmt(v, 1)} kg`, () => { q1.v = 0; q1.slip = false; }); floor(0, 15, -2.4); hints([L1.g]); }
     if (k === 1) { lab.bindSeg('fn-f', () => s.face, v => { s.face = v; }); B('fn-n', 'N', v => `${fmt(v)} N`); floor(-0.6, 16, -2.5); hints([L2.g]); } if (k === 2) { if (re) for (const b of bk3) { b.d = 8; b.v = 0; } sp(); B('fn-an', 'ang', v => `${fmt(v, 1)}°`); floor(0.4, 14, -3.3); hints([L3.g]); }
     if (k === 3) { if (re) veh.forEach(o => { o.x = -5; o.v = 0; }); B('fn-pf', 'F', v => `${fmt(v)} N`); floor(0, 17, -0.55, 8); hints([L4.g]); } if (k === 4) { if (re) Object.assign(st5, { y: 0, v: 0, wait: 0 }); lab.bindSeg('fn-t', () => s.turns, v => { s.turns = v; st5.y = 0; st5.v = 0; }); B('fn-h', 'T', v => `${fmt(v)} N`); B('fn-mu', 'mu5', v => fmt(v, 2)); floor(0, 11, -4.25, 6); hints([L5.g]); }
@@ -185,7 +201,17 @@ function init() {
   const bar = document.createElement('div'); bar.className = 'eg-bar'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '動畫控制'); bar.innerHTML = '<button type="button" class="tool-btn eg-play"></button><button type="button" class="tool-btn" data-r>⟲ 重設視角</button>'; lab.stage.appendChild(bar);
   const bp = bar.querySelector('.eg-play'), syncBar = () => { bp.hidden = lab.step === 1; bp.textContent = s.play ? '❚❚ 暫停' : '▶ 播放'; bp.setAttribute('aria-pressed', String(!s.play)); }; if (lab.reduce) s.play = false;
   bp.addEventListener('click', () => { s.play = !s.play; syncBar(); lab.dirty(); }); bar.querySelector('[data-r]').addEventListener('click', () => lab.frame());
+  const slideNow = () => { const [, us] = PAIR[s.pair]; return Math.tan(s.ang * D2R) > us; };
+  const track = tracker(lab, [
+    { ok: m => { if (q1.held) m.h = 1; if (m.h && !q1.auto && q1.slip) m.a = 1; return [m.a, s.m >= 7.5, s.pair === 'ice']; }, now: () => { const [, us, uk] = PAIR[s.pair], N = s.m * G; return q1.slip ? `箱子滑動，動摩擦 ${bo(`${fmt(uk * N, 1)} N`)}（${uk} × ${fmt(N, 1)} N）。` : `箱子不動，靜摩擦等於拉力。上限 ${bo(`${fmt(us * N, 1)} N`)}（${us} × ${fmt(N, 1)} N）。`; } },
+    { ok: () => [s.face === 'c', s.N >= 390], now: () => `底面 ${fmt(FACE[s.face][0] * FACE[s.face][2])} cm²，真正接觸約 ${bo(`${fmt(s.N / HARD * 1e6, 2)} mm²`)}（估計值）。` },
+    { ok: m => { if (s.pair === 'wood' && slideNow()) m.a = 1; if (m.a && s.pair === 'rub' && !slideNow() && s.ang >= 20) m.b = 1; return [m.a, m.b, m.b && slideNow()]; }, now: () => { const us = PAIR[s.pair][1]; return `摩擦角 ${bo(`${fmt(Math.atan(us) / D2R, 1)}°`)}，木板現在 ${fmt(s.ang, 1)}°，箱子${slideNow() ? '滑動' : '停住'}。`; } },
+    { ok: () => [s.F >= 30 && s.F <= 100, s.F >= 393], now: () => { const n = [GND.hard[1] * M4 * G, GND.hard[2] * M4 * G]; return s.F > n[0] ? `${fmt(s.F)} N，${bo('兩台都會動')}。` : s.F > n[1] ? `${fmt(s.F)} N，${bo('只有推車')}前進，雪橇還差 ${fmt(n[0] - s.F)} N。` : `${fmt(s.F)} N，兩台都不動。`; } },
+    { ok: m => { const need = W5 / Math.exp(s.mu5 * (Math.PI + +s.turns * TAU)); if (s.turns === '1' && s.T < need) m.a = 1; return [m.a, m.a && s.turns === '2' && s.T >= need, s.turns === '0' && s.T < need]; }, now: () => { const need = W5 / Math.exp(s.mu5 * (Math.PI + +s.turns * TAU)); return `手拉 ${fmt(s.T)} N，需要 ${fmt(need, need < 20 ? 1 : 0)} N，${bo(s.T >= need ? '拉得住' : '繩子打滑')}。`; } },
+    { ok: m => { if (s.P >= 390 && s.rpm >= 500) m.a = 1; return [m.a, m.a && s.rpm <= 10]; }, now: () => { const v = s.rpm * TAU / 60 * HT.r; return `摩擦力 ${fmt(HT.mu * s.P)} N × 滑動速度 ${fmt(v, 1)} m/s = ${bo(`${fmt(HT.mu * s.P * v)} W`)}。`; } },
+    { ok: m => { const oil = s.oil === '1', S = Sn(s.v, s.L); if (oil && s.v >= 2.8 && S > 2) m.a = 1; return [m.a, m.a && oil && s.L >= 480 && S < 2, !oil]; }, now: () => { const S = Sn(s.v, s.L), oil = s.oil === '1'; return oil ? `${S > 2 ? '流體潤滑，凸點完全分開' : S > 0.5 ? '混合潤滑，部分凸點接觸' : '邊界潤滑，凸點互相接觸'}。摩擦係數 ${bo(fmt(mu7(s.v, s.L), 3))}（估計值）。` : `沒有油，摩擦係數 ${bo('0.35')}（估計值）。`; } },
+  ], () => lab.step);
   let last = '', busy = 0;
-  function tick(dt) { const k = lab.step, d = s.play || (k === 0 && q1.held) ? dt : 0, mv = [tick1, tick2, tick3, tick4, tick5, tick6, tick7][k](d), sig = JSON.stringify(s) + (k === 0 ? q1.h : ''); if (sig !== last) { last = sig; busy = 30; } if (mv) busy = 30; return busy-- > 0; }
-  trim(scene, 0.3); lab.start(); window.FRIC_LAB = { s, lab, q1, bk3, veh, st5, st6, st7 };   // 測試用
+  function tick(dt) { track(); const k = lab.step, d = s.play || (k === 0 && q1.held) ? dt : 0, mv = [tick1, tick2, tick3, tick4, tick5, tick6, tick7][k](d), sig = JSON.stringify(s) + (k === 0 ? q1.h : ''); if (sig !== last) { last = sig; busy = 30; } if (mv) busy = 30; return busy-- > 0; }
+  trim(scene, 0.3); lab.start(); window.FRIC_LAB = { s, lab, tick, q1, bk3, veh, st5, st6, st7 };   // 測試用
 }

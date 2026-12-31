@@ -3,10 +3,11 @@
 // 顏色：藍 = 跟車輪轉（會示範發熱的輪緣、鼓、碟用鋼灰，變紅才看得清楚）、紫 = 不轉的操縱件、深灰 = 來令片（發熱時變紅）、綠 = 彈簧、橘 = 力、琥珀 = 煞車油。煞車的軸沿 z（朝讀者）。
 // 鼓煞用曳引機頁的 CAD 零件（tr-cad.js loadMisc），姿態算法與 tr-trc.js pose() 相同。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1480';
-import * as G from './part-geo.js?v=1480';
-import { contactShadow } from './mach-light.js?v=1480';
-import { loadMisc } from './tr-cad.js?v=1480';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1490';
+import * as G from './part-geo.js?v=1490';
+import { NOW, bo, pt as P, take, todo, tracker, why } from './explain.js?v=1490';
+import { contactShadow } from './mach-light.js?v=1490';
+import { loadMisc } from './tr-cad.js?v=1490';
 
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, G9 = 9.81;
 const C = { rot: '#5b8def', rot2: '#8fb1f5', hot: '#b4bfcb', op: '#9a8fd0', op2: '#b9b1de', lin: '#5a5f68', spr: '#4dab8c', dark: '#8b96a3', steel: '#c9d1da', force: '#e8590c', heat: '#f08c4a', oil: '#e9b949', shoe: '#c3c9d1', tyre: '#5c6570', wood: '#c79a62', body: '#e9a15a', cast: '#59616c', rub: '#3a3f47', bed: '#aab4bf', brass: '#c79a3c' };
@@ -38,41 +39,52 @@ const cv = (id, l) => `<canvas class="lab-cv" id="${id}" role="img" aria-label="
 const cmp = (a, b) => `<div class="cl-cmp">${[a, b].map(([id, l, c]) => `<span>${l}</span><div><i id="${id}" style="background:${c}"></i></div><em id="${id}v"></em>`).join('')}</div>`;
 
 const STEPS = [
-  { s: '鼓煞', t: '領蹄與從蹄', prob: '踩下煞車，車子的<a href="#energy" data-goto="energy:1">動能</a>就要變成熱。鼓式煞車把這件事關在一個鼓裡做，泥水進不去。拖一下紫色的凸輪臂，S 形凸輪轉動，兩片弧形的蹄片往外撐，貼住正在轉的鼓。', src: [SRC.wiki, SRC.kv, SRC.own, SRC.shig],
-    html: () => `<p class="lead">兩片受到的推力一樣大，<a href="#friction" data-goto="friction:0">摩擦</a>出來的力矩卻差了 3 倍。往前開的時候，摩擦力會順手把右邊那片往鼓上帶，磨得兇就貼得更緊，這片叫<b>領蹄</b>（leading shoe）。左邊那片被往回推，叫<b>從蹄</b>（trailing shoe）。切成倒車，兩片的角色就對調。</p>
+  { s: '鼓煞', t: '領蹄與從蹄', src: [SRC.wiki, SRC.kv, SRC.own, SRC.shig],
+    html: () => `${take('兩片蹄受到的推力相同，領蹄產生的煞車力矩卻是從蹄的 3 倍。')}
+      <p>${P('cam', '凸輪臂', C.op)}轉動 S 形凸輪，把兩片蹄推向轉動的${P('drum', '煞車鼓', C.rot)}。摩擦力把右邊的${P('lead', '領蹄', C.shoe)}（leading shoe）往鼓面壓，把左邊的${P('trail', '從蹄', C.shoe)}（trailing shoe）往回推。</p>
+      ${todo([{ do: '煞車踏板力加到 160 N', see: '領蹄 219 N·m、從蹄 73 N·m，鼓很快停下。' }, { do: '轉向切到「倒車」', see: '摩擦力方向相反，左右兩片的角色對調。' }, { do: '摩擦係數拉到 0.50', see: '領蹄的力矩變成 2.5 倍，從蹄只有 1.25 倍。' }])}<p id="bk-say" class="ex-now" aria-live="polite"></p>
       ${box(ctl('bk-f3', '煞車踏板力', 0, 200, 2) + seg('bk-dir', '鼓的轉向', [['1', '前進'], ['-1', '倒車']]) + ctl('bk-mu3', '摩擦係數', 0.1, 0.6, 0.01))}
       ${cv('bk-cv3', '制動因數隨摩擦係數變化')}${key([['#e8590c', '領蹄'], ['#868e96', '從蹄'], ['#1971c2', '碟煞']])}
-      <p id="bk-say"></p>`,
+      ${why('領蹄為什麼會自己壓緊', `<p>蹄片繞著上方的錨銷轉動。鼓往領蹄的自由端轉，<a href="#friction" data-goto="friction:0">摩擦力</a>對錨銷的力矩和推力同方向，正壓力增加，摩擦力又跟著增加，叫自增力（self-energising）。摩擦係數小幅變動，領蹄的力矩就會大幅改變。</p>`)}`,
     adv: { has: '進階：蹄片的力矩平衡、自鎖、凸輪的影響', html: () => `<p class="small">圖的縱軸是摩擦力等於推力的幾倍。領蹄力氣大，可是摩擦係數稍微變一點，它的力矩就跳很多。</p><p class="small">零件的英文：煞車鼓（brake drum）、蹄片（brake shoe）、S 形凸輪（S-cam）。領蹄自己越貼越緊的現象叫自增力（self-energising）。</p><div class="fx"><span class="main">C = μ (r<sub>e</sub>/r) · h ÷ (b ∓ μ r<sub>e</sub>)</span></div>${gloss([['C', '制動因數（brake factor）：摩擦力矩 ÷（推力 × 鼓半徑）。減號為領蹄、加號為從蹄。'], ['h', '錨銷到凸輪推力的距離；本機 h = 2b（CAD 模型量得）。'], ['b', '錨銷到鼓中心的距離。'], ['r<sub>e</sub>', '摩擦合力的作用半徑：來令包角 110°（估計值）時約為鼓半徑 r 的 1.15 倍。']])}<p class="small">摩擦係數 0.35 時，領蹄 1.6、從蹄 0.5，合計 2.1。摩擦係數到 0.70 時分母為零，蹄片會<b>自鎖</b>（self-locking）：不必踩也咬死，所以來令片的摩擦係數不能太高。</p><p class="small">這裡假設凸輪給兩片相同的推力。軸心固定的凸輪會讓兩片移動相同的距離，磨合後兩片的力矩會趨於接近（推測）。踏板力到每片蹄推力的放大倍數取 10（估計值）。</p>` } },
-  { s: '間隙', t: '間隙與調整', prob: '蹄片和鼓之間平常只留 0.5 mm 的縫（估計值）。來令片會磨薄，這道縫就跟著變大。先拖踏板踩一次，前面那一小段是空的，蹄片還沒碰到鼓。', src: [SRC.own, '間隙 0.5 mm、踏板全行程 140 mm、螺帽每圈補回 0.24 mm 為估計值', SRC.limp],
-    html: () => `<p class="lead">把磨耗往右拉，空的那段變長，到後來踩到底也煞不太住。旋緊拉桿上的橘色螺帽，凸輪先轉一點，磨掉的厚度就補回來了。不過鎖過頭也不行，縫沒了，蹄片整天拖著鼓，沒踩也會發燙。把<b>回位彈簧</b>（return spring）切成斷掉再踩踩看，下場一樣。</p>
+  { s: '間隙', t: '間隙與調整', src: [SRC.own, '間隙 0.5 mm、踏板全行程 140 mm、螺帽每圈補回 0.24 mm 為估計值', SRC.limp],
+    html: () => `${take('來令片磨薄，間隙變大，踏板要踩得更深才開始煞車。')}
+      <p>${P('ped4', '踏板', C.op)}經過拉桿轉動${P('cam4', '凸輪臂', C.op)}。${P('shoe4', '蹄片', C.shoe)}和鼓之間有 0.5 mm 的間隙（估計值，3D 已放大）。放開踏板，${P('spr4', '回位彈簧', C.spr)}把蹄片拉離鼓面，${P('nut4', '調整螺帽', C.force)}補回間隙。</p>
+      ${todo([{ do: '踏板行程拉到 60 mm', see: '前 25 mm 是空行程，之後力矩才開始上升。' }, { do: '來令片磨耗拉到 2.5 mm，踏板踩到底', see: '蹄片碰不到鼓，沒有煞車力。' }, { do: '調整螺帽旋緊到 10 圈', see: '間隙回到 0.6 mm，踩到底又有煞車力。' }])}<p id="bk-say" class="ex-now" aria-live="polite"></p>
       ${box(ctl('bk-x4', '踏板行程', 0, 1, 0.01) + ctl('bk-w', '來令片磨耗', 0, 2.5, 0.05) + ctl('bk-adj', '調整螺帽', 0, 12, 0.5) + seg('bk-spr', '回位彈簧', [['1', '正常'], ['0', '斷掉']]))}
-      ${cv('bk-cv4', '煞車力矩隨踏板行程變化')}
-      <p id="bk-say"></p>`,
+      ${cv('bk-cv4', '煞車力矩隨踏板行程變化')}${key([['#e8590c', '現在'], ['#b8c0ca', '新品']])}
+      ${why('間隙為什麼不能調到零', `<p>沒有間隙，蹄片會一直拖著鼓發熱、磨耗。回位彈簧斷掉也一樣。槓桿放大踏板力，也縮小移動距離，間隙多 1 mm，踏板要多踩約 50 mm。</p>`)}`,
     adv: { has: '進階：間隙與踏板行程的倍數', html: () => `<p class="small">3D 的間隙已放大。</p>${res([['bk-g', '蹄片與鼓的間隙'], ['bk-t4', '踩到底的力矩（單側）']])}<p class="small">踏板力放大 10 倍、連桿效率 0.8，兩片蹄同時移動，加上蹄片中段只走下端的一半，所以間隙每增加 1 mm，踏板要多踩約 50 mm（估計值）。力放大多少，行程就縮小多少。螺帽每圈 1.25 mm，乘上踏板比 9.6 約等於 12 mm 踏板行程。</p><p class="small">碰到鼓以後，連桿與蹄片還會彈性變形；本頁取 40 mm 行程對應 300 N 踏板力（估計值）。</p>` } },
-  { s: '碟煞', t: '碟煞與熱衰退', prob: '長下坡一直踩煞車，熱悶在鼓裡散不掉，到後來踩一樣重，車子卻慢不下來。右邊的<b>碟式煞車</b>（disc brake）把圓盤露在外面吹風，兩塊來令片從兩面夾住它，<a href="#energy" data-goto="energy:4">散熱</a>快得多。', src: [SRC.car, '熱容與散熱係數為估計值；曲線為簡化模型的計算結果', SRC.limp],
-    html: () => `<p class="lead">按播放，讓兩邊各煞停 12 次。來令片燙過 250 °C 左右（估計值），摩擦係數就開始往下掉，這叫<b>熱衰退</b>（brake fade）。鼓煞有一部分力氣是領蹄自己貼緊來的，摩擦一掉，它掉得特別多。碟煞沒有這個便宜可占，要同樣的力矩得夾得 3 倍緊，所以多半配油壓。</p>
+  { s: '碟煞', t: '碟煞與熱衰退', src: [SRC.car, '熱容與散熱係數為估計值；曲線為簡化模型的計算結果', SRC.limp],
+    html: () => `${take('來令片過熱，摩擦係數下降，同樣的踏板力，煞車力變小。鼓煞受到的影響比碟煞大。')}
+      <p>左邊是${P('d5', '煞車鼓', C.rot)}，右邊是${P('rot5', '碟盤', C.rot2)}。碟式煞車（disc brake）用${P('cal', '卡鉗', C.op)}推動兩片${P('pads', '來令片', C.lin)}，從兩面夾住碟盤。碟盤露在外面，散熱比較快。</p>
+      ${todo([{ do: '「時間」拉到底，看第 12 次煞停', see: '鼓 343 °C、碟 172 °C，鼓煞的力矩只剩 74%。' }, { do: '每次煞停前的車速降到 60 km/h', see: '每次吸收的熱剩 36%，兩者都沒有衰退。' }])}<p id="bk-say" class="ex-now" aria-live="polite"></p>
       ${box(ctl('bk-v5', '每次煞停前的車速', 60, 140, 5) + ctl('bk-g5', '每次間隔', 20, 90, 5) + ctl('bk-t5', '時間', 0, 1, 0.002))}
-      ${cv('bk-cv5', '連續煞停時鼓與碟的溫度')}${key([['#c2410c', '鼓煞'], ['#1971c2', '碟煞']])}
-      <p id="bk-say"></p>`,
+      ${cv('bk-cv5', '連續煞停時鼓與碟的溫度')}${key([['#c2410c', '鼓煞'], ['#1971c2', '碟煞'], ['#e8590c', '開始衰退 250 °C']])}
+      ${why('鼓煞為什麼衰退得比較多', `<p>煞車把<a href="#energy" data-goto="energy:1">動能</a>變成熱。來令片超過約 250 °C（估計值），摩擦係數下降，叫熱衰退（brake fade）。碟煞的力矩和摩擦係數成正比。鼓煞還多了領蹄的自增力，摩擦係數下降時，自增力也一起消失。</p>`)}`,
     adv: { has: '進階：溫度模型的假設', html: () => `<p class="small">鼓受熱會脹大、離開蹄片，踏板要踩更深；碟盤受熱是變厚、往來令片靠。</p><p class="small">零件的英文：卡鉗（caliper）、來令片（brake pad）。</p><p class="small">鼓與碟各當成 6 kg 的鑄鐵（比熱 460 J/(kg·K)），煞車一次吸收整車動能的 35%（1,140 kg 的車、一個前輪）。散熱量 = 係數 ×（溫度 − 25 °C），鼓 9 W/K、通風碟 22 W/K（估計值）。來令片超過 250 °C 後，摩擦係數由 0.35 逐漸降到 500 °C 的 0.18（估計值）。</p><p class="small">碟煞的制動因數 = 2μ，和摩擦係數成正比；鼓煞見第 1 步的曲線。</p>` } },
-  { s: '傳力', t: '拉桿與油壓', prob: '踩煞車的腳只有一隻，要煞的輪子有兩個或四個，而且都離踏板很遠。力要送過去，常見的有拉桿和油壓兩種。', src: [SRC.kv, SRC.car, SRC.own, SRC.goer],
-    html: () => `<div class="lab-seg cl-type"><div class="seg" id="bk-way" role="group" aria-label="傳力方式"><button type="button" data-v="rod">拉桿</button><button type="button" data-v="oil">油壓</button></div></div><div id="bk-b6"></div>`,
+  { s: '傳力', t: '拉桿與油壓', src: [SRC.kv, SRC.car, SRC.own, SRC.goer],
+    html: () => `<div class="lab-seg cl-type"><div class="seg" id="bk-way" role="group" aria-label="傳力方式"><button type="button" data-v="rod">拉桿</button><button type="button" data-v="oil">油壓</button></div></div>${take('拉桿直接傳力，油壓用液體的壓力傳力。左右兩輪要煞得一樣重，油壓比較容易做到。')}<div id="bk-b6"></div>`,
     adv: { has: '進階：力矩乘 6 倍、油壓的算法', html: () => `<div class="fx"><span class="main">T<sub>輪</sub> = T<sub>鼓</sub> · i<sub>最終</sub>　　p = F · 4.5 ÷ A<sub>主缸</sub></span></div>${gloss([['T<sub>輪</sub>, T<sub>鼓</sub>', '車輪、煞車鼓上的力矩（N·m）。'], ['i<sub>最終</sub>', '最終減速比（final drive ratio）：曳引機 6（估計值）。'], ['p', '煞車油壓（brake pressure，Pa；1 bar = 100,000 Pa）。'], ['A<sub>主缸</sub>', '主缸活塞面積：直徑 22.2 mm、3.9 cm²（估計值）；踏板比 4.5。']])}<p class="small">曳引機一側的煞車力超過輪胎抓地力（約 3,200 N）時車輪會鎖死，再用力也不會停得更快。本機的配置見${go('machinery', 9, '曳引機 3.4')}，汽車踩到鎖死的樣子見${go('car', 4.4, '汽車 4.4')}。</p>` } },
 ];
 const B6 = {
-  rod: () => `<p class="lead">曳引機這種機械式煞車用<b>拉桿</b>（brake rod），踏板一動，桿子直接拉著鼓煞的凸輪臂轉。鼓裝在最終減速（final drive）前面那根軸上，鼓上的 1 N·m 傳到車輪變成 6 N·m，所以不用做很大。左、右踏板分開踩還能幫忙轉彎，見${go('machinery', 12, '曳引機 5.2')}。</p>
+  rod: () => `<p>曳引機的左右${P('ped6', '踏板', C.op)}各用一組${P('rod6', '拉桿', C.op)}（brake rod），拉動${P('drum6', '煞車鼓', C.rot)}的凸輪臂。鼓裝在${P('fin6', '最終減速齒輪', C.rot)}（final drive）前面的軸上，再經過齒輪帶動車輪。</p>
+    ${todo([{ do: '踏板力拉到 200 N', see: '鼓的力矩 364 N·m，車輪上變成 2,184 N·m，兩輪停住。' }, { do: '在 3D 裡只拖左踏板，按住', see: '左輪減速，右輪變快，曳引機會往左轉。' }])}${NOW}
     ${box(ctl('bk-f6', '踏板力', 0, 200, 2))}
-    ${cmp(['bk-c', '煞車鼓', '#e8590c'], ['bk-d', '車輪', '#1971c2'])}`,
-  oil: () => `<p class="lead">汽車的輪子會上下跳，前輪還要轉向，硬拉桿接不過去，所以改用煞車油（brake fluid）。腳推動<b>主缸</b>（master cylinder）裡的活塞，管路裡的<a href="#pressure" data-goto="pressure:0">壓力到處一樣</a>，左右輪自然煞得一樣重。煞車時重量往前壓，前輪活塞通常做得比較大。油管一破壓力就沒了，現在的汽車因此分成兩組獨立的管路。</p>
-    ${box(ctl('bk-f7', '踏板力', 0, 600, 10))}
-    ${res([['bk-p', '管路油壓']])}`,
+    ${cmp(['bk-c', '煞車鼓', '#e8590c'], ['bk-d', '車輪', '#1971c2'])}
+    ${why('煞車為什麼裝在最終減速前面', `<p>最終減速把轉速降成六分之一，力矩放大 6 倍，煞車的力矩也一起放大。同樣的車輪煞車力，鼓只需要六分之一的力矩，所以能做得小。左右分開踩可以幫助轉彎，見${go('machinery', 12, '曳引機 5.2')}。</p>`)}`,
+  oil: () => `<p>${P('ped7', '踏板', C.op)}推動${P('mc7', '主缸的活塞', C.op)}（master cylinder），煞車油（brake fluid）把壓力送到每一個${P('cal7', '卡鉗', C.op)}，再由${P('pis7', '卡鉗活塞', '#eef1f5')}把來令片壓向${P('rot7', '碟盤', C.rot)}。</p>
+    ${todo([{ do: '踏板力拉到 400 N', see: '油壓從 23.3 升到 46.5 bar，前後輪的夾緊力都加倍。' }, { do: '前輪活塞直徑縮到 38 mm', see: '面積和後輪相同，前後夾緊力就相等。' }])}<p id="bk-say" class="ex-now" aria-live="polite"></p>
+    ${box(ctl('bk-f7', '踏板力', 0, 600, 10) + ctl('bk-dp', '前輪活塞直徑', 38, 60, 1))}
+    ${res([['bk-p', '管路油壓'], ['bk-n7', '前輪夾緊力']])}
+    ${why('左右輪為什麼能煞得一樣重', `<p>管路裡的<a href="#pressure" data-goto="pressure:1">壓力處處相同</a>，活塞面積相同，夾緊力就相同。油管可以彎曲，車輪上下跳動或轉向也不影響。煞車時荷重移向前軸，所以前輪活塞比較大。油管破裂會失去壓力，因此現代汽車分成兩組獨立管路。</p>`)}`,
 };
 
 const $c = document.getElementById('bkcanvas'); if ($c) firstVisit('brake', init);
 
 function init() {
-  const lab = createLab({ view: 'brake', canvas: 'bkcanvas', info: 'bkinfo', eyebrow: '元件 · 底盤', title: '煞車', concept: 'brake', steps: STEPS, enter, tick, shot });
+  const lab = createLab({ view: 'brake', canvas: 'bkcanvas', info: 'bkinfo', eyebrow: '元件 · 底盤', title: '煞車', concept: 'brake', steps: STEPS, enter, tick, shot,
+    parts: { cam: () => [b3.cam], drum: () => [b3.drum], lead: () => [b3.sh[s.dir > 0 ? 0 : 1]], trail: () => [b3.sh[s.dir > 0 ? 1 : 0]], ped4: () => [ped4], cam4: () => [b4.cam], shoe4: () => b4.sh, spr4: () => [b4.sd, b4.su], nut4: () => [nut4], d5: () => [b5.drum], rot5: () => [rot5], cal: () => [cal], pads: () => pads5, ped6: () => [S6.L.ped, S6.R.ped], rod6: () => [S6.L.rod, S6.R.rod, S6.L.r2], drum6: () => [S6.L.b.drum, S6.R.b.drum], fin6: () => ['L', 'R'].flatMap(k => [S6[k].hs, S6[k].wh.children[0]]), ped7: () => [ped7], mc7: () => [pis7, pr7], cal7: () => W7.flatMap(w => w.g.children.filter(o => o !== w.d)), pis7: () => W7.flatMap(w => w.pd.map(q => q.p)), rot7: () => W7.map(w => w.d) } });
   const { scene, mesh, label } = lab, V = (x, y, z = 0) => new THREE.Vector3(x, y, z), grp = (p = scene, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); p.add(g); return g; };
   const pt = (p, x, y, z = 0) => { const o = new THREE.Object3D(); o.position.set(x, y, z); p.add(o); return o; };
   // ---------- 幾何（旋轉軸 = z） ----------
@@ -201,14 +213,14 @@ function init() {
   function tick7(run) { const Am = Math.PI / 4 * HY.dm ** 2, p = s.F7 * HY.ped / Am * 1e6, Ap = d => 2 * Math.PI / 4 * d * d / 1e6, N = { f: p * Ap(s.dp), r: p * Ap(HY.dr) }; st7.k = lerp(st7.k, s.F7 ? 0.35 + s.F7 / 600 * 0.65 : 0, EZ); st7.w = lerp(st7.w, Math.max(0, 1 - s.F7 / 300), EZ * 0.4); st7.a += st7.w * run * 3; const dx = st7.k * 0.42 * (0.7 + s.dp / 48 * 0.3);
     ped7.rotation.z = Math.asin(clamp(dx / 0.8, 0, 0.9)) * 0.55; pis7.position.x = -3.42 + dx; pr7.set(V(-4.5 + 0.8 * Math.sin(ped7.rotation.z), 1.4, 0), V(-3.42 + dx, 1.4, 0)); oil7.position.set(-3.12 + dx, 1.4, 0); oil7.scale.x = 1.62 - dx; const fx = -4.5 + 3.6 * Math.sin(ped7.rotation.z), l = s.F7 ? 0.5 + s.F7 / 600 * 1.1 : 0; f7.set(V(fx - 0.25 - l, -1.35, 0), V(1, 0), l);
     oilM.color.set(C.oil).lerp(new THREE.Color('#f0661c'), s.F7 / 600); for (const w of W7) { const d = w.n === 'f' ? s.dp : HY.dr, r = d / 2 * PM; w.d.rotation.x = st7.a; w.pd.forEach((q, i) => { q.position.x = (i ? -1 : 1) * lerp(0.05, -0.03, Math.min(1, st7.k * 3)); for (const m of [q.p, q.o]) { m.scale.y = m.scale.z = r; } }); w.ar.forEach((m, i) => m.set(V((i ? -1 : 1) * (0.92 + Math.min(1, N[w.n] / 25000) * 0.5), 1.2, 0.85), V(i ? 1 : -1, 0), N[w.n] ? 0.5 + Math.min(1, N[w.n] / 25000) * 0.5 : 0)); w.l.set(`${w.n === 'f' ? '前' : '後'} <b>${fmt(N[w.n] / 1000, 1)} kN</b>`); }
-    L7.set(`油壓 <b>${fmt(p / 1e5, 1)} bar</b>`); lab.put('bk-p', `${fmt(p / 1e5, 1)} bar`); lab.put('bk-n7', `${fmt(N.f / 1000, 1)} kN`); say(s.F7 ? `腳力 ${fmt(s.F7)} N，經踏板與活塞面積放大成 ${fmt(N.f / 1000, 1)} kN，約 <b>${fmt(N.f / s.F7)} 倍</b>。前輪每側兩個活塞，3D 只畫一個。` : '沒有踩，管路沒有壓力，來令片稍微離開碟盤。'); }
+    L7.set(`油壓 <b>${fmt(p / 1e5, 1)} bar</b>`); lab.put('bk-p', `${fmt(p / 1e5, 1)} bar`); lab.put('bk-n7', `${fmt(N.f / 1000, 1)} kN`); say(s.F7 ? `腳力 ${fmt(s.F7)} N，經踏板與活塞面積放大成 ${fmt(N.f / 1000, 1)} kN，約 <b>${fmt(N.f / s.F7)} 倍</b>。` : '沒有踩，管路沒有壓力，來令片稍微離開碟盤。'); }
   function body6() { const b = lab.q('bk-b6'); if (!b) return; b.innerHTML = B6[s.way](); const r = s.way === 'rod'; G6.visible = r; G7.visible = !r; lab.setCut(r ? [] : CUT7); floor(r ? 0.6 : 0.6, r ? 9 : 13, r ? -3.25 : -3.4, r ? 9 : 4.5);
     const nN = v => `${fmt(v)} N`; lab.bind('bk-f6', () => s.F6, nN, v => { s.F6 = v; }); lab.bind('bk-f7', () => s.F7, nN, v => { s.F7 = v; }); lab.bind('bk-dp', () => s.dp, v => `${fmt(v)} mm`, v => { s.dp = v; }); lab.frame(); }
 
   // ==================== 共用 ====================
   function buildCad(c) { b3 = drumBrake(c, G3, S3); lab.drag(b3.arm, { cursor: 'ew-resize', start: p => { st3.d = [p.x, s.F3]; }, move: p => { s.F3 = clamp(Math.round(st3.d[1] + (p.x - st3.d[0]) * 120), 0, 200); lab.sync(); } }); b4 = drumBrake(c, grp(G4, X4), S4); b5 = drumBrake(c, grp(G5, -2.7, -0.2), 3.6, { col: C.hot }); lab.drag(b5.g, hold5d); build6(c); cad = c; }
   function shot(k) { return [{ c: [0, -0.65, 0], w: 7.6, h: 7.6, dir: [0.28, 0.12, 1] }, { c: [1.7, -1.85, 0], w: 12.9, h: 9, dir: [0.24, 0.17, 1] }, { c: [0.1, -0.35, 0], w: 11.4, h: 7.4, dir: [0.62, 0.26, 1] }, s.way === 'rod' ? { c: [1.0, -0.9, 0.1], w: 10.4, h: 6.4, dir: [-1, 0.75, 0.42] } : { c: [0.55, 0.0, 0], w: 12.6, h: 7.2, dir: [0.22, 0.2, 1] }][k]; }
-  function enter(k) { [G3, G4, G5].forEach((g, i) => { g.visible = i === k; }); G6.visible = G7.visible = false; lab.setCut(k === 2 ? CUT5 : []);
+  function enter(k) { Object.assign(s, { F3: 80, dir: 1, mu3: 0.35, wear: 0, adj: 0, spr: '1', v5: 100, gap5: 40, F6: 150, F7: 200, dp: 48 }); [G3, G4, G5].forEach((g, i) => { g.visible = i === k; }); G6.visible = G7.visible = false; lab.setCut(k === 2 ? CUT5 : []);
     if (!cad && !msg.on) { msg.on = true; loadMisc().then(c => { buildCad(c); msg.on = false; lab.dirty(); }).catch(e => { console.error('brake CAD', e); msg.set('零件模型讀取失敗，請重新整理。'); }); }
     const nN = v => `${fmt(v)} N`;
     if (k === 0) { lab.bind('bk-f3', () => s.F3, nN, v => { s.F3 = v; }); lab.bindSeg('bk-dir', () => s.dir, v => { s.dir = +v; }); lab.bind('bk-mu3', () => s.mu3, v => fmt(v, 2), v => { s.mu3 = v; }); floor(0, 7, -3.78); }
@@ -218,8 +230,14 @@ function init() {
   const bar = document.createElement('div'); bar.className = 'eg-bar'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '動畫控制'); bar.innerHTML = '<button type="button" class="tool-btn eg-play"></button><button type="button" class="tool-btn" data-r>⟲ 重設視角</button>'; lab.stage.appendChild(bar);
   const bp = bar.querySelector('.eg-play'), syncBar = () => { bp.textContent = s.play ? '❚❚ 暫停' : '▶ 播放'; bp.setAttribute('aria-pressed', String(!s.play)); }; if (lab.reduce) s.play = false;
   bp.addEventListener('click', () => { s.play = !s.play; syncBar(); lab.dirty(); }); bar.querySelector('[data-r]').addEventListener('click', () => lab.frame());
+  const track = tracker(lab, {
+    0: { ok: () => [s.F3 >= 155, s.dir < 0 && s.F3 > 0, s.mu3 >= 0.49 && s.mu3 <= 0.56] },
+    1: { ok: m => { const c = GAP.c0 + s.wear - s.adj * GAP.turn; if (s.wear >= 2.4 && s.x4 > 0.95) m.w = 1; return [s.x4 * GAP.max >= 50 && s.wear < 1, m.w, m.w && c > 0.02 && c < 0.9]; } },
+    2: { ok: m => { if (s.t5 / heat5().end > 0.97) m.e = 1; return [m.e, m.e && s.v5 <= 62]; } },
+    rod: { ok: () => [!side6 && s.F6 >= 195, side6 === 'L' && s.F6 > 40], now: () => { const T = drumT(s.F6); return side6 ? `只踩${side6 === 'L' ? '左' : '右'}踏板，${side6 === 'L' ? '左' : '右'}輪減速，另一輪由差速器加快。` : `鼓的力矩 ${fmt(T)} N·m × 最終減速比 ${FINAL} = 車輪 ${bo(`${fmt(T * FINAL)} N·m`)}。`; } },
+    oil: { ok: () => [s.F7 >= 390, s.dp <= 39] } }, () => lab.step === 3 ? s.way : lab.step);
   let last = '', settle = 0;
-  function tick(dt) { EZ = 1 - Math.exp(-12 * Math.max(dt, 0.012)); const k = lab.step, run = s.play ? dt : 0; [tick3, tick4, tick5, s.way === 'rod' ? tick6 : tick7][k](run, dt); const sig = JSON.stringify(s) + [cad ? 1 : 0, st3.a, S6.L.h, S6.R.h, S6.L.a, st4.a, st5.a, S6.L.a, S6.R.a, st7.a].join(); if (sig !== last) { last = sig; settle = 40; } if (settle > 0) { settle--; return true; } return false; }
-  lab.start(); window.BRAKE_LAB = { s, lab, st3, st4, st5, shoe, drumT, get cad() { return cad; } };   // 測試用
+  function tick(dt) { track(); EZ = 1 - Math.exp(-12 * Math.max(dt, 0.012)); const k = lab.step, run = s.play ? dt : 0; [tick3, tick4, tick5, s.way === 'rod' ? tick6 : tick7][k](run, dt); const sig = JSON.stringify(s) + [cad ? 1 : 0, st3.a, S6.L.h, S6.R.h, S6.L.a, st4.a, st5.a, S6.L.a, S6.R.a, st7.a].join(); if (sig !== last) { last = sig; settle = 40; } if (settle > 0) { settle--; return true; } return false; }
+  lab.start(); window.BRAKE_LAB = { s, lab, tick, S6, side: k => { side6 = k; }, st3, st4, st5, shoe, drumT, get cad() { return cad; } };   // 測試用
 }
 void G9; void RW;

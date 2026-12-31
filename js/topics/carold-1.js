@@ -1,7 +1,7 @@
 // 舊車與新車 1 供油：化油器 ↔ 電子噴射。同一支鑰匙、同一片油門、同一座山，兩邊一起反應
 // 模型：混合比 λ（1 = 剛好）。化油器靠吸力，空氣變稀 λ 跟著 √密度 變濃；冷的時候汽油黏在管壁，需要多給油；猛踩時油比空氣慢到。數字是估計值
-import { THREE, PG, V, OLD, NEW, INK, AIR, FUEL, TAU, D, clamp, lerp, makeCar, dots, smoke, halfTube, goal, mark, go, bad } from './carold-kit.js?v=1460';
-import { box, seg, res, gloss, fmt } from './lab-kit.js?v=1460';
+import { THREE, PG, V, OLD, NEW, INK, AIR, FUEL, TAU, D, clamp, lerp, makeCar, dots, smoke, halfTube, goal, mark, go, bad } from './carold-kit.js?v=1470';
+import { box, seg, res, gloss, fmt } from './lab-kit.js?v=1470';
 export const H = 3275, rho = h => Math.exp(-h / 9600);
 const SIT = [['cold', '冷車發動'], ['push', '猛踩油門'], ['hill', '開上高山']];
 export default function create({ lab, grab }) {

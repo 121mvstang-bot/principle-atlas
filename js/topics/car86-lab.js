@@ -1,21 +1,21 @@
 // 原理圖鑑｜汽車頁（AE86）的骨架：步驟與說明欄、鏡頭、系統目錄、車殼開關、點零件、共用狀態。網址 #car，節號連結 car:3.3（對照表在 js/data/topics.js 的 STEPS）
 // 模型：車殼 car86-shell.js（ae86-body.js）、底盤 car86-chassis.js、傳動 car86-drive.js、煞車與踏板 car86-brake.js、引擎 car86-engine.js（引擎章節自己管）；可抓的東西 car86-play.js；甩尾 car86-drift.js ＋ car86-sim.js
 import * as THREE from 'three';
-import { createLab, firstVisit, fmt } from './lab-kit.js?v=1460';
-import { CAR, GEAR, FINAL, GROUPS, ANCHOR, SYS, newState } from './car86-names.js?v=1460';
-import { BASE, CHAP, CHSYS, U33 } from './car86-text.js?v=1460';
-import { createKit } from './cross-kit.js?v=1460';
-import { createChassis, follow } from './car86-chassis.js?v=1460';
-import { createDrive, JOINT } from './car86-drive.js?v=1460';
-import { createBrake } from './car86-brake.js?v=1460';
-import { createPlay } from './car86-play.js?v=1460';
-import { createBatch } from './car86-batch.js?v=1460';
-import { contactShadow } from './mach-light.js?v=1460';
-import { createDrift } from './car86-drift.js?v=1460';
+import { createLab, firstVisit, fmt } from './lab-kit.js?v=1470';
+import { CAR, GEAR, FINAL, GROUPS, ANCHOR, SYS, newState } from './car86-names.js?v=1470';
+import { BASE, CHAP, CHSYS, U33 } from './car86-text.js?v=1470';
+import { createKit } from './cross-kit.js?v=1470';
+import { createChassis, follow } from './car86-chassis.js?v=1470';
+import { createDrive, JOINT } from './car86-drive.js?v=1470';
+import { createBrake } from './car86-brake.js?v=1470';
+import { createPlay } from './car86-play.js?v=1470';
+import { createBatch } from './car86-batch.js?v=1470';
+import { contactShadow } from './mach-light.js?v=1470';
+import { createDrift } from './car86-drift.js?v=1470';
 
 firstVisit('car', async () => {
 const info0 = document.getElementById('c8info'); info0.innerHTML = '<div class="step-body"><p>正在把車開進來……</p></div>';
-const [shellMod, eng] = await Promise.all([import('./car86-shell.js?v=1460'), import('./car86-engine.js?v=1460').then(async m => ({ ...m, ...(await import('./car86-eng-text.js?v=1460')) })).catch(() => import('./car86-stub.js?v=1460'))]);
+const [shellMod, eng] = await Promise.all([import('./car86-shell.js?v=1470'), import('./car86-engine.js?v=1470').then(async m => ({ ...m, ...(await import('./car86-eng-text.js?v=1470')) })).catch(() => import('./car86-stub.js?v=1470'))]);
 const EC = { 2.1: ['four-stroke'], 2.2: ['valvetrain'], 2.4: ['cooling'] };   // 第 2 章的層級連結
 for (const S of eng.ENG_STEPS) { if (!S.shell) S.shell = ['off']; if (!S.c && EC[S.n]) S.c = EC[S.n]; }
 const STEPS = [...BASE, ...eng.ENG_STEPS].sort((a, b) => parseFloat(a.n) - parseFloat(b.n)), chapOf = i => +STEPS[i].n[0] - 1;
@@ -32,7 +32,7 @@ const glowE = []; for (const [n, g] of Object.entries(K.groups)) if (/^(eng|fuel
 K.onChange = () => { K.forget(); placeLabels(); paint(); };
 
 // 整車遠看：不動的零件合併起來畫；踏板、曲軸會動，不併
-const DYN = new Set(); for (const o of [...Object.values(br.P), br.hb, dr.stick]) o.traverse(m => DYN.add(m)); const batch = createBatch(K.root, K.groups, n => n === 'body.shell' ? s.sec !== '1.1' && !sh.opened() : !focus() && !S0().play && (/^(eng\.(?!crank)|fuel|exh|cool|elec|body\.frame|tr\.(case|shift)|brake\.master|steer\.rack)/.test(n) || s.sec !== '1.2' && /^(susp|tr|brake|eng)/.test(n)), o => DYN.has(o)), INSIDE = /^tr\.(clutch|gears|diff)$/, UNDER = /^(tr\.|exh\.rear|fuel\.tank|susp\.rear|brake\.(front|rear|lines))/;   // 包在殼裡、車底：車殼裝著時看不到
+const PROP = new Set(); K.groups['tr.prop'].traverse(m => PROP.add(m)); dr.brk.traverse(m => PROP.delete(m)); const DYN = new Set(); for (const o of [br.P.a, br.P.c, dr.stick]) o.traverse(m => DYN.add(m)); const batch = createBatch(K.root, K.groups, n => n === 'body.shell' ? s.sec !== '1.1' && !sh.opened() : !focus() && !S0().play && (/^(eng\.(?!crank)|fuel|exh|cool|elec|body\.frame|tr\.(case|shift|prop)|brake\.master|steer\.(rack|col))/.test(n) || s.sec !== '1.2' && /^(susp|tr|brake|eng)/.test(n)), o => DYN.has(o) || s.sec === '1.2' && PROP.has(o)), INSIDE = /^tr\.(clutch|gears|diff)$/, UNDER = /^(tr\.|exh\.rear|fuel\.tank|susp\.rear|brake\.(front|rear|lines))/;   // 包在殼裡、車底：車殼裝著時看不到
 const shade = contactShadow(lab.scene, { x: 12.6, y: -0.02, z: 0, w: 50, d: 26, opacity: 0.8 });
 // 車身姿態：繞重心下方轉，四個輪子用懸吊補回來，仍然踩在地上
 const at = new THREE.Vector3(), qq = new THREE.Quaternion(), pv = V(CAR.cg[0], 3, 0), ID = new THREE.Quaternion(); U.att = (p, r, Q = ID, c = V(CAR.cg[0], 0, 0)) => {
@@ -47,7 +47,7 @@ function flows() { const on = !!S0().flow && s.thr > 0.02; FL.forEach((f, i) => 
 // ---------- 標籤、外觀 ----------
 lab.relabel = () => placeLabels(); let labs = []; function placeLabels() { labs.forEach(l => l.remove()); const L = S0().lab || []; labs = (typeof L === 'function' ? L() : L).map(([t, a]) => lab.label(t, Array.isArray(a) ? V(...a) : kit.anchor(a))); }
 const focus = () => U.sys || S0().iso || null; let mech = null;
-function paint() { batch.drop(); K.paint('real', focus()); for (const [n, g] of Object.entries(K.groups)) if (!/^(body\.shell|wheel|eng\.(block|head))/.test(n) && !ch.near(s.sec, n)) g.traverse(m => { if (m.isMesh && !m.userData.bold) m.castShadow = false; }); for (const k in sh.W) sh.W[k].kn.traverse(m => { if (m.isMesh) m.castShadow = !!focus() || !!S0().play; }); mechOn(true); }
+function paint() { batch.drop(); K.paint('real', focus()); for (const [n, g] of Object.entries(K.groups)) if (!/^(body\.shell|wheel|eng\.(block|head))/.test(n) && !ch.near(s.sec, n)) g.traverse(m => { if (m.isMesh && (!m.userData.bold || s.sec === '1.2')) m.castShadow = false; }); for (const k in sh.W) { const w = sh.W[k]; w.cast.visible = !!S0().play; w.kn.traverse(m => { if (m.isMesh && m !== w.cast) m.castShadow = !!focus(); }); } mechOn(true); }
 // 車殼裝著而且都關上時，裡面的零件不用畫
 function mechOn(force) { const n = !(sh.alpha() > 0.995 && !sh.opened()), k = n + '' + (sh.alpha() > 0.01) + (sh.alpha() > 0.995) + (sh.alpha() > 0.6) + (sh.alpha() > 0.9); if (!force && k === mech) return; mech = k; if (!force) batch.drop(); for (const [g, o] of Object.entries(K.groups)) { const F = focus(), inF = F && F.some(i => i === g || GROUPS[g] && GROUPS[g][0] === i); if (g !== 'body.shell') o.visible = !F && s.sec[0] !== '2' && (INSIDE.test(g) || (sh.alpha() > 0.995 && UNDER.test(g) || s.sec === '1.2' && /^brake\.(front|rear|lines)$/.test(g))) ? false : S0().play ? /^wheel/.test(g) || g === 'steer.col' : F ? inF || (s.sec[0] !== '2' && g === 'body.frame') : n || /^(wheel|steer\.col)/.test(g); } if (sh.alpha() > 0.3) K.groups['body.shell'].userData.on = true; else K.groups['body.shell'].userData.on = false; shade.visible = s.sec === '1.1'; lab.dirty(); }
 const lookB = document.getElementById('c8look'), markLook = () => { lookB.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === sh.mode()))); if (U.syncShell) U.syncShell(); };
@@ -87,6 +87,7 @@ function tick(dt) { const S = S0(); s.t += dt; let mv = sh.tick(dt, s); mechOn()
   if (c2) { if (E.drive) mv = E.drive(s, dt) || mv; } else if (s.sec === '1.2' && !lab.reduce && s.rpm.e > 1) { const w = s.rpm.e / 60 * TAU * SLOW * dt, g = GEAR[s.gear - 1]; s.ang.e += w; if (s.clutch > 0.5) s.ang.in += w; const o = s.v / 3.6 / 0.289 * SLOW * dt * 1; s.ang.main += o * FINAL; s.ang.prop += o * FINAL; for (const k of ['ring', 'fl', 'fr', 'rl', 'rr']) s.ang[k] += o; mv = true; }
   const st = ch.solve(s); ch.update(s); dr.update(s, st); br.update(s, st); if (mech !== null && K.groups['eng.block'].visible) E.update(s); if (!c2) { for (const f of K.flows) if (!FL.includes(f)) f.on = false; for (const m of glowE) m.visible = false; }
   for (const k of ['fl', 'fr', 'rl', 'rr']) { const w = sh.W[k], M = k === 'fl' ? st.fl.M : k === 'fr' ? MZ.clone().multiply(st.fr.M).multiply(MZ) : st.ax.M; follow(w.kn, M); w.sp.position.set(k[0] === 'f' ? 0 : CAR.wb, CAR.hub, 7.1 * w.s); w.sp.rotation.z = s.ang[k]; }
+  { const f = s.sec === '1.2'; for (const k of ['fl', 'fr']) { ch.front.out[k].sp.visible = !f; ch.front.out[k].top.children[1].visible = !f; } br.lvl.mesh.visible = !f; }   // 藏在輪子裡、彈簧上緣看不到的小件
   batch.set(!c2 && (S.play || focus() ? sh.alpha() > 0.01 && !sh.opened() : K.groups['eng.block'].visible && (!E.E || E.E.ready))); flows(); mv = K.step(dt) || mv; play.read(lab.put); if (S.play || S.road) drift.read(lab.put); if (S.read) S.read(lab.put, s); if (first) { first = false; return true; } return mv; }
 const MZ = new THREE.Matrix4().makeScale(1, 1, -1);
 lab.start();

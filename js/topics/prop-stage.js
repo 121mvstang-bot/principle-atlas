@@ -1,12 +1,13 @@
 // 原理圖鑑｜無人機 2 螺旋槳原理：共用的 3D 舞台
 // 七個步驟都用同一顆螺旋槳。換步驟時只移動攝影機、開關圖層（流管、粒子、剖面卡、槳盤負載、聲波、地面）。
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1460';
-import { droneKit } from './drone-kit.js?v=1460';
-import { outrunner } from './motor-geo.js?v=1460';
-import { lat as lathe } from './drone-scene.js?v=1460';
+import * as PG from './part-geo.js?v=1470';
+import { droneKit } from './drone-kit.js?v=1470';
+import { outrunner } from './motor-geo.js?v=1470';
+import { lat as lathe } from './drone-scene.js?v=1470';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1460';
+import { propHand } from './prop-hand.js?v=1470';
+import { limitZoom } from './zoom-limit.js?v=1470';
 
 const TAU = Math.PI * 2, U = 10;              // 1 m = 10 場景單位
 const COL = { acc: '#e2551b', ink: '#17202b', air: '#3f63c9', v: '#9a4fbf', lift: '#2f9e44', drag: '#e03131', muted: '#5b6573' };
@@ -129,13 +130,13 @@ export function createStage(canvas, api) {
     0: { pos: [3.2, 1.5, 6.0], tgt: [0, -1.0, 0], spin: true },
     1: { section: true, dist: 1, spin: false },
     2: { section: true, dist: 0.9, spin: false },
-    3: { pos: [0.001, 5.2, 0.8], tgt: [0, 0, 0], spin: true },
+    3: { pos: [2.1, 2.7, 4.1], tgt: [0, -0.05, 0], spin: true },
     4: { pos: [0.001, 9, 1.6], tgt: [0, 0, 0], spin: true },
     5: { pos: [3.0, 1.3, 5.6], tgt: [0, -0.7, 0], spin: true },
   };
   const LAYERS = { // 0–1 目標可見度
     tube: [1, 0, 0, 0, 0, 0], parts: [1, 0, 0, 0, 0, 1], ring: [0, 0, 0, 0, 0, 0], card: [0, 1, 1, 0, 0, 0],
-    disk: [0, 0, 0, 1, 0, 0], tip: [0, 0, 0, 0, 1, 0], ground: [0, 0, 0, 0, 0, 1], arrows: [1, 0, 0, 0, 0, 0],
+    disk: [0, 0, 0, 1, 0, 0], tip: [0, 0, 0, 0, 1, 0], ground: [0, 0, 0, 0, 0, 1], arrows: [1, 0, 0, 0, 0, 0.001], lift: [1, 0, 0, 0, 0, 1],
   };
   const vis = Object.fromEntries(Object.keys(LAYERS).map(k => [k, 0]));
   let tween = null, lastStep = -1, spinAng = 0, spinVel = 0, pitch = 0;
@@ -228,15 +229,15 @@ export function createStage(canvas, api) {
     const [le, lev] = secZY(0, 0, c, beta), [te, tev] = secZY(1, 0, c, beta), [lx0, ly0] = toC(le, lev), [lx1, ly1] = toC(te, tev);
     g2.strokeStyle = COL.ink; g2.setLineDash([8, 8]); g2.lineWidth = 2; g2.beginPath(); g2.moveTo(lx0 - (lx1 - lx0) * 0.5, ly0 - (ly1 - ly0) * 0.5); g2.lineTo(lx1, ly1); g2.stroke(); g2.setLineDash([]);
     // 相對風（左上 → 右下，角度 φ）
-    const wx = Math.cos(phi), wy = Math.sin(phi), sc = W * 0.16;
+    const wx = Math.cos(phi), wy = Math.sin(phi), omr = 2 * Math.PI * ps.rpm / 60 * (st.r || 0.076), sc = W * 0.16 * Math.max(0.45, Math.min(1.5, omr / 57));
     for (let k = -1; k <= 1; k++) { const ox = lx0 - wx * sc * 1.25 - wy * k * 70, oy = ly0 - wy * sc * 1.25 + wx * k * 70; ar(ox, oy, ox + wx * sc * 0.75, oy + wy * sc * 0.75, 'rgba(63,99,201,.55)', 3); }
     // 速度三角形（右上角，vᵢ 放大 3 倍）
     // 12/11：三角形大小跟著這一段的 Ωr（轉速 × 半徑）縮放，調轉速時看得到三角形等比例變大、角度幾乎不變
-    const omr = 2 * Math.PI * ps.rpm / 60 * (st.r || 0.076), tx = W - 330, ty = 80, L0 = 240 * Math.max(0.3, Math.min(1.25, omr / 104)), Vi = Math.tan(phi) * L0 * 3;
+    const tx = W - 330, ty = 80, L0 = 240 * Math.max(0.3, Math.min(1.25, omr / 104)), Vi = Math.tan(phi) * L0 * 3;
     txt('速度三角形（vᵢ ×3）', tx, ty - 26, COL.muted, 22);
     ar(tx, ty, tx + L0, ty, COL.air, 4, 'Ωr', -30, -14); ar(tx + L0, ty, tx + L0, ty + Vi, COL.v, 4, 'vᵢ', 10, 0); ar(tx, ty, tx + L0, ty + Vi, COL.ink, 4, 'U', -50, 30);
     // 力：升力 ⟂ U、阻力 ∥ U、推力（垂直）
-    const [mx, my] = toC(...secZY(0.3, 0.04, c, beta)), Lm = Math.max(0, st.cl) * 170, Dm = st.cd * 1700, Tm = Math.max(0, st.cl * Math.cos(phi) - st.cd * Math.sin(phi)) * 170;
+    const [mx, my] = toC(...secZY(0.3, 0.04, c, beta)), kf = Math.max(0.12, Math.min(1.7, (omr / 57) ** 2)), Lm = Math.max(0, st.cl) * 170 * kf, Dm = st.cd * 1700 * kf, Tm = Math.max(0, st.cl * Math.cos(phi) - st.cd * Math.sin(phi)) * 170 * kf;   // 力 ∝ 掃過速度的平方
     ar(mx, my, mx + wy * Lm, my - wx * Lm, COL.lift, 6, 'dL');
     ar(mx, my, mx + wx * Dm, my + wy * Dm, COL.drag, 6, 'dD', 6, 30);
     ar(mx - 14, my, mx - 14, my - Tm, COL.acc, 4, 'dT', -60, 0);
@@ -294,7 +295,8 @@ export function createStage(canvas, api) {
   }
 
   // ---------- 主要更新 ----------
-  const clock = new THREE.Clock();
+  const clock = new THREE.Clock(); let held = false, hvKey = '', hvRpm = 7000;
+  const hand = propHand({ renderer, scene, camera, active: () => document.body.dataset.view === 'prop', ps, resync: () => api.resync(), W: { R: () => R, c: () => phys.sectionAt().c * U, blades: () => blades, hub, bell, ground, aT, hold: v => { held = v; } } });
   const fade = (key, obj, dt, base = 1) => { const tgt = LAYERS[key][ps.step]; vis[key] += (tgt - vis[key]) * Math.min(1, dt * 5); const v = vis[key]; [].concat(obj).forEach(o => { o.visible = v > 0.02; o.traverse?.(m => { if (m.material && 'opacity' in m.material) { m.material.transparent = true; m.material.opacity = (m.material.userData.base ??= m.material.opacity) * v * base; } }); }); return v; };
   function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); Kit.outlineMat.uniforms.res.value.set(w, h); }
   new ResizeObserver(resize).observe(canvas);
@@ -302,14 +304,15 @@ export function createStage(canvas, api) {
   function frame() {
     const dt = Math.min(0.05, clock.getDelta());
     rebuild();
-    if (ps.step !== lastStep) { goShot(ps.step, lastStep < 0); lastStep = ps.step; emit = 0; }
+    if (ps.step !== lastStep) { goShot(ps.step, lastStep < 0); lastStep = ps.step; emit = 0; held = false; hand.reset(); }
     const S = SHOT[ps.step];
     if (tween) { tween.k = Math.min(1, tween.k + dt / 0.9); const e = 1 - Math.pow(1 - tween.k, 3);
       camera.position.lerpVectors(tween.p0, tween.p, e); controls.target.lerpVectors(tween.t0, tween.t, e); if (tween.k >= 1) tween = null; }
     controls.update();
     // 轉動：剖面步驟時把第一片葉片停在 +x
-    const rpmVis = Math.max(0.15, Math.min(2.5, ps.rpm / 6900));
-    if (S.spin) { spinVel += (rpmVis * TAU * 0.9 - spinVel) * Math.min(1, dt * 3); spinAng -= spinVel * dt; }
+    if (ps.step === 3 && hvKey !== geoKey) { hvKey = geoKey; hvRpm = phys.hoverRpm({ D: ps.D, P: ps.P, B: ps.B }, phys.TH); }   // 第 4 步：每種槳都轉到推得動同樣重量的轉速
+    const rpmVis = held ? 0 : Math.max(0.15, Math.min(2.5, (ps.step === 3 ? hvRpm : ps.rpm) / 6900));
+    if (S.spin) { spinVel += (rpmVis * TAU * 0.9 - spinVel) * Math.min(1, dt * (held ? 14 : 3)); spinAng -= spinVel * dt; }
     else { const tgt = Math.round(spinAng / TAU) * TAU; spinAng += (tgt - spinAng) * Math.min(1, dt * 4); spinVel = 0; }
     prop.rotation.y = spinAng;
     // 翼型步驟：整片葉片繞徑向軸轉到 φ + α（相對風不變）
@@ -332,10 +335,10 @@ export function createStage(canvas, api) {
     const dv = fade('disk', disk, dt); if (dv > 0.02) updateDisk();
     const tipv = fade('tip', [tipRing, trail], dt);
     const gv = fade('ground', ground, dt); ground.position.y = -ps.h * R;
-    const av = fade('arrows', [aT, aVi, aV2], dt);
+    const av = fade('arrows', [aVi, aV2], dt), lv = fade('lift', aT, dt);
     // 推力與速度箭頭
+    if (lv > 0.02) { aT.position.set(0, 0.12 * R, 0); aT.setDirection(new THREE.Vector3(0, 1, 0)); aT.setLength(ps.step === 5 ? 1.2 / (1 - (1 / (4 * ps.h)) ** 2) : 0.4 + ps.T * 0.09, 0.18, 0.1); }   // 貼近地面時照同功率的推力比例變長
     if (av > 0.02) {
-      aT.position.set(0, 0.12 * R, 0); aT.setDirection(new THREE.Vector3(0, 1, 0)); aT.setLength(0.4 + ps.T * 0.18, 0.18, 0.1);
       aVi.position.set(1.25 * R, -0.05, 0); aVi.setDirection(new THREE.Vector3(0, -1, 0)); aVi.setLength(0.12 * vi, 0.16, 0.09);
       const yW = -4.6 * R; aV2.position.set(0.71 * R + 0.5, yW + 0.24 * vi, 0); aV2.setDirection(new THREE.Vector3(0, -1, 0)); aV2.setLength(0.24 * vi, 0.16, 0.09);
     }
@@ -348,7 +351,7 @@ export function createStage(canvas, api) {
     Object.values(labels).forEach(L => { L.pos = null; });
     const k = R;
     if (av > 0.3) {
-      setLabel('T', new THREE.Vector3(0.2, 0.12 * R + 0.5 + ps.T * 0.18, 0), `<b>T</b> ${ps.T.toFixed(1)} N`, 'acc');
+      setLabel('T', new THREE.Vector3(0.2, 0.12 * R + 0.5 + ps.T * 0.09, 0), `<b>T</b> ${ps.T.toFixed(1)} N`, 'acc');
       setLabel('vi', new THREE.Vector3(1.25 * R + 0.12, -0.12 * vi - 0.15, 0), `<b>v<sub>i</sub></b> ${vi.toFixed(1)} m/s`, 'v');
       setLabel('v2', new THREE.Vector3(0.71 * R + 0.62, -4.6 * R, 0), `<b>2v<sub>i</sub></b> ${(2 * vi).toFixed(1)} m/s`, 'v');
       setLabel('top', new THREE.Vector3(1.6 * R, 2.2 * R, 0), '上方空氣幾乎靜止，被慢慢吸進來');
@@ -357,7 +360,7 @@ export function createStage(canvas, api) {
     if (dv > 0.3) { setLabel('dk', new THREE.Vector3(0, 0, R * 1.18), '顏色越深 = 這一圈推力越大'); setLabel('dk2', new THREE.Vector3(R * 0.95, 0, -R * 0.4), '槳尖損失'); }
     if (tipv > 0.3) setLabel('M', new THREE.Vector3(R * 1.12, 0, 0), `槳尖 M = ${M.toFixed(2)}`, M < 0.5 ? 'lift' : M < 0.7 ? 'warn' : 'drag');
     if (gv > 0.3) setLabel('h', new THREE.Vector3(R * 1.4, -ps.h * R / 2, 0), `離地 z = ${ps.h.toFixed(2)} R`);
-    renderer.render(scene, camera);
+    hand.tick(dt); renderer.render(scene, camera);
     const w = canvas.clientWidth, h = canvas.clientHeight, v3 = new THREE.Vector3();
     Object.values(labels).forEach(L => { if (!L.pos) { L.el.style.display = 'none'; return; } v3.copy(L.pos).project(camera);
       if (v3.z > 1) { L.el.style.display = 'none'; return; } L.el.style.display = ''; L.el.style.transform = `translate(${(v3.x * 0.5 + 0.5) * w}px, ${(-v3.y * 0.5 + 0.5) * h}px)`; });

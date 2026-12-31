@@ -1,9 +1,9 @@
 // 原理圖鑑｜Corolla Cross 頁第 3–6 章：可以直接玩的東西，和做錯的後果
 // 打方向盤、壓卡鉗、踩踏板、抬輪子、打氣、拔維修插頭、拆 12 V 接頭；鎖死的輪胎會滑、壞掉的避震器會一直彈、沒氣的輪胎會塌
 import * as THREE from 'three';
-import { CAR } from './cross-spec.js?v=1460';
-import { C, PG, TAU, V, box, clamp, cube, flex, hose, hoseGeo, lerp, ly, lz, merge } from './cross-geo.js?v=1460';
-import { createGrab } from './grab.js?v=1460';
+import { CAR } from './cross-spec.js?v=1470';
+import { C, PG, TAU, V, box, clamp, cube, flex, hose, hoseGeo, lerp, ly, lz, merge } from './cross-geo.js?v=1470';
+import { createGrab } from './grab.js?v=1470';
 export function createPlay({ lab, kit, mods, s, want, U, UI }) {
   const G = createGrab(lab), ch = mods.chassis.ref, hv = mods.hv.ref, M = (g, c, o) => { const m = kit.M(g, c, o); return m; }, root = new THREE.Group(); lab.scene.add(root); const grp = (...k) => { const g = new THREE.Group(); for (const o of k) g.add(o); root.add(g); return g; }, sec = n => s.sec === n, D = Math.PI / 180;
   Object.assign(U, { eps: 1, abs: 1, damp: 1, bq: 0, plug: 1, clamp12: 1, hold: '', wheelHold: '' });

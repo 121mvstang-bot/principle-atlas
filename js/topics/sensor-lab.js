@@ -3,13 +3,14 @@
 // 左側是 GPS 磁力計與電源線。換步驟只移動鏡頭、開關圖層。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { group as quadGroup } from '../drone/quad-model.js?v=1460';
-import { limitZoom } from './zoom-limit.js?v=1460';
-import * as PG from './part-geo.js?v=1460';
-import { droneKit, plastic } from './drone-kit.js?v=1460';
-import { pcb, addPcb, PACK } from './pcb-geo.js?v=1460';
-import { BC, place, flat, block, lead, jstHeader, silk } from './board-kit.js?v=1460';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1460';
+import { group as quadGroup } from '../drone/quad-model.js?v=1470';
+import { limitZoom } from './zoom-limit.js?v=1470';
+import * as PG from './part-geo.js?v=1470';
+import { droneKit, plastic } from './drone-kit.js?v=1470';
+import { pcb, addPcb, PACK } from './pcb-geo.js?v=1470';
+import { BC, place, flat, block, lead, jstHeader, silk } from './board-kit.js?v=1470';
+import { droneGrab } from './drone-grab.js?v=1470';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1470';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scanvas'), stage = canvas.parentElement, info = $('sninfo');
@@ -351,7 +352,7 @@ function render() {
   segBind('s-pair', ss, 'pair', update); segBind('s-notch', ss, 'notch', update); segBind('s-damp', ss, 'damp', update);
   bindTerms(); info.scrollTop = 0; update();
 }
-function go(k) { ss.step = Math.max(0, Math.min(STEPS.length - 1, k)); render(); goShot(); }
+function go(k) { ss.step = Math.max(0, Math.min(STEPS.length - 1, k)); render(); goShot(); enter3(); }
 
 let FU = null, fuseKey = '';
 function update() {
@@ -390,7 +391,7 @@ function update() {
   put('o-s-h', fmt(ss.h) + ' m'); put('r-p', fmt(p, 2) + ' hPa'); put('r-rho', fmt(rho, 3) + ' kg/m³'); put('r-dpm', fmt(dpm, 1) + ' Pa/m'); put('r-hres', fmt(BARO.res * 100 / dpm * 100, 1) + ' cm');
   put('c-p', `= 1013.25 × (1 − ${fmt(ss.h)} ÷ 44330)<sup>5.255</sup> = <b>${fmt(p, 2)} hPa</b>`);
   put('c-dh', `ρg = ${fmt(rho, 3)} × 9.81 = <b>${fmt(dpm, 1)} Pa/m</b>；${BARO.res} hPa → <b>${fmt(BARO.res * 100 / dpm * 100, 1)} cm</b>`);
-  memDef = 0.18 + 0.32 * p / 1013.25;
+  memDef = 0.1 + 0.44 * (p - 695) / 318;   // 變形放大：0–3,000 m 看得出薄膜彈回來
   // 7 磁力
   const r = ss.r / 100, Bw = ss.pair ? MU0 * ss.I * 0.005 / (TAU * r * r) : MU0 * ss.I / (TAU * r), psi = Math.atan(Bw / HEARTH) / D2R;
   put('o-s-I', fmt(ss.I) + ' A'); put('o-s-r', fmt(ss.r) + ' cm');
@@ -416,6 +417,30 @@ let memDef = 0.45, magPsi = 0, magB = 0;
 
 // ---------- 每格動畫 ----------
 let tt = 0;
+// ---------- 直接用手操作 3D ----------
+const H = { kase: 0, tw: [0, 0], tv: 0, push: 0, pv: 0, hand: false, roll: 0, live: null, cal: 0, bob: 0, bv: 0, spin: 0, was: null };
+const G3 = droneGrab({ view: 'sensor', renderer, scene, camera, controls, info, active }), W3 = (o, x = 0, y = 0, z = 0) => () => o.localToWorld(new THREE.Vector3(x, y, z)), AXV = (x, y, z) => () => new THREE.Vector3(x, y, z), glowM = new Map();
+const lit = (g, a, c = '#ff922b') => g.traverse(m => { if (!m.isMesh || !m.material.emissive) return; if (!glowM.has(m)) { m.material = m.material.clone(); glowM.set(m, 1); } m.material.emissive.set(c); m.material.emissiveIntensity = a; });
+// 5：三根指示桿——灰＝加速度計、紫＝陀螺儀、橘＝合起來（顏色同說明欄）
+const bars = [['#adb5bd', 2.35], ['#8e6bd8', 2.6], ['#d9480f', 2.85]].map(([c, x]) => { const g = new THREE.Group(); g.position.set(x, 0.1, 0); g.add(M(at(block(0.09, 0.09, 5.4, 0.03, 0.02), 0, 0, 0), plastic(c, { roughness: 0.5 }))); g.visible = false; fcRoot.add(g); return g; });
+const ghost = new THREE.Mesh(new THREE.BoxGeometry(5.3, 0.16, 3.9), new THREE.MeshBasicMaterial({ color: '#7f8b99', transparent: true, opacity: 0.22, depthWrite: false })); ghost.position.y = YB - 0.08; ghost.raycast = () => {}; ghost.visible = false; ghost.add(new THREE.LineSegments(new THREE.EdgesGeometry(ghost.geometry), new THREE.LineBasicMaterial({ color: '#5b6573' }))); fcRoot.add(ghost);
+function enter3() { Object.assign(H, { tw: [0, 0], tv: 0, push: 0, pv: 0, hand: false, roll: 0, live: null, bob: 0, bv: 0, spin: 0, was: null }); G3.enter(ss.step); }
+G3.add(0, { kind: 'free', objs: () => [fc], at: W3(fc, 0.6, 0.5, 0), dir: AXV(1, 0, 0), r: 0.9, id: '轉動板子', move(d, s, dx, dy) { H.tw[0] = Math.max(-0.9, Math.min(0.9, H.tw[0] + dy * 0.008)); H.tw[1] = Math.max(-1.2, Math.min(1.2, H.tw[1] + dx * 0.008)); H.tv = Math.min(1, H.tv + (Math.abs(dx) + Math.abs(dy)) * 0.03); } });
+G3.add(0, { kind: 'lin', objs: () => [caseG], at: W3(caseG, 0, 1.0, 0), dir: AXV(0, 0, 1), r: 0.9, id: '蓋回去', move(d) { H.kase = Math.max(0, Math.min(1, H.kase + d / 4.9)); }, end() { H.snap = H.kase > 0.55 ? 1 : 0; if (H.snap) G3.ok(caseG); } });
+G3.add(1, { kind: 'lin', objs: () => [proof], at: W3(proof, 0, 0.4, 0), dir: () => new THREE.Vector3(1, 0, 0).applyQuaternion(axTilt.quaternion), r: 0.55, id: '推一下再放開', start() { H.held = true; }, move(d) { H.push = Math.max(-0.17, Math.min(0.17, H.push + d)); }, end() { H.held = false; } });
+G3.add(1, { kind: 'rot', objs: () => [axTilt], at: W3(AXG, 0, 0.1, 1.9), dir: AXV(0, 0, 1), r: 1.5, id: '傾斜晶片', move(d) { G3.slide('s-tilt', d / D2R); } });
+G3.add(2, { kind: 'rot', objs: () => [gyPlat], at: W3(GYG, 0, 0.3, 0), dir: AXV(0, 1, 0), r: 2.2, id: '用手轉', start() { H.hand = true; H.spin = 0; }, move(d) { gyPlat.rotation.y += d; H.spin += d; }, end() { H.hand = false; H.coast = true; } });
+G3.add(3, { kind: 'press', objs: () => [icm], at: W3(icm, 0, 0.1, 0), dir: AXV(0, 1, 0), pad: 0.42, id: '按一下校正', start() { G3.set('s-bias', 0); H.t0 = tt; G3.ok(fc); } });
+G3.add(3, { kind: 'rot', objs: () => [fc], at: W3(fcRoot, 0, 0.1, 0), arrowAt: W3(fcRoot, 1.4, 0.25, 0), dir: AXV(-1, 0, 0), r: 1.0, id: '拉歪它', move(d) { G3.slide('s-bias', d * 0.35); } });
+G3.add(4, { kind: 'rot', objs: () => [fc, ...bars], glow: () => [fc], at: W3(fcRoot, 0, 0.1, 0), arrowAt: W3(fcRoot, 1.4, 0.25, 0), dir: AXV(-1, 0, 0), r: 1.0, id: '自己搖板子', start() { if (!H.live) { H.roll = truth(tt % 20); H.live = { t: 0, gy: H.roll, fu: H.roll, a: H.roll, L: { tr: [], acc: [], gy: [], fu: [] }, last: H.roll, n: 0 }; } }, move(d) { H.roll = Math.max(-60, Math.min(60, H.roll + d / D2R)); } });
+G3.add(5, { kind: 'lin', objs: () => pArrows, at: W3(BAG, 0, 1.45, 0), dir: AXV(0, 1, 0), r: 0.7, pad: 0.75, id: '往上飛', move(d) { G3.slide('s-h', d * 1500); } });
+G3.add(6, { kind: 'lin', objs: () => wires, at: W3(wireG, 0.9, 0, 0.3), dir: AXV(0, 1, 0), r: 0.55, pad: 0.4, id: '拖電線', move(d) { G3.slide('s-r', -d / 0.06); }, end() { if (magPsi < 2) G3.ok(needle); } });
+G3.add(6, { kind: 'press', objs: () => rings, at: W3(wireG, -1.4, 0, 0.6), dir: AXV(0, 1, 0), pad: 0.3, id: '並排／分開', on: () => ss.r < 24, start() { G3.pick('s-pair', ss.pair ? 0 : 1); if (ss.pair && magPsi < 2) G3.ok(needle); } });
+G3.add(7, { kind: 'press', objs: () => [damp], at: W3(damp, 2.42, -0.15, 1.72), dir: AXV(0, 1, 0), pad: 0.45, id: '換軟墊', start() { G3.pick('s-damp', ss.damp ? 0 : 1); } });
+G3.add(7, { kind: 'lin', objs: () => [fc], at: W3(fc, 0, 0.3, 0), dir: AXV(0, 1, 0), r: 0.6, id: '往上拉再放開', start() { H.held = true; }, move(d) { H.bob = Math.max(-0.12, Math.min(0.5, H.bob + d)); }, end() { H.held = false; H.bv = 0; } });
+const spring = (x, v, dt, w, z) => { for (let i = 0; i < 4; i++) { const h = dt / 4; v += (-w * w * x - 2 * z * w * v) * h; x += v * h; } return [x, v]; };
+function live(dt) { const L = H.live, w = (H.roll - L.last) / Math.max(dt, 1e-3) + ss.bias, m = 4; L.last = H.roll; L.t += dt; for (let i = 0; i < m; i++) { L.a = H.roll + ss.an * randn(); L.gy += w * dt / m; L.fu = ss.alpha * (L.fu + w * dt / m) + (1 - ss.alpha) * L.a; } if (++L.n % 2) return; const T = L.t; for (const [k, y] of [['tr', H.roll], ['acc', L.a], ['gy', L.gy], ['fu', L.fu]]) { L.L[k].push([T, y]); while (L.L[k][0][0] < T - 10) L.L[k].shift(); }
+  const cf = q('cv-fuse'); if (cf && cf.offsetParent) { const x0 = Math.max(0, T - 10); plot(cf, [{ pts: L.L.acc, c: '#ced4da', w: 1 }, { pts: L.L.gy, c: '#8e6bd8', w: 1.6 }, { pts: L.L.tr, c: '#17202b', w: 2.2 }, { pts: L.L.fu, c: '#d9480f', w: 1.8 }], { x0, x1: x0 + 10, y0: -60, y1: 60, fy: v => v + '°', xl: '' }); } }
 let driftDeg = 0;
 function tick(dt) {
   const k = reduceMotion ? 0.3 : 1; tt += dt * k;
@@ -425,24 +450,27 @@ function tick(dt) {
   AX.forEach(a => a.visible = st === 0);
   // 姿態：步驟 5 依真實角度滾轉；步驟 8 振動
   // 步驟 4：板子靜止不動，但陀螺儀偏差積分出「假」的傾斜（偏差 × 時間，20 s 重播；放大 3 倍示意）
-  driftDeg = st === 3 ? ss.bias * (tt % 20) : 0;
-  fc.rotation.x = st === 4 ? -truth(tt % 20) * D2R : st === 3 ? -driftDeg * 3 * D2R : 0;
-  fc.position.y = st === 7 ? (ss.damp ? 0.012 : 0.05) * Math.sin(tt * TAU * 9) : 0;
+  driftDeg = st === 3 ? ss.bias * ((tt - (H.t0 || 0)) % 20) : 0;
+  if (st === 4 && H.live) live(dt); { const i = Math.min(499, Math.floor((tt % 20) / 0.04)), e = H.live ? [H.live.a, H.live.gy, H.live.fu] : FU ? [FU.acc[i][1], FU.gy[i][1], FU.fu[i][1]] : [0, 0, 0]; bars.forEach((b, j) => { b.visible = st === 4; b.rotation.x = -e[j] * D2R; }); } ghost.visible = st === 3;
+  if (st === 0) { if (!G3.dragging) { H.tw[0] *= Math.exp(-dt * 3); H.tw[1] *= Math.exp(-dt * 3); if (H.snap != null) { H.kase += (H.snap - H.kase) * (1 - Math.exp(-dt * 9)); } } H.tv *= Math.exp(-dt * 4); for (const c of [icm, bmi]) lit(c, H.tv * 1.6); const k_ = Math.min(1, H.kase * 1.15), y_ = 2.4 * Math.sin(Math.PI * k_); caseG.position.set(0, y_ * (1 - k_ * 0.2), -4.9 * (1 - H.kase)); fc.rotation.z = -H.tw[0] * (H.kase > 0.5 ? 0 : 1); fc.rotation.y = H.tw[1] * (H.kase > 0.5 ? 0 : 1); } else { fc.rotation.z = fc.rotation.y = 0; }
+  fc.rotation.x = st === 4 ? (H.live ? -H.roll * D2R : -truth(tt % 20) * D2R) : st === 3 ? -driftDeg * 3 * D2R : 0;
+  if (st === 7 && !H.held) [H.bob, H.bv] = spring(H.bob, H.bv, dt, ss.damp ? 11 : 34, ss.damp ? 0.16 : 0.03); fc.position.y = st === 7 ? H.bob + (ss.damp ? 0.01 : 0.06) * Math.sin(tt * TAU * 9) : 0; if (st === 7) lit(icm, (ss.damp ? 0.1 : 0.9) * Math.abs(Math.sin(tt * TAU * 9)));
   // 加速度計：整組隨俯仰傾斜，質量塊往低處偏（放大示意）
-  axTilt.rotation.z = ss.tilt * D2R; const dx = -0.14 * Math.sin(ss.tilt * D2R);
+  axTilt.rotation.z = ss.tilt * D2R; if (!H.held) [H.push, H.pv] = spring(H.push, H.pv, dt, 26, 0.07); const dx = Math.max(-0.19, Math.min(0.19, -0.14 * Math.sin(ss.tilt * D2R) + (st === 1 ? H.push : 0)));
   proof.position.x = dx;
   springs[0].g.scale.x = 0.77 + dx; springs[1].g.scale.x = 0.77 - dx;
   { const sn = Math.sin(ss.tilt * D2R); setArrow(fArrow, [sn >= 0 ? 1 : -1, 0, 0], 1.2 * Math.abs(sn)); }
   // 陀螺儀：驅動振動 + 科氏力擺動（放慢到 1 Hz 示意）
+  if (st === 2) { if (H.hand) { const w = H.spin / Math.max(dt, 1e-3); H.spin = 0; H.w = (H.w || 0) + (w - (H.w || 0)) * 0.12; G3.set('s-rate', H.w / D2R); } else if (H.coast) { H.w *= Math.exp(-dt * 0.35); G3.set('s-rate', H.w / D2R); if (Math.abs(H.w) < 0.12) { H.coast = false; H.w = 0; G3.set('s-rate', 0); } } }
   const ph = tt * TAU * 1.0, vx = -Math.sin(ph), cor = ss.rate / 500;
   drive.position.x = 0.17 * Math.cos(ph); sense.position.z = -0.2 * cor * vx; setBeams(drive.position.x, sense.position.z);
   setArrow(vArrow, [Math.sign(vx) || 1, 0, 0], 0.9 * Math.abs(vx)); setArrow(cArrow, [0, 0, -Math.sign(cor * vx) || 1], 1.0 * Math.abs(cor * vx));
-  gyPlat.rotation.y += dt * k * ss.rate * D2R * 0.05; omRing.rotation.y = gyPlat.rotation.y; omRing.scale.y = ss.rate < 0 ? -1 : 1;
+  if (!H.hand) gyPlat.rotation.y += dt * k * ss.rate * D2R * (H.coast ? 1 : 0.05); omRing.rotation.y = gyPlat.rotation.y; omRing.scale.y = ss.rate < 0 ? -1 : 1;
   // 氣壓計薄膜
   for (const [g, o, z0] of [[memGeo, mem0, 0], [lipGeo, lip0, ZC]]) { const a = g.attributes.position, arr = a.array;
     for (let i = 0; i < arr.length; i += 3) { const x = Math.min(1, Math.abs(o[i])), z = Math.min(1, Math.abs(o[i + 2] + z0) / 0.95), u = 1 - x * x, v = 1 - z * z; arr[i + 1] = o[i + 1] - memDef * u * u * v * v; }   // 四邊夾持的薄板
     a.needsUpdate = true; g.computeVertexNormals(); }
-  pArrows.forEach(g => setArrow(g, [0, -1, 0], 0.3 + 0.55 * (memDef - 0.18) / 0.32));
+  pArrows.forEach(g => setArrow(g, [0, -1, 0], 0.3 + 0.55 * (memDef - 0.1) / 0.44));
   // 磁力計
   wireG.position.y = PY - (0.25 + ss.r * 0.06); wires[0].position.z = ss.pair ? -0.19 : -0.6; wires[1].position.z = ss.pair ? 0.19 : 0.6;
   rings.forEach((m, i) => { m.position.z = wires[0].position.z; m.material.opacity = Math.min(0.8, ss.I / 60) * (ss.pair ? 0.35 : 1); });
@@ -462,10 +490,10 @@ function takeLink() {
   loadCase();
   const p = window.LINK.take('sensor'); if (p) { ss.ctx = p; if (p.step != null) ss.step = Math.max(0, Math.min(STEPS.length - 1, p.step)); }
   const I = hoverI(); if (I) ss.I = Math.round(I);
-  render(); goShot(true);
+  render(); goShot(true); enter3();
 }
 addEventListener('hashchange', () => setTimeout(takeLink, 0));
-render(); goShot(true); takeLink();
+render(); goShot(true); takeLink(); enter3();
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -475,5 +503,5 @@ renderer.setAnimationLoop(() => {
   tick(dt);
   if (tween) { const k = Math.min(1, (performance.now() - tween.s) / 900), e = 1 - Math.pow(1 - k, 3);
     camera.position.lerpVectors(tween.p0, tween.p, e); controls.target.lerpVectors(tween.t0, tween.t, e); if (k >= 1) tween = null; }
-  controls.update(); renderer.render(scene, camera); drawLabels(LABELS[ss.step]());
+  controls.update(); G3.tick(dt); renderer.render(scene, camera); drawLabels(LABELS[ss.step]());
 });

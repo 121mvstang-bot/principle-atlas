@@ -1,13 +1,13 @@
 // 舊車與新車 3、4 共用：兩台車吃同一個方向盤、同一支煞車，車輛模型是 car86-sim.js。這裡管車子、方向盤操作、胎痕、車輪底下的光圈
 // 兩台的重量、輪胎、馬力都設成一樣（照 AE86 的數字），只差有沒有 ABS 或穩定系統，所以畫面上的差別就是那套系統的差別
 // 座標：1 單位＝1 m，往前 +x，左邊 −z（模型的 Y 往左為正）。車子留在畫面中間，世界往後退
-import { THREE, PG, V, OLD, NEW, D, clamp, lerp, makeCar, smoke } from './carold-kit.js?v=1460';
-import { createSim, SPEC, RATIO } from './car86-sim.js?v=1460';
+import { THREE, PG, V, OLD, NEW, D, clamp, lerp, makeCar, smoke } from './carold-kit.js?v=1470';
+import { createSim, SPEC, RATIO } from './car86-sim.js?v=1470';
 SPEC.old = { ...SPEC.A, abs: false }; SPEC.new = { ...SPEC.A, abs: true }; RATIO.old = RATIO.new = RATIO.A;
 const K = { paint: [OLD, 0.4], black: ['#1b1d21', 0.4], trim: ['#24272b', 0.6], glass: ['#2c3743', 0.12, 0, 0.75], lens: ['#e9eef2', 0.12, 0, 0.5], chrome: ['#c9ced4', 0.25, 0.8], dark: ['#0c0d0f', 0.9], belt: ['#30343a', 0.9], cabin: ['#3a3f46', 0.8], cabin2: ['#565c64', 0.8], seat: ['#6b4a3a', 0.85], tyre: ['#23262a', 0.88], rim: ['#c9d1da', 0.4, 0.3], disc: ['#a9afb6', 0.4, 0.5] };
 const lk = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
 export const BODY_SRC = `舊車的車殼：${lk('https://sketchfab.com/3d-models/toyota-ae86-sprinter-trueno-zenki-a5737bf3cc9b4179a6e5ebe173ff70d9', 'Toyota AE86 Sprinter Trueno Zenki')}，Martin Trafas，${lk('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}（已改：減面、改顏色、移除字樣與車牌）`;
-let job = null; const loadBody = () => job || (job = import('./ae86-body.js?v=1460').catch(e => { job = null; throw e; }));
+let job = null; const loadBody = () => job || (job = import('./ae86-body.js?v=1470').catch(e => { job = null; throw e; }));
 // 舊車：AE86 車殼（CC BY 4.0，第一次進來才載入；載好以前先用方塊車）
 function oldCar(lab, parent) { const box = makeCar(lab, parent, 'old', OLD), g = box.g; let W = null; loadBody().then(({ createBody }) => { const mats = {}, mat = n => mats[n] || (mats[n] = new THREE.MeshStandardMaterial({ color: K[n][0], roughness: K[n][1], metalness: K[n][2] || 0, side: THREE.DoubleSide, transparent: !!K[n][3], opacity: K[n][3] || 1, depthWrite: !K[n][3] })), B = createBody(THREE, mat), q = new THREE.Group(); q.scale.setScalar(0.1); q.rotation.y = Math.PI; q.position.x = 1.2; q.add(B.g); B.set({ pop: 0 }); for (const c of [...g.children]) c.visible = false; g.add(q); B.g.traverse(m => { if (m.isMesh) m.castShadow = /paint/.test(m.name); if (/cabin|seat|belt/.test(m.name)) m.visible = false; });
     W = [[0, 1], [0, -1], [23.95, 1], [23.95, -1]].map(([x, s]) => { const k = new THREE.Group(), r = new THREE.Group(), t = new THREE.Group(); k.position.set(x, 3.114, s * 7.1); if (s < 0) t.rotation.y = Math.PI; for (const n of ['tyre', 'rim']) t.add(new THREE.Mesh(B.wheelGeos[n], mat(n))); r.add(t); k.add(r); q.add(k); return [k, r]; }); lab.dirty(); }).catch(() => {});

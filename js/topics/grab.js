@@ -1,9 +1,9 @@
 // 原理圖鑑｜直接拖 3D 零件（全站共用）
 // createGlow：把零件疊一層橘光。lab-kit 的 lab.drag 自動用它（滑過發光、換步時閃兩下提示哪裡可以抓）
 // createGrab：任何視角都順手的拖曳，拖曳量用畫面上的投影換算；把手旁有箭頭與提示。用法見 cross-play.js
-// add({ on, objs, kind: 'rot'｜'lin'｜'press'｜'free'（只給 dx、dy 像素）, at, dir, r 箭頭大小, pad 加大可點範圍, tip, start, move(差量, 總量, dx, dy), end(總量) })
+// add({ on, objs, kind: 'rot'｜'lin'｜'press'｜'free'（只給 dx、dy 像素）, at, dir, r 箭頭大小, pad 加大可點範圍, tip, start, move(差量, 總量, dx, dy), end(總量), glow() 發光的零件（省略＝objs）, arrow: true 沒有 tip 也畫箭頭 })
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1460';
+import * as PG from './part-geo.js?v=1470';
 const V = (...p) => new THREE.Vector3(...p), HOT = '#ff7a1a';
 const cone = PG.merge(new THREE.ConeGeometry(0.17, 0.36, 18).translate(0, 0.18, 0)), linG = PG.merge([1, -1].map(s => PG.merge(new THREE.CylinderGeometry(0.055, 0.055, 0.5, 12).translate(0, 0.45 * 1, 0), cone.clone().translate(0, 0.7, 0)).rotateX(s > 0 ? 0 : Math.PI)));
 const rotG = PG.merge([1, -1].map(s => PG.merge(new THREE.TorusGeometry(1, 0.05, 8, 18, 0.62).rotateX(-Math.PI / 2), cone.clone().rotateX(-Math.PI / 2).translate(1, 0, 0).rotateY(0.62)).rotateY(s > 0 ? 0.2 : 0).applyMatrix4(new THREE.Matrix4().makeScale(1, 1, s))));   // 繞 +y 的雙向弧形箭頭
@@ -11,14 +11,14 @@ export function createGlow(dirty) {
   const M = new THREE.MeshBasicMaterial({ color: HOT, transparent: true, opacity: 0.27, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), over = [], cut = new Map();
   const matOf = m => { const c = m.material.clippingPlanes; if (!c || !c.length) return M; if (!cut.has(c)) { const k = M.clone(); k.clippingPlanes = c; k.clipIntersection = m.material.clipIntersection; cut.set(c, k); } return cut.get(c); };
   return { set(objs) { for (const g of over) g.removeFromParent(); over.length = 0; const L = new Set(); if (objs) for (const o of objs) o.traverseVisible(m => { if (m.isMesh && !m.isInstancedMesh && !m.userData.line && !m.userData.glow && m.material.isMeshStandardMaterial) L.add(m); });
-      for (const m of L) { const g = new THREE.Mesh(m.geometry, matOf(m)); g.raycast = () => {}; g.userData.glow = g.userData.noLod = true; g.renderOrder = 3; g.frustumCulled = m.frustumCulled; m.add(g); over.push(g); } dirty(); },
+      for (const m of L) { const g = new THREE.Mesh(m.geometry, matOf(m)); g.raycast = () => {}; g.userData.glow = g.userData.noLod = true; g.renderOrder = Math.max(3, m.renderOrder); g.frustumCulled = m.frustumCulled; m.add(g); over.push(g); } dirty(); },
     level(v) { M.opacity = v; for (const k of cut.values()) k.opacity = v; }, sync() { for (const g of over) if (g.parent && g.geometry !== g.parent.geometry) g.geometry = g.parent.geometry; }, get n() { return over.length; } };
 }
 export function createGrab(lab) {
   const cv = lab.renderer.domElement, L = [], ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), arM = new THREE.MeshBasicMaterial({ color: HOT, transparent: true, opacity: 0.95, depthTest: false });
   let cur = null, hot = null, t = 0; const seen = x => { for (; x; x = x.parent) if (!x.visible) return false; return true; };
-  function add(o) { const h = { kind: 'lin', r: 1, pad: 0, used: false, ...o }; h.arrow = null; if (o.kind !== 'press' && o.tip) { h.arrow = new THREE.Mesh((o.kind === 'rot' ? rotG : linG).clone().rotateY(o.turn || 0), arM); h.arrow.renderOrder = 20; h.arrow.userData.noLod = true; h.arrow.raycast = () => {}; lab.scene.add(h.arrow); } h.lab = lab.label(o.tip || '', V(), 'hy-grab'); if (h.pad) { h.hit = new THREE.Mesh(new THREE.SphereGeometry(h.pad, 10, 8)); h.hit.visible = false; lab.scene.add(h.hit); } L.push(h); return h; }
-  const GL = createGlow(() => lab.dirty()), glow = h => { if (hot === h) return; hot = h; GL.set(h ? h.objs() : null); };
+  function add(o) { const h = { kind: 'lin', r: 1, pad: 0, used: false, ...o }; h.arrow = null; if (o.kind !== 'press' && (o.tip || o.arrow)) { h.arrow = new THREE.Mesh((o.kind === 'rot' ? rotG : linG).clone().rotateY(o.turn || 0), arM); h.arrow.visible = false; h.arrow.renderOrder = 20; h.arrow.userData.noLod = true; h.arrow.raycast = () => {}; lab.scene.add(h.arrow); } h.lab = lab.label(o.tip || '', V(), 'hy-grab'); if (h.pad) { h.hit = new THREE.Mesh(new THREE.SphereGeometry(h.pad, 10, 8)); h.hit.visible = false; lab.scene.add(h.hit); } L.push(h); return h; }
+  const GL = createGlow(() => lab.dirty()), glow = h => { if (hot === h) return; hot = h; GL.set(h ? (h.glow || h.objs)() : null); };
   const aim = e => { const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(ndc, lab.camera); };
   const px = p => { const q = p.clone().project(lab.camera), r = cv.getBoundingClientRect(); return [(q.x + 1) / 2 * r.width + r.left, (1 - q.y) / 2 * r.height + r.top]; };
   function pick(e) { aim(e); let best = null, bd = 1e9; for (const h of L) { if (!h.on()) continue; const hits = ray.intersectObjects(h.objs(), true).filter(x => seen(x.object)); if (hits.length && hits[0].distance < bd) { bd = hits[0].distance; best = h; } if (h.hit) { h.hit.position.copy(h.at()); h.hit.updateMatrixWorld(); const q = ray.intersectObject(h.hit)[0]; if (q && q.distance < bd) { bd = q.distance; best = h; } } } return best; }
@@ -31,6 +31,6 @@ export function createGrab(lab) {
   for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, e => { if (!cur) return; e.stopImmediatePropagation(); const h = cur.h, s = cur.sum; cur = null; cv.style.cursor = ''; if (e.pointerType === 'touch') glow(null); if (h.end) h.end(s); lab.dirty(); }, true);
   cv.addEventListener('pointerleave', () => { if (!cur) glow(null); });
   const up = V(0, 1, 0), q = new THREE.Quaternion();
-  return { add, list: L, get dragging() { return cur && cur.h; }, reset() { glow(null); for (const h of L) h.used = false; },
+  return { add, pick, list: L, get dragging() { return cur && cur.h; }, reset() { glow(null); for (const h of L) h.used = false; },
     tick(dt) { t += dt; GL.sync(); let mv = false; if (hot && !hot.on()) glow(null); for (const h of L) { const on = h.on(), idle = on && !h.used; h.lab.on = idle && !!h.tip; if (on) h.lab.at.copy(h.tipAt ? h.tipAt() : h.at()); if (h.arrow) { h.arrow.visible = idle; if (idle) { h.arrow.position.copy(h.arrowAt ? h.arrowAt() : h.at()); h.arrow.quaternion.copy(q.setFromUnitVectors(up, h.dir().clone().normalize())); h.arrow.scale.setScalar(h.r * (1 + 0.07 * Math.sin(t * 4))); } } if (idle && !lab.reduce) mv = true; } return mv; } };
 }

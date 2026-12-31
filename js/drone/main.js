@@ -67,9 +67,11 @@ renderer.setAnimationLoop(() => {
     let w = 0;
     if (sim.armed) w = (reduceMotion ? 6 : 60) * sim.u[id];
     else if (moveDemo) w = (reduceMotion ? 6 : 60) * moveU(id);
+    else if (window.DHAND && DHAND.spin(id) !== null) w = DHAND.spin(id);
     else if (p.burst > 0) { w = 10 * p.burst; p.burst -= dt; markDirty(); }
     p.pivot.rotation.y += sign * w * dt;
   }
+  if (window.DHAND) DHAND.tick(dt);   // 說明欄打開時，整機跟著這一分頁的設定動（js/drone/hand.js）
   // 鏡頭跟著飛機
   if (craftBase.lengthSq()) {
     // 鏡頭慢一點跟上，配合地面網格看得出起飛與移動

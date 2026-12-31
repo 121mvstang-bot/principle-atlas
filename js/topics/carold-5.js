@@ -1,8 +1,8 @@
 // 舊車與新車 5 轉向：沒有助力／油壓 ↔ 電動輔助。從駕駛座往前看，兩支方向盤吃同一隻手的力
 // 手出力 τ（N·m），輪子擋回來的力（換算到方向盤）：停著時是輪胎在地上磨，開起來是回正的力。助力照手出的力放大。數字是估計值
-import { THREE, PG, V, OLD, NEW, D, TAU, clamp, lerp, goal, mark, go, bad, dots } from './carold-kit.js?v=1460';
-import { box, seg, res, gloss, fmt } from './lab-kit.js?v=1460';
-import { wheelParts } from './carold-kit.js?v=1460';
+import { THREE, PG, V, OLD, NEW, D, TAU, clamp, lerp, goal, mark, go, bad, dots } from './carold-kit.js?v=1470';
+import { box, seg, res, gloss, fmt } from './lab-kit.js?v=1470';
+import { wheelParts } from './carold-kit.js?v=1470';
 const SPD = { park: 0, town: 30, fast: 100 }, MAX = 450;
 // 磨地（和角度無關）、回正（和角度成正比）
 const scrub = v => 27 * Math.exp(-v / 7) + 1.2, align = v => 0.055 * clamp(v / 100) + 0.012 * clamp(v / 20);

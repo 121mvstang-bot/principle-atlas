@@ -53,6 +53,13 @@
       <div class="hx-cb"><div class="hx-ct"><b>${esc(t.name)}</b>${ok ? (t.meta ? `<span class="hx-meta">${esc(t.meta)}</span>` : '') : '<span class="hx-st">規劃中</span>'}</div>
       ${t.blurb ? `<p>${esc(t.blurb)}</p>` : ''}</div></${tag}>`;
   }
+  // 寬卡：一個大標題，底下幾頁各自一個入口；搜尋時只留符合的頁
+  function family(F, ts) {
+    const L = F.pages.map(([id, n, b]) => ({ t: ts.find(t => t.id === id), n, b })).filter(x => x.t); if (!L.length) return '';
+    return `<section class="hx-card hx-fam" aria-labelledby="hx-f-${F.id}"><div class="hx-fh"><b id="hx-f-${F.id}">${esc(F.name)}</b><p>${esc(F.blurb)}</p></div>
+      <div class="hx-fl">${L.map(({ t, n, b }) => `<a class="hx-fp" href="${esc(t.hash)}"><div class="hx-th">${t.thumb ? `<img src="${esc(t.thumb)}" alt="" loading="lazy">` : ''}</div><div class="hx-cb"><div class="hx-ct"><b>${esc(n)}</b><span class="hx-meta">${esc(t.meta || '')}</span></div><p>${esc(b)}</p></div></a>`).join('')}</div></section>`;
+  }
+  const FAM = R.FAMILY || [], inFam = id => FAM.some(F => F.pages.some(p => p[0] === id));
   // 元件膠囊：依所在系統分組
   const comps = q => C.list.filter(c => c.layer === 2 && !(c.page && R.byView(c.page.split(':')[0])) && match([c.name, c.en, ...c.出現處.map(o => C.topicName(o.topic) + ' ' + o.label)].join(' ').toLowerCase(), q));
   const chip = c => { const o = c.出現處[0]; return `<a class="lk" href="#${esc(o.goto.split(':')[0])}" data-goto="${esc(o.goto)}" title="${esc(o.label)}">${esc(c.name)}</a>`; };
@@ -65,7 +72,7 @@
       const cards = ts.filter(t => t.layer === L.id), ok = cards.filter(t => t.status === 'ok'), plan = cards.filter(t => t.status !== 'ok'), pills = L.id === 2 ? cs : [];
       if (!cards.length && !pills.length) return '';
       return `<section class="hx-layer" id="layer-${L.id}"><div class="hx-lh"><h3>${L.name}</h3><span>${L.desc}</span></div>
-        <div class="hx-lb"><div class="hx-grid">${ok.map(card).join('')}${pills.length ? `<div class="hx-comps">${groupsOf(pills)}</div>` : ''}</div>${plan.length ? `<div class="hx-plans">${plan.map(card).join('')}</div>` : ''}</div></section>`; }).join('');
+        <div class="hx-lb"><div class="hx-grid">${ok.filter(t => !inFam(t.id)).map(card).join('')}${L.id === 1 ? FAM.map(F => family(F, ok)).join('') : ''}${pills.length ? `<div class="hx-comps">${groupsOf(pills)}</div>` : ''}</div>${plan.length ? `<div class="hx-plans">${plan.map(card).join('')}</div>` : ''}</div></section>`; }).join('');
     $('hx-empty').hidden = ts.length + cs.length > 0;
   }
   // 規劃中的卡片：點了顯示「尚未開放」（router.js 的 SITE_TOAST）

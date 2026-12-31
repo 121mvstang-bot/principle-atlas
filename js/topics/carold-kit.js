@@ -1,6 +1,6 @@
 // 原理圖鑑｜舊車與新車（#carold）：共用的簡化車、光點、煙、招牌。車是本站自己畫的方塊車，不代表任何一款；1 單位＝1 m，車頭朝 +x
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1460';
+import * as PG from './part-geo.js?v=1470';
 export const TAU = Math.PI * 2, D = Math.PI / 180, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
 export const OLD = '#c9a24a', NEW = '#3b7dd8', INK = '#39424d', AIR = '#3d8fe0', FUEL = '#f08c00';
 const interp = (P, x) => { if (x <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (x <= P[i][0]) return lerp(P[i - 1][1], P[i][1], (x - P[i - 1][0]) / (P[i][0] - P[i - 1][0])); return P[P.length - 1][1]; };

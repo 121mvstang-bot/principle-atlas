@@ -2,7 +2,7 @@
 // 模型和汽車頁同一份（js/topics/ae86-body.js）；捲到這一區才下載。只展示，點擊進入汽車頁
 import * as THREE from 'three';
 import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { evenLights } from '../topics/mach-light.js?v=1460';
+import { evenLights } from '../topics/mach-light.js?v=1470';
 
 const canvas = document.getElementById('ccanvas');
 if (canvas) {
@@ -27,7 +27,7 @@ if (canvas) {
   const anim = { ready: false, roll: 0, wheels: [] };
   const visible = () => document.body.dataset.view === 'home' && canvas.offsetParent;
   async function load() {
-    const { createBody } = await import('../topics/ae86-body.js?v=1460'), tmp = {}, B = createBody(THREE, n => (tmp[n] ||= new THREE.MeshBasicMaterial({ name: n })));
+    const { createBody } = await import('../topics/ae86-body.js?v=1470'), tmp = {}, B = createBody(THREE, n => (tmp[n] ||= new THREE.MeshBasicMaterial({ name: n })));
     B.set({ pop: 0 }); B.g.updateMatrixWorld(true); const by = new Map();
     B.g.traverse(o => { const mt = o.isMesh && KIND[o.material.name]; if (!mt || o.parent.name === 'cabin' || o.parent.name === 'steer') return; const g = o.geometry.clone().applyMatrix4(o.matrixWorld); if (!by.has(mt)) by.set(mt, []); by.get(mt).push(g); });   // 同一種顏色併成一個網格
     for (const [mt, L] of by) { const g = mergeGeometries(L), m = new THREE.Mesh(g, mt); if (mt === WHITE) m.add(hullOf(g)); inner.add(m); }

@@ -12,7 +12,7 @@ export const AS = { free: 0.94, held: 0.74, auth: 0.71, rate: 4, damp: 1 };   //
 export const curve = s => Math.sin(CC * Math.atan(B * s));                       // 滑動量 → 用掉摩擦圓的幾成；0.15 附近最大
 export function torque(id, n) { const c = SPEC[id], k = clamp(n, 800, 9000) / c.n0; return c.T * clamp(0.62 + 0.76 * k - 0.38 * k * k, 0.45, 1); }   // 全油門扭力（估）
 export function createSim() {
-  const s = { id: 'A', X: 0, Y: 0, yaw: 0, u: 0, v: 0, r: 0, d: 0, ax: 0, ay: 0, w: [0, 0, 0, 0], rot: [0, 0, 0, 0], Fz: [0, 0, 0, 0], F: [[0, 0], [0, 0], [0, 0], [0, 0]], use: [0, 0, 0, 0], sl: [0, 0, 0, 0], gear: 2, rpm: 900, thr: 0, vsc: false, vscOn: false, mu: 1, in: { steer: 0, thr: 0, brk: 0, hand: 0 } };
+  const s = { id: 'A', X: 0, Y: 0, yaw: 0, u: 0, v: 0, r: 0, d: 0, ax: 0, ay: 0, w: [0, 0, 0, 0], rot: [0, 0, 0, 0], Fz: [0, 0, 0, 0], F: [[0, 0], [0, 0], [0, 0], [0, 0]], use: [0, 0, 0, 0], sl: [0, 0, 0, 0], gear: 2, rpm: 900, thr: 0, vsc: false, vscOn: false, mu: 1, low: 0, in: { steer: 0, thr: 0, brk: 0, hand: 0 } };
   // 車輪順序 fl fr rl rr
   function place(id, o = {}) { Object.assign(s, { id, X: 0, Y: 0, yaw: 0, u: 0, v: 0, r: 0, d: 0, ax: 0, ay: 0, gear: 2, thr: 0, vscOn: false }, o); const c = SPEC[id]; s.w = [0, 0, 0, 0].map(() => s.u / c.R); s.rev = false; }
   function step(dt) {
@@ -22,7 +22,7 @@ export function createSim() {
     s.d += clamp(want - s.d, -AS.rate * dt, AS.rate * dt);
     // 油門、檔位（自動選檔，停住時踩煞車＝倒車）
     let thr = I.thr; const wr = (s.w[2] + s.w[3]) / 2, rt = RATIO[s.id]; if (I.brk < 0.05) s.rev = s.u < 0.6; if (I.brk > 0.1 && s.rev && s.gear > 0 && I.thr < 0.05) s.gear = -1; else if (s.gear < 0 && I.thr > 0.05) s.gear = 2;
-    if (s.gear > 0) { const n = k => Math.abs(wr) * rt.g[k - 1] * rt.f * 60 / 6.283; if (n(s.gear) > c.red * 0.985 && s.gear < 4 && sp > 0.72 * Math.abs(wr) * c.R) s.gear++; else if (s.gear > 2 && n(s.gear - 1) < c.red * 0.62) s.gear--; }
+    if (s.gear > 0) { const n = k => Math.abs(wr) * rt.g[k - 1] * rt.f * 60 / 6.283; if (n(s.gear) > c.red * 0.985 && s.gear < 4 && sp > 0.72 * Math.abs(wr) * c.R) s.gear++; else if (s.gear > (s.low ? 1 : 2) && n(s.gear - 1) < c.red * (s.gear === 2 ? s.low : 0.62)) s.gear--; }   // low：可以退回 1 檔的轉速比例（乾地甩尾要用，2 檔的力氣轉不動後輪）
     const back = s.gear < 0, gr = (back ? -rt.r : rt.g[s.gear - 1]) * rt.f; if (back) thr = I.brk; const brk = back ? 0 : I.brk;
     // 車身穩定系統：車頭轉得比方向盤要的還多，就收油、單獨煞外側前輪
     let vb = 0; s.vscOn = false; if (s.vsc && sp > 4) { const lm = 0.85 * mu * G / sp, ref = clamp(s.u * Math.tan(I.steer * lim * fac) / c.L, -lm, lm), be = Math.atan2(s.v, Math.abs(s.u)), over = s.r - ref; if ((Math.abs(over) > 0.12 && over * s.r > 0) || Math.abs(be) > 0.09) { s.vscOn = true; thr *= clamp(1 - Math.abs(over) * 2.4 - Math.abs(be) * 5, 0, 1); vb = clamp(Math.abs(over) * 1.1 + Math.abs(be) * 2.2, 0, 0.8) * sgn(s.r); } }

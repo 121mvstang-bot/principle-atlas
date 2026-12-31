@@ -1,7 +1,7 @@
 // 原理圖鑑｜汽車頁（AE86）：章節與各節說明。第 2 章在 car86-eng-text.js
 // n 節號、t 標題、s 短名、c 層級列的共用原理、iso 聚焦的系統或群組、shot 取景、lab 標籤 [文字, 錨點或座標]、shell 車殼 [狀態, 打開的部件, 藏起來的部件]、html()、adv、src
-import { ITEMS } from './car86-check.js?v=1460';
-import { ctl, box, res, seg, gloss } from './lab-kit.js?v=1460';
+import { ITEMS } from './car86-check.js?v=1470';
+import { ctl, box, res, seg, gloss } from './lab-kit.js?v=1470';
 const G = (to, t) => `<a href="#${to.split(':')[0]}" data-goto="${to}">${t}</a>`, A = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
 export const goal = id => `<p class="lab-goal" id="${id}" aria-live="polite"></p>`, mark = (ok, a, b) => ok ? `<i class="ok">✓</i><span>${b}</span>` : `<i></i><span>${a}</span>`;
 const S = {

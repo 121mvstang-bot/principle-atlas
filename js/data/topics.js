@@ -62,6 +62,10 @@
     car: { 0: 1, 1: 3, 2: 4, 3: 5, 4: 6, 5: 2, 6: 6, 7: 7, 8: 7, 9: 9, 10: 1, 11: 12, 12: 11, 13: 13, 14: 14, 15: 0, 16: 0, 1.1: 0, 1.2: 1, 1.3: 2, 2.1: 3, 2.2: 4, 2.3: 5, 2.4: 6, 3.1: 7, 3.2: 8, 3.3: 9, 4.1: 10, 4.2: 11, 4.3: 12, 4.4: 13, 4.5: 14 },
     vtx: [0, 1, 2, 'comms:3', 3],           // 3 發射功率與距離 → 通訊與定位「傳得到多遠」
   };
+  // 首頁「系統」區：同一類的幾頁放在一張寬卡裡（要加電動車：在 pages 多一列）。[主題 id, 卡片上的名稱, 一句話]
+  const FAMILY = [
+    { id: 'car', name: '汽車', blurb: '先看一台老車怎麼動，再看四十年來改了什麼。', pages: [['car', '汽車（AE86）', '引擎、手排、後輪驅動，一件一件拆，最後自己甩尾。'], ['carold', '舊車與新車', '同一個情況，兩台車一起反應，看新技術幫了什麼。'], ['cross', '油電車', '引擎和兩顆馬達怎麼分工，零件可以抓著轉。']] },
+  ];
   const DOMAINS = [
     { id: 'vehicle', name: '載具與機械' }, { id: 'computing', name: '電子與計算' }, { id: 'optics', name: '光學與影像' }, { id: 'physics', name: '物理' }, { id: 'energy', name: '能源' },
   ];
@@ -134,5 +138,5 @@
     { id: 'semiconductor', layer: 2, name: '半導體', en: 'Semiconductor', domain: 'computing', status: 'plan', keys: 'semiconductor transistor 電晶體 晶片' },
     { id: 'relativity', layer: 3, name: '相對論', en: 'Relativity', domain: 'physics', status: 'plan', keys: 'relativity einstein' },
   ];
-  window.TOPIC_REG = { LAYERS, VIEWS, REDIRECT, STEPS, DOMAINS, TOPICS, get: id => TOPICS.find(t => t.id === id), layer: n => LAYERS[n - 1], byView: v => TOPICS.find(t => t.hash === '#' + v) };
+  window.TOPIC_REG = { FAMILY, LAYERS, VIEWS, REDIRECT, STEPS, DOMAINS, TOPICS, get: id => TOPICS.find(t => t.id === id), layer: n => LAYERS[n - 1], byView: v => TOPICS.find(t => t.hash === '#' + v) };
 })();

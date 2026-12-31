@@ -70,7 +70,7 @@ export function drawSection(cv, st) {
   const p = st.p || 7, slots = st.slots || 12, T = windTeeth(slots, p), thE = p * st.thM, I = st.I;
   const cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 6;
   const P = (r, a) => [cx + r * Math.cos(a), cy - r * Math.sin(a)];
-  const cur = currents(thE, st.mode, I, st.beta);
+  const cur = currents(st.thI ?? thE, st.mode, I, st.beta);   // thI：電流停在某一段不換（六步按暫停）
   const tw = TAU / slots * 0.42, half = TAU / slots * 0.13;
   // 底色圓盤：剖面卡貼在 3D 模型上時，擋住下方的 3D 線圈，避免同一個線圈出現兩次
   if (st.solid) { g.beginPath(); g.arc(cx, cy, R * 0.965, 0, TAU); g.fillStyle = c.bg; g.fill(); }

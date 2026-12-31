@@ -3,14 +3,15 @@
 // 電流路徑粒子、三相橋電路卡、訊號線上的 DShot 位元、MOSFET 溫度。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import * as EM from './motor-em.js?v=1460';
-import * as PG from './part-geo.js?v=1460';
-import * as MG from './motor-geo.js?v=1460';
-import { droneKit, plastic, lamMat } from './drone-kit.js?v=1460';
-import { pcb, addPcb, PACK, PCB } from './pcb-geo.js?v=1460';
-import { BC, place, flat, ecap, solder, lead, xt60, jstHeader, jstPlug, silk, pour } from './board-kit.js?v=1460';
-import { limitZoom } from './zoom-limit.js?v=1460';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1460';
+import * as EM from './motor-em.js?v=1470';
+import * as PG from './part-geo.js?v=1470';
+import * as MG from './motor-geo.js?v=1470';
+import { droneKit, plastic, lamMat } from './drone-kit.js?v=1470';
+import { pcb, addPcb, PACK, PCB } from './pcb-geo.js?v=1470';
+import { BC, place, flat, ecap, solder, lead, xt60, jstHeader, jstPlug, silk, pour } from './board-kit.js?v=1470';
+import { escHand } from './esc-hand.js?v=1470';
+import { limitZoom } from './zoom-limit.js?v=1470';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1470';
 
 const $ = id => document.getElementById(id);
 const canvas = $('ecanvas2'), stage = canvas.parentElement, info = $('einfo');
@@ -75,6 +76,9 @@ const wires = (pts, r, c, o) => { const w = lead(pts, r, o), m = M(w.skin, plast
 wires([[-0.5, 0.045, -0.12], [-0.62, 0.05, -0.12], [-0.95, 0.02, -0.12], [-1.3, 0.0, -0.13]], 0.042, BC.red, { a: 0.07 });
 wires([[-0.5, 0.045, 0.07], [-0.62, 0.05, 0.07], [-0.95, 0.02, 0.04], [-1.3, 0.0, 0.03]], 0.042, BC.black, { a: 0.07 });
 place(single, M, Object.fromEntries(Object.entries(xt60(0.0222)).map(([k, g]) => [k, g.rotateX(Math.PI / 2)])), { pos: [-1.38, 0, -0.05], rotY: Math.PI });
+// 電池那一頭的插頭：第 1 步可以拔開（黃色插頭往左抽）
+const plug = new THREE.Group(); single.add(plug); place(plug, M, Object.fromEntries(Object.entries(xt60(0.0222)).map(([k, g]) => [k, g.rotateX(Math.PI / 2)])), { pos: [-1.62, 0, -0.05] });
+for (const [z, c] of [[-0.09, BC.red], [-0.01, BC.black]]) { const w = lead([[-1.7, 0, z], [-1.85, 0, z], [-2.1, -0.03, z * 1.6], [-2.5, -0.06, z * 2]], 0.042, { a: 0.02 }); plug.add(M(w.skin, plastic(c))); }
 const wSig = wires([[-0.545, 0.03, 0.19], [-0.66, 0.05, 0.2], [-0.95, 0.05, 0.34], [-1.32, 0.0, 0.42]], 0.014, BC.white, { a: 0.03 });
 wires([[-0.545, 0.03, 0.24], [-0.66, 0.045, 0.25], [-0.95, 0.04, 0.38], [-1.32, 0.0, 0.46]], 0.014, BC.black, { a: 0.03 });
 place(single, M, jstPlug(2, 0.04), { pos: [-1.46, -0.06, 0.44] });
@@ -98,12 +102,15 @@ bellG.add(M(at(flat(rect(0.1, 0.03, 0.01, 0.105, 0), 0.187, 0.193, { b: 0 }), 0,
 // 三條馬達線：從焊點到線圈
 const motorWires = ZW.map((z, p) => { const w = wires([[0.55, 0.045, z], [0.68, 0.05, z], [0.95, -0.02, z * 0.85], [1.25, -0.035, z * 0.6], [1.5, 0.0, z * 0.45]], 0.032, PH[p], { a: 0.06 }); return w; });
 
+// 對調 A、C 兩條之後的樣子（第 6 步）
+const swapW = (p, q, lift) => { const z = ZW[p], y = ZW[q], w = wires([[0.55, 0.045, z], [0.68, 0.05, z], [0.98, -0.01 + lift, z * 0.5 + y * 0.35], [1.28, -0.02 + lift * 0.4, y * 0.62], [1.5, 0.0, y * 0.45]], 0.032, PH[p], { a: 0.06 }); w.visible = false; return w; }, swapA = swapW(0, 2, 0.09), swapC = swapW(2, 0, -0.02);
+
 // ---------- 四合一電變＋飛控堆疊（第 7 步） ----------
-const stack = new THREE.Group(); stack.visible = false; scene.add(stack);
+const stack = new THREE.Group(), fc = new THREE.Group(); stack.visible = false; scene.add(stack); stack.add(fc); let ribbon = null;   // fc：飛控那一層，可以掀起來
 const fets4 = [], K4 = 1.55, HOL = [[-0.32, -0.32], [0.32, -0.32], [-0.32, 0.32], [0.32, 0.32]];
 { const quad = f => [[-1, -1], [1, -1], [-1, 1], [1, 1]].flatMap(([sx, sz]) => f(sx, sz));
   const b4 = addPcb(stack, pcb({ w: 0.82, h: 0.82, t: 0.036, r: 0.06, holes: HOL.map(([x, z]) => [x, -z, 0.034]), tw: 0.006, parts: [['qfn', 0, 0, 0.11], ...quad((sx, sz) => [['qfn', sx * 0.1, -sz * 0.1, 0.055], ['c', sx * 0.2, -sz * 0.06, 0, 1.6], ['c', sx * 0.17, -sz * 0.06, 0, 1.6], ['r', sx * 0.24, -sz * 0.06, 0, 1.5], ['c', sx * 0.05, -sz * 0.14, 0, 1.6, Math.PI / 2]])], traces: quad((sx, sz) => [[[sx * 0.06, -sz * 0.03], [sx * 0.08, -sz * 0.07]], [[sx * 0.13, -sz * 0.12], [sx * 0.15, -sz * 0.14]]]) }), M, { mask: PCB.maskDark, trace: '#39424d' }); b4.rotation.x = -Math.PI / 2; b4.position.y = 0.02;
-  const tin = []; quad((sx, sz) => { for (let i = 0; i < 6; i++) { const F = PACK.fet(K4), put = g => g.rotateX(-Math.PI / 2).rotateY(sz > 0 ? Math.PI : 0).translate(sx * (0.11 + (i % 3) * 0.083 - (i > 2 ? 0 : 0.012)), 0.02, sz * (0.19 + Math.floor(i / 3) * 0.105)), mat = plastic(COL.fet, { roughness: 0.55 }); if (i === 5) continue; stack.add(M(put(F.body), mat, false)); tin.push(put(F.tin)); fets4.push({ mat, i }); } return []; });
+  const tin = []; quad((sx, sz) => { for (let i = 0; i < 6; i++) { const F = PACK.fet(K4), put = g => g.rotateX(-Math.PI / 2).rotateY(sz > 0 ? Math.PI : 0).translate(sx * (0.11 + (i % 3) * 0.083 - (i > 2 ? 0 : 0.012)), 0.02, sz * (0.19 + Math.floor(i / 3) * 0.105)), mat = plastic(COL.fet, { roughness: 0.55 }); if (i === 5) continue; const fm = M(put(F.body), mat, false); stack.add(fm); tin.push(put(F.tin)); fets4.push({ mat, i, mesh: fm }); } return []; });
   stack.add(M(merge(tin), BC.tin, false));
   stack.add(M(merge(quad((sx, sz) => [0, 1, 2].map(p => flat(rect(0.05, 0.05, 0.008, sx * 0.38, -sz * (0.06 + p * 0.075)), 0.0204, 0.024, { b: 0 }))), [-0.09, 0.09].map(x => flat(rect(0.1, 0.07, 0.01, x, -0.37), 0.0204, 0.024, { b: 0 }))), BC.gold, false));
   silk(stack, 0.82, 0.82, 0.0226, g => { g.txt('+', -0.17, 0.37, 0.055); g.txt('−', 0.17, 0.37, 0.055); quad((sx, sz) => { g.txt('M' + (sx > 0 ? (sz < 0 ? 1 : 4) : (sz < 0 ? 3 : 2)), sx * 0.3, sz * 0.05, 0.035); return []; }); }, 900);
@@ -111,11 +118,12 @@ const fets4 = [], K4 = 1.55, HOL = [[-0.32, -0.32], [0.32, -0.32], [-0.32, 0.32]
   const so = PG.alongY(PG.turned([[0.02, 0.05], [0.05, 0.05], [0.05, 0.12], [0.04, 0.13], [0.04, 0.24], [0.05, 0.25], [0.05, 0.31], [0.02, 0.31]], 0.006, { n: 6, fold: 0.2 })), gum = PG.alongY(PG.turned([[0.022, -0.045], [0.056, -0.045], [0.056, -0.018], [0.036, -0.012], [0.036, 0.014], [0.056, 0.02], [0.056, 0.05], [0.022, 0.05]], 0.008, { n: 24 })), sc = MG.small(q => PG.alongY(PG.capScrew(0.04 * q)));
   stack.add(M(merge(HOL.map(([x, z]) => at(so, x, 0, z))), '#c9a24a'), M(merge(HOL.map(([x, z]) => at(gum, x, 0, z))), plastic('#d9632b'), true), M(merge(HOL.map(([x, z]) => at(sc, x, 0.358, z))), '#8d96a3', false));
   // 飛控
-  const YF = 0.345, f = addPcb(stack, pcb({ w: 0.8, h: 0.8, t: 0.034, r: 0.06, holes: HOL.map(([x, z]) => [x, -z, 0.034]), tw: 0.006, parts: [['qfn', 0, 0.02, 0.2], ['qfn', 0.2, 0.05, 0.07], ['qfn', -0.21, 0.08, 0.08], ['soic', 0.18, -0.17, 8, 1.9], ['soic', -0.18, -0.18, 8, 1.7, Math.PI / 2], ['xtal', 0.14, 0.14, 0, 1.6], ...[-0.06, -0.02, 0.02, 0.06].flatMap(x => [['c', x, -0.14, 0, 1.6, Math.PI / 2], ['r', x, 0.18, 0, 1.5, Math.PI / 2]]), ['c', -0.13, 0.02, 0, 1.6], ['c', -0.13, -0.02, 0, 1.6]], traces: [[[0.11, 0.04], [0.16, 0.04]], [[0.11, 0], [0.15, -0.05], [0.18, -0.09]], [[-0.11, 0.06], [-0.16, 0.08]], [[-0.04, -0.09], [-0.04, -0.13]], [[0.04, 0.13], [0.04, 0.17]]], pads: [-0.12, -0.08, -0.04, 0, 0.04, 0.08, 0.12].flatMap(v => [[0.375, v], [-0.375, v]]) }), M); f.rotation.x = -Math.PI / 2; f.position.y = YF;
-  place(stack, M, { tin: at(PG.slab(PG.rect(0.2, 0.075, 0.034, 0, 0.037), 0, 0.16, { b: 0.004, holes: [PG.rect(0.176, 0.05, 0.024, 0, 0.037)] }), 0, 0, -0.41) }, { pos: [0, YF, 0] });   // USB 座
+  const YF = 0.345, f = addPcb(fc, pcb({ w: 0.8, h: 0.8, t: 0.034, r: 0.06, holes: HOL.map(([x, z]) => [x, -z, 0.034]), tw: 0.006, parts: [['qfn', 0, 0.02, 0.2], ['qfn', 0.2, 0.05, 0.07], ['qfn', -0.21, 0.08, 0.08], ['soic', 0.18, -0.17, 8, 1.9], ['soic', -0.18, -0.18, 8, 1.7, Math.PI / 2], ['xtal', 0.14, 0.14, 0, 1.6], ...[-0.06, -0.02, 0.02, 0.06].flatMap(x => [['c', x, -0.14, 0, 1.6, Math.PI / 2], ['r', x, 0.18, 0, 1.5, Math.PI / 2]]), ['c', -0.13, 0.02, 0, 1.6], ['c', -0.13, -0.02, 0, 1.6]], traces: [[[0.11, 0.04], [0.16, 0.04]], [[0.11, 0], [0.15, -0.05], [0.18, -0.09]], [[-0.11, 0.06], [-0.16, 0.08]], [[-0.04, -0.09], [-0.04, -0.13]], [[0.04, 0.13], [0.04, 0.17]]], pads: [-0.12, -0.08, -0.04, 0, 0.04, 0.08, 0.12].flatMap(v => [[0.375, v], [-0.375, v]]) }), M); f.rotation.x = -Math.PI / 2; f.position.y = YF;
+  place(fc, M, { tin: at(PG.slab(PG.rect(0.2, 0.075, 0.034, 0, 0.037), 0, 0.16, { b: 0.004, holes: [PG.rect(0.176, 0.05, 0.024, 0, 0.037)] }), 0, 0, -0.41) }, { pos: [0, YF, 0] });   // USB 座
   // 排線：四合一 ↔ 飛控
-  for (const y of [0.02, YF]) { place(stack, M, jstHeader(8, 0.026), { pos: [-0.33, y, 0], rotY: Math.PI }); place(stack, M, jstPlug(8, 0.026), { pos: [-0.36, y, 0], rotY: Math.PI }); }
-  const rib = []; for (let i = 0; i < 8; i++) { const z = (i - 3.5) * 0.026; rib.push(PG.tubeAlong([[-0.47, 0.06, z], [-0.55, 0.065, z], [-0.6, 0.14, z], [-0.6, 0.29, z], [-0.55, 0.38, z], [-0.47, 0.385, z]], 0.0105, 26, 7)); } stack.add(M(merge(rib.slice(0, 7)), plastic(BC.black), false), M(rib[7], plastic(BC.red), false));
+  for (const y of [0.02, YF]) { const g = y === YF ? fc : stack; place(g, M, jstHeader(8, 0.026), { pos: [-0.33, y, 0], rotY: Math.PI }); place(g, M, jstPlug(8, 0.026), { pos: [-0.36, y, 0], rotY: Math.PI }); }
+  const rm = [M(new THREE.BufferGeometry(), plastic(BC.black), false), M(new THREE.BufferGeometry(), plastic(BC.red), false)]; stack.add(...rm);
+  ribbon = u => { const rib = []; for (let i = 0; i < 8; i++) { const z = (i - 3.5) * 0.026; rib.push(PG.tubeAlong([[-0.47, 0.06, z], [-0.55, 0.065, z], [-0.6, 0.14, z], [-0.6, 0.29 + u, z], [-0.55, 0.38 + u, z], [-0.47, 0.385 + u, z]], 0.0105, 26, 7)); } rm.forEach((m, k) => { m.geometry.dispose(); m.geometry = k ? rib[7] : merge(rib.slice(0, 7)); }); }; ribbon(0);
   // 電源線、XT60、電容
   const pw = (x, c) => { const w = lead([[x, 0.045, 0.37], [x, 0.05, 0.46], [x * 0.9, 0.02, 0.62], [x * 0.5, 0.0, 0.82]], 0.036, { a: 0.06 }); stack.add(M(w.skin, plastic(c)), M(w.copper, BC.copper, false)); }; pw(-0.09, BC.red); pw(0.09, BC.black);
   stack.add(M(merge([-0.09, 0.09].map(x => at(solder(0.05, 0.045), x, 0.02, 0.37))), BC.solder, false)); place(stack, M, Object.fromEntries(Object.entries(xt60(0.0132)).map(([k, g]) => [k, g.rotateX(Math.PI / 2)])), { pos: [0, 0, 0.9], rotY: -Math.PI / 2 });
@@ -137,7 +145,7 @@ function polyAt(P, L, s) { let x = s * L.tot, i = 0; while (i < L.seg.length - 1
 const polyLen = P => { const seg = []; let tot = 0; for (let i = 0; i < P.length - 1; i++) { const l = P[i].distanceTo(P[i + 1]); seg.push(l); tot += l; } return { seg, tot }; };
 
 // ---------- 圖層：訊號線上的位元 ----------
-const bitMat = new THREE.MeshBasicMaterial({ color: '#d9480f' }), bits = Array.from({ length: 16 }, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), bitMat); m.visible = false; single.add(m); return m; });
+const bitMat = new THREE.MeshBasicMaterial({ color: '#d9480f' }), bits = Array.from({ length: 16 }, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 10), bitMat.clone()); m.visible = false; single.add(m); return m; });
 
 // ---------- 圖層：電路卡（三相橋＋馬達繞組），立在板子後方 ----------
 const cardCv = document.createElement('canvas'); cardCv.width = 1600; cardCv.height = 900;
@@ -159,14 +167,14 @@ function drawCard(st) {
   const sw = (x, y, isOn, lab) => { g.strokeStyle = isOn ? hot : off; g.lineWidth = isOn ? 4 : 2.5; g.beginPath(); g.moveTo(x, y - 34); g.lineTo(x, y - 14);
     if (isOn) g.lineTo(x, y + 14); else g.lineTo(x + 16, y + 10); g.moveTo(x, y + 14); g.lineTo(x, y + 34); g.stroke();
     g.fillStyle = isOn ? hot : muted; g.font = '600 15px "IBM Plex Mono", monospace'; g.textAlign = 'left'; g.fillText(lab, x + 22, y + 5); };
-  for (let p = 0; p < 3; p++) { const x = xs[p], hi = on[p] === 1, lo = on[p] === -1 || (st.free && st.hp === p);
+  for (let p = 0; p < 3; p++) { const x = xs[p], hi = on[p] === 1 || st.sc === p, lo = on[p] === -1 || (st.free && st.hp === p) || st.sc === p;
     wire([[x, yT], [x, yT + 40]], hi ? hot : ink, 2.5); sw(x, yT + 74, hi, 'Q' + (p + 1) + 'H'); wire([[x, yT + 108], [x, yB - 108]], ink, 2.5);
     sw(x, yB - 74, lo, 'Q' + (p + 1) + 'L'); wire([[x, yB - 40], [x, yB]], lo ? hot : ink, 2.5);
-    const live = (hi || lo) && (st.flow || st.free); wire([[x, yM], [600, yM - 60 + p * 60]], live ? PH[p] : off, live ? 4 : 2.5);
+    const live = (hi || lo) && (st.flow || st.free) && st.sc == null; wire([[x, yM], [600, yM - 60 + p * 60]], live ? PH[p] : off, live ? 4 : 2.5);
     g.fillStyle = PH[p]; g.beginPath(); g.arc(x, yM, 6, 0, TAU); g.fill(); g.fillStyle = PH[p]; g.font = '700 18px "IBM Plex Mono", monospace'; g.fillText(EM.PH[p], x - 26, yM - 10); }
   // 馬達三相 Y 接
   const cx = 700, cy = yM; g.strokeStyle = ink; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, 78, 0, TAU); g.stroke();
-  for (let p = 0; p < 3; p++) { const y0 = yM - 60 + p * 60, a = -Math.PI / 2 + p * TAU / 3 + Math.PI / 3, ex = cx + Math.cos(a) * 50, ey = cy + Math.sin(a) * 50, act = (on[p] !== 0) && (st.flow || st.free);
+  for (let p = 0; p < 3; p++) { const y0 = yM - 60 + p * 60, a = -Math.PI / 2 + p * TAU / 3 + Math.PI / 3, ex = cx + Math.cos(a) * 50, ey = cy + Math.sin(a) * 50, act = (on[p] !== 0) && (st.flow || st.free) && st.sc == null;
     wire([[600, y0], [640, y0], [ex, ey]], act ? PH[p] : off, act ? 4 : 2.5); wire([[ex, ey], [cx, cy]], act ? PH[p] : off, act ? 4 : 2.5); }
   g.fillStyle = muted; g.font = '14px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.fillText('馬達（Y 接）', cx, cy + 104);
   g.fillStyle = ink; g.font = '600 20px "Noto Sans TC", sans-serif'; g.textAlign = 'left'; g.fillText(st.title, 180, 34);
@@ -252,7 +260,7 @@ function losses(I, fsw, V) { const cond = I * I * 2 * EST.rds, sw = 0.5 * V * I 
 const ESC_REFS = refs(['N. Mohan, T. M. Undeland, W. P. Robbins, <i>Power Electronics: Converters, Applications, and Design</i>, 3rd ed., Wiley, 2003.', 'R. Krishnan, <i>Permanent Magnet Synchronous and Brushless DC Motor Drives</i>, CRC Press, 2010.', 'Betaflight Documentation, “DSHOT ESC Protocol.”', 'Bluejay（mathiasvr/bluejay）與 AM32（am32-firmware/AM32）原始碼與說明文件，GitHub。', 'ArduPilot Documentation, “BLHeli32, AM32, and BLHeli_S ESCs.”']);
 const PIC = a => window.photoThumb ? `<div class="ph-row">${a.map(x => window.photoThumb(...x)).join('')}</div>` : '';
 const STEPS = [
-  { t: '電池與馬達之間', html: () => { const o = ops(); return step({
+  { t: '電池與馬達之間', flow: true, html: () => { const o = ops(); return step({
     p: ['電池給的是直流電，馬達吃的是三條線輪流來的電。夾在中間這塊小板子負責轉換，叫<b>電子調速器</b>（electronic speed controller, ESC），飛手習慣叫它電變。',
       `左邊兩條粗線接電池，細線接飛控，聽它說油門要多大。右邊三條線接馬達，什麼時候該換哪一條通電，電變自己判斷。無人機頁那台懸停時，每顆只用約 ${fmt(o.Ih, 1)} A，離額定的 ${PE.A} A 還很遠。`],
     out: res([['r-ih', '懸停電流'], ['r-if', '滿油門電流']]),
@@ -312,14 +320,14 @@ const STEPS = [
 // ---------- 鏡頭 ----------
 // 每步：注視點 t、視線方向 d、需要放得下的水平半寬 r（依畫面比例算距離）
 const SHOT = [
-  { t: [0.2, 0.02, 0], d: [0.12, 0.66, 0.74], r: 1.93 },
+  { t: [-0.16, 0.02, 0], d: [0.12, 0.66, 0.74], r: 2.36 },
   { t: [0.62, 0.36, -0.3], d: [0, 0.42, 1], r: 1.42 },
   { t: [0.62, 0.36, -0.3], d: [0, 0.42, 1], r: 1.42 },
   { t: [1.1, 0, 0], d: [0.1, 0.85, 0.55], r: 1.05 },
-  { t: [-0.75, 0, 0.25], d: [-0.3, 0.65, 0.75], r: 1.0 },
+  { t: [0.15, 0, 0.2], d: [-0.05, 0.7, 0.72], r: 1.95 },
   { t: [0.55, 0, 0], d: [0.12, 0.72, 0.72], r: 1.55 },
   { t: [0.02, 0.1, 0.3], d: [0.62, 0.55, 0.62], r: 0.98 },
-  { t: [0.0, 0.02, -0.12], d: [0.12, 0.82, 0.6], r: 1.0 },
+  { t: [0.0, 0.02, 0.04], d: [0.12, 0.82, 0.6], r: 1.1 },
 ];
 let tween = null;
 function goShot(instant) {
@@ -330,11 +338,11 @@ function goShot(instant) {
 }
 controls.addEventListener('start', () => { tween = null; });
 const LABELS = [
-  () => [['MOSFET ×6', [0.26, 0.12, -0.27]], ['微控制器 MCU', [-0.24, 0.05, 0.3]], ['閘極驅動器', [-0.24, 0.1, -0.28]], ['輸入電容', [-0.82, 0.24, -0.44]], ['接電池（XT60）', [-1.55, 0.16, -0.05]], ['訊號線（來自飛控）', [-1.2, 0.1, 0.5]], ['三相輸出 A／B／C', [0.95, 0.06, 0.24]], ['無刷馬達（外殼剖開）', [MOT.x, 0.3, -0.3]]],
+  () => [['MOSFET ×6', [0.26, 0.12, -0.27]], ['微控制器 MCU', [-0.24, 0.05, 0.3]], ['閘極驅動器', [-0.24, 0.1, -0.28]], ['輸入電容', [-0.82, 0.24, -0.44]], ['接電池（XT60）', [-1.3, 0.2, -0.3]], ['訊號線（來自飛控）', [-1.2, 0.1, 0.5]], ['三相輸出 A／B／C', [0.95, 0.06, 0.24]], ['無刷馬達（外殼剖開）', [MOT.x, 0.3, -0.3]]],
   () => [], () => [],
   () => [['A', [1.05, 0.12, ZW[0]], 'acc'], ['B', [1.05, 0.12, ZW[1]], 'lift'], ['C', [1.05, 0.12, ZW[2]], 'v']],
   () => [['訊號線', [-1.0, 0.13, 0.42]], ['MCU', [-0.24, 0.07, 0.2]]],
-  () => [['MCU（執行韌體）', [-0.24, 0.05, 0.3], 'acc'], [es.dir > 0 ? '正轉' : '反轉', [MOT.x, 0.3, 0], 'acc']],
+  () => [['MCU（執行韌體）', [-0.24, 0.05, 0.3], 'acc'], [es.dir * HD.H.swap > 0 ? '正轉' : '反轉', [MOT.x, 0.3, 0], 'acc']],
   () => es.layout === 'stack' ? [['飛控', [0.42, 0.42, -0.1]], ['四合一電變', [0.44, 0.0, 0.1]], ['堆疊銅柱', [0.36, 0.2, 0.34]], ['輸入電容', [0.42, 0.06, 0.72]]] : [['單顆電變（每支機臂一顆）', [0, 0.1, -0.32]]],
   () => [['MOSFET（顏色 = 溫度）', [0.26, 0.1, -0.24], 'drag']],
 ];
@@ -346,17 +354,18 @@ function render() {
   dress(info, { id: 'esc', here: '電子調速器', steps: STEPS.map(s => s.t), k, go, prev: ['motor', '馬達', { type: 'brushed', step: 0 }], next: ['battery', '電池'] });
   bind([['e-duty', 'duty'], ['e-thr', 'thr'], ['e-beta', 'beta'], ['e-I', 'I']], es, update);
   segBind('e-fsw', es, 'fsw', update); segBind('e-fsw2', es, 'fsw2', update); segBind('e-proto', es, 'proto', update, false); segBind('e-dir', es, 'dir', update); segBind('e-layout', es, 'layout', update, false);
-  const pb = q('e-pause'); if (pb) pb.addEventListener('click', e => { es.paused = !es.paused; e.currentTarget.setAttribute('aria-pressed', es.paused); e.currentTarget.textContent = es.paused ? '播放' : '暫停'; });
+  const pb = q('e-pause'); if (pb) pb.addEventListener('click', e => { es.paused = !es.paused; HD.H.short = HD.H.goal = null; e.currentTarget.setAttribute('aria-pressed', es.paused); e.currentTarget.textContent = es.paused ? '播放' : '暫停'; });
   const nb = q('e-next'); if (nb) nb.addEventListener('click', () => { es.paused = true; const b = q('e-pause'); if (b) { b.setAttribute('aria-pressed', true); b.textContent = '播放'; }
-    const d = Math.PI / 3; es.ang = (Math.floor(es.ang / d + 1e-6) + 1.5) * d; update(); });
+    const d = Math.PI / 3; HD.H.short = HD.H.goal = null; es.ang = (Math.floor(es.ang / d + 1e-6) + 1.5) * d; update(); });
   bindTerms(); info.scrollTop = 0; update();
 }
-function go(k) { es.step = Math.max(0, Math.min(STEPS.length - 1, k)); if (es.step === 6) es.layout = es.layout || 'single'; if (es.step === 7) { const o = ops(); es.I = Math.round(o.Ih * 2) / 2; } render(); goShot(); }
+function resync() { for (const [id, key] of [['e-duty', 'duty'], ['e-thr', 'thr'], ['e-beta', 'beta'], ['e-I', 'I']]) { const e = q(id); if (e) e.value = es[key]; } const d = q('e-dir'); if (d) d.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', +x.dataset.v === es.dir)); update(); }
+function go(k) { es.step = Math.max(0, Math.min(STEPS.length - 1, k)); if (es.step === 6) es.layout = es.layout || 'single'; if (es.step === 7) { const o = ops(); es.I = Math.round(o.If * 2) / 2; } render(); if (HD) HD.reset(); goShot(); }
 
 function update() {
   const o = ops(), k6 = Math.floor((((es.ang * es.dir) % TAU) + TAU) % TAU / (Math.PI / 3)) % 6, r = ROWS[k6];
   put('r-v', `${o.Vn.toFixed(1)} V（懸停 ${o.V.toFixed(1)} V）`); put('r-ih', fmt(o.Ih, 1) + ' A'); put('r-if', fmt(o.If, 1) + ' A', o.If > PE.A); put('r-a', PE.A + ' A');
-  info.querySelectorAll('#t-six tr[data-k]').forEach(t => t.classList.toggle('on', +t.dataset.k === k6));
+  info.querySelectorAll('#t-six tr[data-k]').forEach(t => t.classList.toggle('on', HD.H.short == null && +t.dataset.k === k6));
   put('c-vl', `第 ${k6 + 1} 段：${EM.PH[r.p]}、${EM.PH[r.n]} 之間 = <b>${o.V.toFixed(1)} V</b>`);
   // PWM
   const D = es.duty / 100, f = es.fsw * 1000, rip = o.V * D * (1 - D) / (EST.L * f);
@@ -426,13 +435,17 @@ function drawSig(cv, P, db) {
 const vis = { card: 0, stack: 0 };
 const ease = (a, b, dt, s = 0.5) => a + Math.sign(b - a) * Math.min(Math.abs(b - a), dt / s);
 const fetBase = new THREE.Color(COL.fet), fetOn = new THREE.Color('#d9480f'), tmp = new THREE.Color();
-let pwmT = 0, sigT = 0, last = 0;
+let pwmT = 0, sigT = 0, last = 0, spinV = 0, flowT = 0;
+const HD = escHand({ renderer, scene, camera, active, reduce: reduceMotion, es, plastic, M, resync, ROWS, PE, W: { FX, single, stack, fets, bellG, MOT, mcu, sigWire: wSig, swapA, swapB: swapC, motorWires, fc, fets4, plug, ribbon: u => ribbon(u), update, pauseBtn: () => { const b = q('e-pause'); if (b) { b.setAttribute('aria-pressed', true); b.textContent = '播放'; } update(); } } });
 function tick(dt) {
   const S = STEPS[es.step], o = ops(), slow = reduceMotion ? 0.3 : 1;
   // 換相角：第 2、3 步慢速、可暫停；其他步依「油門」轉動馬達
-  const spin = es.step === 1 || es.step === 2 ? (es.paused ? 0 : 0.9) : es.step === 3 ? 0.9 : es.step === 4 ? es.thr / 100 * 9 : es.step === 7 ? 6 : 4;
-  es.ang += dt * spin * slow;
-  bellG.rotation.y = -es.dir * es.ang / 7 * (es.step >= 1 && es.step <= 3 ? 7 : 1);
+  // 轉速跟著這一步的設定走：第 3 步 ∝ 佔空比；第 4 步按住外殼會變慢，提早太多就跟丟、只剩抖動；第 5 步類比訊號受干擾時忽快忽慢，DShot 錯的那筆直接丟掉
+  const X = HD.H, analog = !PROTO[es.proto].bit, thr = es.thr / 100 * (analog ? 1 + X.noise * (Math.random() - 0.5) * 2.4 : 1), dead = X.short != null || (es.step === 6 && X.burn) || (es.step === 7 && X.over >= 1);
+  const want = dead || X.turn ? 0 : es.step === 0 ? (X.plug > 0.05 ? 0 : 2.2) : es.step === 1 ? (es.paused ? 0 : 0.9) : es.step === 2 ? es.duty / 100 * 1.8 : es.step === 3 ? 0.9 * (1 - 0.5 * X.load) * (1 - X.stall) : es.step === 4 ? thr * 9 : es.step === 7 ? 6 : 4;
+  spinV += (want - spinV) * Math.min(1, dt * (es.step === 4 ? 9 : 4)); es.ang += dt * spinV * slow; if (X.stall > 0.5) es.ang += Math.sin(performance.now() / 26) * 0.09;
+  if (X.goal != null) { let e = (X.goal - es.ang) % TAU; if (e > Math.PI) e -= TAU; if (e < -Math.PI) e += TAU; es.ang += e * Math.min(1, dt * 7); }
+  bellG.rotation.y = -es.dir * X.swap * es.ang / 7 * (es.step <= 3 ? 7 : 1);
   // 第 4 步：超前角讓 MOSFET 比轉子位置提早切換（電氣角）
   const adv = es.step === 3 ? es.beta * Math.PI / 180 : 0;
   const k6 = Math.floor((((es.ang * es.dir + adv) % TAU) + TAU) % TAU / (Math.PI / 3)) % 6, r = ROWS[k6];
@@ -442,24 +455,24 @@ function tick(dt) {
   const L8 = losses(es.I, es.fsw2, o.V);
   for (let p = 0; p < 3; p++) for (let s = 0; s < 2; s++) {
     let on = false; if (S.flow) on = s === 0 ? (p === r.p && pwmOn) : (p === r.n || (es.step === 2 && !pwmOn && p === r.p));
-    if (S.heat) { const hk = Math.min(1, L8.dT / 80); fets[p][s].mat.color.copy(tmp.set(COL.fet).lerp(new THREE.Color('#e03131'), hk)); }
-    else fets[p][s].mat.color.copy(on ? fetOn : fetBase);
+    if (S.heat) { const hk = Math.min(1, Math.sqrt(L8.dT / 90)); fets[p][s].mat.color.copy(tmp.set(COL.fet).lerp(new THREE.Color('#e03131'), hk)); }
+    else if (X.short === p) fets[p][s].mat.color.copy(tmp.set('#d9480f').lerp(new THREE.Color('#ff1a00'), 0.5 + 0.5 * Math.sin(performance.now() / 70))); else if (X.burn && es.step === 6) fets[p][s].mat.color.set(p === 1 && !s ? '#ff3d0c' : COL.fet); else fets[p][s].mat.color.copy(on && X.short == null && !(es.step === 0 && X.plug > 0.05) ? fetOn : fetBase);
   }
   mcuMat.color.set(es.step === 5 || es.step === 4 ? '#d9480f' : COL.mcu);
   // 電流粒子
-  const showP = !!S.flow && stack.visible === false;
-  if (showP) { const key = `${r.p}${r.n}${pwmOn ? 1 : 0}`; if (key !== prtKey) { prtKey = key; prtPath = pathFor(r.p, r.n, !pwmOn); prtPath.L = polyLen(prtPath); } }
-  prts.forEach(m => { m.visible = showP; if (!showP) return; m.userData.s = (m.userData.s + dt * 0.18 * slow) % 1; m.position.copy(polyAt(prtPath, prtPath.L, m.userData.s)); });
+  const showP = !!S.flow && stack.visible === false && !(es.step === 0 && X.plug > 0.05) && !(es.step === 2 && es.duty < 1);
+  if (showP) { const key = X.short != null ? 'x' + X.short : `${r.p}${r.n}${pwmOn ? 1 : 0}`; if (key !== prtKey) { prtKey = key; prtPath = X.short != null ? [[-0.54, H, -0.1], [FX[X.short], H, ZH], [FX[X.short], H, ZL], [-0.54, H, 0.05]].map(p => new THREE.Vector3(...p)) : pathFor(r.p, r.n, !pwmOn); prtPath.L = polyLen(prtPath); } }
+  prts.forEach(m => { m.visible = showP; if (!showP) return; m.userData.s = (m.userData.s + dt * (X.short != null ? 1.3 : 0.18) * slow) % 1; m.position.copy(polyAt(prtPath, prtPath.L, m.userData.s)); });
   // 訊號位元
   const showB = !!S.sig, P = PROTO[es.proto], db = dshotBits(es.thr); sigT = (sigT + dt * 0.25 * slow) % 1;
-  bits.forEach((m, i) => { m.visible = showB && (P.bit ? true : i < 1); if (!m.visible) return; const s = 1 - ((sigT + i * 0.035) % 1);
-    m.position.copy(wSig.userData.curve.getPointAt(s)); m.position.y += 0.03; const big = P.bit ? db.b[i] : 1; m.scale.setScalar(big ? 1 : 0.5); });
+  bits.forEach((m, i) => { m.visible = showB && (P.bit ? true : i < 2 + es.thr / 100 * 12); if (!m.visible) return; const bad = X.noise > 0.12 && (P.bit ? (i * 7 + Math.floor(performance.now() / 260)) % 5 === 0 : true); m.material.color.set(bad ? '#e5484d' : '#d9480f'); const s = 1 - ((sigT + i * 0.035) % 1);
+    m.position.copy(wSig.userData.curve.getPointAt(s)); m.position.y += 0.04 + (bad ? Math.sin(performance.now() / 30 + i * 2) * 0.05 * X.noise : 0); const big = P.bit ? db.b[i] !== (bad ? 1 : 0) : 1; m.scale.setScalar(big ? 1 : 0.5); });
   // 電路卡與四合一圖層
   vis.card = S.card ? ease(vis.card, 1, dt) : 0; card.material.opacity = vis.card; card.visible = vis.card > 0.01;
-  if (card.visible && (last += dt) > 0.05) { last = 0; const on = [0, 0, 0]; on[r.p] = pwmOn ? 1 : 0; on[r.n] = -1;
-    drawCard({ on, hp: r.p, flow: pwmOn, free: es.step === 2 && !pwmOn, title: es.step === 2 ? (pwmOn ? `PWM 導通：Q${r.p + 1}H、Q${r.n + 1}L` : `PWM 關閉：電流經 Q${r.p + 1}L 續流`) : `第 ${k6 + 1} 段：Q${r.p + 1}H、Q${r.n + 1}L 導通` }); cardTex.needsUpdate = true; }
+  if (card.visible && (last += dt) > 0.05) { last = 0; const on = [0, 0, 0]; if (X.short == null) { on[r.p] = pwmOn ? 1 : 0; on[r.n] = -1; }
+    drawCard({ on, sc: X.short, hp: r.p, flow: pwmOn, free: es.step === 2 && !pwmOn, title: X.short != null ? `Q${X.short + 1}H、Q${X.short + 1}L 同時導通：短路` : es.step === 2 ? (pwmOn ? `PWM 導通：Q${r.p + 1}H、Q${r.n + 1}L` : `PWM 關閉：電流經 Q${r.p + 1}L 續流`) : `第 ${k6 + 1} 段：Q${r.p + 1}H、Q${r.n + 1}L 導通` }); cardTex.needsUpdate = true; }
   const wantStack = es.step === 6 && es.layout === 'stack'; single.visible = !wantStack; stack.visible = wantStack; shade.scale.set(wantStack ? 1.7 : 4.4, 1.7, 1); shade.position.x = wantStack ? 0 : 0.3; shade.position.y = wantStack ? -0.1 : FLOOR;
-  if (wantStack) fets4.forEach((f, i) => f.mat.color.set(f.i === k6 % 5 ? '#d9480f' : COL.fet));
+  if (wantStack) fets4.forEach((f, i) => f.mat.color.set(X.burn ? (i === 15 ? '#ff3d0c' : '#8a4a40') : f.i === k6 % 5 ? '#d9480f' : COL.fet));   // 燒掉一顆，整塊都要換
   if ((tick.t = (tick.t || 0) + dt) > 0.1 && (es.step === 1 || es.step === 2 || es.step === 3)) { tick.t = 0; update(); }
 }
 
@@ -472,9 +485,10 @@ new ResizeObserver(resize).observe(stage); resize();
 function takeLink() {
   if (!active() || !window.LINK) return;
   const p = window.LINK.take('esc'); if (p) { es.ctx = p.from ? p : null; if (p.step != null) es.step = Math.max(0, Math.min(STEPS.length - 1, p.step)); }
-  render(); goShot(true);
+  render(); HD.reset(); goShot(true);
 }
 addEventListener('hashchange', () => setTimeout(takeLink, 0));
+window.ESC_LAB = { es, HD, renderer };   // 測試用
 render(); goShot(true); takeLink();
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
@@ -482,7 +496,7 @@ renderer.setAnimationLoop(() => {
   if (document.hidden || !active()) return;
   const dark = document.documentElement.dataset.mode === 'dark';
   renderer.setClearColor(dark ? 0x161b22 : 0xffffff, 1);
-  tick(dt);
+  tick(dt); HD.tick(dt);
   if (tween) { tween.k = Math.min(1, tween.k + dt / 0.9); const e = 1 - Math.pow(1 - tween.k, 3);
     camera.position.lerpVectors(tween.p0, tween.p, e); controls.target.lerpVectors(tween.t0, tween.t, e); if (tween.k >= 1) tween = null; }
   controls.update(); renderer.render(scene, camera); drawLabels(LABELS[es.step]());

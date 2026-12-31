@@ -1,9 +1,9 @@
 // 原理圖鑑｜AE86 煞車與踏板：前後都是碟煞，沒有 ABS。踏板三支都在這裡（右駕：離合器、煞車、油門由左到右）。尺寸是推測
 import * as THREE from 'three';
-import { box, C, clamp, cube, fine, hex, hose, hoseGeo, limb, lx, ly, lz, merge, PG, pipe, shell, solo, V } from './cross-geo.js?v=1460';
-import { caliper, disc } from './cross-brake.js?v=1460';
-import { F, R } from './car86-rig.js?v=1460';
-import { follow, grp } from './car86-chassis.js?v=1460';
+import { box, C, clamp, cube, fine, hex, hose, hoseGeo, limb, lx, ly, lz, merge, PG, pipe, shell, solo, V } from './cross-geo.js?v=1470';
+import { caliper, disc } from './cross-brake.js?v=1470';
+import { F, R } from './car86-rig.js?v=1470';
+import { follow, grp } from './car86-chassis.js?v=1470';
 export const MC = V(4.0, 6.0, -3.6), PZ = { c: -2.6, b: -3.55, a: -4.55 };
 const Z1 = V(0, 0, 1), FD = { R: 1.28, w: 0.2, a: -1.32 }, RD = { R: 1.2, w: 0.1, a: -1.1 };
 export function createBrake(kit) {

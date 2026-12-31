@@ -3,13 +3,14 @@
 // 場景 1 單位 = 0.1 m。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { group as quadModel, driveGeo, matOf } from '../drone/quad-model.js?v=1460';
-import { limitZoom } from './zoom-limit.js?v=1460';
-import * as PG from './part-geo.js?v=1460';
-import { droneKit, plastic } from './drone-kit.js?v=1460';
-import { pcb, addPcb } from './pcb-geo.js?v=1460';
-import { BC, flat } from './board-kit.js?v=1460';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1460';
+import { group as quadModel, driveGeo, matOf } from '../drone/quad-model.js?v=1470';
+import { limitZoom } from './zoom-limit.js?v=1470';
+import * as PG from './part-geo.js?v=1470';
+import { droneKit, plastic } from './drone-kit.js?v=1470';
+import { pcb, addPcb } from './pcb-geo.js?v=1470';
+import { BC, flat } from './board-kit.js?v=1470';
+import { droneGrab, proxy } from './drone-grab.js?v=1470';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1470';
 
 const $ = id => document.getElementById(id);
 const canvas = $('frcanvas'), stage = canvas.parentElement, info = $('frinfo');
@@ -49,10 +50,14 @@ function arrow(par, from, len, color, r = 0.05) {
 function setLen(g, len) { const hl = g.userData.r * 6, L = Math.max(0.001, Math.abs(len) - hl); g.visible = Math.abs(len) > 0.03;
   g.scale.y = len < 0 ? -1 : 1; g.userData.sh.scale.y = L; g.userData.sh.position.y = L / 2; g.userData.hd.position.y = L + hl / 2; }
 
+const HD = { dead: new Set(), fall: 0, yaw: 0, F: 0, ry: 0, rv: 0, hold: false, amp: 0.05, bat: new THREE.Vector3(), bad: false, thr: false, y: 0, v: 0 };   // 用手操作的狀態
 // ---------- 整機模型 ----------
 const body = new THREE.Group(); scene.add(body);
 const MOTORS = []; let battery = null, batHome = null, wbModel = FRAME.wb;
 let modelTried = false;
+// 第 1 步可以一層一層拿開：電池、槳、馬達往上，電路板從側面抽出來，剩下的就是機架
+const LAY = { bat: { g: [], y: 0, max: 1.9 }, prop: { g: [], y: 0, max: 1.5 }, motor: { g: [], y: 0, max: 1.0 }, elec: { g: [], y: 0, max: 2.3, side: true } };
+const layerOf = (ud, par) => ud.sys === 'frame' ? null : ud.part === 'battery' ? 'bat' : ud.sys === 'prop' ? 'prop' : ud.part === 'motor' ? 'motor' : 'elec';
 function sysOf(o) { for (let n = o; n; n = n.parent) if (n.userData && n.userData.sys) return n.userData; return {}; }
 function loadModel() {   // 整機模型由程式產生（js/drone/quad-model.js）；機頭轉到 −x
   if (modelTried) return; modelTried = true;
@@ -64,12 +69,15 @@ function build(model) {
   const holder = new THREE.Group(); holder.scale.setScalar(10); holder.position.copy(c).multiplyScalar(-10); body.add(holder); holder.add(model);
   const ms = [], mp = [], by = new Map(); model.traverse(o => { if (o.isMesh) ms.push(o); });
   ms.forEach(o => { const ud = sysOf(o); if (ud.part === 'motor' && !ud.wire) mp.push(new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()));
+    const lay = layerOf(ud, o.parent); if (lay && o.parent === model) { if (!LAY[lay].g.length) { const s = new THREE.Group(); model.add(s); LAY[lay].g.push(s); } LAY[lay].g[0].add(o); } else if (lay && !LAY[lay].g.includes(o.parent)) LAY[lay].g.push(o.parent);
     const k = [o.parent.uuid, o.material.uuid, o.userData.line ? 1 : 0].join(); if (!by.has(k)) by.set(k, []); by.get(k).push(o); });
   for (const l of by.values()) { const o = l[0], par = o.parent; l.forEach(x => par.remove(x)); par.add(M(l.length > 1 ? merge(l.map(x => x.geometry)) : o.geometry, o.material, !!o.userData.line)); }   // 同一群組、同材質併成一個網格
   const groups = {}; mp.forEach(p => { const k = (p.x < c.x ? 'F' : 'B') + (p.z < c.z ? 'R' : 'L'); (groups[k] ||= []).push(p); });
   for (const k of ['FR', 'BL', 'FL', 'BR']) { const g = groups[k]; if (!g) continue; const p = g.reduce((a, b) => a.add(b), new THREE.Vector3()).multiplyScalar(1 / g.length).sub(c).multiplyScalar(10); MOTORS.push({ k, p }); }
   if (MOTORS.length === 4) { const a = MOTORS.find(m => m.k === 'FR').p, b = MOTORS.find(m => m.k === 'BL').p; wbModel = Math.hypot(a.x - b.x, a.z - b.z) * 100; }
   battery = model.getObjectByName('BATTERY'); if (battery) batHome = battery.position.clone();
+  for (const l of Object.values(LAY)) l.g.forEach(g => { g.userData.home = g.position.clone(); });
+  if (battery) new THREE.Box3().setFromObject(battery).getCenter(HD.bat).sub(body.position);
   // 推力箭頭與軸距量線
   MOTORS.forEach(m => { m.arrow = arrow(body, [m.p.x, m.p.y + 0.5, m.p.z], 1, '#2f9e44', 0.06); });
   const fr = MOTORS.find(m => m.k === 'FR'), bl = MOTORS.find(m => m.k === 'BL');
@@ -78,7 +86,7 @@ function build(model) {
 }
 let wbLine = null;
 const cgMark = new THREE.Group(); body.add(cgMark);
-{ const s = new THREE.SphereGeometry(0.16, 16, 12); for (let i = 0; i < 4; i++) { const q = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6, i * Math.PI / 2, Math.PI / 2), new THREE.MeshBasicMaterial({ color: i % 2 ? '#212529' : '#ffd43b', side: THREE.DoubleSide })); cgMark.add(q); } cgMark.add(new THREE.Mesh(s, outlineMat)); }
+{ const s = new THREE.SphereGeometry(0.16, 16, 12); for (let i = 0; i < 4; i++) { const q = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6, i * Math.PI / 2, Math.PI / 2), new THREE.MeshBasicMaterial({ color: i % 2 ? '#212529' : '#ffd43b', side: THREE.DoubleSide, depthTest: false })); q.renderOrder = 12; cgMark.add(q); } cgMark.add(new THREE.Mesh(s, outlineMat)); }
 cgMark.position.y = 0.3;
 
 // ---------- 示意機架（x = 40） ----------
@@ -119,15 +127,15 @@ function buildDemo() {
   demo.traverse(o => { if (o.geometry) o.geometry.dispose(); }); while (demo.children.length) demo.remove(demo.children[0]); spin.length = 0;
   const P = layout(fs.type, fs.wb), Rp = fs.pin * 0.0254 / 2 * 10, G3 = geoOf(), hh = fs.type === 'h';
   demo.add(hull3(hh ? fs.wb * 0.0062 + 0.42 : fs.type === 'dc' ? 1.7 : 1.36, hh ? 0.62 : 0.86));
-  let overlap = false; const arms = [], put = [];
+  let overlap = false; const arms = [], put = [], hub = [];
   P.forEach((p, i) => {
     const mx = p.x * 10, mz = p.z * 10, ax = p.arm[0] * 10, az = p.arm[1] * 10, L = Math.hypot(mx - ax, mz - az) * 100, an = -Math.atan2(mz - az, mx - ax);
     arms.push(armPlate(L).rotateY(an).translate(ax, 0, az));
     for (const low of p.coax ? [0, 1] : [0]) { const dir = low ? -p.dir : p.dir, y = low ? -0.26 : 0.32, hit = P.some((q, k) => k !== i && Math.hypot((q.x - p.x) * 10, (q.z - p.z) * 10) < 2 * Rp - 1e-6);
       put.push(new THREE.Matrix4().compose(new THREE.Vector3(mx, low ? 0 : 0.06, mz), new THREE.Quaternion().setFromEuler(new THREE.Euler(low ? Math.PI : 0, an, 0, 'YXZ')), new THREE.Vector3(1, 1, 1)));
       overlap = overlap || hit;                                         // 與相鄰（非同軸）槳盤重疊就標紅
-      const c = hit ? '#e03131' : dir > 0 ? '#1c7ed6' : '#f08c00', o = new THREE.Group(); o.position.set(mx, y, mz); demo.add(o);
-      const b = M(dir > 0 ? G3.cw : G3.ccw, BLADE); b.scale.setScalar(fs.pin / 8); b.rotation.y = i * 1.3 + low * 0.8; o.add(b); spin.push({ m: b, s: -dir });
+      const c = hit ? '#e03131' : dir > 0 ? '#1c7ed6' : '#f08c00', o = new THREE.Group(); o.position.set(mx, y, mz); demo.add(o); o.userData.i = i; hub.push(o);
+      const b = M(dir > 0 ? G3.cw : G3.ccw, BLADE); b.scale.setScalar(fs.pin / 8); b.rotation.y = i * 1.3 + low * 0.8; o.add(b); spin.push({ m: b, s: -dir }); o.userData.b = b; o.userData.px = proxy(new THREE.CylinderGeometry(0.36, 0.36, 0.5, 18), o);
       const disc = new THREE.Mesh(new THREE.CircleGeometry(Rp, 64), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: hit ? 0.3 : 0.16, side: THREE.DoubleSide, depthWrite: false })); disc.rotation.x = -Math.PI / 2; o.add(disc);
       const rim = new THREE.Mesh(new THREE.TorusGeometry(Rp, 0.012, 8, 90), new THREE.MeshBasicMaterial({ color: c })); rim.rotation.x = Math.PI / 2; o.add(rim);
       // 轉向箭頭：弧線加箭頭尖（dir < 0 為俯視逆時針）
@@ -136,7 +144,7 @@ function buildDemo() {
   const am = M(merge(arms), CARB); demo.add(am);
   for (const [n, g] of Object.entries(G3.m)) { const line = n === 'bell'; if (line) { put.forEach(m => { const o = M(g, qmat(MM[n])); m.decompose(o.position, o.quaternion, o.scale); demo.add(o); }); continue; }
     const I = new THREE.InstancedMesh(g, qmat(MM[n]), put.length); put.forEach((m, k) => I.setMatrixAt(k, m)); I.castShadow = I.receiveShadow = true; I.frustumCulled = false; demo.add(I); }
-  demo.userData = { P, overlap, Rp };
+  demo.userData = { P, overlap, Rp, hub }; HD.dead.clear(); HD.fall = 0; HD.yaw = 0;
 }
 
 // ---------- 單支機臂懸臂樑（x = −40，放大 2 倍）：機臂根部夾在台座上，另一端裝馬達與槳 ----------
@@ -330,7 +338,7 @@ function render() {
   segBind('f-type', fs, 'type', () => { update(); }, false); segBind('f-mat', fs, 'mat', () => { update(); }, false);
   bindTerms(); info.scrollTop = 0; update();
 }
-function go(k) { fs.step = Math.max(0, Math.min(STEPS.length - 1, k)); render(); goShot(); }
+function go(k) { fs.step = Math.max(0, Math.min(STEPS.length - 1, k)); render(); goShot(); enterHands(); }
 
 let demoKey = '', armKey = '', twrNow = 0, arm = null, thrust = null;
 function update() {
@@ -383,6 +391,43 @@ function update() {
   put('c-twr', `= 4 × ${fmt(B.T40, 1)} ÷ (${fmt(m2, 3)} × 9.81) = <b>${fmt(twr, 2)}</b>`); put('c-ph', `功率比 (${fmt(m2 * 1000)}/${fmt(B.m * 1000)})<sup>1.5</sup> = ${fmt(1 / ft, 3)}`);
 }
 
+// ---------- 直接用手操作 3D ----------
+const G3 = droneGrab({ view: 'frame', renderer, scene, camera, controls, info, active }), V3 = (...p) => new THREE.Vector3(...p), up3 = () => V3(0, 1, 0), wp = o => o.getWorldPosition(V3());
+// 1 把東西一層一層拿開
+const cenOf = l => { const b = new THREE.Box3(); l.g.forEach(g => b.expandByObject(g)); return b.isEmpty() ? V3() : b.getCenter(V3()); };
+for (const [k, l] of Object.entries(LAY)) { let c = V3(); const pick = k === 'prop' || k === 'motor'; const pp = pick ? [0, 1, 2, 3].map(() => proxy(k === 'prop' ? new THREE.CylinderGeometry(0.42, 0.42, 0.22, 20) : new THREE.CylinderGeometry(0.34, 0.34, 0.34, 18), body)) : []; l.px = pp; G3.add(0, { id: '拿開 ' + k, kind: 'lin', objs: () => [...l.g, ...pp], glow: () => l.g, at: () => { if (!l.c && l.g.length) l.c = cenOf(l).add(l.side ? V3(0, 0, -l.y) : V3(0, -l.y, 0)); return c.copy(l.c || c).add(pick && MOTORS.length ? V3(MOTORS[0].p.x, 0, MOTORS[0].p.z) : V3()).add(l.side ? V3(0, 0, l.y) : V3(0, l.y, 0)); }, arrowAt: () => c.clone().add(l.side ? V3(0, 0, 0.8) : V3(0, 0.55, 0)), arrow: k !== 'motor', dir: () => (l.side ? V3(0, 0, 1) : up3()), r: 0.6, start() { l.hold = true; }, move(d) { l.y = Math.max(0, Math.min(l.max, l.y + d)); },
+  end() { l.hold = false; const all = Object.values(LAY).every(x => x.y > 0.5); if (all && !HD.bad) { HD.bad = true; G3.ok(body); } if (!all) HD.bad = false; } }); }
+// 2 按一顆馬達讓它停：四軸翻掉，六軸以上撐得住
+const hubOf = i => (demo.userData.hub || [])[i], coaxN = () => (demo.userData.hub || []).length;
+for (let i = 0; i < 8; i++) { const w = () => (hubOf(i) ? wp(hubOf(i)) : V3()), rad = () => { const h = hubOf(i); return h ? V3(h.position.x, 0, h.position.z).normalize() : V3(1, 0, 0); };
+  G3.add(1, { id: '停馬達 ' + (i + 1), kind: 'press', on: () => !!hubOf(i), objs: () => (hubOf(i) ? [hubOf(i)] : []), glow: () => (hubOf(i) ? [hubOf(i).userData.b] : []), at: w, dir: up3, start() { const S = HD.dead; S.has(i) ? S.delete(i) : S.add(i); hubOf(i).children.forEach(o => { if (o !== hubOf(i).userData.b && o !== hubOf(i).userData.px) o.visible = !S.has(i); }); if (S.size === 1 && coaxN() >= 6) G3.ok(demo.children[0]); } });
+  // 3 抓馬達改軸距，抓槳的圓盤改槳徑
+  G3.add(2, { id: '拉軸距 ' + (i + 1), kind: 'lin', on: () => !!hubOf(i), objs: () => (hubOf(i) ? [hubOf(i).userData.px] : []), glow: () => (hubOf(i) ? [hubOf(i).userData.px] : []), at: w, dir: rad, r: 0.75, arrow: i === 1, move(d) { G3.slide('f-wb', d * 200); gapBad(); }, end: gapEnd });
+  G3.add(2, { id: '拉槳 ' + (i + 1), kind: 'lin', on: () => !!hubOf(i), objs: () => (hubOf(i) ? [hubOf(i)] : []), glow: () => (hubOf(i) ? [hubOf(i).userData.b] : []), at: w, arrowAt: () => w().add(rad().multiplyScalar(demo.userData.Rp || 1)), dir: rad, r: 0.6, arrow: i === 0, move(d) { G3.slide('f-pin', d * 2 / 0.254); gapBad(); }, end: gapEnd }); }
+function gapBad() { if (demo.userData.overlap) HD.bad = true; }
+function gapEnd() { const P = demo.userData.P; let m = 1e9; P.forEach((p, i) => P.forEach((r, j) => { if (j > i) m = Math.min(m, Math.hypot(p.x - r.x, p.z - r.z) * 1000); })); const g = m - fs.pin * 25.4; if (HD.bad && g >= 5 && g <= 22) { HD.bad = false; G3.ok(demo); } }
+function demoFly(dt, st) { const n = HD.dead.size, bad = st === 1 && n > 0 && (coaxN() < 6 || n > 1); HD.fall += ((bad ? 1 : 0) - HD.fall) * Math.min(1, dt * (bad ? 0.9 : 4)); if (bad) HD.yaw += dt * 3.2 * HD.fall; else HD.yaw *= Math.max(0, 1 - dt * 4);
+  const ax = V3(); for (const i of HD.dead) if (hubOf(i)) ax.add(V3(hubOf(i).position.z, 0, -hubOf(i).position.x).normalize()); if (!ax.lengthSq()) ax.set(1, 0, 0); const lean = st === 1 && n && !bad ? 0.05 : 0.75 * HD.fall;
+  demo.quaternion.setFromAxisAngle(up3(), (st === 1 ? Math.sin(tt * 0.4) * 0.25 : 0) + HD.yaw).multiply(new THREE.Quaternion().setFromAxisAngle(ax.normalize(), lean)); demo.position.y = -0.35 * HD.fall; }
+// 4、5 扳機臂末端，放手讓它彈；按機臂換材料；拉長、加厚
+function ring(dt) { const w = TAU * Math.min(3, Math.max(0.5, arm.f1 / 40)), z = 0.05; if (HD.hold) { const x = HD.F * arm.Th / arm.k * ASC * 60; HD.ry = 1.1 * Math.tanh(x / 1.1); HD.rv = 0; return; } for (let i = 0; i < 4; i++) { const h = dt / 4; HD.rv += (-w * w * HD.ry - 2 * z * w * HD.rv) * h; HD.ry += HD.rv * h; } }
+const tipAt = () => (tipMotor ? wp(tipMotor) : V3()), beamP = () => (beam ? [beam.m] : []), beamAt = () => V3(AX + (beam ? beam.L * 0.45 : 1), 0.1, 0);
+G3.add(3, { id: '扳機臂', kind: 'lin', objs: () => (tipMotor ? [tipMotor] : []), at: tipAt, arrowAt: () => tipAt().add(V3(0.75, 0.2, 0)), dir: up3, r: 0.7, start() { HD.hold = true; HD.F = 0; }, move(d) { HD.F = Math.max(-4, Math.min(4, HD.F + d * 2)); }, end() { HD.hold = false; } });
+G3.add(3, { id: '換材料', kind: 'press', objs: beamP, at: beamAt, dir: up3, start() { const k = Object.keys(MATS); G3.pick('f-mat', k[(k.indexOf(fs.mat) + 1) % k.length]); } });
+const resBad = () => Math.abs(arm.f1 / arm.fm - 1) < 0.2 || Math.abs(arm.f1 / (2 * arm.fm) - 1) < 0.2, resEnd = () => { if (resBad()) HD.bad = true; else if (HD.bad) { HD.bad = false; if (beam) G3.ok(beam.m); } };
+G3.add(4, { id: '拉長機臂', kind: 'lin', objs: () => (tipMotor ? [tipMotor] : []), at: tipAt, arrowAt: () => tipAt().add(V3(0.95, 0, 0)), dir: () => V3(1, 0, 0), r: 0.7, move(d) { G3.slide('f-L', d * 1000 / ASC); if (resBad()) HD.bad = true; }, end: resEnd });
+G3.add(4, { id: '加厚機臂', kind: 'lin', pad: 0.4, objs: beamP, at: beamAt, arrowAt: () => beamAt().add(V3(0, 0.25, 0.3)), dir: up3, r: 0.6, move(d) { G3.slide('f-t', d * 5); if (resBad()) HD.bad = true; }, end: resEnd });
+// 6 推電池；7 拉寬紅色區；8 往下拉加重，按住馬達給全油門
+G3.add(5, { id: '推電池', kind: 'lin', objs: () => (battery ? [battery] : []), at: () => HD.bat.clone().add(V3(-fs.shift / 100, 0, 0)), arrowAt: () => HD.bat.clone().add(V3(-fs.shift / 100, 0.45, 0)), dir: () => V3(-1, 0, 0), r: 0.7, move(d) { G3.slide('f-shift', d * 100); if (Math.abs(fs.shift) > 20) HD.bad = true; }, end() { if (HD.bad && Math.abs(fs.shift) < 5) { HD.bad = false; G3.ok(battery); } } });
+for (let i = 0; i < 4; i++) { const it = () => dwG && dwG.userData.items[i], side = () => (it() ? V3(-it().d.z, 0, it().d.x) : up3()); G3.add(6, { id: '拉寬 ' + (i + 1), kind: 'lin', objs: () => (it() ? [it().px] : []), at: () => (it() ? wp(it().strip) : V3()), dir: side, r: 0.55, arrow: i === 1, move(d) { G3.slide('f-aw', d * 45); if (fs.aw > 24) HD.bad = true; }, end() { if (HD.bad && fs.aw <= 10) { HD.bad = false; G3.ok(body); } } }); }
+const load = new THREE.Group(); body.add(load); { const g = PG.block(0.5, 0.1, 0.5, 0.03, 0.02); for (let i = 0; i < 6; i++) { const m = M(g, '#8d96a3'); m.position.y = -0.62 - i * 0.115; load.add(m); } }
+const holdB = proxy(new THREE.SphereGeometry(1, 18, 12).scale(1.15, 0.62, 0.75), body), motP = [0, 1, 2, 3].map(() => proxy(new THREE.CylinderGeometry(0.75, 0.75, 0.6, 18), body));
+motP.forEach((m, i) => G3.add(7, { id: '全油門 ' + (i + 1), kind: 'press', objs: () => [m], glow: () => LAY.motor.g, at: () => wp(m), dir: up3, start() { HD.thr = true; }, end() { HD.thr = false; } }));
+G3.add(7, { id: '加重', kind: 'lin', objs: () => [load, holdB], glow: () => [load, ...LAY.bat.g], at: () => body.localToWorld(V3(0, 0, 0)), arrowAt: () => body.localToWorld(V3(0, -0.5, 0.75)), dir: () => V3(0, -1, 0), r: 0.7, move(d) { G3.slide('f-dm', d * 190); } });
+function hover(dt, st) { const on = st === 7; for (const [k, dy] of [['prop', 0.28], ['motor', 0]]) LAY[k].px.forEach((m, i) => { m.visible = st === 0; if (MOTORS[i]) m.position.copy(MOTORS[i].p).setY(MOTORS[i].p.y + dy + LAY[k].y); }); load.visible = on; load.children.forEach((m, i) => { m.visible = fs.dm > i * 50 + 2; }); motP.forEach((m, i) => { if (MOTORS[i]) m.position.copy(MOTORS[i].p); });
+  if (on && HD.thr) { HD.v += (twrNow - 1) * 1.1 * dt; HD.y += HD.v * dt; if (HD.y > 0.85) { HD.y = 0.85; HD.v = 0; } } else { HD.v = 0; HD.y *= Math.max(0, 1 - dt * (on ? 2.5 : 20)); } body.position.y = on ? HD.y : 0; }
+function enterHands() { Object.assign(HD, { fall: 0, yaw: 0, F: 0, ry: 0, rv: 0, hold: false, bad: false, thr: false, y: 0, v: 0 }); if (HD.dead.size) { HD.dead.clear(); buildDemo(); } G3.enter(fs.step); }
+
 // ---------- 每格動畫 ----------
 let tt = 0;
 let dwG = null;
@@ -393,7 +438,7 @@ function buildDownwash() {
   MOTORS.forEach(m => { const p = m.p.clone(), d = new THREE.Vector3(-p.x, 0, -p.z).normalize();
     const col = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.85, 2.4, 40, 1, true), colM); col.position.set(p.x, p.y - 1.1, p.z); dwG.add(col);
     const strip = new THREE.Mesh(new THREE.BoxGeometry(1, 0.04, 1), stM); strip.rotation.y = -Math.atan2(d.z, d.x); dwG.add(strip);
-    dwG.userData.items.push({ p, d, col, strip }); });
+    const px = proxy(new THREE.BoxGeometry(1, 0.12, 1), dwG); px.rotation.copy(strip.rotation); dwG.userData.items.push({ p, d, col, strip, px }); });
 }
 function tick(dt) {
   tt += dt * (reduceMotion ? 0.3 : 1);
@@ -403,22 +448,24 @@ function tick(dt) {
   cgMark.visible = st === 5;
   // 重心與電池位置（前 = 模型 −x）
   if (battery && batHome) battery.position.z = batHome.z - (st === 5 ? fs.shift / 1000 : 0);
+  for (const l of Object.values(LAY)) { if (st) l.y = 0; else if (!l.hold && l.y < 0.3 && l.y > 0) l.y = Math.max(0, l.y - dt * 1.5); l.g.forEach(g => { const h = g.userData.home; if (!h) return; g.position.y = h.y + (l.side ? 0 : l.y / 10); if (l.side) g.position.x = h.x - l.y / 10; }); }
   if (thrust) cgMark.position.x = -thrust.xcg * 10;
   // 步驟 7 下洗遮擋：槳下方的氣流柱（藍）與被機臂擋住的區域（紅，寬度跟著滑桿）；推力箭頭依損失縮短
   const dwR = B.D * 25.4 / 2, dwLoss = st === 6 ? fs.aw * (dwR - 15) / (Math.PI * dwR * dwR) : 0;
   if (st === 6 && !dwG && MOTORS.length) buildDownwash();
   if (dwG) { dwG.visible = st === 6; if (st === 6) dwG.userData.items.forEach(it => { const r = dwR / 100;
     it.col.scale.set(r, 1, r); it.strip.scale.set((dwR - 15) / 100, 1, fs.aw / 100);
-    const off = (15 + (dwR - 15) / 2) / 100; it.strip.position.set(it.p.x + it.d.x * off, it.p.y - 0.25, it.p.z + it.d.z * off); }); }
+    const off = (15 + (dwR - 15) / 2) / 100; it.strip.position.set(it.p.x + it.d.x * off, it.p.y - 0.25, it.p.z + it.d.z * off); it.px.position.copy(it.strip.position); it.px.scale.set(it.strip.scale.x, 1, Math.max(0.3, it.strip.scale.z)); }); }
   MOTORS.forEach(m => { if (!m.arrow) return; const front = m.k[0] === 'F';
-    const T = (st === 5 && thrust ? (front ? thrust.Tf : thrust.Tr) : B.m * G0 / 4 * (1 + fs.dm / 1000 / B.m)) * (1 - dwLoss);
-    setLen(m.arrow, 0.3 + 2.2 * T / B.Tmax * 2); m.arrow.visible = st === 5 || st === 6 || st === 7; });
+    const T = (st === 7 && HD.thr ? B.T40 : st === 5 && thrust ? (front ? thrust.Tf : thrust.Tr) : B.m * G0 / 4 * (1 + fs.dm / 1000 / B.m)) * (1 - dwLoss);
+    setLen(m.arrow, (0.3 + 2.2 * T / B.Tmax * 2) * (st === 7 ? 0.5 : 1)); m.arrow.visible = st === 5 || st === 6 || st === 7; });
   // 機臂：步驟 4 靜態下垂（放大），步驟 5 以第一模態振動（放大、放慢）
   if (arm) { const ex = 0.18 / Math.max(arm.dM, 1e-4) * 0.0012;
-    const tip = st === 4 ? 0.35 * Math.sin(tt * TAU * Math.min(3, arm.f1 / 40)) : Math.min(1.2, arm.dH * ASC * 60);
+    const Qf = r => 1 / Math.sqrt((1 - r * r) ** 2 + (0.06 * r) ** 2), rr = arm.fm / arm.f1, soft = x => 1.25 * Math.tanh(x / 1.25); HD.amp += (Math.min(0.75, Math.max(0.035, 0.07 * Math.max(Qf(rr), 0.5 * Qf(2 * rr)))) - HD.amp) * Math.min(1, dt * 4); ring(dt);
+    const tip = HD.ry + (st === 4 ? HD.amp * Math.sin(tt * TAU * Math.min(3, arm.fm / 40)) : soft(arm.dH * ASC * 60));
     bendArm(st === 4 ? tip : tip); setLen(tipArrow, st === 3 ? 0.9 : 0.01); }
-  if (demo.visible) spin.forEach(q => { q.m.rotation.y += q.s * dt * (reduceMotion ? 0 : 1.6); });
-  demo.rotation.y = st === 1 ? Math.sin(tt * 0.4) * 0.25 : 0;
+  if (demo.visible) spin.forEach((q, i) => { if (st === 1 && HD.dead.has(i)) return; q.m.rotation.y += q.s * dt * (reduceMotion ? 0 : 1.6); });
+  demoFly(dt, st); hover(dt, st);
 }
 
 // ---------- 重設視角、切換、迴圈 ----------
@@ -431,7 +478,7 @@ function takeLink() {
   if (!active() || !window.LINK) return;
   loadModel();
   const p = window.LINK.take('frame'); if (p) { fs.ctx = p; if (p.step != null) fs.step = Math.max(0, Math.min(STEPS.length - 1, p.step)); }
-  render(); goShot(true);
+  render(); goShot(true); enterHands();
 }
 addEventListener('hashchange', () => setTimeout(takeLink, 0));
 render(); goShot(true); takeLink();
@@ -444,5 +491,5 @@ renderer.setAnimationLoop(() => {
   tick(dt);
   if (tween) { const k = Math.min(1, (performance.now() - tween.s) / 900), e = 1 - Math.pow(1 - k, 3);
     camera.position.lerpVectors(tween.p0, tween.p, e); controls.target.lerpVectors(tween.t0, tween.t, e); if (k >= 1) tween = null; }
-  controls.update(); renderer.render(scene, camera); drawLabels(LABELS[fs.step]());
+  G3.tick(dt); controls.update(); renderer.render(scene, camera); drawLabels(LABELS[fs.step]());
 });

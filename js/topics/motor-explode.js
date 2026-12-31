@@ -1,8 +1,8 @@
 // 原理圖鑑｜馬達第 4 步的爆炸圖：把外轉子無刷馬達（12N14P）沿轉軸拆開，每個零件標名稱，點了在說明欄看它做什麼。
 // 這裡另建一顆完整、沒剖開的馬達；拆開時原本的剖面模型先藏起來。展開程度由說明欄的滑桿 #xp-k 控制（motor-lab.js 呼叫 set）。
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1460';
-import { plastic, lamMat } from './drone-kit.js?v=1460';
+import * as PG from './part-geo.js?v=1470';
+import { plastic, lamMat } from './drone-kit.js?v=1470';
 
 export function initExplode(X) {
   const { scene, camera, canvas, stage, M, C, RW, EM, OR, LAM } = X;
@@ -147,6 +147,7 @@ export function initExplode(X) {
   return {
     get on() { return st.on; }, get k() { return st.k; }, get floor() { return -0.15 - 0.55 * ease(st.k); },
     panel(f) { q = f; choose(st.pick); },
+    choose, grip: () => parts.filter(p => ['bell', 'nut', 'shaft'].includes(p.id)).map(p => p.g),
     set(v) { st.k = v; pose(); if (v > 0 && !st.on) { st.on = true; X.hideMain(true); root.visible = true; } if (!v && st.on) finish(); X.goShot(true); },
     // 鏡頭：依畫面比例和展開程度，讓整串零件放得下
     shot() {

@@ -2,11 +2,12 @@
 // 3D 全部程序化建模（toon＋描邊），與其他原理頁同風格；場景不依比例，距離以平方根壓縮顯示。
 // 規格數字來源見頁尾；無官方數字者標「估計值」或「推測」。
 import * as THREE from 'three';
-import { droneKit } from './drone-kit.js?v=1460';
-import { realQuad, liteQuad, pilot as makePilot, turf, farSkip, lat as lathe, SPIN } from './drone-scene.js?v=1460';
+import { droneKit } from './drone-kit.js?v=1470';
+import { realQuad, liteQuad, pilot as makePilot, turf, farSkip, lat as lathe, SPIN } from './drone-scene.js?v=1470';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1460';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1460';
+import { limitZoom } from './zoom-limit.js?v=1470';
+import { droneGrab, proxy } from './drone-grab.js?v=1470';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1470';
 
 const $ = id => document.getElementById(id);
 // 本頁小畫面版面（只用在 #vtx）
@@ -212,7 +213,7 @@ function render() {
   segBind('v-sys', ms, 'sys', update, false);
   info.scrollTop = 0; update();
 }
-function go(k) { ms.step = Math.max(0, Math.min(STEPS.length - 1, k)); render(); goShot(); }
+function go(k) { ms.step = Math.max(0, Math.min(STEPS.length - 1, k)); render(); goShot(); enterHands(); }
 
 // ---------- 計算 ----------
 const P0 = { pt: 25, gt: 2, gr: 2 };
@@ -278,7 +279,7 @@ function update() {
   ant.plf = A.plf; ant.lin = ms.ant === 'lin'; ant.rh = ms.ant === 'rhcp';
   drone.userData.mush.visible = ms.ant !== 'lin'; drone.userData.dip.visible = ms.ant === 'lin';
   gPatch.visible = ms.gant === 'patch'; gMush.visible = ms.gant === 'omni' && ms.gpol !== 'lin'; gLin.visible = ms.gant === 'omni' && ms.gpol === 'lin';
-  linkMargin = ms.step === 0 ? mD : 20;
+  linkMargin = ms.step === 0 ? mD : ms.step === 1 ? (it.I > 0.5 ? -5 : it.I > 0.02 ? 5 : 20) : ms.step === 2 ? (tot - best > -6 ? 20 : tot - best > -15 ? 5 : -5) : 20; HD.gain = tot - best; HD.mD = mD; HD.I = it.I;
   // 4 延遲
   const segs = chain(ms.sys, ms.fps), L = segs.reduce((a, b) => a + b, 0);
   put('o-v-fps', fmt(ms.fps) + ' fps'); put('o-v-v', fmt(ms.v) + ' m/s（' + fmt(ms.v * 3.6) + ' km/h）');
@@ -310,7 +311,7 @@ function pose() {
 
 // ---------- 說明欄小圖 ----------
 function drawSpec(cv, it) {
-  const c = prep(cv); if (!c) return; const { g, w, h, ink, muted, line } = c, L = 30, B = 18, f0 = 5630, f1 = 5950, X = f => L + (f - f0) / (f1 - f0) * (w - L - 8), Y = v => h - B - v * (h - B - 14);
+  const c = prep(cv); if (!c) return; const { g, w, h, ink, muted, line } = c, L = 30, B = 18, f0 = 5630, f1 = 5950, X = f => L + (f - f0) / (f1 - f0) * (w - L - 8), Y = v => h - B - v * (h - B - 28);
   g.fillStyle = 'rgba(47,158,68,.08)'; g.fillRect(X(5725), 0, X(5850) - X(5725), h - B);
   g.fillStyle = muted; g.font = '10px IBM Plex Mono, monospace'; g.textAlign = 'center'; g.fillText('ISM 5725–5850', (X(5725) + X(5850)) / 2, 10);
   g.strokeStyle = line; g.beginPath(); g.moveTo(L, h - B); g.lineTo(w - 8, h - B); g.stroke();
@@ -412,6 +413,33 @@ function osd(g, cv, txt, warn) {
   g.fillStyle = warn ? '#ff8787' : '#ffffff'; g.fillText(txt, 8 * s, 16 * s);
 }
 
+// ---------- 直接用手操作 3D ----------
+const G3 = droneGrab({ view: 'vtx', renderer, scene, camera, controls, info, active }), V3 = (...p) => new THREE.Vector3(...p), HD = { s: 0, y: 0, hold: false, log: [], gain: 0, mD: 20, I: 0, lost: false, bad: false }, U = drone.userData;
+const jamL = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(), V3(1, 0, 0)]), new THREE.LineDashedMaterial({ color: '#e03131', dashSize: 0.25, gapSize: 0.25, transparent: true })); scene.add(jamL);   // 別人的圖傳也打進你的眼鏡
+const dHold = proxy(new THREE.SphereGeometry(1, 16, 12).scale(1.5, 0.55, 1.5), drone), dG = () => [RQ.root], dAt = () => wp(drone), xp = () => V3(1, 0, 0), yp = () => V3(0, 1, 0), zp = () => V3(0, 0, 1);
+// 1 把飛機往外拉、把別人的飛機拉近
+G3.add(0, { id: '拉遠飛機', kind: 'lin', objs: () => [dHold], glow: dG, at: dAt, arrowAt: () => dAt().add(V3(0, 1.1, 0)), dir: xp, r: 0.9, start() { HD.s = SC(ms.dist); }, move(d) { HD.s = Math.max(SC(0.1), Math.min(SC(6), HD.s + d)); G3.set('v-dist', ((HD.s - 4.6) / 5.4) ** 2); if (HD.mD < 0) HD.lost = true; }, end() { if (HD.lost && HD.mD >= 8) { HD.lost = false; G3.ok(RQ.root); } goShot(); } });
+G3.add(0, { id: '拉近干擾', kind: 'lin', objs: () => [others[0].q], at: () => wp(others[0].q), arrowAt: () => wp(others[0].q).add(V3(0, 0.75, 0)), dir: () => V3(-1, 0, 0), r: 0.8, move(d) { G3.slide('v-intf', d * 25 / 6.6); if (HD.mD < 0) HD.lost = true; } });
+// 2 按圖傳換下一個頻道、按別人的飛機請他換到最空的一格
+const chOk = () => { if (HD.bad && HD.I < 0.02) G3.ok(RQ.root); HD.bad = HD.I > 0.02; };
+G3.add(1, { id: '按自己換頻道', kind: 'press', objs: () => [dHold], glow: dG, at: dAt, dir: yp, start() { HD.bad ||= HD.I > 0.02; G3.pick('v-ch', ms.ch % 8 + 1); chOk(); } });
+others.forEach((o, i) => G3.add(1, { id: '請他換 ' + (i + 1), kind: 'press', on: () => i < ms.npil, objs: () => [o.q], at: () => wp(o.q), pad: 1.1, dir: yp, start() { if (i >= ms.npil) return; HD.bad ||= HD.I > 0.02; const me = interf().f, used = OTHERS.slice(0, ms.npil).filter((_, k) => k !== i), room = c => Math.min(Math.abs(RACE[c] - me), ...used.map(u => Math.abs(RACE[c] - RACE[u]))); let b = o.c; for (let c = 0; c < 8; c++) if (c !== o.c && (b === o.c || room(c) > room(b))) b = c; o.c = OTHERS[i] = b; update(); chOk(); } }));
+// 3 扳飛機、轉飛手的頭、按天線換一種
+const gEnd = () => { if (HD.bad && HD.gain > -3) { HD.bad = false; G3.ok(RQ.root); } }, gMark = () => { if (HD.gain < -8) HD.bad = true; }, capA = proxy(new THREE.CapsuleGeometry(0.26, 0.8, 6, 14).translate(0, 0.75, 0), U.ant), capG = proxy(new THREE.SphereGeometry(0.5, 16, 12), gog), headP = proxy(new THREE.SphereGeometry(1.15, 18, 14).translate(0.35, 0.05, 0), gog); capG.position.copy(GOG_ANT);
+G3.add(2, { id: '換機上天線', kind: 'press', objs: () => [capA], glow: () => [U.mush, U.dip], at: () => U.ant.localToWorld(V3(0, 0.8, 0)), dir: yp, start() { gMark(); G3.pick('v-ant', ms.ant === 'lin' ? 'rhcp' : 'lin'); gMark(); gEnd(); } });
+const GSET = [['patch', 'lin'], ['patch', 'rhcp'], ['omni', 'rhcp'], ['omni', 'lhcp'], ['omni', 'lin']];
+G3.add(2, { id: '換眼鏡天線', kind: 'press', objs: () => [capG], glow: () => [gPatch, gOmni], at: () => gogW(), dir: yp, start() { gMark(); const i = GSET.findIndex(([a, b]) => a === ms.gant && b === ms.gpol), [a, b] = GSET[(i + 1) % GSET.length]; G3.pick('v-gant', a); G3.pick('v-gpol', b); gMark(); gEnd(); } });
+for (const id of Object.keys(RQ.props)) { const p = () => wp(RQ.props[id]), s = () => Math.sign(p().z - wp(drone).z) || 1; G3.add(2, { id: '滾轉 ' + id, kind: 'lin', objs: () => [RQ.props[id]], at: p, dir: yp, r: 0.7, arrow: false, move(d) { G3.slide('v-roll', -s() * d * 55); gMark(); }, end: gEnd }); }
+G3.add(2, { id: '低頭', kind: 'rot', objs: () => [dHold], glow: dG, at: dAt, dir: zp, r: 1.9, move(d) { G3.slide('v-pitch', -d / D2R); gMark(); }, end: gEnd });
+G3.add(2, { id: '轉頭', kind: 'free', objs: () => [headP], glow: () => [gog], at: () => gog.localToWorld(V3(0.4, 0, 0)), dir: yp, r: 1, arrow: false, move(d, s, dx) { ms.yaw = Math.max(-150, Math.min(150, ms.yaw + dx * 0.7)); update(); gMark(); }, end: gEnd });
+// 4 拉影子改速度、抓著飛機上下甩，影子慢半拍才跟；按眼鏡換系統
+G3.add(3, { id: '拉影子', kind: 'lin', objs: () => [ghost], at: () => wp(ghost), arrowAt: () => wp(ghost).add(V3(0, -1, 0)), pad: 0.9, dir: () => V3(-1, 0, 0), r: 0.8, move(d) { G3.slide('v-v', d * 250 / Math.max(1, lat.L)); }, end: () => lagEnd() });
+G3.add(3, { id: '甩飛機', kind: 'lin', objs: () => [dHold], glow: dG, at: dAt, arrowAt: () => dAt().add(V3(0, 0.2, 1.4)), dir: yp, r: 0.9, start() { HD.hold = true; }, move(d) { HD.y = Math.max(-2.6, Math.min(2.2, HD.y + d)); }, end() { HD.hold = false; } });
+G3.add(3, { id: '換系統', kind: 'press', objs: () => [headP], glow: () => [gog], at: () => gog.localToWorld(V3(0.4, 0, 0)), dir: yp, start() { const k = Object.keys(SYS); G3.pick('v-sys', k[(k.indexOf(ms.sys) + 1) % k.length]); lagEnd(); } });
+function lagEnd() { const l = ms.v * lat.L / 1000; if (l > 0.6) HD.bad = true; else if (HD.bad && l < 0.3) { HD.bad = false; G3.ok(RQ.root); } }
+function follow(dt) { if (ms.step || !G3.dragging) return; const s = SHOT[0], tn = Math.tan(camera.fov * Math.PI / 360), r = s.r(), D = Math.max(r * 0.75 / tn, r / (tn * camera.aspect)) * 1.08, t = V3(...s.t()), u = camera.position.clone().sub(controls.target).normalize(), k = Math.min(1, dt * 2.5); controls.target.lerp(t, k); camera.position.lerp(t.addScaledVector(u, D), k); }   // 拉遠時鏡頭跟著退
+function enterHands() { Object.assign(HD, { y: 0, hold: false, log: [], lost: false, bad: false }); ms.yaw = 0; G3.enter(ms.step); if (ms.step === 3) lagEnd(); }
+
 // ---------- 每格動畫 ----------
 let tt = 0;
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
@@ -419,16 +447,16 @@ function tick(dt, now) {
   tt += dt * (reduceMotion ? 0.3 : 1); pv.t += dt;
   const st = ms.step, all = !!tween;
   pose();
-  droneG.position.y += Math.sin(tt * 1.4) * 0.06;
+  if (st === 3) { if (!HD.hold) HD.y += -HD.y * Math.min(1, dt * 3); droneG.position.y += HD.y; } droneG.position.y += Math.sin(tt * 1.4) * 0.06;
   for (const [id, p] of Object.entries(RQ.props)) p.rotation.y += SPIN[id] * dt * (reduceMotion ? 0 : 26);
   scene.updateMatrixWorld(true);
   // 鏈路線
   const aw = wp(drone.userData.ant), gw = gogW();
   linkLine.geometry.setFromPoints([aw, gw]); linkLine.computeLineDistances(); linkLine.material.dashOffset = -tt * 2;
   // 其他飛手
-  const it = st === 1 ? interf() : null;
-  others.forEach((o, i) => { const on = st === 1 && i < ms.npil; o.q.visible = on; if (!on) return;
-    const a = o.a + tt * 0.25, r = 3.6 + (i % 3) * 1.5; o.q.position.set(13 + Math.cos(a) * r, 5.4 + (i % 2) * 1.9, Math.sin(a) * r - 1.5); o.q.rotation.y = -a;
+  const it = st === 1 ? interf() : null, k0 = ms.intf / 25; jamL.visible = st === 0 && ms.intf > 0;
+  others.forEach((o, i) => { const on = st === 1 && i < ms.npil; o.q.visible = on || (st === 0 && i === 0); if (st === 0 && i === 0) { o.q.position.set(10.5 - 6.6 * k0, 2.3 + Math.sin(tt * 1.7) * 0.05, 1.6); o.q.rotation.y = 0.5; K.tint(o.mat, ms.intf > 14 ? '#e03131' : ms.intf > 5 ? '#f08c00' : '#868e96'); if (jamL.visible) { jamL.geometry.setFromPoints([o.q.position, gw]); jamL.computeLineDistances(); jamL.material.opacity = 0.25 + 0.75 * k0; } } if (!on) return;
+    const a = o.a + tt * 0.25, r = 2.7 + (i % 3) * 1.3; o.q.position.set(14 + Math.cos(a) * r, 5.4 + (i % 2) * 1.9, Math.sin(a) * r - 1.5); o.q.rotation.y = -a;
     const df = Math.abs(RACE[o.c] - it.f), bad = df < 37; o.bad = bad; o.lab = `R${o.c + 1}${bad ? '（干擾）' : ''}`;
     K.tint(o.mat, df < 20 ? '#e03131' : bad ? '#f08c00' : '#868e96'); });
   // 場型與極化
@@ -450,7 +478,8 @@ function tick(dt, now) {
     // 實際飛機沿 +z 方向來回飛；幽靈落後 v × 延遲（放大 4 倍顯示）
     const lag = Math.min(6, ms.v * lat.L / 1000 * 4);
     const cam = wp(drone.userData.cam), vtx = wp(drone.userData.vtx);
-    ghost.position.copy(droneG.position).add(new THREE.Vector3(-lag, 0, 0)); ghost.rotation.copy(drone.rotation);
+    HD.log.push([tt, droneG.position.y]); const td = tt - lat.L / 1000 * 12; while (HD.log.length > 2 && HD.log[1][0] < td) HD.log.shift();
+    ghost.position.copy(droneG.position).add(new THREE.Vector3(-lag, 0, 0)); ghost.position.y = HD.log[0][1]; ghost.rotation.copy(drone.rotation);
     trail.geometry.setFromPoints([ghost.position, droneG.position.clone()]); trail.computeLineDistances();
     // 光點：相機 → VTX → 天線 → 眼鏡；各段停留時間依延遲比例
     const pts = [cam, vtx, aw, gw, gw], segs = lat.segs, tot = Math.max(1, lat.L), cyc = 2.4, ph = (tt % cyc) / cyc * tot;
@@ -469,12 +498,12 @@ rb.addEventListener('click', () => goShot()); tools.appendChild(rb); stage.appen
 function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); outlineMat.uniforms.res.value.set(w, h); if (active()) update(); }
 new ResizeObserver(() => { resize(); }).observe(stage); resize();
 // 距離或功率改變時鏡頭跟著拉遠（放開滑桿後）
-let shotT = 0; info.addEventListener('input', e => { if (e.target.matches('#v-dist, #v-pt, #v-dkm')) { clearTimeout(shotT); shotT = setTimeout(() => goShot(), 250); } });
+let shotT = 0; info.addEventListener('input', e => { if (e.target.matches('#v-dist, #v-pt, #v-dkm')) { clearTimeout(shotT); if (!G3.dragging) shotT = setTimeout(() => goShot(), 250); } });
 info.addEventListener('click', e => { if (e.target.closest('#v-gr, #v-rx')) setTimeout(() => goShot(), 0); });
 function takeLink() {
   if (!active() || !window.LINK) return;
   const p = window.LINK.take('vtx'); if (p) { ms.ctx = p; if (p.step != null) ms.step = Math.max(0, Math.min(STEPS.length - 1, p.step)); }
-  render(); goShot(true);
+  render(); goShot(true); enterHands();
 }
 addEventListener('hashchange', () => setTimeout(takeLink, 0));
 render(); goShot(true); takeLink();
@@ -488,7 +517,7 @@ renderer.setAnimationLoop(() => {
   tick(dt, now);
   if (tween) { const k = Math.min(1, (now - tween.s) / 900), e = 1 - Math.pow(1 - k, 3);
     camera.position.lerpVectors(tween.p0, tween.p, e); controls.target.lerpVectors(tween.t0, tween.t, e); if (k >= 1) tween = null; }
-  controls.update(); renderer.render(scene, camera); drawLabels(LABELS[ms.step]());
+  follow(dt); G3.tick(dt); controls.update(); renderer.render(scene, camera); drawLabels(LABELS[ms.step]());
   // FPV 小畫面約 30 fps
   pvAcc += dt; if (pvAcc > 1 / 30) { pvAcc = 0;
     if (ms.step === 0) { const a = q('pv-a'), d = q('pv-d'); if (a && a.offsetParent) drawPreview(a, 'a', now); if (d && d.offsetParent) drawPreview(d, 'd', now); }

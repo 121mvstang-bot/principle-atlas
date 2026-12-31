@@ -1,11 +1,11 @@
 // 原理圖鑑｜汽車頁（AE86）各節可以直接抓的東西：開車門、踩油門、抬後輪、推後軸
 import * as THREE from 'three';
-import { C, box, clamp, cube, lerp, ly, merge, TAU, V } from './cross-geo.js?v=1460';
-import { createGrab } from './grab.js?v=1460';
-import { mark, U33 } from './car86-text.js?v=1460';
-import { createCheck } from './car86-check.js?v=1460';
-import { F, wheelDeg } from './car86-rig.js?v=1460';
-import { CAR, GEAR, FINAL, TE } from './car86-names.js?v=1460';
+import { C, box, clamp, cube, lerp, ly, merge, TAU, V } from './cross-geo.js?v=1470';
+import { createGrab } from './grab.js?v=1470';
+import { mark, U33 } from './car86-text.js?v=1470';
+import { createCheck } from './car86-check.js?v=1470';
+import { F, wheelDeg } from './car86-rig.js?v=1470';
+import { CAR, GEAR, FINAL, TE } from './car86-names.js?v=1470';
 const D = Math.PI / 180, G9 = 9.81;
 export function createPlay({ lab, kit, s, U, sh, ch, br, dr }) {
   const G = createGrab(lab), root = new THREE.Group(); lab.scene.add(root); const sec = n => s.sec === n, M = (g, c, o) => kit.M(g, c, o), grp = (...k) => { const g = new THREE.Group(); for (const o of k) g.add(o); root.add(g); return g; }, sync = () => lab.sync(), Y = V(0, 1, 0), done = {};
@@ -17,8 +17,8 @@ export function createPlay({ lab, kit, s, U, sh, ch, br, dr }) {
   // ---------- 1.2 油門 ----------
   G.add({ on: () => sec('1.2'), objs: () => [br.P.a], pad: 1.1, at: () => br.P.a.localToWorld(V(0.5, -3.1, 0)), dir: () => V(-1, -0.15, 0), r: 1.2, tip: '踩油門', tipAt: () => V(6.6, 6.2, -4.55), move: d => { U.thr = clamp(U.thr + d * 0.7); sync(); }, end: () => { U.thr = 0; sync(); } });
   // 四輪的荷重箭頭：長度＝壓在地上的力
-  const arM = new THREE.MeshBasicMaterial({ color: '#1971c2' }), arU = new THREE.MeshBasicMaterial({ color: '#e8590c' }), arG = merge(new THREE.CylinderGeometry(0.16, 0.16, 1, 14).translate(0, -0.5, 0)), hdG = new THREE.ConeGeometry(0.42, 0.8, 18).translate(0, 0.4, 0);
-  const ar = [[0, 1], [0, -1], [CAR.wb, 1], [CAR.wb, -1]].map(([x, z]) => { const g = grp(new THREE.Mesh(arG, arM), new THREE.Mesh(hdG, arM)); g.position.set(x, -0.8, z * 7.1); g.children.forEach(m => { m.raycast = () => {}; m.userData.noLod = true; }); return g; });
+  const arM = new THREE.MeshBasicMaterial({ color: '#1971c2' }), arU = new THREE.MeshBasicMaterial({ color: '#e8590c' }), arG = merge(new THREE.CylinderGeometry(0.16, 0.16, 0.78, 14).translate(0, -0.61, 0), new THREE.ConeGeometry(0.42, 0.24, 18).translate(0, -0.12, 0));
+  const ar = [[0, 1], [0, -1], [CAR.wb, 1], [CAR.wb, -1]].map(([x, z], i) => { const g = grp(new THREE.Mesh(arG, i > 1 ? arU : arM)); g.position.set(x, -0.15, z * 7.1); g.children[0].raycast = () => {}; g.children[0].userData.noLod = true; return g; });
   const load = () => { const W = CAR.m * G9, t = CAR.m * U.a * 0.5 / 2.4; return [W * 0.53 - t, W * 0.47 + t]; };
   function run12(dt) {   // 起步：扭力 → 後輪推力 → 加速度，檔位自動換
     const v = s.v / 3.6, w = v / 0.289 * 60 / TAU; let g = s.gear; const n = k => w * GEAR[k - 1] * FINAL; if (n(g) > 6800 && g < 4) g++; else if (g > 1 && n(g - 1) < 4600) g--; if (g !== s.gear) { s.gear = g; U.shift = 0.28; } U.shift = Math.max(0, (U.shift || 0) - dt); s.clutch = U.shift > 0 ? 0 : 1;
@@ -71,7 +71,7 @@ export function createPlay({ lab, kit, s, U, sh, ch, br, dr }) {
   return { G, done, opened, load, chk, setGear: gear, setC, pedal: () => ped, wheelDeg: W2,
     enter(S) { G.reset(); Object.assign(U, { thr: 0, a: 0, shift: 0 }); want.rl = want.rr = lt = lv = push = 0; for (const k in sus) sus[k][0] = sus[k][1] = 0; for (const k in s.susp) s.susp[k] = 0; s.pan = 1; s.lat = 0; s.steer = 0; s.gear = 1; s.clutch = 1; s.thr = s.brake = s.hyd = s.park = 0; s.v = 0; for (const k in done) delete done[k]; opened.clear(); shifted.clear(); ped = 1; hold = ''; Object.assign(L31, { fa: 0, lat: 0, grind: 0, back: 0 }); Object.assign(s.flags, { phase: 0, wob: 0, lever: [0, 0] }); Object.assign(U, { oil: 3.2, ps: 1500, ice: 0, damp: 1, brk: 0 }); s.lsd = S.n === '3.3' ? 0 : 1; s.tieOff = 0; s.loose = 0; ax = axv = axw = 0; Object.assign(f1, { x: 0, v: 0, w: 0, n: 0, free: false }); s.rpm.in = s.rpm.prop = 0; if (S.n === '3.1') { s.gear = 0; s.rpm.e = s.rpm.in = 1500; } if (S.check) chk.enter(); },
     tick(dt) { let mv = G.tick(dt); const a = sec('1.2'), b = sec('4.2'); if (a) mv = run12(dt) || mv; if (b) mv = run42(dt) || mv; if (sec('3.1')) mv = run31(dt) || mv; else for (const m of sp) m.visible = false; if (sec('3.2')) mv = run32(dt) || mv; if (sec('3.3')) mv = run33(dt) || mv; if (sec('4.1')) mv = run41(dt) || mv; if (sec('4.3')) mv = run43(dt) || mv; trace(sec('4.3')); mv = chk.tick(dt) || mv; for (const g of [f1.top, f1.rod, f1.base]) g.visible = sec('4.1'); f1.top.position.y = s.susp.fl - 0.01; f1.rod.position.y = s.susp.fl - 0.42;
-      const L = load(); ar.forEach((g, i) => { g.visible = a; if (a) { const l = L[i < 2 ? 0 : 1] / 2 / 1000; g.children[0].scale.y = l * 1.15; g.position.y = -1.0; g.children.forEach(m => { m.material = i > 1 ? arU : arM; }); } });
+      const L = load(); ar.forEach((g, i) => { g.visible = a; if (a) { const l = L[i < 2 ? 0 : 1] / 2 / 1000; g.children[0].scale.y = l * 1.15 + 0.8; } });
       for (const k in lift) { const o = lift[k], y = s.susp[k]; for (const g of [o.top, o.rod, o.base]) g.visible = b; if (b) { o.top.position.y = y - 0.01; o.rod.position.y = y - 0.42; const roll = (ch.st.ax ? ch.st.ax.roll : 0) / D, w = 1.85 * clamp(1 - Math.abs(roll) * 0.16, 0.25, 1), edge = (1.85 - w) / 2 * Math.sign(roll); o.pr.scale.z = w; o.pr.position.z = s.lat + edge; o.pr.material.color.set(Math.abs(roll) > 1.5 ? '#e03131' : '#4dabf7'); } }
       return mv; },
     read(put) { const rpm = v => `${Math.round(v / 10) * 10} rpm`;

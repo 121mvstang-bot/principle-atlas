@@ -2,12 +2,13 @@
 // 沿用無人機頁的整機模型（js/drone/quad-model.js）。滾轉軸的串級 PID 以 1 kHz 數值模擬，
 // 3D 機體依模擬結果滾轉，四顆馬達上方的箭頭長度即推力。
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1460';
-import { droneKit } from './drone-kit.js?v=1460';
-import { realQuad, helipad, lat as lathe, SPIN } from './drone-scene.js?v=1460';
+import * as PG from './part-geo.js?v=1470';
+import { droneKit } from './drone-kit.js?v=1470';
+import { realQuad, helipad, lat as lathe, SPIN } from './drone-scene.js?v=1470';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1460';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1460';
+import { limitZoom } from './zoom-limit.js?v=1470';
+import { droneGrab, proxy } from './drone-grab.js?v=1470';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1470';
 
 const $ = id => document.getElementById(id);
 const canvas = $('ctcanvas'), stage = canvas.parentElement, info = $('ctinfo');
@@ -71,7 +72,7 @@ function loadModel() {   // 整機模型由程式產生（js/drone/quad-model.js
 }
 function addMotor(id, p) {
   const a = arrow(body, [p.x, p.y + 0.12, p.z], 1, '#2f9e44', 0.055), d = SPIN[id], spin = arcArrow(body, 1.12, d > 0 ? -0.5 : 0.5, d > 0 ? 0.9 : -0.9, 0.03, '#1c7ed6'); spin.position.set(p.x, p.y + 0.02, p.z); spin.rotation.y = Math.atan2(-p.z, p.x);
-  MOT.push({ id, pos: p, arrow: a, spin });
+  MOT.push({ id, pos: p, arrow: a, spin }); motorHand(MOT[MOT.length - 1]);
 }
 // 滾轉方向（第 2–6 步）：機頭前方的弧形箭頭，跟著機身轉的方向
 const rollA = new THREE.Group(); world.add(rollA); { const a = arcArrow(rollA, 1.55, -0.85, 0.85, 0.04, '#e8590c'); a.rotation.set(0, 0, Math.PI / 2); rollA.position.set(-1.5, 0.05, 0); }
@@ -315,7 +316,7 @@ function render() {
   bind([['c-dT', 'dT'], ['c-kp', 'kp'], ['c-ki', 'ki'], ['c-kd', 'kd'], ['c-dist', 'dist'], ['c-kang', 'kang'], ['c-delay', 'delay'], ['c-mT', 'mT'], ['c-mR', 'mR'], ['c-mP', 'mP'], ['c-mY', 'mY'], ['c-sb', 'sb'], ['c-sa', 'sa']], cs, update);
   bindTerms(); info.scrollTop = 0; update();
 }
-function go(k) { cs.step = Math.max(0, Math.min(STEPS.length - 1, k)); replay = 0; render(); goShot(); }
+function go(k) { cs.step = Math.max(0, Math.min(STEPS.length - 1, k)); replay = 0; render(); goShot(); enter3(); }
 
 let SIM = null, KF = null, mixOut = {}, replay = 0;
 const ms_ = v => v == null ? '—' : fmt(v) + ' ms';
@@ -388,27 +389,58 @@ function rplot(id, key, spKey, T, y0, y1, unit, distT, key2) {
   plot(c, s, { x0: 0, x1: T, y0, y1, y2: key2 ? [-50, 250] : [-1, 1], fy: v => v + ' ' + unit, fy2: key2 ? (v => v + '°/s') : (v => v.toFixed(0)), xl: `時間 0 – ${T} s`, R: 34 });
 }
 
+// ---------- 直接用手操作 3D：抓住任何一顆馬達往上、往下扳，放手後由同一套控制器自己修回來 ----------
+const G3 = droneGrab({ view: 'control', renderer, scene, camera, controls, info, active }), LV = { on: false, hold: false, idle: 0, ax: null, h: null, okd: false };
+const axis = () => ({ th: 0, w: 0, ta: 0, I: 0, dF: 0, dV: 0, wp: 0, buf: [] });
+function axStep(a, o, P, dt) {   // simulate() 的一格（1 ms）：目標、增益、延遲都相同
+  a.buf.push(a.w); const dN = Math.round(o.delay); while (a.buf.length > dN + 1) a.buf.shift(); const wm = a.buf[0], wSp = o.ang ? Math.max(-3.84, Math.min(3.84, o.kang * (o.sp - a.th))) : 0, e = wSp - wm, wD = TAU * DCUT;
+  a.I = Math.max(-0.3, Math.min(0.3, a.I + o.ki * e * dt)); const dr = (wm - a.wp) / dt; a.wp = wm; a.dV += (wD * wD * (dr - a.dF) - Math.SQRT2 * wD * a.dV) * dt; a.dF += a.dV * dt;
+  const u = Math.max(-1, Math.min(1, o.kp * e + a.I - o.kd * a.dF)); a.ta += (u * P.tmax - a.ta) * dt / TM; if (o.free) { a.w += a.ta / P.J * dt; a.th += a.w * dt; } else a.w = 0; }
+function enter3() { Object.assign(LV, { on: false, hold: false, idle: 0, ax: null, h: null, okd: false }); G3.enter(cs.step); }
+const LIVE = [0, 2, 3, 4, 5];
+function motorHand(m) {
+  const px = proxy(new THREE.CylinderGeometry(0.95, 0.95, 0.5, 20), body); px.position.set(m.pos.x, m.pos.y + 0.1, m.pos.z); const main = m.id === 'M3', at = () => body.localToWorld(m.pos.clone().add(new THREE.Vector3(0, 0.35, 0))), up = () => new THREE.Vector3(0, 1, 0);
+  const obj = () => [px, m.arrow], gl = () => [m.arrow, ...(RQ ? [RQ.props[m.id]] : [])], s = m.pos.z > 0 ? 1 : -1, f = m.pos.x < 0 ? 1 : -1, com = { kind: 'lin', objs: obj, glow: gl, at, dir: up, r: 0.6, arrow: main };
+  G3.add(LIVE, { id: '扳 ' + m.id, ...com, start() { if (!LV.on) { LV.ax = [axis(), axis()]; LV.ax[0].th = -body.rotation.x; LV.on = true; } LV.hold = true; LV.okd = false; }, move(d) { const L = LV.ax, k = 0.9 / Math.abs(m.pos.z); L[0].th = Math.max(-1.1, Math.min(1.1, L[0].th + s * d * k)); if (cs.step === 0) L[1].th = Math.max(-0.7, Math.min(0.7, L[1].th + f * d * k)); }, end() { LV.hold = false; LV.idle = 0; } });
+  G3.add(1, { id: '拉箭頭 ' + m.id, ...com, move(d) { G3.slide('c-dT', s * d * 1.6); } });
+  G3.add(6, { id: '油門 ' + m.id, ...com, move(d) { const [r, p, y] = MIX[m.id], k = d * 0.22; G3.slide('c-mT', k); G3.slide('c-mR', k * r); G3.slide('c-mP', k * p); G3.slide('c-mY', k * y); } });
+}
+// 第 8 步：用手把飛機拿高、放低，看氣壓計（灰）和估計（橘）怎麼跟
+const markZ = M(PG.slab(PG.poly([[0.08, 0], [0.26, 0.09], [0.26, -0.09]], 0.01), 0.02, 0.07, { b: 0.008 }), '#9aa4af'); ruler.add(markZ);
+const hold8 = proxy(new THREE.SphereGeometry(1.0, 16, 12).scale(1.6, 0.5, 1.6), body);
+G3.add(7, { id: '拿高放低', kind: 'lin', objs: () => [hold8], glow: () => (RQ ? [RQ.root] : []), at: () => body.localToWorld(new THREE.Vector3(0, 0.3, 0)), arrowAt: () => body.localToWorld(new THREE.Vector3(0, 0.75, 0)), dir: () => new THREE.Vector3(0, 1, 0), r: 0.7, start() { if (!LV.h) { const y = body.position.y / 0.25; LV.h = { y, v: 0, py: y, x: [y, 0], P: [[1, 0], [0, 1]], t: 0, z: y, L: { tr: [], z: [], x: [], K: [] }, n: 0 }; } }, move(d) { LV.h.y = Math.max(-1, Math.min(6.5, LV.h.y + d / 0.25)); } });
+function live8(dt) { const L = LV.h, v = (L.y - L.py) / Math.max(dt, 1e-3), a = (v - L.v) / Math.max(dt, 1e-3); L.v = v; L.py = L.y; L.t += dt; const am = a + cs.sa * kn(), z = L.z = L.y + cs.sb * kn(), q_ = cs.sa * cs.sa + 0.02, r = cs.sb * cs.sb, x = L.x, p = L.P, d2 = dt * dt;
+  L.x = [x[0] + x[1] * dt + 0.5 * am * d2, x[1] + am * dt]; const P = [[p[0][0] + dt * (p[1][0] + p[0][1]) + d2 * p[1][1] + d2 * d2 / 4 * q_, p[0][1] + dt * p[1][1] + d2 * dt / 2 * q_], [p[1][0] + dt * p[1][1] + d2 * dt / 2 * q_, p[1][1] + d2 * q_]], S = P[0][0] + r, k0 = P[0][0] / S, k1 = P[1][0] / S, e = z - L.x[0];
+  L.x = [L.x[0] + k0 * e, L.x[1] + k1 * e]; L.P = [[(1 - k0) * P[0][0], (1 - k0) * P[0][1]], [P[1][0] - k1 * P[0][0], P[1][1] - k1 * P[0][1]]]; for (const [k, y] of [['tr', L.y], ['z', z], ['x', L.x[0]], ['K', k0]]) { L.L[k].push([L.t, y]); while (L.L[k][0][0] < L.t - 10) L.L[k].shift(); }
+  const c = q('cv-kf'); if (c && c.offsetParent && ++L.n % 2) { const x0 = Math.max(0, L.t - 10); plot(c, [{ pts: L.L.z, c: '#ced4da', w: 1 }, { pts: L.L.tr, c: '#17202b', w: 2.2 }, { pts: L.L.x, c: '#d9480f', w: 1.8 }, { pts: L.L.K, c: '#2f9e44', w: 1, dash: [4, 3], ax2: true }], { x0, x1: x0 + 10, y0: -3, y1: 8, y2: [0, 1], fy: v => v + ' m', fy2: v => v.toFixed(1), xl: '', R: 26 }); } }
+function liveStep(dt, P) {   // 半速播放，扳動與修正看得清楚
+  const st = cs.step, ang = st === 0 || st >= 4, sp = st >= 4 ? 20 * D2R : 0, o = { ang, kp: cs.kp, ki: st === 2 ? 0 : cs.ki, kd: st === 2 ? 0 : cs.kd, kang: st === 0 ? 6.5 : cs.kang, delay: st === 5 ? cs.delay : 2, free: !LV.hold };
+  const n = Math.max(1, Math.round(dt * 500)); LV.ax.forEach((a, i) => { for (let k = 0; k < n; k++) axStep(a, { ...o, sp: i ? 0 : sp }, P, 0.001); a.th = Math.max(-1.4, Math.min(1.4, a.th)); }); if (LV.hold) return; LV.idle += dt; const a = LV.ax[0], b = LV.ax[1], still = Math.abs(a.w) + Math.abs(b.w) < 0.06 && (!ang || Math.abs(a.th - sp) + Math.abs(b.th) < 0.07);
+  if (still && !LV.okd && LV.idle > 0.25 && LV.idle < 2.6 && ang && RQ) { LV.okd = true; G3.ok(RQ.root); } if (LV.idle > 5 && st !== 0) { LV.on = false; replay = 0; } }
+
 // ---------- 每格動畫 ----------
 let tt = 0;
 function tick(dt) {
   tt += dt * (reduceMotion ? 0.3 : 1); replay += dt;
-  const P = plant(); let roll = 0, dT = 0, hy = 0;
-  if (SIM && cs.step >= 2 && cs.step <= 5) {
+  const P = plant(); let roll = 0, dT = 0, hy = 0, hx = 0, hz = 0;
+  if (LV.on) { liveStep(dt, P); roll = LV.ax[0].th; dT = LV.ax[0].ta / (4 * ARM); }
+  else if (SIM && cs.step >= 2 && cs.step <= 5) {
     // 3D 只重播前 1.5 s（再長會轉超過半圈）；第 4 步的完整恢復過程看右側曲線
     const iEnd = Math.min(SIM.length - 1, Math.round(1.5 / 0.005)), loop = 2.5, tr = replay % loop, i = Math.min(iEnd, Math.floor(tr / 0.005)), d = SIM[i];
     roll = d.th * D2R; dT = d.ta / (4 * ARM);
     // 模擬只有 1.5 s；之後 1 s 平順轉回水平再重播（僅動畫，不是模擬的一部分）
     const tEnd = SIM[iEnd].t; if (tr > tEnd) { const k = Math.min(1, (tr - tEnd) / (loop - tEnd - 0.15)); roll *= 0.5 + 0.5 * Math.cos(Math.PI * k); dT = 0; }
-  } else if (cs.step === 1) { roll = Math.sin(tt * 1.2) * 0.25; dT = Math.cos(tt * 1.2) * cs.dT; }
-  else if (cs.step === 7 && KF) { const i = Math.floor(((tt % 15) / 15) * KF.tr.length); hy = (KF.tr[i] ? KF.tr[i][1] : 0) * 0.25; }
-  { const rl = cs.step >= 1 && cs.step <= 5; const w = (roll - (tick.r || 0)) / Math.max(dt, 1e-3); if (Math.abs(w) > 0.06) { rollA.scale.z = w > 0 ? 1 : -1; tick.q = tt; } rollA.visible = rl && tt - (tick.q ?? -9) < 0.25;   // 停住時不畫
+  } else if (cs.step === 1) { const al = 4 * ARM * cs.dT / P.J, T1 = al > 1e-3 ? Math.min(3, Math.sqrt(2 * 1.15 / al) * 6) : 3, t = replay % (T1 + 1.1); dT = t < T1 ? cs.dT : 0; roll = t < T1 ? 0.5 * al * (t / 6) ** 2 : 0.5 * al * (T1 / 6) ** 2 * (0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, t - T1 - 0.35) / 0.6))); }   // 推力差留著，機身就一直加速（放慢 6 倍）
+  else if (cs.step === 7 && LV.h) { live8(dt); hy = LV.h.y * 0.25; hx = LV.h.x[0] * 0.25; hz = LV.h.z * 0.25; }
+  else if (cs.step === 7 && KF) { const i = Math.min(KF.tr.length - 1, Math.floor(((tt % 15) / 15) * KF.tr.length)); hy = KF.tr[i][1] * 0.25; hx = KF.x[i][1] * 0.25; hz = KF.z[i][1] * 0.25; }
+  { const rl = cs.step >= 1 && cs.step <= 5; const w = (roll - (tick.r || 0)) / Math.max(dt, 1e-3); if (Math.abs(w) > 0.06) { rollA.rotation.y = w > 0 ? 0 : Math.PI; tick.q = tt; } rollA.visible = rl && tt - (tick.q ?? -9) < 0.25;   // 停住時不畫
     ground.position.y = rl ? -2.15 : -1.5;   // 滾轉的小節機身會轉到接近垂直，起降台往下讓 tick.r = roll;
-    ruler.visible = cs.step === 7; mark.position.set(0, 1.5 + hy, 0); MOT.forEach(m => { m.spin.visible = cs.step === 0 || cs.step === 6; });
+    ruler.visible = cs.step === 7; mark.position.set(0, 1.5 + hx, 0); markZ.position.set(0, 1.5 + hz, -0.01); MOT.forEach(m => { m.spin.visible = cs.step === 0 || cs.step === 6; });
     if (RQ && !reduceMotion) for (const [id, p] of Object.entries(RQ.props)) p.rotation.y += SPIN[id] * dt * 16; }
-  body.rotation.x = -roll; body.position.y = hy + (cs.step === 0 ? Math.sin(tt * 1.6) * 0.04 : 0);
+  const mixS = cs.step === 6; body.rotation.x = -roll - (mixS ? cs.mR * 0.5 : 0); body.rotation.z = LV.on ? -LV.ax[1].th : mixS ? -cs.mP * 0.5 : 0; body.rotation.y = mixS ? body.rotation.y - cs.mY * dt * 1.2 : 0; body.position.y = hy + (cs.step === 0 ? Math.sin(tt * 1.6) * 0.04 : 0);
   // 推力箭頭：懸停推力為基準長度
   MOT.forEach(m => { let T;
-    if (cs.step === 6) T = (mixOut[m.id] || 0) * P.Tmax; else { const left = m.pos.z > 0 ? 1 : -1; T = P.Th + left * dT; }
+    if (cs.step === 6) T = (mixOut[m.id] || 0) * P.Tmax; else { const left = m.pos.z > 0 ? 1 : -1; T = Math.max(0, P.Th + left * dT + (LV.on ? (m.pos.x < 0 ? 1 : -1) * LV.ax[1].ta / (4 * ARM) : 0)); }
     setLen(m.arrow, 0.25 + 1.1 * T / Math.max(P.Tmax, 1e-3) * 2); });
 }
 
@@ -422,10 +454,10 @@ function takeLink() {
   if (!active() || !window.LINK) return;
   loadModel();
   const p = window.LINK.take('control'); if (p) { cs.ctx = p; if (p.step != null) cs.step = Math.max(0, Math.min(STEPS.length - 1, p.step)); }
-  render(); goShot(true);
+  render(); goShot(true); enter3();
 }
 addEventListener('hashchange', () => setTimeout(takeLink, 0));
-render(); goShot(true); takeLink();
+render(); goShot(true); takeLink(); enter3();
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -435,5 +467,5 @@ renderer.setAnimationLoop(() => {
   tick(dt);
   if (tween) { const k = Math.min(1, (performance.now() - tween.s) / 900), e = 1 - Math.pow(1 - k, 3);
     camera.position.lerpVectors(tween.p0, tween.p, e); controls.target.lerpVectors(tween.t0, tween.t, e); if (k >= 1) tween = null; }
-  controls.update(); renderer.render(scene, camera); drawLabels(LABELS[cs.step]());
+  controls.update(); G3.tick(dt); renderer.render(scene, camera); drawLabels(LABELS[cs.step]());
 });

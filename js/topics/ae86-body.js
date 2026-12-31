@@ -2,7 +2,7 @@
 // createBody(THREE, matFor) → { g, part, wheelGeos, set }；座標同 CAR86.md（1 單位＝100 mm，原點前軸中心落地點，+x 車尾，+z 左側）
 //   matFor(name)：paint 白漆、black 黑漆、trim 飾條、glass 玻璃、lens 燈罩、chrome、dark、belt、cabin、cabin2、seat；輪子另有 tyre、rim、disc
 //   set({ hood, doorL, doorR, hatch, pop })：0 關 … 1 開；part.xxx 是各部件的群組，可以整個隱藏（例如拿掉葉子板看懸吊）
-import { GEOS, DATA } from '../data/ae86-body-data.js?v=1460';
+import { GEOS, DATA } from '../data/ae86-body-data.js?v=1470';
 const HINGE = { hood: [5.0, 8.85, 0], doorL: [5.7, 0, 7.4], doorR: [5.7, 0, -7.4], hatch: [21.9, 12.35, 0], popL: [-5.75, 6.75, 0], popR: [-5.75, 6.75, 0] };
 export function createBody(THREE, matFor) {
   const bin = Uint8Array.from(atob(DATA), c => c.charCodeAt(0)).buffer;

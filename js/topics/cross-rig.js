@@ -1,6 +1,6 @@
 // 原理圖鑑｜Corolla Cross 底盤的連桿計算：只算位置，不建零件。左右共用「外側為 +z」的座標，右側由骨架鏡像。
 import * as THREE from 'three';
-import { CAR } from './cross-spec.js?v=1460';
+import { CAR } from './cross-spec.js?v=1470';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), X = V(1, 0, 0), Z = V(0, 0, 1);
 // 硬點（推測，依照麥花臣與扭力樑的常見比例排）
 export const F = { hub: V(0, CAR.Rl, 7.8), ball: V(-0.05, 2.25, 7.15), pivot: V(0, 2.35, 3.75), bushF: 0.95, bushR: 3.1, top: V(0.45, 9.0, 5.55), strut: V(0.12, 3.9, 6.2), tie: V(1.4, 3.2, 6.55), rack: V(2.4, 3.2, 3.35), cv: V(0, 3.3, 6.9), perRev: 0.52, lock: 480 };

@@ -1,8 +1,8 @@
 // 原理圖鑑｜Corolla Cross 車底：地板、門檻、縱樑、橫樑、前副車架、引擎腳、半軸外端、油箱、排氣後段。形狀是一般單體式車身的示意，不是原廠外形
 import * as THREE from 'three';
-import { bold, C, PG, TAU, V, aim, alongX, bellows, box, clamp, cube, fine, flat, flex, hex, solo, lerp, limb, lx, ly, lz, merge, pipe, sheet, shell } from './cross-geo.js?v=1460';
-import { ang, F, R } from './cross-rig.js?v=1460';
-import { follow, grp } from './cross-susp.js?v=1460';
+import { bold, C, PG, TAU, V, aim, alongX, bellows, box, clamp, cube, fine, flat, flex, hex, solo, lerp, limb, lx, ly, lz, merge, pipe, sheet, shell } from './cross-geo.js?v=1470';
+import { ang, F, R } from './cross-rig.js?v=1470';
+import { follow, grp } from './cross-susp.js?v=1470';
 export function createBody(kit) {
   const gb = kit.group('body.floor'), gs = kit.group('body.sub'), M = (g, c, o) => kit.M(g, c, o), mz = f => merge(f(1), f(-1)), t = 0.05;
   // 前半地板：中間隧道、兩側壓出的加強筋

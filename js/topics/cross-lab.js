@@ -1,18 +1,18 @@
 // 原理圖鑑｜汽車頁（#cross）：台灣版 Corolla Cross 1.8 Hybrid 的骨架
 // 這裡管：步驟與說明欄、鏡頭、系統目錄、外觀與聚焦、點零件、狀態（轉速、角度、溫度、功率）。模型在 cross-engine/trans/chassis/hv/check.js，介面見 docs/CROSS_API.md
 import * as THREE from 'three';
-import { createLab, firstVisit, fmt } from './lab-kit.js?v=1460';
-import { CAR, SYS, MODES, speeds, newState } from './cross-spec.js?v=1460';
-import { GROUPS } from './cross-names.js?v=1460';
-import { STEPS, CHAP, CHSYS, UI, chapOf } from './cross-text.js?v=1460';
-import { createKit } from './cross-kit.js?v=1460';
-import { createCrossEngine } from './cross-engine.js?v=1460';
-import { createCrossTrans } from './cross-trans.js?v=1460';
-import { createCrossHand } from './cross-hand.js?v=1460';
-import { createCrossChassis } from './cross-chassis.js?v=1460';
-import { createCrossHv } from './cross-hv.js?v=1460';
-import { createCrossCheck, ITEMS, OIL } from './cross-check.js?v=1460';
-import { createPlay } from './cross-play.js?v=1460';
+import { createLab, firstVisit, fmt } from './lab-kit.js?v=1470';
+import { CAR, SYS, MODES, speeds, newState } from './cross-spec.js?v=1470';
+import { GROUPS } from './cross-names.js?v=1470';
+import { STEPS, CHAP, CHSYS, UI, chapOf } from './cross-text.js?v=1470';
+import { createKit } from './cross-kit.js?v=1470';
+import { createCrossEngine } from './cross-engine.js?v=1470';
+import { createCrossTrans } from './cross-trans.js?v=1470';
+import { createCrossHand } from './cross-hand.js?v=1470';
+import { createCrossChassis } from './cross-chassis.js?v=1470';
+import { createCrossHv } from './cross-hv.js?v=1470';
+import { createCrossCheck, ITEMS, OIL } from './cross-check.js?v=1470';
+import { createPlay } from './cross-play.js?v=1470';
 
 firstVisit('cross', () => {
 const SLOW = 0.012, TAU = Math.PI * 2, D2R = Math.PI / 180, clamp = (x, a, b) => Math.max(a, Math.min(b, x));

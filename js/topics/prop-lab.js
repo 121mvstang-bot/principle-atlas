@@ -1,7 +1,7 @@
 // 原理圖鑑｜無人機 2 螺旋槳原理
 // 3D 舞台（prop-stage.js）＋說明欄計算：動量理論、葉素動量理論（BEMT，含 Prandtl 槳尖損失）、Joukowski 翼型位勢流、效率、槳尖速度與噪音、地面效應
-import { createStage } from './prop-stage.js?v=1460';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1460';
+import { createStage } from './prop-stage.js?v=1470';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1470';
 const $ = id => document.getElementById(id);
 const cv = $('pcanvas'), stage = cv.parentElement, info = $('pinfo');
 const active = () => document.body.dataset.view === 'prop';
@@ -155,14 +155,16 @@ const STEPS = [
 
 // ---------- 舞台：同一顆 3D 螺旋槳，換步驟只換鏡頭與圖層 ----------
 const sectionAt = () => { const b = bemt({ D: ps.D, P: ps.P, B: ps.B, rpm: ps.rpm }); return b.st.reduce((a, s) => Math.abs(s.rr - ps.rr) < Math.abs(a.rr - ps.rr) ? s : a); };
-const stage3 = createStage(cv, { ps, phys: { TH, ps, bemt, hoverRpm, airfoil, sectionAt, JK, jz, jvel, JFOIL } });
+const stage3 = createStage(cv, { ps, resync, phys: { TH, ps, bemt, hoverRpm, airfoil, sectionAt, JK, jz, jvel, JFOIL } });
 
 // ---------- 說明欄 ----------
+const BIND = [['m-T', 'T'], ['m-D', 'D'], ['b-rr', 'rr'], ['b-rpm', 'rpm'], ['b-P', 'P'], ['a-al', 'alpha'], ['e-P', 'P'], ['e-B', 'B'], ['n-rpm', 'rpm'], ['n-D', 'D'], ['n-B', 'B'], ['g-h', 'h']];
+function resync() { for (const [id, k] of BIND) { const e = q(id); if (e) e.value = ps[k]; } update(); }   // 3D 上拖完，滑桿跟著走
 function render() {
   const k = ps.step;
   info.innerHTML = `<div class="step-body"><h3>${STEPS[k].t}</h3>${STEPS[k].html()}</div>`;
   dress(info, { id: 'prop', here: '螺旋槳', steps: STEPS.map(s => s.t), k, go, next: ['motor', '馬達', { type: 'brushed', step: 0 }] });
-  bind([['m-T', 'T'], ['m-D', 'D'], ['b-rr', 'rr'], ['b-rpm', 'rpm'], ['b-P', 'P'], ['a-al', 'alpha'], ['e-P', 'P'], ['e-B', 'B'], ['n-rpm', 'rpm'], ['n-D', 'D'], ['n-B', 'B'], ['g-h', 'h']], ps, update);
+  bind(BIND, ps, update);
   const pb = q('n-play'); if (pb) pb.addEventListener('click', toggleTone);
   info.scrollTop = 0;
   update();

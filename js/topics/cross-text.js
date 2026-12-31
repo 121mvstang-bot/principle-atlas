@@ -1,8 +1,8 @@
 // 原理圖鑑｜Corolla Cross 1.8 Hybrid（台灣版）：章節與各節說明。第 1 層只講這台：在哪裡、接到誰、數字、試一次；原理連到元件頁與理論頁
 // 每節：n 節號、t 標題、s 短名、c 層級列用的共用原理、iso 聚焦的系統或群組、shot 取景、lab 標籤 [文字, 錨點]、set 進來時的狀態、html()、adv、src
-import { ctl, box, res, seg, gloss } from './lab-kit.js?v=1460';
-import { MODES } from './cross-spec.js?v=1460';
-import { ITEMS } from './cross-check.js?v=1460';
+import { ctl, box, res, seg, gloss } from './lab-kit.js?v=1470';
+import { MODES } from './cross-spec.js?v=1470';
+import { ITEMS } from './cross-check.js?v=1470';
 const BV = { disc: { c: [-0.75, 3.35, 7.3], w: 3.9, h: 3.3, dir: [-0.6, 1.15, 0.9] }, mc: { c: [4.2, 6.6, 4.3], w: 8, h: 6.6, dir: [-0.25, 0.3, 1] }, all: { c: [12.6, 4.4, 0], w: 36, h: 13, dir: [-0.65, 0.5, 1] }, rear: { c: [26.4, 3.5, 7.2], w: 5.2, h: 4.4, dir: [0.35, 0.35, 1] }, road: { c: [-14, 3, 0], w: 118, h: 46, dir: [0.7, 0.62, 1] } };   // 煞車兩節的取景
 const G = (to, t) => `<a href="#${to.split(':')[0]}" data-goto="${to}">${t}</a>`, B = (t, en) => `<b>${t}</b>${en ? `（${en}）` : ''}`;
 const EC = t => window.TOPIC_REG.VIEWS.ecvt ? G('ecvt:0', t) : t;   // 油電變速頁完成後才有連結

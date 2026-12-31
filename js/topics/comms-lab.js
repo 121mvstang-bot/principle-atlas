@@ -2,11 +2,12 @@
 // 沿用無人機頁的整機模型（js/drone/quad-model.js）。
 // 場景 1 單位 = 0.1 m；衛星與地面站距離不依比例，只表示方向。
 import * as THREE from 'three';
-import { droneKit } from './drone-kit.js?v=1460';
-import { realQuad, satellite, groundStation, landingPad, turf, SPIN } from './drone-scene.js?v=1460';
+import { droneKit } from './drone-kit.js?v=1470';
+import { realQuad, satellite, groundStation, landingPad, turf, SPIN, transmitter } from './drone-scene.js?v=1470';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1460';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1460';
+import { limitZoom } from './zoom-limit.js?v=1470';
+import { droneGrab, proxy } from './drone-grab.js?v=1470';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1470';
 
 const $ = id => document.getElementById(id);
 const canvas = $('cmcanvas'), stage = canvas.parentElement, info = $('cminfo');
@@ -35,7 +36,7 @@ limitZoom(controls, canvas);   // 12/10：限制往外拉的距離、降低滾�
 const K = droneKit(renderer, scene, { c: [0, 0, 0], r: 4 }), { M, outlineMat } = K;
 
 // ---------- 無人機（整機模型） ----------
-const DRONE = new THREE.Vector3(0, 0, 0);
+const DRONE = new THREE.Vector3(0, 0, 0), HOME = new THREE.Vector3(0, 0, 0);   // HOME：第 8 步斷線的位置
 const body = new THREE.Group(); body.position.copy(DRONE); scene.add(body);
 const PARTS = { gps: new THREE.Vector3(0, 1.5, 0), rx: new THREE.Vector3(0.3, 0, 0.6), telem: new THREE.Vector3(0.3, 0.3, -0.6) };
 // 三個無線電零件用課文的顏色（藍 GPS、綠接收機、紫數傳），其他零件保留材質、把鮮豔的顏色改成灰
@@ -47,7 +48,7 @@ function loadModel() {   // 整機模型由程式產生（js/drone/quad-model.js
   setTimeout(() => { RQ = realQuad(K, { skip: p => p.part === 'motor' && /copper|silver|dark/.test(p.mat) || (p.mat === 'steel' && p.sys !== 'motor'), paint: p => (COL[p.part] && !p.wire && !KEEP.has(p.mat) ? COL[p.part] : MUTE[p.mat] || null) });
     RQ.root.rotation.y = Math.PI; RQ.root.position.y = -0.35; body.add(RQ.root); body.updateMatrixWorld(true);
     const at = (x, y, z) => new THREE.Vector3(z / 100, y / 100 - 0.35, -x / 100);   // 模型 mm → body 座標（機頭 −x）
-    PARTS.gps = at(0, 57, 89.5); PARTS.rx = at(0, 17, -53); PARTS.telem = at(0, 16, 72); aimLinks(); }, 50);
+    PARTS.gps = at(0, 57, 89.5); PARTS.rx = at(0, 17, -53); PARTS.telem = at(0, 16, 72); PARTS.telA = at(0, 16, 117); PARTS.telB = at(-55, 86, 117); aimLinks(); }, 50);
 }
 
 // ---------- 衛星（方向依仰角／方位角） ----------
@@ -79,7 +80,7 @@ function aimLinks() {
   losLine.geometry.setFromPoints([telW, aW]);
   const mid = telW.clone().add(aW).multiplyScalar(0.5), L = telW.distanceTo(aW);
   fres.position.copy(mid); fres.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), aW.clone().sub(telW).normalize()); fres.userData.L = L;
-  const h = 3.4, p0 = DRONE.clone(), p3 = pad.position.clone().add(new THREE.Vector3(0, 0.2, 0));
+  const h = 3.4, p0 = HOME.clone(), p3 = pad.position.clone().add(new THREE.Vector3(0, 0.2, 0));
   rtl.geometry.setFromPoints([p0, p0.clone().add(new THREE.Vector3(0, h, 0)), new THREE.Vector3(p3.x, p0.y + h, p3.z), p3]); rtl.computeLineDistances();
 }
 aimLinks();
@@ -232,7 +233,7 @@ const SHOT = [
   { t: [-0.6, 7.2, 0], d: [0.75, 0.16, 1], r: 15 },
   { t: [9.6, -1.4, 0], d: [-0.22, 0.2, 1], r: 12.2 },
   { t: [9.6, -1.4, 0], d: [-0.22, 0.2, 1], r: 12.2 },
-  { t: [-0.35, 0.1, 0], d: [-0.95, 0.5, 0.8], r: 2.2 },
+  { t: [-0.75, 0.0, 0.55], d: [-0.95, 0.62, 0.8], r: 2.7 },
   { t: [0.3, 0.1, 0], d: [0.9, 0.62, 0.6], r: 2.3 },
   { t: [9.5, -1.4, 0.6], d: [-0.22, 0.26, 1], r: 11.8 },
 ];
@@ -255,7 +256,7 @@ const LABELS = [
   () => [['數傳（機上）', Wd('telem', -0.6, -1.5, 0)], ['地面站', gcs.localToWorld(new THREE.Vector3(0, 3.9, 0)).toArray()]],
   () => [['R9DS 接收機', Wd('rx', -0.55, -0.4, 0.4)], ['接收天線 ×2', Wd('rx', -0.4, 1.25, 0.1)]],
   () => [['SiK 數傳', Wd('telem', 0.35, -0.3, 0.35)], ['數傳天線', Wd('telem', 0.75, 0.55, 1.0)]],
-  () => [['起飛點', pad.position.clone().add(new THREE.Vector3(0, -0.6, 2.3)).toArray()], ['失聯位置', [-0.4, -1.5, 0]], ['地面站', gcs.localToWorld(new THREE.Vector3(0, 3.9, 0)).toArray()]],
+  () => [['起飛點', pad.position.clone().add(new THREE.Vector3(0, -0.6, 2.3)).toArray()], ['失聯位置', [HOME.x - 0.4, -1.5, 0]], ['地面站', gcs.localToWorld(new THREE.Vector3(0, 3.9, 0)).toArray()]],
 ];
 
 // ---------- 說明欄 ----------
@@ -265,9 +266,9 @@ function render() {
   dress(info, { update, id: 'comms', here: '通訊與定位', steps: STEPS.map(s => s.t), k, go, prev: ['control', '飛行控制', { step: 7 }], next: ['vtx', '圖傳'] });
   bind([['m-bias', 'bias'], ['m-nsat', 'nsat'], ['m-mask', 'mask'], ['m-uere', 'uere'], ['m-d', 'd'], ['m-pt', 'pt'], ['m-hg', 'hg'], ['m-rate', 'rate'], ['m-ch', 'ch'], ['m-att', 'att'], ['m-pos', 'pos'], ['m-dist', 'dist'], ['m-soc', 'soc']], ms, update);
   segBind('m-f', ms, 'f', update);
-  bindTerms(); info.scrollTop = 0; update();
+  bindTerms(); info.scrollTop = 0; update(); if (typeof G3 !== 'undefined') aimLinks();
 }
-function go(k) { ms.step = Math.max(0, Math.min(STEPS.length - 1, k)); render(); goShot(); }
+function go(k) { ms.step = Math.max(0, Math.min(STEPS.length - 1, k)); render(); goShot(); enter3(); }
 
 function update() {
   // 2 偽距
@@ -306,6 +307,7 @@ function update() {
   fresR = rf / (ms.d * 1000);
   // 12/11：鏈路餘裕上色（≥ 10 dB 綠、0–10 dB 橘、< 0 紅），調發射功率、天線增益時 3D 連線與菲涅耳區看得到變化
   { const mc = mg >= 10 ? '#2f9e44' : mg >= 0 ? '#f08c00' : '#e03131'; fres.material.color.set(mc); losLine.material.color.set(mc); fres.material.opacity = 0.1 + 0.16 * Math.max(0, Math.min(1, (mg + 10) / 40)); }
+  mgNow = mg; gcs.position.x = xOfD(ms.d);
   // 5 資料率
   const s2 = SIK.s2 + 10 * Math.log10(ms.rate / 2), dm2 = Math.pow(10, (SIK.P + 2 * SIK.G - s2 - 10 - 20 * Math.log10(915) - 32.44) / 20);
   put('o-m-rate', fmt(ms.rate) + ' kbps'); put('r-sens2', fmt(s2, 1) + ' dBm'); put('r-dm2', fmt(dm2, 1) + ' km'); put('r-bud', fmt(ms.rate * 0.6 * 1000 / 10, 0) + ' 位元組/s');
@@ -349,7 +351,7 @@ function update() {
     plot(cR, [{ pts: [[t0, 0], [t0, 70]], c: '#ced4da', w: 1, dash: [3, 3] }, { label: [t0, 64, '失聯'], c: '#868e96' }, { pts: alt, c: '#d9480f', w: 2 }, { pts: dd, c: '#1c7ed6', w: 1.6, ax2: true }],
       { x0: 0, x1: T4 + 3, y0: 0, y1: 70, y2: [0, ms.dist], fy: v => v + ' m', fy2: v => fmt(v) + ' m', xl: `時間 0 – ${fmt(T4 + 3)} s`, R: 40 }); }
 }
-let fresR = 0.01, errH = 0, errV = 0;
+let fresR = 0.01, errH = 0, errV = 0, mgNow = 10;
 // 12/11：步驟 3 的 3D 誤差圈：GPS 上方水平圓盤（半徑 ∝ 水平誤差）＋垂直線（長度 ∝ 垂直誤差），放大顯示（1 m 畫成 0.8 單位）
 const errDisc = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshBasicMaterial({ color: '#1c7ed6', transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }));
 errDisc.rotation.x = -Math.PI / 2; scene.add(errDisc);
@@ -452,6 +454,61 @@ function drawSoc(cv, soc, used) {
   g.fillStyle = muted; g.font = '10px IBM Plex Mono, monospace'; g.textAlign = 'right'; g.fillText('100%', X(100), y + bh + 16);
 }
 
+// ---------- 直接用手操作 3D ----------
+var G3 = droneGrab({ view: 'comms', renderer, scene, camera, controls, info, active });
+const H = { ping: 'gps', pt: 0, rtl: 0, fall: 0, sent: 0 }, V3_ = (x, y, z) => new THREE.Vector3(x, y, z), wGps = () => body.localToWorld(PARTS.gps.clone()), xOfDist = d => 9.4 - (2.4 + 7.0 * Math.sqrt(d / 2000)), hud = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+// 小光點
+const O3 = new THREE.Object3D(), C3 = new THREE.Color(), dots = (n, r) => { const m = new THREE.InstancedMesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' }), n); m.frustumCulled = false; m.raycast = () => {}; scene.add(m); for (let i = 0; i < n; i++) m.setColorAt(i, C3.set('#fff')); return { m, n, set(i, p, k, c) { O3.position.copy(p); O3.scale.setScalar(Math.max(1e-4, k)); O3.updateMatrix(); m.setMatrixAt(i, O3.matrix); m.setColorAt(i, C3.set(c)); }, done() { m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; } }; };
+const DT = dots(40, 0.16), DS = dots(60, 0.045);
+// 1：點一個零件，看它的訊號往哪裡走（藍只收、綠只收、紫雙向）
+const wave = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.022, 8, 48), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })); m.raycast = () => {}; scene.add(m); return m; }), WAY = { gps: [[0, 1, 0], [-1]], rx: [[-0.55, 0.5, 0.75], [-1]], telem: [[0.35, 0.55, -0.9], [1, -1]] };
+const parts3 = Object.fromEntries(['gps', 'rx', 'telem'].map(k => [k, proxy(new THREE.SphereGeometry(k === 'rx' ? 0.36 : 0.23, 18, 12), body)])), telAnt = proxy(new THREE.CapsuleGeometry(0.12, 0.9, 6, 12), body);
+for (const k of ['gps', 'rx', 'telem']) G3.add(0, { id: k, kind: 'press', objs: () => (k === 'telem' ? [telAnt, parts3[k]] : [parts3[k]]), at: () => parts3[k].getWorldPosition(V3_(0, 0, 0)), start() { H.ping = k; H.pt = 0; } });
+// 2：每顆衛星量到的距離，畫成連線上的箭尖；錶差猜對時，箭尖剛好都碰到 GPS
+const tips = SKY.map(() => { const g = new THREE.Group(), m = M(new THREE.ConeGeometry(0.34, 0.9, 20).translate(0, -0.45, 0).toNonIndexed(), '#e8590c'); g.add(m); scene.add(g); return g; }), over = () => (TRI.cb - ms.bias * 1e-6 * C / 1000) * 1.5;
+const tipAt = i => { const g = wGps(), d = SATS[i].m.position.clone().sub(g).normalize(); return { d, p: g.clone().addScaledVector(d, -over()) }; };
+G3.add(1, { id: '拉箭尖', kind: 'lin', objs: () => tips, glow: () => tips, at: () => tipAt(3).p, dir: () => tipAt(3).d, r: 1.5, pad: 0.9, move(d) { G3.slide('m-bias', d / 1.5 / 0.299792); }, end() { if (Math.abs(ms.bias - 10) < 0.35) { G3.set('m-bias', 10); G3.ok(body); } } });
+// 3：抓一顆衛星在天空裡拖
+const SKY0 = SKY.map(a => a.slice()), setSky = (i, az, el) => { SKY[i][0] = SATS[i].az = az; SKY[i][1] = SATS[i].el = el; };
+SATS.forEach((s, i) => G3.add(2, { id: '衛星 ' + (i + 1), kind: 'free', arrow: false, on: () => i < ms.nsat, objs: () => [s.m], at: () => s.m.position.clone(), dir: () => V3_(0, 1, 0), r: 1.2, pad: 1.3, start() { H.e0 = errH; }, move(d, sum, dx, dy) { const p = s.m.position.clone(), g = wGps(), k = p.distanceTo(camera.position) * 2 * Math.tan(camera.fov * Math.PI / 360) / canvas.clientHeight; p.addScaledVector(V3_(1, 0, 0).applyQuaternion(camera.quaternion), dx * k).addScaledVector(V3_(0, 1, 0).applyQuaternion(camera.quaternion), -dy * k).sub(g).normalize(); setSky(i, (Math.atan2(p.x, -p.z) / D2R + 360) % 360, Math.max(2, Math.asin(Math.min(1, p.y)) / D2R)); aimLinks(); update(); }, end() { if (errH && errH < H.e0 * 0.93) G3.ok(s.m); } }));
+// 4：地面站拿近、拿遠；5：把「還收得到」的圈往外拉
+const xOfD = d => 8.2 + 8.6 * Math.log(d / 0.05) / Math.log(400), dOfX = x => 0.05 * Math.exp((x - 8.2) / 8.6 * Math.log(400));
+G3.add(3, { id: '搬地面站', kind: 'lin', objs: () => [gcs], at: () => gcs.position.clone().add(V3_(0, 0.5, 0)), arrowAt: () => gcs.position.clone().add(V3_(0, 4.0, 0)), dir: () => V3_(1, 0, 0), r: 1.6, pad: 1.6, start() { H.x = gcs.position.x; }, move(d) { H.x = Math.max(8.2, Math.min(16.8, H.x + d)); G3.set('m-d', dOfX(H.x)); aimLinks(); } });
+const reach = new THREE.Group(); { const c = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.09, 12, 56), new THREE.MeshStandardMaterial({ color: '#7048e8', roughness: 0.5 })); c.rotation.y = Math.PI / 2; reach.add(c); scene.add(reach); } const reachP = proxy(new THREE.CylinderGeometry(1.7, 1.7, 0.7, 24).rotateZ(Math.PI / 2), reach);
+const dmOf = r => Math.pow(10, (24 - (SIK.s2 + 10 * Math.log10(r / 2)) - 10 - 20 * Math.log10(915) - 32.44) / 20), RL = Math.log(dmOf(2) / dmOf(250)), xOfR = r => 5.2 + 10.4 * Math.log(dmOf(r) / dmOf(250)) / RL;
+G3.add(4, { id: '拉遠', kind: 'lin', objs: () => [reachP], glow: () => [reach.children[0]], at: () => reach.position.clone(), arrowAt: () => reach.position.clone().add(V3_(0, 2.3, 0)), dir: () => V3_(1, 0, 0), r: 1.6, start() { H.x = xOfR(ms.rate); }, move(d) { H.x = Math.max(5.2, Math.min(15.6, H.x + d)); G3.set('m-rate', 250 * Math.exp(-2 * (H.x - 5.2) / 10.4 * RL)); } });
+// 6：扳右搖桿，機身跟著斜；中間飄的是 11 個 0 和 1
+const TX = transmitter(K); TX.root.position.set(-1.9, -1.05, 1.95); TX.root.rotation.set(0, 0.72, 0); TX.root.scale.setScalar(1.35); scene.add(TX.root); const stick = TX.sticks[1], bitG = new THREE.BoxGeometry(0.1, 0.1, 0.1), bits = Array.from({ length: 11 }, () => { const m = new THREE.Mesh(bitG, new THREE.MeshStandardMaterial({ roughness: 0.5 })); m.raycast = () => {}; scene.add(m); return m; }), knob = proxy(new THREE.SphereGeometry(0.2, 14, 10).translate(0, 0.42, 0), stick);
+G3.add(5, { id: '扳搖桿', kind: 'lin', objs: () => [knob], glow: () => stick.children.filter(m => m !== knob), at: () => stick.localToWorld(V3_(0, 0.45, 0)), dir: () => V3_(0, 0, 1).applyQuaternion(TX.root.quaternion), r: 0.42, pad: 0.24, start() { H.held = true; }, move(d) { G3.slide('m-ch', d * 1400); }, end() { H.held = false; H.back = true; } });
+// 7：兩疊訊息，往上拉就送得勤
+const PG_ = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55 }), stackG = new THREE.Group(); scene.add(stackG); const stacks = [['att', 50, '#f08c00', -0.24], ['pos', 20, '#1c7ed6', 0.24]].map(([k, mx, c, z]) => { const g = new THREE.Group(), tube = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 1.5, 24, 1, true).translate(0, 0.75, 0), new THREE.MeshBasicMaterial({ color: '#9fb4c4', transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide })), f = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 1, 24).translate(0, 0.5, 0), PG_(c)); g.add(tube, f); g.position.set(0, 0, z); tube.raycast = () => {}; stackG.add(g); const px = proxy(new THREE.CylinderGeometry(0.21, 0.21, 1.6, 16).translate(0, 0.75, 0), g);
+  G3.add(6, { id: k === 'att' ? '姿態' : '位置', kind: 'lin', objs: () => [px], glow: () => [f], at: () => g.localToWorld(V3_(0, f.scale.y, 0)), arrowAt: () => g.localToWorld(V3_(0, f.scale.y + 0.32, 0)), dir: () => V3_(0, 1, 0), r: 0.3, move(d) { G3.slide('m-' + k, d / 1.5 * mx); } }); return { k, mx, f }; });
+// 8：抓飛機拉遠；按地面站（或遙控的人那一端）＝斷線，照設定自己飛回來，電不夠就半路掉下來
+const craft = proxy(new THREE.SphereGeometry(1.7, 16, 12), body);
+G3.add(7, { id: '拉遠飛機', kind: 'lin', on: () => !H.rtl, objs: () => [craft], glow: () => (RQ ? [RQ.root] : []), at: () => HOME.clone(), arrowAt: () => HOME.clone().add(V3_(0, 1.9, 0)), dir: () => V3_(1, 0, 0), r: 1.4, start() { H.x = HOME.x; }, move(d) { H.x = Math.max(0, Math.min(5.9, H.x + d)); G3.set('m-dist', ((9.4 - H.x - 2.4) / 7.0) ** 2 * 2000); } });
+G3.add(7, { id: '斷線', kind: 'press', objs: () => [gcs], at: () => gcs.position.clone().add(V3_(0, 0.7, 0)), dir: () => V3_(0, 1, 0), pad: 1.0, start() { if (H.rtl) { H.rtl = 0; H.fall = 0; return; } H.rtl = 1e-3; H.fall = 0; const o = (() => { try { return window.droneMotorOps && window.droneMotorOps(); } catch (e) { return null; } })(), Ih = o ? (o.hover.Itot || o.hover.Ibat) : 9, Q = ((window.PARTS && window.PARTS.battery && window.PARTS.battery.mah) || 3300) / 1000, t = 10 + ms.dist / 5 + 60; H.cut = Math.min(1, ms.soc / (Ih * t / 3600 / Q * 100)); H.done = false; } });
+function enter3() { SKY0.forEach((a, i) => setSky(i, a[0], a[1])); Object.assign(H, { rtl: 0, fall: 0, back: false, held: false, pt: 0, ping: 'gps' }); G3.enter(ms.step); aimLinks(); update(); }
+function hands(dt, st) { const g = wGps(); for (const k in parts3) parts3[k].position.copy(PARTS[k]); if (PARTS.telA && !telAnt.userData.set) { const a = PARTS.telA, b = PARTS.telB; telAnt.position.copy(a).add(b).multiplyScalar(0.5); telAnt.quaternion.setFromUnitVectors(V3_(0, 1, 0), b.clone().sub(a).normalize()); telAnt.userData.set = 1; }
+  wave.forEach((m, i) => { m.visible = st === 0; if (st !== 0) return; H.pt += i ? 0 : dt; const [dir, ways] = WAY[H.ping], w = ways[i % ways.length], u = ((H.pt * 0.55 + i / 6) % 1), k = w > 0 ? u : 1 - u, d = V3_(...dir).normalize(), p = body.localToWorld(PARTS[H.ping].clone()); m.position.copy(p).addScaledVector(d, 0.15 + k * 1.75); m.quaternion.setFromUnitVectors(V3_(0, 0, 1), d); m.scale.setScalar(0.1 + 0.42 * k); m.material.color.set(COL[H.ping]); m.material.opacity = 0.95 * Math.sin(Math.PI * Math.min(1, u * 1.02)); });
+  tips.forEach((t, i) => { const on = st === 1 && i < ms.nsat && SATS[i].el >= ms.mask; t.visible = on; if (!on) return; const { d, p } = tipAt(i); t.position.copy(p); t.quaternion.setFromUnitVectors(V3_(0, 1, 0), d.clone().negate()); const m = t.children[0]; m.material.color.set(Math.abs(over()) < 0.16 ? '#2f9e44' : '#e8590c'); SATS[i].line.geometry.setFromPoints([p, SATS[i].m.position]); SATS[i].line.computeLineDistances(); }); if (hands.st === 1 && st !== 1) aimLinks(); hands.st = st;
+  // 封包沿連線飛：餘裕夠就到得了，不夠就半路不見
+  DT.m.visible = st === 3 || st === 4; if (DT.m.visible) { const a = body.localToWorld(PARTS.telem.clone()), b = gcs.localToWorld(gcsAnt.clone()), n = st === 3 ? 16 : Math.round(4 + 34 * Math.log(ms.rate / 2) / Math.log(125)), far = st === 3 ? (mgNow >= 10 ? 1 : Math.max(0.12, Math.min(1, 1 + mgNow / 22 - 0.12))) : Math.max(0, Math.min(1, (reach.position.x - a.x) / (b.x - a.x))), c = st === 3 ? (mgNow >= 10 ? '#2f9e44' : mgNow >= 0 ? '#f08c00' : '#e03131') : '#7048e8'; for (let i = 0; i < 40; i++) { const u = (tt * 0.16 + i / n) % 1, p = a.clone().lerp(b, u); DT.set(i, p, i < n ? (st === 3 ? 0.55 + ms.pt / 30 : 1) * Math.max(0, Math.min(1, (far - u) * 9)) * (far > 0.99 ? 1 : 1) : 0, c); } DT.done(); }
+  reach.visible = st === 4; if (st === 4) { const a = body.localToWorld(PARTS.telem.clone()), b = gcs.localToWorld(gcsAnt.clone()), x = xOfR(ms.rate); reach.position.copy(a).lerp(b, (x - a.x) / (b.x - a.x)); losLine.material.color.set('#7048e8'); fres.visible = false; }
+  TX.root.visible = st === 5; bits.forEach(b => { b.visible = st === 5; }); if (st === 5) { if (H.back && !H.held) { const v = 1500 + (ms.ch - 1500) * Math.exp(-dt * 9); G3.set('m-ch', v); if (Math.abs(v - 1500) < 2) { G3.set('m-ch', 1500); H.back = false; } } const k = (ms.ch - 1500) / 500; stick.rotation.x = k * 0.42; const v = sbusVal(ms.ch), a = TX.root.localToWorld(TX.tip.clone()), b = body.localToWorld(PARTS.rx.clone()); bits.forEach((m, i) => { const u = 0.12 + 0.72 * ((i / 11 + tt * 0.12) % 1), on = (v >> i) & 1; m.position.copy(a).lerp(b, u); m.position.y += Math.sin(u * Math.PI) * 0.35; m.scale.setScalar(on ? 1.15 : 0.6); m.material.color.set(on ? '#2f9e44' : '#c3c9d1'); }); H.rl = (H.rl || 0) + (k * 0.55 - (H.rl || 0)) * (1 - Math.exp(-dt * 10)); } else H.rl = 0; body.rotation.x = st === 5 ? H.rl : 0;
+  stackG.visible = DS.m.visible = st === 6; if (st === 6) { const p = body.localToWorld(PARTS.telem.clone()); stackG.position.set(p.x + 0.95, -0.35, p.z + 0.15); stacks.forEach(s => { s.f.scale.y = Math.max(0.02, ms[s.k] / s.mx * 1.5); }); const na = Math.round(ms.att * 0.6), np = Math.round(ms.pos * 1.2), n = Math.min(60, na + np + 3), a = p.clone().add(V3_(0.05, 0.5, 0)), e = p.clone().add(V3_(1.1, 2.0, -2.2)); for (let i = 0; i < 60; i++) { const r = (i * 7919 % n) / n, c = r < na / n ? '#f08c00' : r < (na + np) / n ? '#1c7ed6' : '#adb5bd', u = (tt * 0.28 + i / n) % 1, q_ = a.clone().lerp(e, u); q_.y += Math.sin(u * Math.PI) * 0.25; DS.set(i, q_, i < n ? Math.min(1, u * 8, (1 - u) * 6) * 1.3 : 0, c); } DS.done(); }
+  // 返航
+  if (st === 7) { HOME.x = xOfDist(ms.dist); if (H.rtl) { const P = [HOME.clone(), HOME.clone().add(V3_(0, 3.4, 0)), V3_(pad.position.x, HOME.y + 3.4, pad.position.z), pad.position.clone().add(V3_(0, 0.75, 0))], T = [0.14, 0.62, 0.24]; if (!H.fall) H.rtl = Math.min(H.cut, H.rtl + dt / 7); let u = H.rtl, k = 0; while (k < 2 && u > T[k]) { u -= T[k]; k++; } body.position.lerpVectors(P[k], P[k + 1], Math.min(1, u / T[k])); if (H.cut < 1 && H.rtl >= H.cut) { H.fall += dt; body.position.y = Math.max(GND + 0.5, body.position.y - 6 * H.fall * H.fall); body.rotation.x = Math.min(1.1, H.fall * 1.6); } else if (H.rtl >= 1 && !H.done) { H.done = true; if (RQ) G3.ok(RQ.root, pad); } } else body.position.copy(HOME); if (hands.hx !== HOME.x) { hands.hx = HOME.x; aimLinks(); } }
+  else { HOME.set(0, 0, 0); body.position.x = body.position.z = 0; } }
+
+// 3：低於遮罩角的天空（紅色矮碗）；4：地面天線的波束，增益越高越窄越長，抓著可以拉
+const lowSky = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: '#e03131', transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide })); lowSky.raycast = () => {}; scene.add(lowSky); let lowK = -1;
+const beamPts = Array.from({ length: 25 }, (_, i) => { const a = i / 24 * Math.PI / 2, r = Math.cos(a) ** 1.4; return new THREE.Vector2(Math.sin(a) * r, Math.cos(a) * r); }), beamG = new THREE.LatheGeometry(beamPts, 40), beamM = new THREE.Mesh(beamG, new THREE.MeshBasicMaterial({ color: '#7048e8', transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide })), beamP = proxy(beamG, scene); beamM.raycast = () => {}; scene.add(beamM);
+const beamL = () => 1.6 + ms.hg * 0.27;
+G3.add(3, { id: '拉波束', kind: 'lin', arrow: false, objs: () => [beamP], at: () => gcs.localToWorld(gcsAnt.clone()).addScaledVector(V3_(0, 1, 0).applyQuaternion(beamM.quaternion), beamL() * 0.7), dir: () => V3_(0, 1, 0).applyQuaternion(beamM.quaternion), r: 1, move(d) { G3.slide('m-hg', d / 0.27); } });
+function extras(st) { lowSky.visible = st === 2 && ms.mask > 0; if (lowSky.visible) { if (lowK !== ms.mask) { lowK = ms.mask; lowSky.geometry.dispose(); lowSky.geometry = new THREE.SphereGeometry(SKY_R, 72, 6, 0, TAU, Math.PI / 2 - ms.mask * D2R, ms.mask * D2R); } lowSky.position.copy(wGps()); }
+  if (st === 2) SATS.forEach(s => { s.m.scale.setScalar(s.el >= ms.mask ? 1 : 0.55); }); else if (extras.st === 2) SATS.forEach(s => s.m.scale.setScalar(1)); extras.st = st;
+  beamM.visible = beamP.visible = st === 3; if (st === 3) { const b = gcs.localToWorld(gcsAnt.clone()), d = body.localToWorld(PARTS.telem.clone()).sub(b).normalize(), L = beamL(), w = L * 1.35 * Math.pow(10, -ms.hg / 22); for (const m of [beamM, beamP]) { m.position.copy(b); m.quaternion.setFromUnitVectors(V3_(0, 1, 0), d); m.scale.set(w, L, w); } } }
+
 // ---------- 每格動畫 ----------
 let tt = 0;
 function tick(dt) {
@@ -467,7 +524,7 @@ function tick(dt) {
     errDisc.visible = errEdge.visible = errVert.visible = on;
     if (on) { errDisc.position.copy(gp); errDisc.scale.set(rH, rH, 1); errEdge.position.copy(gp); errEdge.scale.set(rH, 1, rH); errVert.position.copy(gp); errVert.scale.set(1, rV, 1); } }
   const L = fres.userData.L || 40; fres.scale.set(Math.max(0.3, fresR * L * 5), L / 2, Math.max(0.3, fresR * L * 5));
-  body.position.y = Math.sin(tt * 1.4) * 0.05;
+  body.position.y = Math.sin(tt * 1.4) * 0.05; hands(dt, st); extras(st);
 }
 
 // ---------- 重設視角、切換、迴圈 ----------
@@ -480,10 +537,10 @@ function takeLink() {
   if (!active() || !window.LINK) return;
   loadModel();
   const p = window.LINK.take('comms'); if (p) { ms.ctx = p; if (p.step != null) ms.step = Math.max(0, Math.min(STEPS.length - 1, p.step)); }
-  render(); goShot(true);
+  render(); goShot(true); enter3();
 }
 addEventListener('hashchange', () => setTimeout(takeLink, 0));
-render(); goShot(true); takeLink();
+render(); goShot(true); takeLink(); enter3();
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -493,5 +550,5 @@ renderer.setAnimationLoop(() => {
   tick(dt);
   if (tween) { const k = Math.min(1, (performance.now() - tween.s) / 900), e = 1 - Math.pow(1 - k, 3);
     camera.position.lerpVectors(tween.p0, tween.p, e); controls.target.lerpVectors(tween.t0, tween.t, e); if (k >= 1) tween = null; }
-  controls.update(); renderer.render(scene, camera); drawLabels(LABELS[ms.step]());
+  controls.update(); G3.tick(dt); renderer.render(scene, camera); drawLabels(LABELS[ms.step]());
 });

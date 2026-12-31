@@ -1,8 +1,8 @@
 // 舊車與新車 3 煞車：沒有 ABS ↔ 有 ABS。濕地 70 km/h，箱子突然掉到路上，一邊煞車一邊閃
-import { THREE, PG, V, D, clamp, goal, mark, go, bad } from './carold-kit.js?v=1460';
-import { box, seg, res, gloss, fmt } from './lab-kit.js?v=1460';
-import { BODY_SRC } from './carold-drive.js?v=1460';
-import { createPair, ground } from './carold-drive.js?v=1460';
+import { THREE, PG, V, D, clamp, goal, mark, go, bad } from './carold-kit.js?v=1470';
+import { box, seg, res, gloss, fmt } from './lab-kit.js?v=1470';
+import { BODY_SRC } from './carold-drive.js?v=1470';
+import { createPair, ground } from './carold-drive.js?v=1470';
 const V0 = 70 / 3.6, XB = 34, X0 = -24, LZ = [-5.2, 5.2], RAW = 7 * D;
 export default function create({ lab, grab }) {
   const g = new THREE.Group(); lab.scene.add(g); const P = createPair({ lab, grab, g, lanes: [[0, LZ[0]], [0, LZ[1]]] }), { world, cars } = P;
@@ -11,12 +11,13 @@ export default function create({ lab, grab }) {
   // 路中間的箱子
   const BX = [[0, 0.4, -0.5], [0, 0.4, 0.42], [0.1, 1.15, -0.05], [0.85, 0.35, 0], [0.05, 1.8, 0]], bg = PG.merge(PG.block(0.8, 0.75, 0.85, 0.02, 0.015)), tape = PG.block(0.82, 0.77, 0.14, 0.01, 0.01), crates = LZ.map(z => BX.map(([x, y, w]) => { const q = new THREE.Group(); world.add(q); lab.mesh(bg, '#c79a62', { parent: q }); lab.mesh(tape, '#e9d6ad', { parent: q, line: false }); q.userData = { home: V(XB + x, y, z + w), v: V(0, 0, 0), w: V(0, 0, 0), hit: false }; return q; }));
   P.wh.position.set(-9.6, 1.9, 0); P.wh.rotation.y = -Math.PI / 2; P.wh.scale.setScalar(1.45);
-  function reset() { P.place({ X: X0, u: V0, gear: 3 }); cars.forEach(c => { c.sim.s.mu = 0.62; c.sim.s.w = [0, 0, 0, 0].map(() => V0 / 0.28); }); Object.assign(U, { phase: 'wait', t: 0, fall: 0, res: [null, null], dist: [0, 0], brakeAt: null, ref: X0 }); crates.flat().forEach(b => { b.position.copy(b.userData.home).add(V(0, 9, 0)); b.rotation.set(0, 0, 0); b.userData.hit = false; b.userData.v.set(0, 0, 0); b.visible = false; }); cars.forEach(c => { c.lock = false; for (let k = 0; k < 4; k++) P.ring(c, k, '#40c057'); }); P.draw(0, [U.ref, 0]); lab.dirty(); }
+  function reset() { P.place({ X: X0, u: V0, gear: 3 }); cars.forEach(c => { c.sim.s.mu = 0.62; c.sim.s.w = [0, 0, 0, 0].map(() => V0 / 0.28); }); Object.assign(U, { phase: 'wait', t: 0, fall: 0, res: [null, null], dist: [0, 0], brakeAt: null, ref: X0 }); crates.flat().forEach(b => { b.position.copy(b.userData.home).add(V(0, 9, 0)); b.rotation.set(0, 0, 0); b.userData.hit = false; b.userData.v.set(0, 0, 0); b.visible = false; }); cars.forEach(c => { c.lock = false; c.back = 0; for (let k = 0; k < 4; k++) P.ring(c, k, '#40c057'); }); P.draw(0, [U.ref, 0]); lab.dirty(); }
   const launch = demo => { if (U.phase === 'run') return; reset(); U.demo = demo; U.phase = 'run'; lab.dirty(); }; P.begin(() => launch(false));
   const DEMO = t => { const q = t - 0.28; return q < 0 ? [0, 0] : [q < 0.05 ? 0 : q < 1.0 ? -1 : q < 1.9 ? 1 : 0, 1]; };
   function tick(dt) { let mv = false; const q = dt * U.slow;
     if (U.phase === 'run') { mv = true; U.t += q; let st = 0, b = 0; if (U.demo) [st, b] = DEMO(U.tb == null ? -1 : U.t - U.tb); else { P.input(dt); st = P.I.st; b = P.I.brk; } if (cars[0].sim.s.X < 0) b = 0; else if (!U.fall) { U.fall = 1e-3; U.tb = U.t; crates.flat().forEach(x => { x.visible = true; }); } if (!U.fall) U.tb = null; if (b > 0.3 && U.brakeAt === null) U.brakeAt = 0; P.show(st, b, cars[0].sim.s.X < 0 ? 0.3 : 0);
-      cars.forEach((c, i) => { const S = c.sim.s; P.drive(c, st * RAW, b, b > 0.05 || S.X > 0 ? 0 : 0.42); c.sim.run(q); const [x, z] = P.pos(c); if (U.res[i] === null || U.res[i] === 'go') { U.res[i] = 'go'; if (U.fall > 0.3 && x > XB - 2.7 && x < XB + 3 && Math.abs(S.Y) < 1.72) { U.res[i] = 'hit'; for (const k of crates[i]) { k.userData.hit = true; k.userData.v.set(S.u * (0.7 + Math.random() * 0.5) + 1.5, 2 + Math.random() * 3.5 + S.u * 0.12, (Math.random() - 0.5) * 6); k.userData.w.set(Math.random() * 6 - 3, Math.random() * 4 - 2, Math.random() * 6 - 3); } } else if (x > XB + 2.4) U.res[i] = 'miss'; else if (c.sim.speed() < 0.4) U.res[i] = 'stop'; }
+      cars.forEach((c, i) => { const S = c.sim.s; if (Math.abs(S.Y) > 1.95) c.back = 1; const raw = c.back ? clamp((S.u > 2 ? 0.7 * Math.atan2(S.v + 1.13 * S.r, S.u) : 0) - S.yaw * 1.1 - clamp(S.Y - 2.45 * Math.sign(S.Y), -3, 3) * 0.08, -26 * D, 26 * D) : st * RAW;   // 閃過去以後自己回正，留在自己的車道（鎖死的輪子轉了也沒用）
+        P.drive(c, raw, b, b > 0.05 || S.X > 0 ? 0 : 0.42); c.sim.run(q); const [x, z] = P.pos(c); if (U.res[i] === null || U.res[i] === 'go') { U.res[i] = 'go'; if (U.fall > 0.3 && x > XB - 2.7 && x < XB + 3 && Math.abs(S.Y) < 1.72) { U.res[i] = 'hit'; for (const k of crates[i]) { k.userData.hit = true; k.userData.v.set(S.u * (0.7 + Math.random() * 0.5) + 1.5, 2 + Math.random() * 3.5 + S.u * 0.12, (Math.random() - 0.5) * 6); k.userData.w.set(Math.random() * 6 - 3, Math.random() * 4 - 2, Math.random() * 6 - 3); } } else if (x > XB + 2.4) U.res[i] = 'miss'; else if (c.sim.speed() < 0.4) U.res[i] = 'stop'; }
         const v = c.sim.speed(), lock = S.w.map((w, k) => v > 2 && b > 0.1 && Math.abs(w) * 0.28 < v * 0.12), n = lock.filter(Boolean).length; c.lock = n > 2; for (let k = 0; k < 4; k++) P.ring(c, k, lock[k] ? '#ff3b30' : b > 0.1 && v > 1 && i ? (Math.sin(U.t * 70 + k) > 0 ? '#ffd43b' : '#40c057') : '#40c057', lock[k] ? 1.35 : 1, v > 0.5 ? 0.95 : 0.25); });
       if (U.fall) U.fall += q; if (cars.every(c => c.sim.speed() < 0.4 || c.sim.s.X > XB + 34) || U.t > 9) { U.phase = 'end'; const [o, n] = U.res; if (o === 'hit' && (n === 'miss' || n === 'stop')) U.done.a = 1; if (o === 'miss') U.done.b = 1; } }
     else if (U.phase === 'wait') { P.show(0, 0, 0.3); }

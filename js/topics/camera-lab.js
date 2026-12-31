@@ -3,12 +3,13 @@
 // 相機前方畫出視野錐（view frustum），遠處放幾棵樹與房子當參考。說明欄的「預覽」是 2D 畫布模擬的相機畫面。
 // 1 單位 = 10 mm。換步驟只移動鏡頭、開關圖層。
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1460';
-import { droneKit } from './drone-kit.js?v=1460';
-import { realQuad, farSkip, treeGeo, house as makeHouse, turf, lat as lathe, up, SPIN } from './drone-scene.js?v=1460';
+import * as PG from './part-geo.js?v=1470';
+import { droneKit } from './drone-kit.js?v=1470';
+import { realQuad, farSkip, treeGeo, house as makeHouse, turf, lat as lathe, up, SPIN } from './drone-scene.js?v=1470';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1460';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1460';
+import { limitZoom } from './zoom-limit.js?v=1470';
+import { droneGrab, proxy } from './drone-grab.js?v=1470';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1470';
 
 const $ = id => document.getElementById(id);
 const canvas = $('camcanvas'), stage = canvas.parentElement, info = $('caminfo');
@@ -37,7 +38,7 @@ const put3 = (par, m, x, y, z) => { m.position.set(x, y, z); par.add(m); return 
 
 // ---------- 小風景（第 1 步的被攝物；縮小的模型） ----------
 const props = new THREE.Group(); props.position.set(30.5, -8.4, 0); scene.add(props);
-{ const g = turf(K, { L: 11, W: 19, D: 0.9, seed: 5 }); props.add(g); const h = makeHouse(K); h.scale.setScalar(0.82); h.position.set(1.4, 0.02, 0.4); props.add(h);
+{ const g = turf(K, { L: 11, W: 19, D: 0.9, seed: 5 }); props.add(g); const h = makeHouse(K); h.scale.setScalar(0.82); h.position.set(1.4, 0.02, 0.4); props.add(h); props.userData.house = h;
   const bark = K.plastic('#6b5442', { roughness: 0.95 }), leaves = ['#4f8a45', '#5f9a4c', '#437a3f'].map(c => K.plastic(c, { roughness: 0.95 }));
   [[-2.6, -5.6, 5.6, 1], [1.9, -7.4, 6.6, 2], [-3.4, 5.4, 4.6, 3], [2.6, 7.2, 6.2, 4], [3.6, -4.2, 5.0, 5]].forEach(([x, z, H, i]) => { const t = treeGeo(i, H), o = new THREE.Group(); o.position.set(x, 0, z); o.add(M(t.wood, bark), M(t.leaf, leaves[i % 3])); props.add(o); });
   const path = new THREE.Mesh(up(PG.poly([[-5.4, -1.1], [-3.8, -0.8], [-1.6, -0.9], [-1.6, 0.1], [-3.8, 0.4], [-5.4, 0.2]], 0.3), 0.04, 0.09, { b: 0.01 }), K.plastic('#cdbfa3', { roughness: 1 })); path.receiveShadow = true; props.add(path);
@@ -94,7 +95,7 @@ function setIris(r) { const n = 7, s = new THREE.Shape(), h = new THREE.Path(), 
 let irisN = 0;
 // 感光元件（爆炸圖：拉到相機後方並放大 3 倍）
 const SX = -9.4, sensor = new THREE.Group(); sensor.position.set(SX, 0, 0); camG.add(sensor);
-sensor.add(M(box(0.12, 1, 1), '#2f9e44'), M(box(0.34, 1.16, 1.12).translate(-0.16, 0, 0), '#2b3037')); { const P = []; for (let i = 1; i < 12; i++) P.push(0.065, -0.5 + i / 12, -0.5, 0.065, -0.5 + i / 12, 0.5); for (let i = 1; i < 16; i++) P.push(0.065, -0.5, -0.5 + i / 16, 0.065, 0.5, -0.5 + i / 16); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); sensor.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#8fd6a0', transparent: true, opacity: 0.5 }))); }
+const sensFace = K.plastic('#2f9e44', { roughness: 0.6 }).clone(); sensor.add(M(box(0.12, 1, 1), sensFace), M(box(0.34, 1.16, 1.12).translate(-0.16, 0, 0), '#2b3037')); { const P = []; for (let i = 1; i < 12; i++) P.push(0.065, -0.5 + i / 12, -0.5, 0.065, -0.5 + i / 12, 0.5); for (let i = 1; i < 16; i++) P.push(0.065, -0.5, -0.5 + i / 16, 0.065, 0.5, -0.5 + i / 16); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); sensor.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#8fd6a0', transparent: true, opacity: 0.5 }))); }
 const sensFrame = new THREE.LineSegments(new THREE.EdgesGeometry(box(0.02, 1, 1)), new THREE.LineBasicMaterial({ color: '#7f8994' })); sensFrame.position.set(SX, 0, 0); camG.add(sensFrame);
 const sensLink = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-1.8, 0, 0), new THREE.Vector3(SX + 0.1, 0, 0)]), new THREE.LineDashedMaterial({ color: '#2f9e44', dashSize: 0.3, gapSize: 0.2 })); sensLink.computeLineDistances(); camG.add(sensLink);
 
@@ -183,8 +184,10 @@ function plot(cv, series, o = {}) {
 
 // ---------- 預覽畫面（2D 模擬） ----------
 // 場景以「方位角、仰角（度）」描述，依視角投影到畫布；fish = 等距魚眼（FPV 廣角）
+let elOff = 0;   // FPV 相機抬高多少度，畫面裡的東西就往下掉多少
 const offs = [0, 1, 2].map(() => document.createElement('canvas'));
 function proj(az, el, w, h, H, V, fish) {
+  if (fish) el -= elOff;
   if (fish) return [w / 2 + az * D2R / (H / 2) * w / 2, h / 2 - el * D2R / (V / 2) * h / 2];
   return [w / 2 + Math.tan(az * D2R) / Math.tan(H / 2) * w / 2, h / 2 - Math.tan(el * D2R) / Math.tan(V / 2) * h / 2];
 }
@@ -248,7 +251,8 @@ function preview() {
   if (fpv) { oc.fillStyle = 'rgba(255,255,255,0.9)'; oc.font = `${11 * dpr}px IBM Plex Mono, monospace`; oc.fillText('12.4V  ▲ 32m', 8 * dpr, 16 * dpr); oc.strokeStyle = 'rgba(255,255,255,0.85)'; oc.lineWidth = dpr; oc.beginPath(); oc.moveTo(W / 2 - 14 * dpr, Hh / 2); oc.lineTo(W / 2 + 14 * dpr, Hh / 2); oc.stroke(); }
   // 讀出：滾動快門每一列在不同時間曝光；全域快門整張同時
   g.setTransform(1, 0, 0, 1, 0, 0);
-  const vib = st === 1, A = vib ? (ss.damp ? 0.012 : 0.06) * w * dpr : 0, band = Math.max(2, Math.round(2 * dpr)), t0 = jt;
+  if (st === 1 && SH.scan) return;   // 正在用手拉掃描線：畫面由 handScan 一列一列畫
+  const vib = st === 1, A = vib ? ((ss.damp ? 0.012 : 0.06) + SH.env * 0.09) * w * dpr : 0, band = Math.max(2, Math.round(2 * dpr)), t0 = jt;
   for (let y = 0; y < Hh; y += band) {
     const tRow = ss.shut === 'roll' ? t0 + (y / Hh) * ss.tr / 1000 : t0;
     const dx = A * Math.sin(TAU * ss.vf * tRow);
@@ -302,7 +306,7 @@ const STEPS = [
 const SHOT = [
   { t: [12.6, -4.4, 0], d: [0.3, 0.3, 1], r: 22.5 },
   { t: [3.6, -3.4, 0], d: [0.3, 0.2, 1], r: 9.6 },
-  { t: [0.8, -4.0, 0], d: [0.7, 0.4, 1], r: 9.2 },
+  { t: [2.0, -4.0, 0], d: [0.7, 0.4, 1], r: 10.6 },
   { t: [1.5, 0.4, 0], d: [0.32, 0.1, 1], r: 19 },
   { t: [4, 2, 0], d: [0.45, 0.3, 1], r: 21 },
 ];
@@ -334,7 +338,7 @@ function render() {
   segBind('c-gon', ss, 'gon', update); segBind('c-gust', ss, 'gust', update); segBind('c-cam', ss, 'cam', update, false);
   info.scrollTop = 0; update();
 }
-function go(k) { ss.step = Math.max(0, Math.min(STEPS.length - 1, k)); render(); goShot(); }
+function go(k) { ss.step = Math.max(0, Math.min(STEPS.length - 1, k)); render(); goShot(); enterHands(); }
 
 function update() {
   // 1 視角
@@ -360,6 +364,7 @@ const LL = 0.7 + ss.f * 0.075; lens.scale.x = LL; glass.position.x = LL + 0.05; 
   if (irisN !== ss.N) { irisN = ss.N; setIris(Math.max(0.1, 0.74 * 1.8 / ss.N)); }
   frust.userData.plane.material.opacity = ss.step === 2 ? Math.max(0.04, Math.min(0.7, 0.18 * Math.pow(2, ex.stops))) : 0.16;
   frust.userData.plane.material.color.set(ss.step === 2 ? '#ffd43b' : '#1c7ed6');
+  sensFace.color.set(ss.step === 2 ? '#0a2411' : '#2f9e44'); if (ss.step === 2) { const b = Math.max(0, Math.min(1, (ex.stops + 4) / 8)); sensFace.color.lerp(new THREE.Color(b < 0.5 ? '#2f9e44' : '#f4fff2'), b < 0.5 ? b * 2 : 1); if (b >= 0.5) sensFace.color.set('#2f9e44').lerp(new THREE.Color('#f4fff2'), b * 2 - 1); }
   // 4 雲台
   put('o-c-bp', fmt(ss.bp) + '°'); put('o-c-br', fmt(ss.br) + '°'); put('o-c-kp', fmt(ss.kp, 1));
   put('r-bw', fmt(Math.sqrt(ss.kp) * 1.2, 1) + ' Hz（示意）');
@@ -374,6 +379,39 @@ const LL = 0.7 + ss.f * 0.075; lens.scale.x = LL; glass.position.x = LL + 0.05; 
       g.fillStyle = muted; g.textAlign = 'left'; g.fillText(v + ' ms', L + (w - L - 50) * v / mx + 4, y + 12); }); } }
   preview();
 }
+
+// ---------- 直接用手操作 3D ----------
+const G3 = droneGrab({ view: 'camera', renderer, scene, camera, controls, info, active }), X = () => new THREE.Vector3(1, 0, 0), Y = () => new THREE.Vector3(0, 1, 0), Z = () => new THREE.Vector3(0, 0, 1), at = (o, ...p) => () => new THREE.Vector3(...wp(o, ...p));
+const HD = { cam: false, j: 0, bad: false, tilt: 25, lean: 0, fit: false, half: 0, ev: false }, SH = { y: 0, v: 0, hold: false, env: 0, scan: false, ph: 0, last: 0 };
+const bb = new THREE.Box3(), houseFit = () => { bb.setFromObject(props.userData.house); const p = wp(frust), d = bb.min.x - p[0], a = Math.max(Math.abs(bb.max.y - p[1]), Math.abs(bb.min.y - p[1])) / d, k = a / Math.tan(fov(ss.sens, ss.f).v / 2); return k > 0.72 && k < 1.02; };   // 房子剛好裝滿畫面
+const fitEnd = () => { const f = houseFit(); if (f && !HD.fit) G3.ok(props.userData.house); HD.fit = f; };
+G3.add(0, { id: '拉鏡頭', kind: 'lin', objs: () => [lens, glass], at: at(glass, -0.1, 0.95, 0), arrowAt: at(glass, 0, 1.5, 0), dir: X, r: 0.9, move(d) { G3.slide('c-f', d / 0.075); }, end: fitEnd });
+G3.add(0, { id: '拉大元件', kind: 'lin', objs: () => [sensor], at: () => { const p = wp(camG, SX, 0, 0); return new THREE.Vector3(p[0], p[1] + sensor.scale.y / 2 + 0.9, p[2]); }, dir: Y, r: 0.9, start() { HD.half = SENS[ss.sens][2] * 0.15; }, move(d) { HD.half = Math.max(0.4, Math.min(3.8, HD.half + d)); const k = Object.keys(SENS).reduce((a, b) => (Math.abs(SENS[b][2] * 0.15 - HD.half) < Math.abs(SENS[a][2] * 0.15 - HD.half) ? b : a)); if (k !== ss.sens) G3.pick('c-sens', k); }, end: fitEnd });
+// 2 果凍：抓著相機抖、自己拉掃描線、按減震球
+const scanP = proxy(box(1, 1, 1), frust), balls = proxy(PG.merge(...HOLES.map(([x, z]) => new THREE.CylinderGeometry(0.72, 0.72, 1.7, 16).toNonIndexed().translate(x, 2.45, z))), dampG);
+function shake(dt) { if (!SH.hold) { const n = 4, h = dt / n, w = TAU * 3.2, z = ss.damp ? 0.32 : 0.035; for (let i = 0; i < n; i++) { SH.v += (-w * w * SH.y - 2 * z * w * SH.v) * h; SH.y += SH.v * h; } SH.env = Math.min(1, Math.hypot(SH.y, SH.v / w)); } else SH.env = Math.min(1, Math.abs(SH.y)); }
+function handScan() { const cv = q('cv-prev'); if (!cv || !cv.offsetParent) return; const Hh = offs[2].height, W = offs[2].width, w = cv.clientWidth, dpr = W / w, g = cv.getContext('2d'), y0 = Math.floor(Math.min(SH.last, SH.ph) * Hh), y1 = Math.ceil(Math.max(SH.last, SH.ph) * Hh) + 1, n = y1 - y0, dir = SH.ph >= SH.last ? 1 : -1, t1 = tt, t0 = SH.t0;
+  g.setTransform(1, 0, 0, 1, 0, 0); for (let i = 0; i < n; i += 2) { const y = dir > 0 ? y0 + i : y1 - i - 2, t = t0 + (t1 - t0) * i / n, dx = (ss.damp ? 0.012 : 0.06) * W * Math.sin(t * TAU * ss.vf / 20) + SH.y * 0.09 * W; g.drawImage(offs[2], 0, y, W, 2, dx, y, W, 2); }
+  SH.last = SH.ph; SH.t0 = t1; }
+G3.add(1, { id: '拉掃描線', kind: 'lin', objs: () => [scanP], at: at(scanP), dir: () => Y().negate(), r: 0.8, start() { if (ss.shut !== 'roll') G3.pick('c-shut', 'roll'); const u = frust.userData; SH.ph = SH.last = Math.max(0, Math.min(1, (u.hh - u.scan.position.y) / 2 / u.hh)); SH.t0 = tt; SH.scan = true; }, move(d) { SH.ph = Math.max(0, Math.min(1, SH.ph + d / 2 / frust.userData.hh)); }, end() { SH.scan = false; pv = -2.5; } });
+G3.add(1, { id: '按減震球', kind: 'press', objs: () => [balls], at: at(dampG, 2.4, 2.4, 2.4), dir: Y, start() { G3.pick('c-damp', ss.damp ? 0 : 1); } });
+G3.add(1, { id: '拉相機抖', kind: 'lin', objs: () => [camG], at: at(camG, 0, 0, 1.8), arrowAt: at(camG, -2.6, 0, 1.8), dir: Y, r: 0.7, start() { SH.hold = true; }, move(d) { SH.y = Math.max(-1, Math.min(1, SH.y + d)); SH.v = 0; }, end() { SH.hold = false; } });
+// 3 亮度：轉光圈環、把光往前拉（快門）、推感光元件（ISO）
+const evEnd = () => { const k = Math.abs(exposure().stops) < 0.6; if (k && !HD.ev) G3.ok(camG); HD.ev = k; }, lightP = proxy(box(1, 1, 1), frust);
+G3.add(2, { id: '轉光圈', kind: 'rot', objs: () => [lensG], at: at(lensG, 1.0, 0, 0), dir: X, r: 1.75, move(d) { G3.slide('c-N', d / 0.42); }, end: evEnd });
+G3.add(2, { id: '推元件', kind: 'lin', objs: () => [sensor], at: () => { const p = wp(camG, SX, 0, 0); return new THREE.Vector3(p[0], p[1] + sensor.scale.y / 2 + 0.7, p[2]); }, dir: Y, r: 0.8, move(d) { G3.slide('c-iso', d * 1.6); }, end: evEnd });
+G3.add(2, { id: '拉光', kind: 'lin', objs: () => [lightP], glow: () => [lightP], at: at(lightP), dir: X, r: 0.8, move(d) { G3.slide('c-t', -d * 1.4); }, end: evEnd });
+// 4 雲台：扳機身、扳相機、按 IMU
+G3.add(3, { id: '按 IMU', kind: 'press', objs: () => [imuChip], at: at(imuChip), pad: 0.55, dir: Y, start() { G3.pick('c-gon', ss.gon ? 0 : 1); } });
+G3.add(3, { id: '扳相機', kind: 'rot', objs: () => [camG], at: at(camG), dir: Z, r: 2.6, arrow: false, start() { HD.cam = true; HD.j = SIM.joint[2]; }, move(d) { HD.j = Math.max(-1.4, Math.min(1.4, HD.j + d)); }, end() { HD.cam = false; } });
+for (const id of Object.keys(RQ.props)) { const s = () => Math.sign(wp(RQ.props[id])[2]) || 1; G3.add(3, { id: '扳 ' + id, kind: 'lin', objs: () => [RQ.props[id]], at: at(RQ.props[id]), dir: Y, r: 0.9, arrow: false, move(d) { G3.slide('c-br', -s() * d * 6); } }); }
+G3.add(3, { id: '扳機身', kind: 'rot', objs: () => [RQ.root], at: at(bodyG, 0, 4, 0), dir: Z, r: 6, move(d) { G3.slide('c-bp', d / D2R); } });
+// 5 FPV：扳相機仰角、讓機身低頭，看畫面裡的地平線
+const lvl = () => { if (Math.abs(HD.tilt + HD.lean) < 4 && HD.lean < -8 && ss.cam === 'fpv') G3.ok(RQ.cam); }, fpvP = proxy(new THREE.SphereGeometry(2.1, 16, 12), fpvG);
+G3.add(4, { id: '扳 FPV 相機', kind: 'rot', objs: () => [fpvP], glow: () => [RQ.cam], at: at(fpvG), dir: Z, r: 2.2, start() { if (ss.cam !== 'fpv') G3.pick('c-cam', 'fpv'); }, move(d) { HD.tilt = Math.max(-10, Math.min(55, HD.tilt + d / D2R)); }, end: lvl });
+G3.add(4, { id: '按空拍相機', kind: 'press', objs: () => [camG], at: at(camG), dir: Y, start() { if (ss.cam !== 'air') G3.pick('c-cam', 'air'); } });
+G3.add(4, { id: '壓低機頭', kind: 'rot', objs: () => [RQ.root], at: at(bodyG, -3, 4, 0), dir: Z, r: 5, move(d) { HD.lean = Math.max(-50, Math.min(20, HD.lean + d / D2R)); }, end: lvl });
+function enterHands() { Object.assign(HD, { cam: false, bad: false, tilt: 25, lean: 0, fit: houseFit(), ev: Math.abs(exposure().stops) < 0.6 }); Object.assign(SH, { y: 0, v: 0, hold: false, env: 0, scan: false }); G3.enter(ss.step); }
 
 // ---------- 每格動畫 ----------
 let tt = 0;
@@ -391,6 +429,7 @@ function gimbalStep(dt) {
     const a = w * w * (ideal[i] - SIM.joint[i]) - 2 * z * w * SIM.jv[i];
     SIM.jv[i] += a * h; SIM.joint[i] += SIM.jv[i] * h;
   }
+  if (HD.cam) { SIM.joint[2] = HD.j; SIM.jv[2] = 0; }
   bodyG.rotation.copy(SIM.body);
   yawG.rotation.y = SIM.joint[0]; rollG.rotation.x = SIM.joint[1]; pitchG.rotation.z = SIM.joint[2];
   // 相機在世界座標的俯仰角
@@ -408,18 +447,20 @@ function tick(dt) {
   aimLine.visible = horiz.visible = st === 3; if (st === 3) { const p = new THREE.Vector3(); camG.getWorldPosition(p); horiz.position.copy(p); } props.visible = st === 0;
   frust.userData.scan.visible = st === 1;
   if (st === 3) gimbalStep(dt * k);
-  else { bodyG.rotation.set(0, 0, 0); yawG.rotation.set(0, 0, 0); rollG.rotation.set(0, 0, 0); pitchG.rotation.set(0, 0, 0); }
+  else { const ln = st === 4 ? HD.lean * D2R : 0; bodyG.rotation.set(0, 0, ln); yawG.rotation.set(0, 0, 0); rollG.rotation.set(0, 0, 0); pitchG.rotation.set(0, 0, -ln); }
+  fpvTilt.rotation.z = RQ.cam.rotation.x = HD.tilt * D2R; elOff = HD.tilt + HD.lean;
   // 果凍：相機振動（放慢、放大示意）＋掃描線
-  if (st === 1) { const A = ss.damp ? 0.04 : 0.22; camG.position.y = A * Math.sin(tt * TAU * ss.vf / 20); camG.position.z = -2.5 + A * 0.6 * Math.cos(tt * TAU * ss.vf / 27);
-    const u = frust.userData, ph = ss.shut === 'roll' ? (tt * 0.5) % 1 : 0.5;
+  if (st === 1) { const A = ss.damp ? 0.04 : 0.22; shake(dt); camG.position.y = SH.y + A * Math.sin(tt * TAU * ss.vf / 20); camG.position.z = -2.5 + A * 0.6 * Math.cos(tt * TAU * ss.vf / 27);
+    const u = frust.userData, ph = SH.scan ? SH.ph : ss.shut === 'roll' ? (tt * 0.5) % 1 : 0.5;
     u.scan.position.y = u.hh - ph * 2 * u.hh; u.scan.scale.y = ss.shut === 'roll' ? Math.max(0.2, u.hh * 0.05) : 2 * u.hh; u.scan.material.opacity = ss.shut === 'roll' ? 0.85 : 0.25 + 0.2 * Math.sin(tt * 6); }
   else { camG.position.set(0, 0, -2.5); }
+  scanP.position.copy(frust.userData.scan.position); scanP.scale.set(0.5, Math.max(1.1, frust.userData.scan.scale.y), frust.userData.scan.scale.x); if (st === 1 && SH.scan) handScan(); lightP.visible = st === 2; scanP.visible = st === 1; if (st === 2) { const u = frust.userData; lightP.position.set(u.L * 0.78, 0, 0); lightP.scale.set(u.L * 0.44, u.hh * 1.5, u.hw * 1.5); }
   jt = tt * 0.37;   // 預覽每次重畫都是「新拍的一張」，振動相位不同，果凍波形跟著變
   if (st === 3) { gimT += dt; if (gimT > 0.05) { gimT = 0; const cv = q('cv-gim');
       if (cv && cv.offsetParent && SIM.hist.length > 2) { const t1 = SIM.t, b = SIM.hist.map(p => [p[0] - t1 + 6, p[1]]), c = SIM.hist.map(p => [p[0] - t1 + 6, p[2]]);
         plot(cv, [{ pts: b, c: '#868e96', w: 1.6 }, { pts: c, c: '#d9480f', w: 2.2 }], { x0: 0, x1: 6, y0: -40, y1: 40, fy: v => v + '°', xl: '最近 6 秒' });
         const rec = SIM.hist.filter(p => p[0] > t1 - 4), rms = Math.sqrt(rec.reduce((s, p) => s + p[2] * p[2], 0) / rec.length);
-        put('r-cerr', fmt(rms, 1) + '°', rms > 3); put('r-motor', fmt(SIM.joint[2] / D2R, 1) + '°'); } } }
+        put('r-cerr', fmt(rms, 1) + '°', rms > 3); if (rms > 3) HD.bad = true; else if (HD.bad && rms < 2 && ss.gon) { HD.bad = false; G3.ok(camG); } put('r-motor', fmt(SIM.joint[2] / D2R, 1) + '°'); } } }
   else { pv += dt; if (pv > 0.1) { pv = 0; preview(); } }
 }
 let pv = 0;
@@ -433,7 +474,7 @@ new ResizeObserver(() => { resize(); }).observe(stage); resize();
 function takeLink() {
   if (!active() || !window.LINK) return;
   const p = window.LINK.take('camera'); if (p && p.step != null) ss.step = Math.max(0, Math.min(STEPS.length - 1, p.step));
-  render(); goShot(true);
+  render(); goShot(true); enterHands();
 }
 addEventListener('hashchange', () => setTimeout(takeLink, 0));
 render(); goShot(true); takeLink();
@@ -446,5 +487,5 @@ renderer.setAnimationLoop(() => {
   tick(dt);
   if (tween) { const k = Math.min(1, (performance.now() - tween.s) / 900), e = 1 - Math.pow(1 - k, 3);
     camera.position.lerpVectors(tween.p0, tween.p, e); controls.target.lerpVectors(tween.t0, tween.t, e); if (k >= 1) tween = null; }
-  controls.update(); renderer.render(scene, camera); drawLabels(LABELS[ss.step]());
+  G3.tick(dt); controls.update(); renderer.render(scene, camera); drawLabels(LABELS[ss.step]());
 });

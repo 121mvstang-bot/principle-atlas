@@ -1,12 +1,12 @@
 // 原理圖鑑｜馬達頁的四個 3D 模型：有刷直流（教學用）、無刷外轉子 12N14P、RC 伺服、NEMA 17 步進。
 // 零件幾何在 motor-geo.js，材質與描邊在 drone-kit.js；動作與說明欄在 motor-lab.js。
 import * as THREE from 'three';
-import { plastic, lamMat } from './drone-kit.js?v=1460';
-import * as MG from './motor-geo.js?v=1460';
-import * as PG from './part-geo.js?v=1460';
-import * as EM from './motor-em.js?v=1460';
-import { sectionMat } from './lab-look.js?v=1460';
-import { pcb, addPcb } from './pcb-geo.js?v=1460';
+import { plastic, lamMat } from './drone-kit.js?v=1470';
+import * as MG from './motor-geo.js?v=1470';
+import * as PG from './part-geo.js?v=1470';
+import * as EM from './motor-em.js?v=1470';
+import { sectionMat } from './lab-look.js?v=1470';
+import { pcb, addPcb } from './pcb-geo.js?v=1470';
 
 export const C = { N: '#e5484d', S: '#3b8fd6', steel: '#c3cad3', dark: '#5b6573', copper: '#e39b4f', shaft: '#a7b0ba', yellow: '#f6c445', white: '#f4f6f8', orange: '#ff8a3d' };
 export const DCC = { B: '#7048e8', I: '#ffd43b', F: '#2f9e44', wire: '#8d5b3e' };
@@ -24,7 +24,7 @@ models.bldc = (() => {
   const g = new THREE.Group(), coils = [], add = (geo, c, x, y, z, o, p = g) => { const m = M(geo, c, o !== false); m.position.set(x || 0, y || 0, z || 0); p.add(m); return m; };
   add(OR.core, lamMat('#aeb8c4', LAM));
   const W = EM.windTeeth(12, 7);
-  for (let k = 0; k < 12; k++) { const base = EM.PH_COL[W[k].x], mat = toon(base), c = add(OR.coil, mat, 0, 0, 0, false); c.rotation.y = W[k].phi; coils.push({ mat, x: W[k].x, s: W[k].s, base }); }   // 線圈繞在齒頸上（剖面圖中的 ⊙ ⊗ 就是它的兩邊）
+  for (let k = 0; k < 12; k++) { const base = EM.PH_COL[W[k].x], mat = toon(base), c = add(OR.coil, mat, 0, 0, 0, false); c.rotation.y = W[k].phi; coils.push({ mesh: c, mat, x: W[k].x, s: W[k].s, base }); }   // 線圈繞在齒頸上（剖面圖中的 ⊙ ⊗ 就是它的兩邊）
   add(OR.base, '#7d8794', 0, -0.12); for (const y of [0.05, -0.11]) { add(OR.bearing.steel, '#cfd6de', 0, y, 0, false); add(OR.bearing.cage, '#c59a35', 0, y, 0, false); }
   const leads = OR.leads.map((l, i) => [add(l.skin, plastic(EM.PH_COL[i]), 0, -0.12), add(l.tip, C.copper, 0, -0.12, 0, false)]).flat();
   // 轉子：磁鐵、外殼（剖掉一半，剖口固定朝向預設鏡頭）、軸、槳螺帽，一起轉
@@ -135,10 +135,10 @@ models.dc = (() => {
   const dots = [], dmat = new THREE.MeshBasicMaterial({ color: DCC.I }), dgeo = new THREE.ConeGeometry(0.029, 0.072, 14);
   for (let k = 0; k < 12; k++) { const d = new THREE.Mesh(dgeo, dmat); d.add(new THREE.Mesh(dgeo, outlineMat)); d.userData.s = k / 12; d.renderOrder = 3; coil1.add(d); dots.push(d); }
   // 電刷、電池、導線（固定不轉）
-  const brushes = new THREE.Group();
+  const brushes = new THREE.Group(), brush = [[], []];
   for (const sx of [1, -1]) { const q = [], col = sx > 0 ? C.N : '#3d4652';
-    const b = M(PG.plate((() => { const p = [[-0.022, -0.016], [0.022, -0.016], [0.022, 0.016], [-0.022, 0.016]]; return PG.poly(p, 0.003); })(), 0.0612, 0.105, { b: 0.002 }), '#2f353d'); if (sx < 0) b.rotation.y = Math.PI; b.position.z = ZC; brushes.add(b);   // 碳刷，外面套黃銅刷握，彈簧從後面頂
-    const h = M(PG.merge(PG.plate(PG.rect(0.062, 0.05, 0.006), 0.082, 0.15, { b: 0.003, holes: [PG.rect(0.046, 0.034, 0.003)] }), PG.plate(PG.rect(0.062, 0.05, 0.006), 0.15, 0.158, { b: 0.002 })), '#b8923c'); if (sx < 0) h.rotation.y = Math.PI; h.position.z = ZC; brushes.add(h);
+    const b = M(PG.plate((() => { const p = [[-0.022, -0.016], [0.022, -0.016], [0.022, 0.016], [-0.022, 0.016]]; return PG.poly(p, 0.003); })(), 0.0612, 0.105, { b: 0.002 }), '#2f353d'); if (sx < 0) b.rotation.y = Math.PI; b.position.z = ZC; brushes.add(b); brush[sx > 0 ? 0 : 1].push(b);   // 碳刷，外面套黃銅刷握，彈簧從後面頂
+    const h = M(PG.merge(PG.plate(PG.rect(0.062, 0.05, 0.006), 0.082, 0.15, { b: 0.003, holes: [PG.rect(0.046, 0.034, 0.003)] }), PG.plate(PG.rect(0.062, 0.05, 0.006), 0.15, 0.158, { b: 0.002 })), '#b8923c'); if (sx < 0) h.rotation.y = Math.PI; h.position.z = ZC; brushes.add(h); brush[sx > 0 ? 0 : 1].push(h);
     brushes.add(M(MG.bent([[sx * 0.158, 0, ZC], [sx * 0.215, 0, ZC], [sx * 0.215, -0.42, ZC], [sx * 0.17, -0.42, ZC]], 0.009, 0.035), plastic(col))); }
   { const bat = M(PG.turned([[0, -0.15], [0.052, -0.15], [0.052, 0.09, 0], [0, 0.09, 0]], 0.007, { n: 48 }), '#4d5763'); bat.position.set(0, -0.42, ZC); brushes.add(bat);
     const cap = M(PG.merge(PG.turned([[0, 0.09, 0], [0.052, 0.09, 0], [0.052, 0.15], [0, 0.15]], 0.007, { n: 48 })), C.N); cap.position.set(0, -0.42, ZC); brushes.add(cap); const tp = M(PG.merge(PG.rod(0.018, 0.15, 0.163, 0.003), PG.rod(0.034, -0.156, -0.15, 0.002)), '#d5dbe2', false); tp.position.set(0, -0.42, ZC); brushes.add(tp); }
@@ -149,7 +149,7 @@ models.dc = (() => {
   const forces = Array.from({ length: 6 }, () => { const a = arrowMesh(DCC.F); g.add(a); return a; });
   // 力臂
   const arm = new THREE.Mesh(tubeX(0.005, 2 * RC), new THREE.MeshBasicMaterial({ color: '#17202b', transparent: true, opacity: 0.5 })); rotor.add(arm);
-  return { group: g, rotor, field, flow, coil1, coil3, comm1, comm3, dots, path, brushes, forces, arm, RC, LZ, ang: 0, floor: -0.475 };
+  return { group: g, rotor, field, flow, coil1, coil3, comm1, comm3, dots, path, brushes, brush, forces, arm, RC, LZ, ZC, ang: 0, floor: -0.475 };
 })();
 models.brushed = models.dc; delete models.dc;
 

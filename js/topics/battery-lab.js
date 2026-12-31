@@ -3,11 +3,12 @@
 //   左：6S1P 軟包電池組（外皮剪開一半）→ 一片軟包電芯攤開的疊層 → 三種外形（圓柱剖面、軟包、方形）→ 右：電極微觀（石墨｜隔離膜｜正極層狀氧化物）
 //   微觀區的鋰離子在兩極之間來回遷移，外部電路的電子同步流動；正、負極結構依電池種類切換。
 import * as THREE from 'three';
-import { evenLights } from './mach-light.js?v=1460';
+import { droneKit } from './drone-kit.js?v=1470';
+import { batteryHand } from './battery-hand.js?v=1470';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1460';
-import * as G from './part-geo.js?v=1460';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1460';
+import { limitZoom } from './zoom-limit.js?v=1470';
+import * as G from './part-geo.js?v=1470';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1470';
 
 const $ = id => document.getElementById(id);
 const canvas = $('bcanvas'), stage = canvas.parentElement, info = $('binfo');
@@ -35,28 +36,11 @@ const bs = { step: 0, mode: 'dis', C: 2, chem: 'NMC', I: 20, Cch: 1, form: 'cyl'
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 const scene = new THREE.Scene();
-evenLights(scene);   // 四面均勻打光（mach-light.js）
 const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 80);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 0.6; controls.maxDistance = 14;
 limitZoom(controls, canvas);   // 12/10：限制往外拉的距離、降低滾輪靈敏度（zoom-limit.js）
-const gradientMap = new THREE.DataTexture(new Uint8Array([140, 210, 255]), 3, 1, THREE.RedFormat);
-gradientMap.minFilter = gradientMap.magFilter = THREE.NearestFilter; gradientMap.needsUpdate = true;
-const outlineMat = new THREE.ShaderMaterial({
-  uniforms: { color: { value: new THREE.Color('#1c2a3a') }, px: { value: 1.0 }, res: { value: new THREE.Vector2(1, 1) } },
-  vertexShader: `uniform float px; uniform vec2 res;
-    void main() { vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      vec3 vn = normalize(normalMatrix * normal); vec2 dir = normalize((projectionMatrix * vec4(vn, 0.0)).xy + 1e-6);
-      clip.xy += dir * px * 2.0 / res * clip.w; gl_Position = clip; }`,
-  fragmentShader: `uniform vec3 color; void main() { gl_FragColor = vec4(color, 1.0); }`,
-  side: THREE.BackSide,
-});
-const toon = (c, o = {}) => new THREE.MeshToonMaterial(Object.assign({ color: c, gradientMap }, o));
-function M(geom, color, outline = true) {
-  const m = new THREE.Mesh(geom, typeof color === 'string' ? toon(color) : color);
-  if (outline) m.add(new THREE.Mesh(geom, outlineMat));
-  return m;
-}
+const kit = droneKit(renderer, scene, { r: 1.3 }), { toon, M, outlineMat, tint, plastic, lamp } = kit;   // 材質、描邊、燈光和其他無人機元件頁同一套
 const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
 const COL = { can: '#c3cad3', wrap: '#2f6fbf', cap: '#e5e8ec', cu: '#d9894a', al: '#c9d1da', graphite: '#495057', sep: '#f1f3f5', li: '#7048e8', e: '#fab005', nickel: '#9aa6b4' };
 
@@ -64,23 +48,24 @@ const COL = { can: '#c3cad3', wrap: '#2f6fbf', cap: '#e5e8ec', cu: '#d9894a', al
 const PX = -3.6, pack = new THREE.Group(); pack.position.set(PX, 0, 0); scene.add(pack);
 const flat = (w, d, r, y0, y1, o) => G.slab(G.rect(w, d, r), y0, y1, { b: Math.min(0.012, (y1 - y0) * 0.3), ...o }).rotateX(-Math.PI / 2);   // 平放的薄片（x 長、z 寬）
 const addP = (g, geo, col, line = true) => { const m = M(Array.isArray(geo) ? G.merge(geo) : geo, col, line); g.add(m); return m; };
+const cells = [], skins = [], leads = [];   // 每一片電芯、外皮、兩條主電源線（battery-hand.js 會動它們）
 const TC = 0.069, yOf = k => (k - 2.5) * (TC + 0.004), XE = 0.655;   // 一片電芯厚 6.9 mm；XE = 極耳那一端
 {
-  const cells = [], seal = [], tabA = [], tabC = [], link = [];
+  const seal = [], tabA = [], tabC = [], link = [];
   for (let k = 0; k < 6; k++) { const y = yOf(k), s = k % 2 ? 1 : -1;
-    cells.push(G.at(flat(1.27, 0.42, 0.03, -TC / 2, TC / 2, { b: 0.016, seg: 2 }), 0, y, 0)); seal.push(G.at(flat(0.05, 0.4, 0.008, -0.004, 0.004), XE, y, 0));
+    const cm = addP(pack, flat(1.27, 0.42, 0.03, -TC / 2, TC / 2, { b: 0.016, seg: 2 }), '#bcc5cf'); cm.position.y = y; cells.push(cm); seal.push(G.at(flat(0.05, 0.4, 0.008, -0.004, 0.004), XE, y, 0));
     tabA.push(G.at(flat(0.09, 0.09, 0.006, -0.004, 0.004), XE + 0.06, y, s * 0.1)); tabC.push(G.at(flat(0.09, 0.09, 0.006, -0.004, 0.004), XE + 0.06, y, -s * 0.1));
     if (k < 5) link.push(G.at(G.block(0.016, TC + 0.02, 0.1, 0.004, 0.003), XE + 0.108, (y + yOf(k + 1)) / 2, -s * 0.1)); }
-  addP(pack, cells, '#bcc5cf'); addP(pack, seal, '#b9c1ca', false); addP(pack, tabA, COL.al); addP(pack, tabC, COL.cu); addP(pack, link, COL.nickel);
+  addP(pack, seal, '#b9c1ca', false); addP(pack, tabA, COL.al); addP(pack, tabC, COL.cu); addP(pack, link, COL.nickel);
   // 外皮：收縮膜，靠極耳的這一半剪掉，斜斜一刀看得到裡面六片
   const H = TC * 6 + 0.02, skin = (x0, x1, t) => G.slab(G.rect(0.43 + t, H + 0.02 + t, 0.05), x0, x1, { b: 0.004, holes: [G.rect(0.43 + t - 0.016, H + 0.004 + t, 0.045)] }).rotateY(Math.PI / 2);
-  addP(pack, [skin(-0.66, 0.02, 0), G.at(G.block(0.012, H + 0.02, 0.43, 0.03, 0.004), -0.662, 0, 0)], '#2b3340');
-  addP(pack, skin(-0.06, 0.0, 0.006), '#e0641f', false); addP(pack, [skin(-0.09, -0.075, 0.006), skin(0.006, 0.014, 0.006)], '#f1f3f5', false);
+  skins.push(addP(pack, [skin(-0.66, 0.02, 0), G.at(G.block(0.012, H + 0.02, 0.43, 0.03, 0.004), -0.662, 0, 0)], '#2b3340'), addP(pack, skin(-0.06, 0.0, 0.006), '#e0641f', false), addP(pack, [skin(-0.09, -0.075, 0.006), skin(0.006, 0.014, 0.006)], '#f1f3f5', false));
+  const lead = p => { leads.push(new THREE.CatmullRomCurve3(p.map(q => new THREE.Vector3(...q)))); return p; };
   // 主電源線（紅：最上面那片的正極、黑：最下面那片的負極）與 XT60
   const xt = G.poly([[-0.04, -0.08], [0.04, -0.08], [0.04, 0.05], [0.016, 0.08], [-0.016, 0.08], [-0.04, 0.05]], 0.008), xg = [G.slab(xt, 0, 0.16, { b: 0.006 }).rotateY(Math.PI / 2)];
   addP(pack, G.at(G.merge(xg), 1.36, 0.0, -0.18), '#f0b71e'); addP(pack, [0.04, -0.04].map(d => G.at(G.rod(0.027, 1.29, 1.37, 0.004, { n: 18 }), 0, d, -0.18)), '#24262a');
-  addP(pack, G.tubeAlong([[XE + 0.1, yOf(5), 0.1], [0.9, yOf(5) + 0.02, 0.08], [1.08, 0.12, -0.08], [1.2, 0.05, -0.17], [1.32, 0.04, -0.18]], 0.021, 40, 12), '#d6322a');
-  addP(pack, G.tubeAlong([[XE + 0.1, yOf(0), 0.1], [0.92, yOf(0) - 0.01, 0.08], [1.08, -0.13, -0.06], [1.2, -0.05, -0.17], [1.32, -0.04, -0.18]], 0.021, 40, 12), '#24262a');
+  addP(pack, G.tubeAlong(lead([[XE + 0.1, yOf(5), 0.1], [0.9, yOf(5) + 0.02, 0.08], [1.08, 0.12, -0.08], [1.2, 0.05, -0.17], [1.32, 0.04, -0.18]]), 0.021, 40, 12), '#d6322a');
+  addP(pack, G.tubeAlong(lead([[XE + 0.1, yOf(0), 0.1], [0.92, yOf(0) - 0.01, 0.08], [1.08, -0.13, -0.06], [1.2, -0.05, -0.17], [1.32, -0.04, -0.18]]), 0.021, 40, 12), '#24262a');
 }
 const balance = new THREE.Group(); pack.add(balance);   // 平衡線：六片的七個接點各拉一條細線到白色插頭
 { const B = [], R = []; for (let k = 0; k < 7; k++) { const y = (yOf(k - 0.5)), s = k % 2 ? 1 : -1, z1 = 0.24 + k * 0.025;
@@ -89,17 +74,16 @@ const balance = new THREE.Group(); pack.add(balance);   // 平衡線：六片的
 
 // ---------- A2. 一片軟包電芯攤開（x = −1.7）：每一層往後退一點，看得到疊了什麼；厚度放大 ----------
 const LX = -1.75, layers = new THREE.Group(); layers.position.set(LX, 0, 0); scene.add(layers);
-const LY = { y: [], x: [] };
-{ const D = 0.62, X0 = -0.62, Lmax = 1.16, sheet = (y, L, t, w = D, x0 = X0) => G.at(flat(L, w, 0.025, -t / 2, t / 2), x0 + L / 2, y, 0), tab = (y, z) => G.at(flat(0.2, 0.12, 0.012, -0.006, 0.006), X0 - 0.08, y, z);
-  addP(layers, [G.at(flat(Lmax + 0.12, D + 0.12, 0.04, -0.012, 0.012), X0 + Lmax / 2, -0.29, 0)], '#aab4bf');
-  const neg = [], foilN = [], posi = [], foilP = [], sepG = []; let y = -0.22;
-  for (let k = 0; k < 3; k++) { const L = Lmax - k * 0.3;
-    foilN.push(sheet(y, L, 0.012), tab(y, 0.17)); neg.push(sheet(y + 0.016, L - 0.05, 0.02, D - 0.02), sheet(y - 0.016, L - 0.05, 0.02, D - 0.02)); LY.x.push(X0 + L); LY.y.push(y); y += 0.075;
-    sepG.push(sheet(y, L - 0.075, 0.008, D + 0.03)); LY.y.push(y); y += 0.075;
-    foilP.push(sheet(y, L - 0.15, 0.012), tab(y, -0.17)); posi.push(sheet(y + 0.016, L - 0.2, 0.02, D - 0.02), sheet(y - 0.016, L - 0.2, 0.02, D - 0.02)); LY.y.push(y); y += 0.075;
-    if (k < 2) { sepG.push(sheet(y, L - 0.225, 0.008, D + 0.03)); y += 0.075; } }
-  addP(layers, foilN, COL.cu); addP(layers, neg, COL.graphite); addP(layers, sepG, '#fbfcfd'); addP(layers, foilP, COL.al); addP(layers, posi, '#3b5bdb'); LY.top = y;
-}
+const LY = { y: [], x: [] }, LAY = [];   // LAY：由下往上每一層自己一組，可以壓緊、可以抽掉隔離膜
+{ const D = 0.62, X0 = -0.62, Lmax = 1.16, sheet = (y, L, t, w = D, x0 = X0) => G.at(flat(L, w, 0.025, -t / 2, t / 2), x0 + L / 2, y, 0), tab = z => G.at(flat(0.2, 0.12, 0.012, -0.006, 0.006), X0 - 0.08, 0, z);
+  const add = (kind, y, ...P) => { const g = new THREE.Group(); g.position.y = y; layers.add(g); LAY.push({ kind, y, g, cs: P.map(p => p[1]), ms: P.map(([q, c]) => addP(g, q, c)) }); };
+  add('bag', -0.29, [G.at(flat(Lmax + 0.12, D + 0.12, 0.04, -0.012, 0.012), X0 + Lmax / 2, 0, 0), '#aab4bf']); let y = -0.22;
+  for (let k = 0; k < 3; k++) { const L = Lmax - k * 0.3, coat = d => [sheet(0.016, L - d, 0.02, D - 0.02), sheet(-0.016, L - d, 0.02, D - 0.02)];
+    add('neg', y, [[sheet(0, L, 0.012), tab(0.17)], COL.cu], [coat(0.05), COL.graphite]); LY.x.push(X0 + L); LY.y.push(y); y += 0.075;
+    add('sep', y, [sheet(0, L - 0.075, 0.008, D + 0.03), '#fbfcfd']); LY.y.push(y); y += 0.075;
+    add('pos', y, [[sheet(0, L - 0.15, 0.012), tab(-0.17)], COL.al], [coat(0.2), '#3b5bdb']); LY.y.push(y); y += 0.075;
+    if (k < 2) { add('sep', y, [sheet(0, L - 0.225, 0.008, D + 0.03), '#fbfcfd']); y += 0.075; } }
+  LY.top = y; }
 
 // ---------- B. 21700 圓柱電芯剖面（原點，只在比較外形那一步出現） ----------
 // 實際 Ø21 × 70 mm；比例 1 單位 ≈ 30 mm。外殼與捲繞極片切掉 1/4，可看到內部。
@@ -124,27 +108,34 @@ const nub = M(new THREE.CylinderGeometry(0.12, 0.12, 0.05, 32), COL.can); nub.po
 const capBot = M(new THREE.CylinderGeometry(RC, RC, 0.03, 48), COL.can); capBot.position.y = -HC / 2 - 0.015; cell.add(capBot);
 const tabP = M(box(0.04, 0.08, 0.01), COL.al); tabP.position.set(0.1, HC / 2 - 0.03, 0); cell.add(tabP);
 const tabN = M(box(0.04, 0.08, 0.01), COL.cu); tabN.position.set(-0.1, -HC / 2 + 0.03, 0); cell.add(tabN);
+// 抽得出來的極片：從剖口往左拉，看得到它是一條長帶（負極、隔離膜、正極、隔離膜）
+const strip = new THREE.Group(); cell.add(strip);
+const stripM = [[COL.graphite, 0], [COL.sep, 0.012], ['#3b5bdb', 0.024], [COL.sep, 0.036]].map(([c, dz], j) => { const m = M(G.block(1, HC - 0.16 - j * 0.02, 0.009, 0.004, 0.002).translate(-0.5, 0, 0), c); m.position.z = 0.315 - dz; strip.add(m); return m; });
+const unroll = d => stripM.forEach((m, j) => { m.scale.x = Math.max(0.02, 0.24 + d - j * 0.06); m.position.x = 0.02; });
 // 其他外形（第 8 步）：軟包（鋰聚合物）與方形
 const pouch = new THREE.Group(); pouch.position.set(1.15, -0.05, 0); pouch.visible = false; scene.add(pouch);
 addP(pouch, G.block(0.6, 0.96, 0.14, 0.05, 0.05), '#bcc5cf'); addP(pouch, [G.at(G.block(0.66, 0.1, 0.012, 0.02, 0.003), 0, 0.51, 0)], '#b9c1ca');
 for (const [x, c] of [[-0.15, COL.al], [0.15, COL.cu]]) addP(pouch, G.at(G.block(0.12, 0.17, 0.012, 0.01, 0.003), x, 0.62, 0), c);
+pouch.children.forEach((m, i) => { m.userData.col = ['#bcc5cf', '#b9c1ca', COL.al, COL.cu][i]; });
 const prism = new THREE.Group(); prism.position.set(2.15, -0.05, 0); prism.visible = false; scene.add(prism);
-addP(prism, G.block(0.62, 0.96, 0.26, 0.04, 0.02), '#b4bcc6'); addP(prism, G.at(G.block(0.6, 0.02, 0.24, 0.008, 0.004), 0, 0.488, 0), '#8f98a3');
-for (const [x, c] of [[-0.18, '#d6322a'], [0.18, '#24262a']]) addP(prism, G.at(G.alongY(G.merge(G.rod(0.075, 0, 0.02, 0.004), G.rod(0.045, 0.02, 0.07, 0.008))), x, 0.498, 0), c);
-addP(prism, G.at(flat(0.13, 0.07, 0.03, 0, 0.008), 0, 0.5, 0), '#dfe3e8');
+addP(prism, G.slab(G.rect(0.62, 0.26, 0.04), -0.48, 0.48, { b: 0.006, holes: [G.rect(0.58, 0.22, 0.03)] }).rotateX(-Math.PI / 2), '#b4bcc6'); addP(prism, G.at(flat(0.6, 0.24, 0.03, 0, 0.02), 0, -0.47, 0), '#b4bcc6', false);   // 鋁殼是空的，極片連著上蓋可以提起來
+const stack = new THREE.Group(); prism.add(stack); addP(stack, G.at(G.block(0.6, 0.02, 0.24, 0.008, 0.004), 0, 0.488, 0), '#8f98a3');
+for (const [i, c] of [COL.graphite, '#fbfcfd', '#3b5bdb', '#fbfcfd'].entries()) addP(stack, Array.from({ length: 5 }, (_, n) => G.at(G.block(0.54 - (i % 2 ? 0 : 0.02), 0.84 + (i % 2 ? 0.03 : 0), 0.009, 0.01, 0.002), 0, 0.03, -0.095 + (n * 4 + i) * 0.01)), c, i !== 1 && i !== 3);
+for (const [x, c] of [[-0.18, '#d6322a'], [0.18, '#24262a']]) addP(stack, G.at(G.alongY(G.merge(G.rod(0.075, 0, 0.02, 0.004), G.rod(0.045, 0.02, 0.07, 0.008))), x, 0.498, 0), c);
+addP(stack, G.at(flat(0.13, 0.07, 0.03, 0, 0.008), 0, 0.5, 0), '#dfe3e8');
 
 // ---------- C. 電極微觀（x = +4.2） ----------
 const MX = 4.2, micro = new THREE.Group(); micro.position.set(MX, 0, 0); scene.add(micro);
 const YH = 0.8, AN = [-1.0, -0.3], CA = [0.3, 1.0];
 const cu = M(box(0.06, 1.7, 0.6), COL.cu); cu.position.x = -1.07; micro.add(cu);
 const al = M(box(0.06, 1.7, 0.6), COL.al); al.position.x = 1.07; micro.add(al);
-const sep = new THREE.Mesh(box(0.1, 1.7, 0.6), toon(COL.sep, { transparent: true, opacity: 0.55 })); sep.add(new THREE.Mesh(sep.geometry, outlineMat)); micro.add(sep);
+const sep = new THREE.Mesh(box(0.1, 1.7, 0.6), toon(COL.sep, { transparent: true, opacity: 0.55 })); micro.add(sep);
 const elyte = new THREE.Mesh(box(2.08, 1.7, 0.58), new THREE.MeshBasicMaterial({ color: '#fff3bf', transparent: true, opacity: 0.22, depthWrite: false })); micro.add(elyte);
 const sei = M(box(0.025, 1.7, 0.6), '#a9a29a', false); sei.position.x = AN[1] + 0.03; micro.add(sei);
 // 外部電路：導線＋負載（馬達）或充電器
 const wirePts = [[-1.07, 0.85, 0], [-1.07, 1.3, 0], [-0.3, 1.3, 0], [0.3, 1.3, 0], [1.07, 1.3, 0], [1.07, 0.85, 0]].map(p => new THREE.Vector3(...p));
 const wireCurve = new THREE.CatmullRomCurve3(wirePts, false, 'catmullrom', 0.05);
-micro.add(M(new THREE.TubeGeometry(wireCurve, 80, 0.018, 8), '#2b2f36'));
+for (const s of [-1, 1]) micro.add(M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[1.07, 0.85, 0], [1.07, 1.3, 0], [0.5, 1.3, 0], [0.11, 1.3, 0]].map(p => new THREE.Vector3(p[0] * s, p[1], 0)), false, 'catmullrom', 0.05), 50, 0.018, 8), '#2b2f36'));   // 中間斷開，接在負載或充電器兩側
 const load = new THREE.Group(); load.position.set(0, 1.3, 0); micro.add(load);
 load.add(M(new THREE.CylinderGeometry(0.13, 0.13, 0.16, 24), '#59626e'));
 const loadProp = M(box(0.5, 0.012, 0.05), '#f6c445'); loadProp.position.y = 0.12; load.add(loadProp);
@@ -206,6 +197,12 @@ function launch(from, to) {
   spawnElectron(from === 'an' ? 1 : -1);   // 放電：電子由負極經外部電路到正極；充電反向
   return true;
 }
+
+// 直接搬鋰：把負極裡的數目調到 x
+function setSoc(x) { const n = Math.round(x * NION); clearElecs(); for (const o of ions) if (o.fly) { o.side = o.fly.to; o.site = o.fly.site; o.fly = null; o.m.position.copy((o.side === 'an' ? anSites : caSites)[o.site]); }
+  for (let g = 0; g < NION; g++) { const c = ions.filter(o => o.side === 'an').length; if (c === n) break; const to = c > n ? 'ca' : 'an', from = c > n ? 'an' : 'ca', S = to === 'an' ? anSites : caSites, Q = from === 'an' ? anSites : caSites, occ = occupied(to), near = (a, b) => Math.abs(a.x) - Math.abs(b.x);
+    const o = ions.filter(i => i.side === from).sort((a, b) => near(Q[a.site], Q[b.site]))[0], site = S.map((_, i) => i).filter(i => !occ.has(i)).sort((a, b) => near(S[a], S[b]))[0]; o.side = to; o.site = site; o.m.position.copy(S[site]); }
+  bs.soc = ions.filter(o => o.side === 'an').length / NION; }
 
 // ---------- HTML 標籤 ----------
 const labLayer = document.createElement('div'); labLayer.className = 'stage-labels'; stage.appendChild(labLayer);
@@ -337,14 +334,14 @@ const STEPS = [
 
 // ---------- 鏡頭 ----------
 const SHOT = [
-  { t: [PX + 0.42, 0, 0], d: [0.45, 0.42, 0.8], r: 1.32 },
+  { t: [PX + 0.36, 0, 0.1], d: [0.45, 0.42, 0.8], r: 1.42 },
   { t: [LX - 0.05, 0.02, 0], d: [0.62, 0.62, 0.72], r: 0.98 },
   { t: [MX, 0.3, 0], d: [0, 0.06, 1], r: 1.75 },
   { t: [MX, 0.3, 0], d: [0, 0.06, 1], r: 1.75 },
   { t: [MX, 0.3, 0], d: [0, 0.06, 1], r: 1.75 },
-  { t: [PX + 0.42, 0, 0], d: [0.45, 0.42, 0.8], r: 1.32 },
+  { t: [PX + 0.36, 0, 0.1], d: [0.45, 0.42, 0.8], r: 1.42 },
   { t: [MX, 0.3, 0], d: [0, 0.06, 1], r: 1.75 },
-  { t: [1.1, 0, 0], d: [0.15, 0.35, 0.92], r: 1.65 },
+  { t: [0.85, 0.12, 0], d: [0.15, 0.35, 0.92], r: 1.95 },
 ];
 let tween = null;
 function goShot(instant) {
@@ -355,8 +352,8 @@ function goShot(instant) {
 }
 controls.addEventListener('start', () => { tween = null; });
 const LABELS = [
-  () => [['六片電芯（串聯）', [PX + 0.3, 0.26, 0]], ['外皮（剪開）', [PX - 0.4, 0.26, 0]], ['極耳', [PX + 0.77, -0.24, 0.12]], ['平衡線', [PX + 1.2, 0.2, 0.32]], ['主電源線', [PX + 1.05, -0.2, -0.05]], ['XT60 插頭', [PX + 1.46, 0.13, -0.18]]],
-  () => { const X = k => LX + LY.x[k]; return [['負極（銅箔＋石墨）', [X(0) - 0.02, LY.y[0], 0.33]], ['隔離膜', [X(1) - 0.09, LY.y[4], 0.34]], ['正極（鋁箔＋氧化物）', [X(2) - 0.18, LY.y[8] + 0.06, 0.1]], ['銅極耳', [LX - 0.74, -0.2, 0.2]], ['鋁極耳', [LX - 0.74, 0.02, -0.17]], ['鋁箔袋', [X(0) + 0.06, -0.33, 0.3]]]; },
+  () => [['六片電芯（串聯）', [PX + 0.3, 0.26, 0]], ['外皮（剪開）', [PX - 0.4, 0.26, 0]], ['極耳', [PX + 0.7, 0.3, -0.16]], ['平衡線', [PX + 1.2, 0.2, 0.32]], ['主電源線', [PX + 1.05, -0.2, -0.05]], ['XT60 插頭', [PX + 1.46, 0.13, -0.18]]],
+  () => { const X = k => LX + LY.x[k]; return [['負極（銅箔＋石墨）', [X(0) - 0.02, LY.y[0] * HD.H.sp, 0.33]], ['隔離膜', [X(1) - 0.09, LY.y[4] * HD.H.sp, 0.34 + HD.H.sep]], ['正極（鋁箔＋氧化物）', [X(2) - 0.18, LY.y[8] * HD.H.sp + 0.06, 0.1]], ['銅極耳', [LX - 0.74, -0.2, 0.2]], ['鋁極耳', [LX - 0.74, 0.02, -0.17]], ['鋁箔袋', [X(0) + 0.06, -0.33, 0.3]]]; },
   () => microLabels(), () => microLabels(), () => microLabels(),
   () => [['每一片都有內阻', [PX + 0.3, 0.26, 0]]],
   () => microLabels(),
@@ -365,7 +362,7 @@ const LABELS = [
 function microLabels() {
   const ch = CHEM[bs.chem], P = (x, y) => [MX + x, y, 0.32];
   return [['負極 ' + (ch.an === 'spinel' ? '鈦酸鋰' : '石墨'), P(-0.65, -0.95)], ['隔離膜', P(0, -0.95)], ['正極 ' + ch.f.replace('（負極）', '').split(' ')[0], P(0.65, -0.95)],
-    ['銅箔', P(-1.07, 0.98)], ['鋁箔', P(1.07, 0.98)], [bs.mode === 'dis' ? '負載（馬達）' : '充電器', P(0, 1.55)],
+    ['銅箔', P(-1.3, 0.66)], ['鋁箔', P(1.3, 0.66)], [bs.mode === 'dis' ? '負載（馬達）' : '充電器', P(0, 1.55)],
     [bs.mode === 'dis' ? 'e⁻ →' : '← e⁻', P(-0.6, 1.45), 'acc'], [bs.mode === 'dis' ? 'Li⁺ →' : '← Li⁺', P(0, 0.88), 'v']];
 }
 
@@ -380,12 +377,13 @@ function render() {
   const rf = q('b-refill'); if (rf) rf.addEventListener('click', () => { bs.soc = 1; bs.mode = 'dis'; placeIons(); clearElecs(); update(); });
   bindTerms(); info.scrollTop = 0; update();
 }
+function resync() { for (const [id, key] of [['b-C', 'C'], ['b-C2', 'C'], ['b-Cch', 'Cch'], ['b-I', 'I']]) { const e = q(id); if (e) e.value = bs[key]; } const e = q('b-chem'); if (e) e.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === bs.chem)); update(); }
 function clearElecs() { elecs.forEach(e => micro.remove(e.m)); elecs.length = 0; }
 function go(k) {
   bs.step = Math.max(0, Math.min(STEPS.length - 1, k)); const S = STEPS[bs.step];
   if (S.mode) { bs.mode = S.mode; if (S.mode === 'ch' && bs.soc > 0.6) { bs.soc = 0.15; placeIons(); clearElecs(); } if (S.mode === 'dis' && bs.soc < 0.3) { bs.soc = 1; placeIons(); clearElecs(); } }
   if (bs.step === 5) { const o = packOps(); if (o.Ih) bs.I = Math.round(o.Ih); }
-  render(); goShot();
+  render(); if (HD) HD.reset(); { const s = SHOT[bs.step]; lamp.fit(s.t, s.r); } goShot();
 }
 
 function update() {
@@ -440,6 +438,10 @@ function update() {
 
 // ---------- 每格動畫 ----------
 let spawnAcc = 0, uiT = 0;
+const sepHot = u => { tint(sep.material, new THREE.Color(COL.sep).lerp(new THREE.Color('#ff2a00'), u)); };
+const HD = batteryHand({ renderer, scene, camera, active, reduce: reduceMotion, kit, bs, CELL, resync, volts: open => { const o = ocvOf(bs.chem, bs.soc), Q = PB.mah / 1000; return open ? o : bs.mode === 'dis' ? o - bs.C * Q * CELL.R : Math.min(CHEM[bs.chem].ocv[10], o + bs.Cch * Q * CELL.Rch); },
+  nextChem: () => { const K = Object.keys(CHEM); bs.chem = K[(K.indexOf(bs.chem) + 1) % K.length]; rebuild(); resync(); },
+  W: { PX, XE, yOf, pack, skin: skins, cells, leads, layers, LAY, LX, LY, MX, micro, load, charger, electrodes: () => [anG, caG], setSoc, sepHot, cell, pouch, prism, strip, stack, unroll } });
 function tick(dt) {
   const S = STEPS[bs.step], slow = reduceMotion ? 0.3 : 1;
   const showMicro = !!S.micro;
@@ -448,18 +450,19 @@ function tick(dt) {
   // 只畫目前看的那一組（鏡頭移動中則全部顯示），減少繪製量
   const st = bs.step, all = !!tween;
   pack.visible = all || st === 0 || st === 5; layers.visible = all || st === 1; cell.visible = all || st === 7; micro.visible = all || showMicro;
-  if (load.visible && !bs.paused && showMicro) loadProp.rotation.y += dt * 4 * bs.C * slow;
+  const halt = bs.paused || HD.H.stop;   // 斷路或短路：電子和離子都停
+  if (load.visible && !halt && showMicro) loadProp.rotation.y += dt * 4 * bs.C * slow;
   // 鋰離子遷移：速率 ∝ 電流
-  if (showMicro && !bs.paused) {
+  if (showMicro && !halt) {
     const rate = (bs.mode === 'dis' ? bs.C : bs.Cch) * 0.9 * slow;
     spawnAcc += dt * rate;
     while (spawnAcc > 1) { spawnAcc -= 1; launch(bs.mode === 'dis' ? 'an' : 'ca', bs.mode === 'dis' ? 'ca' : 'an'); }
   }
-  ions.forEach(o => { if (!o.fly) return; o.fly.t += dt * 0.55 * slow * (bs.paused ? 0 : 1);
+  ions.forEach(o => { if (!o.fly) return; o.fly.t += dt * 0.55 * slow * (halt ? 0 : 1);
     const t = Math.min(1, o.fly.t), x = o.fly.curve.getPointAt(t); o.m.position.copy(x);
     if (Math.abs(x.x) < 0.06) o.m.position.y += Math.sin(o.fly.t * 30) * 0.004;   // 穿過隔離膜孔隙
     if (t >= 1) { o.side = o.fly.to; o.site = o.fly.site; o.m.position.copy((o.side === 'an' ? anSites : caSites)[o.site]); o.fly = null; } });
-  for (let i = elecs.length - 1; i >= 0; i--) { const e = elecs[i]; if (!bs.paused) e.t += e.dir * dt * 0.7 * slow;
+  for (let i = elecs.length - 1; i >= 0; i--) { const e = elecs[i]; if (!halt) e.t += e.dir * dt * 0.7 * slow;
     if (e.t > 1 || e.t < 0) { micro.remove(e.m); elecs.splice(i, 1); continue; } e.m.position.copy(wireCurve.getPointAt(e.t)); }
   const nA = ions.filter(o => o.side === 'an' && !o.fly).length + ions.filter(o => o.fly && o.fly.to === 'an').length * 0.5 + ions.filter(o => o.fly && o.fly.to === 'ca').length * 0.5;
   bs.soc = nA / NION;
@@ -475,7 +478,7 @@ function tick(dt) {
 const tools = document.createElement('div'); tools.className = 'stage-tools mtools';
 const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'tool-btn'; rb.textContent = '重設視角';
 rb.addEventListener('click', () => goShot()); tools.appendChild(rb); stage.appendChild(tools);
-function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); outlineMat.uniforms.res.value.set(w, h); }
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); outlineMat.uniforms.res.value.set(w, h); outlineMat.uniforms.px.value = w < 620 ? 0.5 : 0.8; }
 new ResizeObserver(() => { resize(); }).observe(stage); resize();
 function takeLink() {
   if (!active() || !window.LINK) return;
@@ -484,13 +487,14 @@ function takeLink() {
 }
 addEventListener('hashchange', () => setTimeout(takeLink, 0));
 rebuild(); render(); goShot(true); takeLink();
+window.BATTERY_LAB = { bs, HD, renderer };   // 測試用
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
   if (document.hidden || !active()) return;
   const dark = document.documentElement.dataset.mode === 'dark';
   renderer.setClearColor(dark ? 0x161b22 : 0xffffff, 1);
-  tick(dt);
+  tick(dt); HD.tick(dt);
   if (tween) { tween.k = Math.min(1, tween.k + dt / 0.9); const e = 1 - Math.pow(1 - tween.k, 3);
     camera.position.lerpVectors(tween.p0, tween.p, e); controls.target.lerpVectors(tween.t0, tween.t, e); if (tween.k >= 1) tween = null; }
   controls.update(); renderer.render(scene, camera); drawLabels(LABELS[bs.step]());

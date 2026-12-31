@@ -1,8 +1,8 @@
 // 原理圖鑑｜Corolla Cross 電動助力轉向：方向盤、柱式馬達與蝸桿、萬向接頭、齒條。沒有任何油壓零件。馬達裝在轉向柱上是推測
 import * as THREE from 'three';
-import { C, PG, TAU, V, bellows, box, clamp, cube, fine, hex, limb, lx, ly, lz, merge } from './cross-geo.js?v=1460';
-import { F } from './cross-rig.js?v=1460';
-import { grp } from './cross-susp.js?v=1460';
+import { C, PG, TAU, V, bellows, box, clamp, cube, fine, hex, limb, lx, ly, lz, merge } from './cross-geo.js?v=1470';
+import { F } from './cross-rig.js?v=1470';
+import { grp } from './cross-susp.js?v=1470';
 const UP = V(0, 1, 0), q = d => new THREE.Quaternion().setFromUnitVectors(UP, d.clone().normalize());
 export const COL = { w: V(9.7, 9.35, 3.75), u1: V(5.7, 7.5, 3.75), u2: V(3.25, 4.25, 2.85), pin: V(2.4, 3.2, 2.35) };
 const fork = (r, up) => merge([-1, 1].map(s => box(r * 0.8, r * 1.7, r * 0.42, 0, r * 0.75, s * r * 0.82, r * 0.3, 0.01)), ly([[0, r * 1.4], [r * 1.05, r * 1.4], [r * 0.8, r * 2.3], [0, r * 2.3]], 16, 0.01)).rotateY(up ? Math.PI / 2 : 0);

@@ -1,10 +1,10 @@
 // 原理圖鑑｜馬達頁的手：每一步直接抓 3D 零件。數值仍放在 motor-lab.js 的 dc／br／bl／sv／st，這裡只改它們並跟著動模型
 //   1 轉線圈  2 轉線圈、拉開碳刷  3 夾住轉軸  4 把外殼往上拔  5–7 撥外殼、按線圈、轉定子磁場  8–9 拉線圈換粗細、按住外殼  10 加電池  11 扳擺臂  12 撥轉子
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1470';
-import * as MG from './motor-geo.js?v=1470';
-import { plastic } from './drone-kit.js?v=1470';
-import { grabLab, proxy } from './grab-lab.js?v=1470';
+import * as PG from './part-geo.js?v=1480';
+import * as MG from './motor-geo.js?v=1480';
+import { plastic } from './drone-kit.js?v=1480';
+import { grabLab, proxy } from './grab-lab.js?v=1480';
 
 const V = (...p) => new THREE.Vector3(...p), O = V(0, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), X1 = V(1, 0, 0), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), TAU = Math.PI * 2;
 export function motorHand({ renderer, scene, camera, active, reduce, M, models, OR, RW, C, dc, br, bl, sv, st, PM, step, resync, XP, aim, ops }) {
@@ -46,7 +46,7 @@ export function motorHand({ renderer, scene, camera, active, reduce, M, models, 
   for (let i = 0; i < 6; i++) { const c = M(PG.slab(PG.rect(75 * S, 6 * S, 0.03), -17 * S, 17 * S, { b: 0.02, seg: 2 }), plastic('#ffbf47')); c.position.y = (i + 0.5) * 6.6 * S; cells.push(c); }
   const pack = new THREE.Group(), tray = M(PG.slab(PG.rect(80 * S, 3 * S, 0.02), -19 * S, 19 * S, { b: 0.012 }), '#4d5763'); tray.position.y = -1.6 * S; pack.add(tray, ...cells); pack.position.set(-1.45, -0.1, 0.95); rig.add(pack);
   { const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 14).translate(0, 0.5, 0), green), hd = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.11, 20).translate(0, 0.055, 0), green); lift = new THREE.Group(); lift.add(sh, hd); lift.sh = sh; lift.hd = hd; lift.position.y = 0.32; rig.add(lift); }
-  const loadProp = () => { if (prop === null) { prop = false; import('../drone/quad-model.js?v=1470').then(q => { prop = M(q.driveGeo().ccw.clone().scale(S, S, S), plastic('#4a515b')); prop.position.y = 0.19; B.rotor.add(prop); prop.visible = step() === 9; }); } };
+  const loadProp = () => { if (prop === null) { prop = false; import('../drone/quad-model.js?v=1480').then(q => { prop = M(q.driveGeo().ccw.clone().scale(S, S, S), plastic('#4a515b')); prop.position.y = 0.19; B.rotor.add(prop); prop.visible = step() === 9; }); } };
   let c0 = 0; G.add({ on: on(9), kind: 'lin', objs: () => [tray, ...cells.filter(c => c.visible)], at: () => V(-1.45, -0.1 + bl.cells * 6.6 * S, 0.95), arrowAt: () => V(-1.45, 0.12 + bl.cells * 6.6 * S, 0.95), dir: () => Y, r: 0.15, start: () => { c0 = bl.cells; }, move: (d, s) => { bl.cells = clamp(Math.round(c0 + s / (6.6 * S)), 1, 6); all(); } });
   // 滿油門時槳轉得到多快：電壓的極限和「扭力 ∝ 轉速²」的交點
   const full = () => { const o = ops(), kt = 60 / (TAU * bl.kv), R = PM.R * (PM.kv / bl.kv) ** 2, U = bl.cells * 3.7; if (!o) return { k: 0, I: 0, R }; let a = 0, b = o.full.n; const v = n => (o.full.q * (n / o.full.n) ** 2 / kt) * R + n / bl.kv; if (v(b) > U) for (let i = 0; i < 24; i++) { const m = (a + b) / 2; v(m) > U ? b = m : a = m; } const n = b; return { k: n / o.full.n, I: o.full.q * (n / o.full.n) ** 2 / kt, R }; };

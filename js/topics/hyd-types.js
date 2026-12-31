@@ -1,7 +1,7 @@
 // 原理圖鑑｜液壓元件頁第 5 步（油缸型式與液壓馬達）；由 hydraulic-lab.js 載入。比例 30 mm／單位
 import * as THREE from 'three';
-import { C, TAU, clamp, ringG, rodG, springG } from './hyd-kit.js?v=1470';
-import { turned, tubeT, rodT, rbox, slab, holeP, hexTube, merge, placed, nutG } from './lab-parts.js?v=1470';
+import { C, TAU, clamp, ringG, rodG, springG } from './hyd-kit.js?v=1480';
+import { turned, tubeT, rodT, rbox, slab, holeP, hexTube, merge, placed, nutG } from './lab-parts.js?v=1480';
 
 const NAMES = { single: '單動', double: '雙動', tele: '伸縮', motor: '馬達' };
 const KN = 20, SPR = 0.9;                                    // 6：水平負載 20 kN、回位彈簧約 0.9 kN（教學模型）
@@ -19,10 +19,26 @@ export function TYPES(u) {
 }
 
 const BODY = u => ({
-  single: `<p>油從左邊進來，把活塞往右推，順便把彈簧壓緊。要收回來時，油口改接油箱，彈簧再把油擠出去，力氣很小。這叫<b>單動油缸</b>（single-acting cylinder），只要接一條油管。修車千斤頂和曳引機的舉升多半用這種，回程靠重物自己壓下來。</p>${u.box(u.ctl('hy-q6', '流量', 2, 16, 0.5))}${u.res([['hy-6a', '壓力'], ['hy-6b', '速度']])}<p>油缸最常壞的是油封。活塞上的油封磨掉，油會從縫裡溜到彈簧那一側，推不出力，重物也停不住。</p>`,
-  double: `<p>挖土機的手臂伸出去、收回來都要出力，所以油缸兩頭都開了油口，叫<b>雙動油缸</b>（double-acting cylinder）。把活塞桿調粗，再看下面的長條。桿子占掉右邊一部分面積，同樣的流量，收回來比較快，力卻比較小。</p>${u.box(u.ctl('hy-rod', '活塞桿直徑', 20, 45, 1) + u.ctl('hy-q6', '流量', 2, 16, 0.5))}${u.bars([['', '速度'], ['hy-v1', '伸出', u.BIG], ['hy-v2', '縮回', u.SMALL], ['', '150 bar 時的最大力'], ['hy-g1', '伸出', u.BIG], ['hy-g2', '縮回', u.SMALL]])}<p>桿子的出口有油封和刮塵環。桿子刮傷或生鏽，表面變粗，油就從那裡滲出來。活塞上的油封壞了，油會在油缸裡面從一側溜到另一側，外面看不到漏油，力氣卻變小了。</p>`,
-  tele: `<p>傾卸車的車斗要舉得很高，車底又放不下那麼長的油缸，只好一節套一節，叫<b>伸縮油缸</b>（telescopic cylinder）。最粗的那節先出來。流量從頭到尾沒變，後面的節比較細，所以伸得比較快，壓力也比較高。</p>${u.box(u.ctl('hy-w6', '重物', 500, 2000, 50) + u.ctl('hy-q6', '流量', 2, 16, 0.5))}${u.cv('hy-cvt', '壓力與伸出長度')}<p>每一節都多一圈油封，會漏的地方也就多。中間的節沾到泥沙，縮回去時會把油封刮壞。</p>`,
-  motor: `<p>反過來把油灌進齒輪泵，齒輪會被油推著轉，這時候它就成了<b>液壓馬達</b>（hydraulic motor）。流量調大，捲筒轉得快。重物加重，進出口的壓力差就跟著變大。絞盤、收割機和一些輪子的驅動都用得到。</p>${u.box(u.ctl('hy-tq', '重物', 20, 130, 5) + u.ctl('hy-q6', '流量', 2, 16, 0.5))}${u.res([['hy-6a', '壓力差'], ['hy-6b', '轉速']])}<p>齒輪和殼磨鬆以後，油從縫裡溜過去，不推齒輪。重物輕的時候還轉得動，一加重就慢下來，甚至停住。</p>`,
+  single: `${u.take('單動油缸只有一側進油，靠油推出去，回程靠彈簧或重物。')}
+    <p>油從左邊進來，把${u.pt('xpg', '活塞與活塞桿', '#f2b25a')}往右推，同時壓緊${u.pt('xspr', '回位彈簧', '#4dab8c')}。油口改接油箱時，彈簧把油擠出去。單動油缸（single-acting cylinder）只要一條油管，修車千斤頂和曳引機的舉升多半用這種。</p>
+    ${u.todo([{ do: '流量拉到 16 L/min', see: '伸出速度從 47 升到 94 mm/s，壓力仍是 74 bar。' }, { do: '等活塞桿縮回來', see: '壓力降到約 3 bar，只剩彈簧的力。' }])}${u.NOW}
+    ${u.box(u.ctl('hy-q6', '流量', 2, 16, 0.5))}${u.res([['hy-6a', '油壓'], ['hy-6b', '速度']])}
+    ${u.why('油封磨損會怎樣', `<p>活塞外圈的油封隔開兩側。磨損以後，高壓油從縫隙漏到彈簧那一側，推力變小，重物也停不住。油封是油缸最常更換的零件。</p>`)}`,
+  double: `${u.take('雙動油缸兩側都能進油，伸出和縮回都有力。')}
+    <p>兩端各有一個油口，一側進油，另一側就回油箱。${u.pt('xpg', '活塞桿', '#dde3ea')}占掉右側一部分面積，所以縮回時受力的面積比較小。挖土機的手臂用的就是雙動油缸（double-acting cylinder）。</p>
+    ${u.todo([{ do: '活塞桿直徑調到 45 mm', see: '縮回速度升到 108 mm/s，最大力降到 18.6 kN。伸出不受影響。' }, { do: '流量拉到 16 L/min', see: '兩個方向的速度都加倍，最大力不變。' }])}${u.NOW}
+    ${u.box(u.ctl('hy-rod', '活塞桿直徑', 20, 45, 1) + u.ctl('hy-q6', '流量', 2, 16, 0.5))}${u.bars([['', '速度'], ['hy-v1', '伸出', u.BIG], ['hy-v2', '縮回', u.SMALL], ['', '150 bar 時的最大力'], ['hy-g1', '伸出', u.BIG], ['hy-g2', '縮回', u.SMALL]])}
+    ${u.why('縮回為什麼比較快、比較沒力', `<p>速度等於流量除以面積，力等於壓力乘上面積。活塞桿那一側面積小，同樣的流量走得比較快，力就比較小。活塞的油封損壞時，油在內部從高壓側流到低壓側，外面看不到漏油，力量卻變小了。</p>`)}`,
+  tele: `${u.take('伸縮油缸把幾節套在一起，收起來短，伸出去長。')}
+    <p>${u.pt('xt0', '最粗的一節', '#f2b25a')}先伸出，接著是${u.pt('xt1', '中間一節', '#8fb1f5')}，最後是${u.pt('xt2', '最細的一節', '#dde3ea')}。傾卸車的車斗要舉得很高，車底放不下長油缸，就用伸縮油缸（telescopic cylinder）。</p>
+    ${u.todo([{ do: '把平台往上拖到頂', see: '換到較細的一節，壓力升高，速度變快。' }, { do: '重物加到 2,000 kg', see: '三節的壓力都升高，最細的一節約 142 bar。' }])}${u.NOW}
+    ${u.box(u.ctl('hy-w6', '重物', 500, 2000, 50) + u.ctl('hy-q6', '流量', 2, 16, 0.5))}${u.cv('hy-cvt', '壓力與伸出長度')}<div class="lab-key"><span><i style="--c:#e8590c"></i>油壓</span></div>
+    ${u.why('粗的一節為什麼先動', `<p>頂起同樣的重物，面積大的一節需要的壓力最低，油壓一到就先動。伸到底以後，壓力繼續升高，才推得動下一節。流量不變，較細的一節需要的油少，所以伸得比較快。節數多，油封也多，泥沙刮傷表面就會漏油。</p>`)}`,
+  motor: `${u.take('液壓馬達和齒輪泵構造相同，改用油推動齒輪，輸出轉動。')}
+    <p>高壓油從左邊進來，推動${u.pt('xmgear', '齒輪', '#f2b25a')}，輸出軸帶著${u.pt('xdrum', '捲筒', '#e8590c')}轉，拉起${u.pt('xwm', '重物', '#8b96a3')}。絞盤、收割機和一些車輪的驅動，會用到液壓馬達（hydraulic motor）。</p>
+    ${u.todo([{ do: '流量拉到 16 L/min', see: '轉速從 250 升到 500 rpm，壓力差不變。' }, { do: '重物加到 130 kg', see: '壓力差從 86 升到 139 bar，轉速不變。' }])}${u.NOW}
+    ${u.box(u.ctl('hy-tq', '重物', 20, 130, 5) + u.ctl('hy-q6', '流量', 2, 16, 0.5))}${u.res([['hy-6a', '進出口壓力差'], ['hy-6b', '轉速']])}
+    ${u.why('壓力差決定扭矩', `<p>每轉一圈用掉的油量固定，所以流量決定轉速。每一圈做的功等於壓力差乘上排量，所以壓力差決定扭矩。齒輪磨損以後，一部分油從縫隙流過去，沒有推動齒輪，重物一加重，轉速就下降，甚至停住。</p>`)}`,
 });
 
 export function makeTypes(X) {
@@ -82,10 +98,15 @@ export function makeTypes(X) {
     const Tq = s.tq * G * MO.r, p = Tq * TAU / (MO.D * 1e-6 * MO.eta) / 1e5, up = st.md > 0; PM.turn(st.phi); PM.tint(p, 1); F.a.set(p); F.b.set(1); dg.rotation.z = st.phi; const yw = -5.6 + st.h; wM.set(s.tq); wM.position.set(dr, yw - 1.12 * wM.scale.y, 0.42); rope.scale.y = dy - yw - 0.4; hook.position.set(dr, yw, 0.42);
     LM.w.set(`重物 <b>${fmt(s.tq)} kg</b>`); LM.a.set(`${up ? '進油' : '出油'} <b>${fmt(p)} bar</b>`); LM.b.set(up ? '回油箱' : '補油'); lab.put('hy-6a', `${fmt(p)} bar`); lab.put('hy-6b', `${fmt(s.q6 * 1000 / MO.D)} rpm`); return true; }
   const body = BODY({ ...X.ui, BIG: X.BIG, SMALL: X.SMALL }), hz = () => s.type === 'single' || s.type === 'double';
-  function fillBody() { const b = lab.q('hy-tb'); if (!b) return; b.innerHTML = body[s.type]; s.dir = 1; st.wait = 0; st.md = 1; GH.visible = hz(); GT.visible = s.type === 'tele'; GM.visible = s.type === 'motor'; const B = (id, f, show) => lab.bind(id, () => s[f], show, v => { s[f] = v; });
+  function fillBody() { const b = lab.q('hy-tb'); if (!b) return; b.innerHTML = body[s.type]; Object.assign(s, { q6: 8, rod: 35, w6: 1500, tq: 80 }); s.dir = 1; st.wait = 0; st.md = 1; GH.visible = hz(); GT.visible = s.type === 'tele'; GM.visible = s.type === 'motor'; const B = (id, f, show) => lab.bind(id, () => s[f], show, v => { s[f] = v; });
     B('hy-q6', 'q6', v => `${fmt(v, 1)} L/min`); B('hy-rod', 'rod', v => `${fmt(v)} mm`); B('hy-w6', 'w6', v => `${fmt(v)} kg`); B('hy-tq', 'tq', v => `${fmt(v)} kg`); X.floor(...({ tele: [0, 9, -6.1], motor: [0, 8, -5.72] }[s.type] || [-0.5, 13, -2.82])); }
   const hint = () => [s.type === 'tele' ? LT.g : s.type === 'motor' ? LM.g : LH.g];
-  return { g, ref: '150', note: () => `慢動作 1/${Math.round(1 / SLOW[s.type])}`, hints: hint, st,
+  const RL = bo => { const A1 = 28.27e-4, q = () => s.q6 / 60; return {
+    single: { ok: () => [s.q6 >= 15.5, s.dir < 0 && !st.dg], now: () => s.dir > 0 ? `伸出：油壓克服 20 kN 的負載和彈簧，速度 ${bo(`${fmt(q() / A1)} mm/s`)}。` : `縮回：${bo('彈簧')}把油推回油箱。` },
+    double: { ok: () => [s.rod >= 44, s.q6 >= 15.5], now: () => { const k = 1 - (s.rod / 60) ** 2; return `有桿側的面積是無桿側的 ${bo(`${fmt(k * 100)}%`)}，縮回速度是伸出的 ${fmt(1 / k, 1)} 倍。`; } },
+    tele: { ok: m => { if (st.e < TEL.st) m.lo = 1; return [m.lo && st.e > TEL.st * 2.05, s.w6 >= 1950]; }, now: () => { const i = stage(); return `第 ${i + 1} 節在動：油壓 ${bo(`${fmt(s.w6 * G / (SR[i] * 9e-4) / 1e5)} bar`)}，速度 ${fmt(s.q6 / 60 * 1000 / (SR[i] * 9) * 10)} mm/s。`; } },
+    motor: { ok: () => [s.q6 >= 15.5, s.tq >= 125], now: () => `扭矩 ${bo(`${fmt(s.tq * G * MO.r)} N·m`)}，轉速 ${fmt(s.q6 * 1000 / MO.D)} rpm。` } }; };
+  return { g, rules: RL, parts: { pg: () => [pg], spr: () => [spr], t0: () => [T[0]], t1: () => [T[1]], t2: () => [T[2]], mgear: () => PM.gear, drum: () => [dg], wm: () => [wM] }, ref: '150', note: () => `慢動作 1/${Math.round(1 / SLOW[s.type])}`, hints: hint, st,
     enter(cb) { lab.bindSeg('hy-ty', () => s.type, v => { s.type = v; fillBody(); X.hints(hint()); lab.frame(); cb(); }); fillBody(); },
     shot: () => s.type === 'tele' ? { c: [-0.2, 0.6, 0], w: 9, h: 15.8, dir: [0.16, 0.14, 1] } : s.type === 'motor' ? { c: [0, -0.9, 0], w: 10.4, h: 11, dir: [0.16, 0.12, 1] } : { c: [2.0, 0.35, 0], w: 14.6, h: 7.4, dir: [0.12, 0.16, 1] },
     tick: d => s.type === 'tele' ? tickT(d) : s.type === 'motor' ? tickM(d) : tickH(d) };

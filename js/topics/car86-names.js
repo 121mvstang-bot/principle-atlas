@@ -17,7 +17,8 @@ export const GROUPS = {
   'susp.front': ['susp', '前懸吊', 'MacPherson Strut', '麥花臣支柱、下臂和防傾桿。'], 'susp.rear': ['susp', '後懸吊', 'Four-Link Live Axle', '四支連桿拉前後，一支橫拉桿管左右，彈簧撐著車身。'], 'steer.col': ['steer', '轉向柱', 'Steering Column', '從方向盤往前下方伸到齒條。'], 'steer.rack': ['steer', '齒條轉向機', 'Steering Rack', '小齒輪推齒條，拉桿再扳動前輪（推測）。'],
   'brake.front': ['brake', '前煞車', 'Front Brakes', '碟盤和卡鉗，前面出的力比較多。'], 'brake.rear': ['brake', '後煞車', 'Rear Brakes', '後面也是碟煞，手煞車拉的是這兩個。'], 'brake.master': ['brake', '踏板與主缸', 'Pedals & Master Cylinder', '右腳踩的力在這裡變成油壓。'], 'brake.lines': ['brake', '煞車油管', 'Brake Lines', '從主缸分到四個車輪。'],
   'wheel.fl': ['wheel', '左前輪', 'Front Left Wheel', '管轉向，也出大部分煞車力。'], 'wheel.fr': ['wheel', '右前輪', 'Front Right Wheel', '管轉向，也出大部分煞車力。'], 'wheel.rl': ['wheel', '左後輪', 'Rear Left Wheel', '後輪負責往前推。'], 'wheel.rr': ['wheel', '右後輪', 'Rear Right Wheel', '後輪負責往前推。'],
-  chk: ['body', '檢查點', 'Check Points', '五油三水要看的地方。'], 'body.frame': ['body', '骨架', 'Body Structure', '大樑、門檻和避震器座。示意的通用結構，實車是整片鋼板焊成的車殼。'], 'body.shell': ['body', '車殼', 'Body Shell', '車門、引擎蓋和尾門都可以打開。'],
+  chk: ['body', '檢查點', 'Check Points', '五油三水要看的地方。'], 'body.frame': ['body', '骨架', 'Body Structure', '大樑、門檻和避震器座。示意的通用結構，實車是整片鋼板焊成的車殼。'], 'body.pan': ['body', '地板與中央通道', 'Floor Pan & Tunnel', '壓出凹凸的鋼板，中間的通道讓變速箱和傳動軸通過。'], 'body.fire': ['body', '防火牆', 'Firewall', '隔開引擎室和車室的鋼板，踏板和煞車主缸都鎖在上面。'],
+  'body.shell': ['body', '車殼', 'Body Shell', '車門、引擎蓋和尾門都可以打開。'],
 };
 export const ANCHOR = { 'rad.in': [-4.85, 6.0, -1.9], 'rad.out': [-4.85, 3.2, 1.9], 'eng.top': [0.2, 7.3, 0] };
 export const newState = () => ({ k: 0, sec: '1.1', t: 0, on: true, thr: 0, brake: 0, clutch: 1, gear: 1, v: 0, steer: 0, rpm: { e: 0, in: 0, prop: 0, rl: 0, rr: 0, fl: 0, fr: 0 }, ang: { e: 0, in: 0, main: 0, prop: 0, ring: 0, fl: 0, fr: 0, rl: 0, rr: 0 }, susp: { fl: 0, fr: 0, rl: 0, rr: 0 }, lat: 0, park: 0, hyd: 0, lv: { oil: 0.8, cool: 0.75, brake: 0.8 }, flags: {} });

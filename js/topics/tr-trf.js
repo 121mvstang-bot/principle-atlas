@@ -3,7 +3,7 @@
 // 3D 加件（第一次進來才建立）：土槽、配重塊與灌水剖示、輪距示意（半透明輪胎＋作物行）、尺寸標註；6.2 的斜坡模型在 tr-slope.js。常駐細節：後輪與前輪的氣嘴。
 // host：tractor-lab.js 提供（見 TY = createTyreLab(...)）
 import * as THREE from 'three';
-import { createSlope, tipAngle, upN } from './tr-slope.js?v=1470';
+import { createSlope, tipAngle, upN } from './tr-slope.js?v=1480';
 
 const TAU = Math.PI * 2, D2R = Math.PI / 180;
 // 實車輪胎（典型值）：12.4-28（舊稱 11-28）外徑約 1,245 mm、胎寬 315 mm；6.00-16 外徑約 735 mm、胎寬 170 mm（Firestone／Titan 農用胎規格表的典型值，各廠略不同）
@@ -210,7 +210,10 @@ export function createTyreLab(host) {
       const sz = b.getSize(new THREE.Vector3()), Rf = sz.y / 2;
       // 前輪輪圈半徑：約外徑的 0.62（6.00-16：輪圈 16 吋 ÷ 外徑約 29 吋，估計值）；氣嘴在輪盤外側（樞軸區域座標 z 的外側）
       const zf = (f.left ? -1 : 1) * (sz.z / 2 - 0.12);
-      valve(f.spin, Rf * 0.56, zf, 0.6, 1.0, f.left ? -1 : 1);
+      { // 12/31：原本用整個輪子的寬度估位置，氣嘴浮在輪盤外面 0.25。改成對輪盤打一條射線，氣嘴底部插進輪盤
+        const sg = f.left ? -1 : 1, r = Rf * 0.56, o = f.spin.localToWorld(new THREE.Vector3(r * Math.cos(1), r * Math.sin(1), sg * 3)), d = f.spin.localToWorld(new THREE.Vector3(r * Math.cos(1), r * Math.sin(1), 0)).sub(o).normalize(), rc = new THREE.Raycaster(o, d, 0, 6), hits = [];
+        for (const m of ms) THREE.Mesh.prototype.raycast.call(m, rc, hits); hits.sort((a, b) => a.distance - b.distance);
+        valve(f.spin, r, hits.length ? f.spin.worldToLocal(hits[0].point.clone()).z - 0.0 : zf, 0.45, 1.0, sg); }
     }
     // ---- 輪距示意：兩個半透明輪胎（調整後的位置）＋作物行 ----
     const ghostM = new THREE.MeshBasicMaterial({ color: 0x2f6fde, transparent: true, opacity: 0.22, depthWrite: false });

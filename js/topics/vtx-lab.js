@@ -2,12 +2,12 @@
 // 3D 全部程序化建模（toon＋描邊），與其他原理頁同風格；場景不依比例，距離以平方根壓縮顯示。
 // 規格數字來源見頁尾；無官方數字者標「估計值」或「推測」。
 import * as THREE from 'three';
-import { droneKit } from './drone-kit.js?v=1470';
-import { realQuad, liteQuad, pilot as makePilot, turf, farSkip, lat as lathe, SPIN } from './drone-scene.js?v=1470';
+import { droneKit } from './drone-kit.js?v=1480';
+import { realQuad, liteQuad, pilot as makePilot, turf, farSkip, lat as lathe, SPIN } from './drone-scene.js?v=1480';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1470';
-import { droneGrab, proxy } from './drone-grab.js?v=1470';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1470';
+import { limitZoom } from './zoom-limit.js?v=1480';
+import { droneGrab, proxy } from './drone-grab.js?v=1480';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1480';
 
 const $ = id => document.getElementById(id);
 // 本頁小畫面版面（只用在 #vtx）

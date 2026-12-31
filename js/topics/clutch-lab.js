@@ -3,12 +3,13 @@
 // 顏色：橘 = 跟引擎轉、藍 = 跟變速箱轉、灰紫 = 不轉的分離機構、綠 = 彈簧。軸沿 x，引擎在左。
 // 3–5 步用曳引機頁的 CAD 零件（tr-cad.js），尺寸與計算方式和曳引機 3.1（tr-trb-steps.js）相同；其餘由本檔程序建立。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, seg, gloss } from './lab-kit.js?v=1470';
-import { contactShadow } from './mach-light.js?v=1470';
-import { GEAR_I, CLP, clampK, LEVER } from './tr-trb.js?v=1470';
-import { BEVEL, FINAL } from './tractor-drive.js?v=1470';
-import { loadDrivetrain } from './tr-cad.js?v=1470';
-import * as G from './part-geo.js?v=1470';
+import { createLab, firstVisit, plot, fmt, ctl, box, seg, gloss } from './lab-kit.js?v=1480';
+import { take, pt as P, todo, why } from './explain.js?v=1480';
+import { contactShadow } from './mach-light.js?v=1480';
+import { GEAR_I, CLP, clampK, LEVER } from './tr-trb.js?v=1480';
+import { BEVEL, FINAL } from './tractor-drive.js?v=1480';
+import { loadDrivetrain } from './tr-cad.js?v=1480';
+import * as G from './part-geo.js?v=1480';
 
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 const C = { eng: '#f2a33a', eng2: '#f6bf73', out: '#5b8def', out2: '#8fb1f5', spr: '#4dab8c', rel: '#9a8fd0', steel: '#c9d1da', dark: '#8b96a3', lin: '#5a5f68', force: '#e8590c', oil: '#e9b949', pto: '#3f9d7c', cast: '#59616c', rub: '#3a3f47', brass: '#c79a3c', mot: '#6f8a96', st2: '#aab4bf', st3: '#dfe4ea' };
@@ -16,7 +17,7 @@ const C = { eng: '#f2a33a', eng2: '#f6bf73', out: '#5b8def', out2: '#8fb1f5', sp
 const CL = { mu: 0.3, F: 3500, n: 2, rm: 0.10 }, PED = { travel: 140, ratio: 25, kSpr: 360, ret: 20 };
 const ENG = { Tmax: 108, nT: 1500, rated: 2200, kW: 22.4, idle: 750 }, Trated = ENG.kW * 1000 / (ENG.rated * TAU / 60), Tfull = n => ENG.Tmax - (ENG.Tmax - Trated) * ((n - ENG.nT) / (ENG.rated - ENG.nT)) ** 2;
 const VEH = { m: 1420, crr: 0.04, r: 0.66, eta: 0.85 }, LA = { Je: 1.2, droop: 150 };
-const s = { F: 0, TL: 40, n: 1, rm: 100, F2: 1500, parts: 1, sel: 0, ex: 0, cut: '1', ped: 0, F4: CL.F, rel: 1.2, gear: '3', n0: 1500, pull: 0, t: 0, type: 'coil', p6: 0, wear: 0, bar: 8, play: true };
+const s = { F: 0, TL: 40, n: 1, rm: 100, F2: 1600, parts: 1, sel: 0, ex: 0, cut: '1', ped: 0, F4: CL.F, rel: 1.2, gear: '3', n0: 1500, pull: 0, t: 0, type: 'coil', p6: 0, wear: 0, bar: 8, play: true };
 
 const A = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
 const SRC = {
@@ -45,52 +46,69 @@ const PARTS = [
 ];
 const TYPES = { coil: '螺旋彈簧', dia: '膜片彈簧', dual: '兩段式', wet: '濕式多片' };
 
+const E = C.eng2, O = '#5b8def', R = '#9a8fd0', S = '#4dab8c';   // 內文零件名稱的底線：和 3D 同色
 const STEPS = [
-  { s: '壓緊', t: '用摩擦連接兩根軸', prob: '引擎發動以後不能停，可是等紅燈、換檔的時候，車輪得先跟它分開，這件事歸離合器（clutch）管。拿兩片圓盤面對面，左邊的在轉，右邊的停著，推桿把它們壓在一起，右盤就被<a href="#friction" data-goto="friction:0">摩擦</a>力帶起來。', src: [SRC.nptel, SRC.mu],
-    html: () => `<p class="lead">先輕輕推看看。右盤跟不上，兩片互相磨，這叫<b>打滑</b>（slip），磨出來的熱見<a href="#friction" data-goto="friction:5">摩擦生熱</a>。再推緊一點，兩條轉速線碰在一起，之後兩片就像鎖死了一樣。</p>
+  { s: '壓緊', t: '用摩擦連接兩根軸', src: [SRC.nptel, SRC.mu],
+    html: () => `${take('離合器把兩片圓盤壓在一起，用摩擦力傳扭矩。壓得越緊，能傳的扭矩越大。')}
+      <p>${P('in1', '左盤', E)}接引擎，一直在轉。${P('out1', '右盤', O)}接車輪，一開始是停的。${P('push', '推桿', R)}往左推，兩片壓緊，右盤就被<a href="#friction" data-goto="friction:0">摩擦力</a>帶著轉。</p>
+      ${todo([{ do: '把推桿推到壓緊力約 1,800 N', see: '右盤加速，最後和左盤一樣快，兩條轉速線重合。' }, { do: '把負載扭矩調到 90 N·m', see: '右盤又慢下來。兩盤轉速不同，叫做打滑（slip），摩擦面會發熱變紅。' }, { do: '再推緊，直到不打滑', see: '要超過 3,000 N。能傳的扭矩和壓緊力成正比。' }])}
+      <p id="cl-say" class="ex-now" aria-live="polite"></p>
       ${box(ctl('cl-f', '壓緊力', 0, 3500, 50) + ctl('cl-tl', '負載扭矩', 10, 90, 1))}
       ${cv('cl-cv1', '左右兩盤的轉速隨時間變化')}${key([['#e8890c', '左盤（引擎側）'], ['#3b6fd6', '右盤（負載側）']])}
-      <p id="cl-say"></p>`,
+      ${why('什麼時候會打滑', `<p>摩擦力有上限，等於摩擦係數乘壓緊力。再乘上半徑，就是這組圓盤<b>可傳扭矩</b>的上限。負載在上限以內，兩盤同速。負載超過上限，右盤跟不上，引擎多做的功就在摩擦面變成<a href="#friction" data-goto="friction:5">熱</a>。</p>`)}`,
     adv: { has: '進階：公式、符號表', html: () => `<div class="fx"><span class="main">T = μ · F · r<sub>m</sub></span></div>${gloss([['T', '可傳扭矩（torque capacity，N·m）：打滑前能傳的最大扭矩。'], ['μ', '摩擦係數（friction coefficient）：乾式來令片約 0.3。'], ['F', '壓緊力（clamp force，N）。'], ['r<sub>m</sub>', '平均半徑（mean radius，m）：摩擦力集中作用的半徑，本頁 0.10 m。']])}<p class="small">摩擦片的內外徑相差不大時，用平均半徑算和積分結果只差約 2%。打滑時的發熱功率 = 可傳扭矩 × 兩盤的角速度差。</p>` } },
-  { s: '加大', t: '摩擦面數與半徑', prob: '這台引擎最大扭矩 108 N·m，照剛才那樣一個面去壓，傳不動。與其壓得更大力，不如多疊幾片。壓緊的力會從第一片一路傳到最後一片，每個接觸面都吃到同樣的力，兩個面就能傳兩倍的扭矩。', src: [SRC.nptel, SRC.mu],
-    html: () => `<p class="lead">3D 裡橘色片卡在外筒的槽裡，跟著引擎；藍色片套在軸上，跟著變速箱。另一個辦法是把圓盤做大，同樣的摩擦力就有更長的<a href="#torque" data-goto="torque:0">力臂</a>，只是殼子要裝得下。</p>
+  { s: '加大', t: '摩擦面數與半徑', src: [SRC.nptel, SRC.mu],
+    html: () => `${take('不想把彈簧做得更硬，可以增加摩擦面數，或把圓盤做大。')}
+      <p>這台引擎的最大扭矩是 108 N·m，壓緊力 1,600 N 時，一個摩擦面只能傳 48 N·m。${P('in2', '主動片', E)}卡在外筒的槽裡，跟著引擎轉。${P('out2', '從動片', O)}用花鍵套在軸上，跟著變速箱轉。兩種片子交錯疊起來，每一個接觸面都是一個摩擦面。</p>
+      ${todo([{ do: '壓緊力不動，摩擦面數改成 4', see: '可傳扭矩變成 4 倍，超過 108 N·m，不再打滑。' }, { do: '改成 2 面，再把 3D 上方的橘球往外拉', see: '半徑加大到 12 cm，2 面就夠了。' }])}
+      <p id="cl-say" class="ex-now" aria-live="polite"></p>
       ${box(seg('cl-n', '摩擦面數', [['1', '1'], ['2', '2'], ['4', '4'], ['6', '6']]) + ctl('cl-r', '平均半徑', 60, 120, 1) + ctl('cl-f2', '壓緊力', 500, 3500, 50))}
       ${cmp(['cl-c', '可傳扭矩', '#e8590c'], ['cl-d', '引擎扭矩', '#868e96'])}
-      <p id="cl-say"></p>`,
+      ${why('壓緊力可以重複使用', `<p>片子只能沿軸向滑動，所以同一個壓緊力會從第一片一路傳到最後一片，每個面都受到一樣大的力，摩擦力就能一面一面加起來。半徑的作用是加長<a href="#torque" data-goto="torque:0">力臂</a>：同樣的摩擦力，離軸心遠，扭矩就大。限制是外殼的空間。</p>`)}`,
     adv: { has: '進階：公式、單片為什麼是兩面', html: () => `<div class="fx"><span class="main">T = n · μ · F · r<sub>m</sub></span></div>${gloss([['n', '摩擦面數（number of friction surfaces）：互相滑動的接觸面數，不是片數。']])}<p class="small">汽車與曳引機的「單片」離合器只有一片摩擦片，但前後兩面都摩擦，所以 n = 2。面積不在公式裡：面積影響的是壓力、磨耗與散熱，不直接影響扭矩。</p>` } },
-  { s: '構造', t: '乾式單片離合器', prob: '實際的離合器沒有另外做一片主動盤，飛輪背面磨平，直接拿來當第一個摩擦面。橘色的零件跟引擎轉，藍色跟變速箱轉，紫色不轉。', src: [SRC.eng, SRC.own],
-    html: () => `<p class="lead">按下面的按鈕，從飛輪開始往後裝。裝到壓緊彈簧時停一下，看摩擦片怎麼被夾在飛輪和壓板中間。</p>
+  { s: '構造', t: '乾式單片離合器', src: [SRC.eng, SRC.own],
+    html: () => `${take('摩擦片被夾在飛輪和壓板中間，前後兩面都摩擦，所以一片就有兩個摩擦面。')}
+      <p>顏色代表它跟著誰轉：${P('p0,p2,p4', '橘色', E)}跟引擎，${P('p1', '藍色', O)}跟變速箱，${P('p5,p6,p7', '紫色', R)}負責分離，${P('p3', '綠色', S)}是壓緊用的彈簧。</p>
+      ${todo([{ do: '照順序按 1 到 8，把離合器裝起來', see: '每裝一件，下面會說明它的功用。' }, { do: '把「沿軸拆開」拉到底', see: '八個零件排成一列，夾住摩擦片的是第 1 和第 3 件。' }])}
       <div class="cl-parts" id="cl-parts">${PARTS.map((p, i) => `<button type="button" data-p="${i}"><span>${i + 1}</span>${p[0]}</button>`).join('')}</div>
       <p class="cl-desc" id="cl-desc"></p>
-      ${box(ctl('cl-ex', '沿軸拆開', 0, 1, 0.01) + seg('cl-cut', '外觀', [['1', '剖開四分之一'], ['0', '完整']]))}`,
+      ${box(ctl('cl-ex', '沿軸拆開', 0, 1, 0.01) + seg('cl-cut', '外觀', [['1', '剖開四分之一'], ['0', '完整']]))}
+      ${why('平常是接合的', `<p>壓緊彈簧頂著離合器蓋，把壓板往飛輪推，所以不踩踏板時離合器一直接合。踩踏板是把壓板拉開，力氣用在對抗彈簧。</p>`)}`,
     adv: { has: '進階：扭矩餘裕、換算到這顆離合器', html: () => `<p class="small">尺寸依 Fiat 311R 教具。教具的離合器殼沒有開窗，螺旋彈簧加三支槓桿是照同年代的做法推測的。</p><p class="small">壓緊力 3,500 N、摩擦係數 0.3、兩面、平均半徑 0.10 m，可傳 210 N·m，是引擎最大扭矩 108 N·m 的 1.9 倍（估計值）。這個倍數稱為<b>扭矩餘裕</b>（torque reserve），用來抵銷磨耗、沾油與衝擊；太大則踏板很重，起步也容易突兀。</p>` } },
-  { s: '踏板', t: '踏板與分離', prob: '離合器跟著引擎每分鐘轉上千圈，腳卻是不動的，中間靠一顆<b>分離軸承</b>（release bearing）把力推過去。踩下踏板，拉桿帶動分離叉，軸承往前頂住三支槓桿，槓桿再把壓板往後撬，摩擦片兩面都空了，引擎就跟變速箱分開。', src: [SRC.own],
-    html: () => `<p class="lead">踏板剛踩下去那一小段是空的，軸承還沒碰到槓桿，叫自由行程（free play）。這段要留著，不然軸承整天貼著槓桿轉，很快就磨壞。過了空行程，壓緊力才慢慢放掉，開手排的人說的「半離合」就在這裡。</p>
+  { s: '踏板', t: '踏板與分離', src: [SRC.own],
+    html: () => `${take('踩下踏板，槓桿把壓板拉離摩擦片，引擎和變速箱就分開。')}
+      <p>力的路線是${P('pedal', '踏板')}→${P('p7', '分離叉', R)}→${P('p6', '分離軸承', R)}→${P('p5', '分離槓桿', R)}→${P('p2', '壓板', E)}。踏板不轉，離合器在轉，中間靠分離軸承（release bearing）把力傳過去。</p>
+      ${todo([{ do: '踏板踩到 15% 以內', see: '可傳扭矩不變。這段叫自由行程（free play），軸承還沒碰到槓桿。' }, { do: '繼續踩到 15–55%', see: '壓緊力逐漸變小，可傳扭矩跟著下降，這就是半離合。' }, { do: '踩過 55%', see: '摩擦片兩面都空出來，變速箱不再受力，可以換檔。' }])}
+      <p id="cl-say" class="ex-now" aria-live="polite"></p>
       ${box(ctl('cl-p', '踏板行程', 0, 1, 0.01))}
       ${cv('cl-cv4', '可傳扭矩與踏板力隨踏板行程變化')}${key([['#e8590c', '可傳扭矩（N·m）'], ['#1971c2', '踏板力（N）']])}
-      <p id="cl-say"></p>`,
+      ${why('為什麼要留自由行程', `<p>沒有這段空隙，軸承會一直頂著槓桿轉，很快磨壞。壓板也會被頂開一點，壓緊力不足，開車時就會打滑。來令片磨薄以後空隙會變小，所以踏板要定期調整。</p>`)}`,
     adv: { has: '進階：槓桿比、踏板力的算法', html: () => `<p class="small">踏板踩 14 cm，壓板其實只退 2.5 mm 左右（估計值），3D 有放大。</p><p class="small">踏板到壓板的總槓桿比 25、九支彈簧合計剛度 360 N/mm（估計值）。踩下時壓板把彈簧再壓短，所以踏板力越踩越大：踏板力 = 彈簧力 ÷ 25 + 回位彈簧 20 N。</p>` } },
-  { s: '起步', t: '起步時的打滑', prob: '車子還沒動，引擎已經在 1,000 多轉。起步那一兩秒，兩邊的轉速差全靠摩擦片磨掉。看圖上兩條轉速線，引擎的往下掉，摩擦片的往上爬，碰到一起就不滑了。', src: [SRC.eng, SRC.own],
-    html: () => `<p class="lead">踏板放太快，引擎轉速會被一把拉下來；放太慢，磨得久，<a href="#energy" data-goto="energy:4">熱</a>都留在摩擦片上。再試試掛高檔、後面拖重物起步，多半會熄火，所以曳引機起步要用低檔。</p>
+  { s: '起步', t: '起步時的打滑', src: [SRC.eng, SRC.own],
+    html: () => `${take('起步一定會打滑。踏板放得快，引擎轉速掉得多；放得慢，摩擦片比較熱。')}
+      <p>車子停著，引擎已經在 1,500 rpm。踏板放開後，圖上引擎的轉速往下，摩擦片的轉速往上，兩條線相交後就不再打滑。</p>
+      ${todo([{ do: '換 5 檔，放開時間調到 0.3 秒', see: '打滑約 0.5 秒，引擎從 1,500 被拉到約 1,260 rpm。' }, { do: '同樣 5 檔，放開時間調到 3 秒', see: '引擎幾乎沒有掉轉速，但打滑拉長到 1.6 秒，熱也變多。' }, { do: '拖曳阻力加到最大', see: '引擎帶不動，熄火。換回 1 檔再試一次，就能順利起步。' }])}
+      <p id="cl-say" class="ex-now" aria-live="polite"></p>
       ${box(ctl('cl-rel', '放開踏板的時間', 0.3, 3, 0.1) + seg('cl-gr', '起步檔位', [['1', '1 檔'], ['3', '3 檔'], ['5', '5 檔']]) + ctl('cl-n0', '引擎轉速', 1000, 2200, 50) + ctl('cl-pl', '拖曳阻力', 0, 8000, 500) + ctl('cl-t', '時間', 0, 1, 0.005))}
       ${cv('cl-cv5', '起步時引擎與摩擦片的轉速')}${key([['#e8890c', '引擎（rpm）'], ['#3b6fd6', '摩擦片（rpm）']])}
-      <p id="cl-say"></p>`,
+      ${why('熱從哪裡來', `<p>打滑時，摩擦面每秒產生的熱等於扭矩乘上兩邊的轉速差。這些<a href="#energy" data-goto="energy:4">熱</a>先留在飛輪和壓板的表面。一次起步不多，連續半離合才會累積到燒片。</p>`)}`,
     adv: { has: '進階：模擬的假設、溫度', html: () => `<p class="small">每 2 ms 計算一次：引擎側由全負載扭矩減離合器扭矩加速，車輛側由離合器扭矩減滾動阻力加速。引擎與飛輪轉動慣量 1.2 kg·m²、車重 1,420 kg、滾動阻力係數 0.04、傳動效率 0.85（估計值）。假設平地、後輪不打滑。</p><p class="small" id="cl-heat"></p>` } },
-  { s: '型式', t: '離合器的型式', prob: '原理都一樣，差在彈簧用哪一種、有幾片、要不要泡油。', src: [SRC.sac, SRC.pto, SRC.mu, '各型式的尺寸、彈簧與油壓為估計值；3D 為示意'],
-    html: () => `<div class="lab-seg cl-type"><div class="seg" id="cl-ty" role="group" aria-label="型式">${Object.entries(TYPES).map(([k, v]) => `<button type="button" data-v="${k}">${v}</button>`).join('')}</div></div><div id="cl-ty-body"></div>` , adv: { has: '進階：膜片彈簧的曲線、濕式的面壓', html: () => `<p class="small">兩段式的 3D 為示意排列。Fiat 311R 是否為兩段式，查無資料；曳引機頁只畫一片（推測）。相關：${go(15, '3.6 PTO')}。</p><p class="small">膜片彈簧是開了槽的錐形彈簧（disc spring）。曲線依 Almen–László 公式計算：厚 2.6 mm、錐高 5.0 mm（估計值），力的大小調到新品時和螺旋彈簧同為 3,500 N。接合點選在頂點右側，磨耗 2 mm 後壓緊力和新品相同。錐高與厚度的比值大於約 1.4 時，力會先升後降。</p><p class="small">濕式：八個摩擦面、摩擦係數 0.10、平均半徑 60 mm、活塞面積 60 cm²（估計值）。</p>` } },
+  { s: '型式', t: '離合器的型式', src: [SRC.sac, SRC.pto, SRC.mu, '各型式的尺寸、彈簧與油壓為估計值；3D 為示意'],
+    html: () => `${take('傳扭矩的原理相同，差別在壓緊的方式、片數，以及有沒有泡油。')}<div class="lab-seg cl-type"><div class="seg" id="cl-ty" role="group" aria-label="型式">${Object.entries(TYPES).map(([k, v]) => `<button type="button" data-v="${k}">${v}</button>`).join('')}</div></div><div id="cl-ty-body"></div>`, adv: { has: '進階：膜片彈簧的曲線、濕式的面壓', html: () => `<p class="small">兩段式的 3D 為示意排列。Fiat 311R 是否為兩段式，查無資料；曳引機頁只畫一片（推測）。相關：${go(15, '3.6 PTO')}。</p><p class="small">膜片彈簧是開了槽的錐形彈簧（disc spring）。曲線依 Almen–László 公式計算：厚 2.6 mm、錐高 5.0 mm（估計值），力的大小調到新品時和螺旋彈簧同為 3,500 N。接合點選在頂點右側，磨耗 2 mm 後壓緊力和新品相同。錐高與厚度的比值大於約 1.4 時，力會先升後降。</p><p class="small">濕式：八個摩擦面、摩擦係數 0.10、平均半徑 60 mm、活塞面積 60 cm²（估計值）。</p>` } },
 ];
 const TBODY = {
-  coil: () => `<p>一圈螺旋彈簧頂著壓板。踩踏板等於把彈簧再壓短，所以踩到後面會變重。來令片磨薄以後，彈簧伸長了，壓緊力跟著掉，開久了就容易打滑。1950 年代的曳引機多半是這種（推測）。</p>${box(ctl('cl-p6', '踏板行程', 0, 1, 0.01) + ctl('cl-w', '來令片磨耗', 0, 2, 0.05))}${cv('cl-cv6', '壓緊力與彈簧壓縮量')}${key([['#e8590c', '螺旋彈簧'], ['#9aa5b1', '膜片彈簧']])}`,
-  dia: () => `<p>現在的小客車幾乎都改用這片開了槽的錐形彈簧，叫<b>膜片彈簧</b>（diaphragm spring）。軸承推它中間的指片，外緣就會翹離壓板，連槓桿都省了。看圖上的曲線，力到頂之後會往下掉，所以踏板踩到底反而輕鬆，來令片磨掉 1、2 mm 壓緊力也差不多。</p>${box(ctl('cl-p6', '踏板行程', 0, 1, 0.01) + ctl('cl-w', '來令片磨耗', 0, 2, 0.05))}${cv('cl-cv6', '壓緊力與彈簧壓縮量')}${key([['#e8590c', '膜片彈簧'], ['#9aa5b1', '螺旋彈簧']])}`,
-  dual: () => `<p>割草割到一半想停車換檔，刀不能跟著停，不然草會塞住。<b>兩段式離合器</b>（two-stage clutch）裝了兩片摩擦片，一片帶變速箱，一片帶 PTO（動力輸出軸）。踏板踩一半，車停了，刀還在轉；踩到底才全部停下來。</p>${box(ctl('cl-p6', '踏板行程', 0, 1, 0.01))}${cv('cl-cv6', '兩片摩擦片的可傳扭矩與踏板行程')}${key([['#3b6fd6', '行走'], ['#2f8f6c', 'PTO']])}`,
-  wet: () => `<p>整組片子泡在油裡，熱被油帶走，磨久一點也沒關係。可是有油就滑，摩擦係數只剩 0.1 左右，要疊好幾片才夠力。壓緊改用油壓活塞，腳不必出力。機車、獨立 PTO 和動力換檔都用這種。</p>${box(ctl('cl-bar', '油壓', 0, 15, 0.1))}${cv('cl-cv6', '可傳扭矩與油壓')}${key([['#e8590c', '濕式 8 面'], ['#9aa5b1', '同樣的力，濕式 2 面']])}`,
+  coil: () => `<p>一圈螺旋彈簧頂著壓板，1950 年代的曳引機多半是這種（推測）。</p>${todo([{ do: '踏板踩到底', see: '彈簧被壓得更短，力一直變大，所以越踩越重。' }, { do: '來令片磨耗拉到 2 mm', see: '彈簧伸長，壓緊力下降，舊車因此容易打滑。' }])}${box(ctl('cl-p6', '踏板行程', 0, 1, 0.01) + ctl('cl-w', '來令片磨耗', 0, 2, 0.05))}${cv('cl-cv6', '壓緊力與彈簧壓縮量')}${key([['#e8590c', '螺旋彈簧'], ['#9aa5b1', '膜片彈簧']])}`,
+  dia: () => `<p>一片開了槽的錐形彈簧，叫<b>膜片彈簧</b>（diaphragm spring）。軸承推中間的指片，外緣就離開壓板，連分離槓桿都省了。現在的小客車幾乎都用這種。</p>${todo([{ do: '踏板踩到底', see: '力到頂點之後往下掉，踩到底反而比較輕。' }, { do: '來令片磨耗拉到 2 mm', see: '壓緊力和新品差不多，磨薄了也不容易打滑。' }])}${box(ctl('cl-p6', '踏板行程', 0, 1, 0.01) + ctl('cl-w', '來令片磨耗', 0, 2, 0.05))}${cv('cl-cv6', '壓緊力與彈簧壓縮量')}${key([['#e8590c', '膜片彈簧'], ['#9aa5b1', '螺旋彈簧']])}`,
+  dual: () => `<p><b>兩段式離合器</b>（two-stage clutch）有兩片摩擦片，一片接變速箱，一片接 PTO（動力輸出軸）。割草時停車換檔，刀具仍然要轉，草才不會塞住。</p>${todo([{ do: '踏板踩一半', see: '行走的扭矩降到 0，車子停下，PTO 還在轉。' }, { do: '踏板踩到底', see: 'PTO 也分離，全部停止。' }])}${box(ctl('cl-p6', '踏板行程', 0, 1, 0.01))}${cv('cl-cv6', '兩片摩擦片的可傳扭矩與踏板行程')}${key([['#3b6fd6', '行走'], ['#2f8f6c', 'PTO']])}`,
+  wet: () => `<p>多片摩擦片泡在油裡，用油壓活塞壓緊。機車、獨立 PTO 和動力換檔都用這種。</p>${todo([{ do: '油壓拉到 0，再慢慢加到 15 bar', see: '壓緊力由油壓控制，可傳扭矩隨油壓上升，腳不必出力。' }])}${why('為什麼要疊這麼多片', `<p>油會把熱帶走，可以承受比較久的打滑。油也讓摩擦係數從 0.3 降到約 0.1，所以要靠增加摩擦面數補回來。</p>`)}${box(ctl('cl-bar', '油壓', 0, 15, 0.1))}${cv('cl-cv6', '可傳扭矩與油壓')}${key([['#e8590c', '濕式 8 面'], ['#9aa5b1', '同樣的力，濕式 2 面']])}`,
 };
 
 const $c = document.getElementById('clcanvas'); if ($c) firstVisit('clutch', init);
 
 function init() {
   const K = 2.6, X0 = -6.1, Y0 = -2.41, wx = x => (X0 - x) * K;   // CAD 座標（+x 車頭）→ 場景：引擎在左、軸在 y = 0
-  const lab = createLab({ view: 'clutch', canvas: 'clcanvas', info: 'clinfo', eyebrow: '元件 · 傳動', title: '離合器', concept: 'clutch', steps: STEPS, enter, tick, shot });
+  const lab = createLab({ view: 'clutch', canvas: 'clcanvas', info: 'clinfo', eyebrow: '元件 · 傳動', title: '離合器', concept: 'clutch', steps: STEPS, enter, tick, shot,
+    parts: new Proxy({}, { get: (_, id) => () => ({ in1: () => [in1], out1: () => [d1, out1], push: () => [hd, col1], in2: () => [in2], out2: () => [out2], pedal: () => [ped] }[id] || (() => cad ? id.split(',').flatMap(x => Q.g[+x.slice(1)]) : []))() }) });
   const { scene, mesh, label } = lab, V = (x, y, z = 0) => new THREE.Vector3(x, y, z), grp = (p = scene, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); p.add(g); return g; };
   const pt = (p, x, y, z) => { const o = new THREE.Object3D(); o.position.set(x, y, z); p.add(o); return o; };
   // 繞 x 軸的旋轉體；pts：封閉輪廓 [半徑, x]
@@ -230,7 +248,7 @@ function init() {
   function tick5(dt, raw) { const hand = !!live, L = live ? drive5(raw) : launch(); if (hand) s.t = L.t; if (s.play && !hand) { if (s.t >= L.end) { hold += dt; if (hold > 1.6) { s.t = 0; hold = 0; } } else s.t = Math.min(L.end, s.t + dt * 0.6); } const o = hand ? L.out[L.out.length - 1] : L.out[Math.min(L.out.length - 1, Math.round(s.t / 0.02))]; if (s.play || hand) { if (hand) dt = raw; r3[0] += dt * o[1] / 1500 * 4; r3[1] += dt * o[2] / 1500 * 4; } s.ped = o[5];
     if (cad) { poseCad(o[5], r3, o[4] / 12000); linkage(o[5]); } const px = 3.4 - clamp(o[6] * 1.1, 0, 7.6); tr5.position.x = px; tr5.rotation.z = hand && L.stall ? 0.07 * Math.exp(-(L.sh = (L.sh || 0) + raw) * 5) * Math.sin(L.sh * 38) : 0; tr5.userData.w.forEach(([g, r]) => { g.rotation.z = o[6] * 1.1 / r; }); L5.v.set(`${fmt(o[7], 1)} km/h`); L5.h.set(`摩擦熱 <b>${fmt(o[3] / 1000, 1)} kJ</b>`); L5.h.on = o[3] > 50;
     const T = lab.q('cl-t'); if (T) { T.value = s.t / L.end; lab.put('o-cl-t', `${fmt(s.t, 2)} s`); } lab.put('cl-q', `${fmt(L.E / 1000, 1)} kJ`); lab.put('cl-ts', L.stall ? '熄火' : L.ts === null ? '未結束' : `${fmt(L.ts, 2)} s`);
-    lab.put('cl-say', L.stall ? `<b>引擎熄火</b>：放得太快，轉速被拉到 ${fmt(L.nMin)} rpm。` : L.ts === null ? '放開後仍在打滑。' : `打滑 ${fmt(L.ts, 2)} 秒，引擎最低 ${fmt(L.nMin)} rpm${L.nMin < ENG.idle ? '，<b>低於怠速 750 rpm，容易熄火</b>' : ''}。`); lab.put('cl-heat', `這次的 ${fmt(L.E / 1000, 1)} kJ 若全部留在約 10 kg 的鑄鐵（飛輪表層與壓板，估計值），溫度約升高 ${fmt(L.E / 10 / 460, 1)} °C。一次起步不多，連續起步或半離合行駛才會累積到燒片。`);
+    lab.put('cl-say', L.stall ? `<b>引擎熄火</b>：扭矩不夠，轉速被拉到停。` : L.ts === null ? '放開後仍在打滑。' : `打滑 ${fmt(L.ts, 2)} 秒，引擎最低 ${fmt(L.nMin)} rpm${L.nMin < ENG.idle ? '，<b>低於怠速 750 rpm，容易熄火</b>' : ''}。`); lab.put('cl-heat', `這次的 ${fmt(L.E / 1000, 1)} kJ 若全部留在約 10 kg 的鑄鐵（飛輪表層與壓板，估計值），溫度約升高 ${fmt(L.E / 10 / 460, 1)} °C。一次起步不多，連續起步或半離合行駛才會累積到燒片。`);
     const yM = Math.ceil((s.n0 + 200) / 500) * 500; plot(lab.q('cl-cv5'), { x: [0, L.end], y: [0, yM], xt: Array.from({ length: Math.floor(L.end) + 1 }, (_, i) => i), yt: [0, yM / 2, yM], xl: '時間 s', area: L.ts ? [[0, L.ts, 'rgba(232,89,12,.09)', '打滑']] : [], s: [{ p: L.out.map(a => [a[0], a[1]]), c: '#e8890c' }, { p: L.out.map(a => [a[0], a[2]]), c: '#3b6fd6' }], v: s.t, dots: [[s.t, o[1], '#e8890c'], [s.t, o[2], '#3b6fd6']] }); }
 
   // ==================== 6 型式 ====================
@@ -300,6 +318,16 @@ function init() {
   const nx = bar.querySelector('.cl-next'), bp = bar.querySelector('.eg-play'), syncBar = () => { bp.textContent = s.play ? '❚❚ 暫停' : '▶ 播放'; bp.setAttribute('aria-pressed', String(!s.play)); }; if (lab.reduce) s.play = false;
   bp.addEventListener('click', () => { s.play = !s.play; syncBar(); lab.dirty(); }); bar.querySelector('[data-r]').addEventListener('click', () => lab.frame()); nx.addEventListener('click', () => { s.sel = s.parts; s.parts++; selPart(s.sel); });
   let last = '';
-  function tick(dt) { const k = lab.step, d = s.play ? dt : 0; [() => tick1(d), () => tick2(d), () => tick3(dt), () => tick4(d || (lab.dragging ? dt : 0)), () => tick5(d, dt), () => tick6(dt)][k](); const sig = JSON.stringify(s) + [a1, a2, r3[0], a6[0], cad ? 1 : 0, cad ? Q.off.reduce((a, b) => a + b, 0).toFixed(3) : 0, om.toFixed(3), o6.map(x => x.toFixed(3)), live ? live.t : 0].join(); const ch = sig !== last; last = sig; return ch; }
+  // 動手清單：每一條做到的條件（順序同 STEPS、TBODY 裡的 todo）
+  const DO = [
+    m => [om >= w1 - 1e-3 && s.F > 0, m[0] && s.TL >= 85 && om < w1 - 0.3 && s.F > 0, m[1] && s.TL >= 85 && om >= w1 - 1e-3],
+    () => [+s.n === 4 && s.n * CL.mu * s.F2 * s.rm / 1000 >= ENG.Tmax, +s.n === 2 && s.rm >= 118],
+    () => [s.parts >= 8, s.ex > 0.97],
+    () => [s.ped > 0.02 && s.ped <= CLP.free, s.ped > CLP.free + 0.03 && s.ped < CLP.off, s.ped >= CLP.off],
+    () => [s.gear === '5' && s.rel <= 0.35, s.gear === '5' && s.rel >= 2.9, s.gear === '5' && s.pull >= 7900],
+    () => ({ coil: [s.p6 > 0.95, s.wear > 1.95], dia: [s.p6 > 0.95, s.wear > 1.95], dual: [s.p6 > 0.4 && s.p6 < 0.75, s.p6 > 0.95], wet: [s.bar > 14.5] })[s.type],
+  ]; let doneK = '', done = [];
+  function check(k) { const id = k + s.type; if (id !== doneK) { doneK = id; done = []; } DO[k](done).forEach((ok, i) => { if (ok && !done[i]) { done[i] = true; lab.did(i); } }); }
+  function tick(dt) { const k = lab.step, d = s.play ? dt : 0; check(k); [() => tick1(d), () => tick2(d), () => tick3(dt), () => tick4(d || (lab.dragging ? dt : 0)), () => tick5(d, dt), () => tick6(dt)][k](); const sig = JSON.stringify(s) + [a1, a2, r3[0], a6[0], cad ? 1 : 0, cad ? Q.off.reduce((a, b) => a + b, 0).toFixed(3) : 0, om.toFixed(3), o6.map(x => x.toFixed(3)), live ? live.t : 0].join(); const ch = sig !== last; last = sig; return ch; }
   lab.start(); window.CLUTCH_LAB = { s, lab, Q };   // 測試用
 }

@@ -1,7 +1,7 @@
 // 原理圖鑑｜Corolla Cross 懸吊：前麥花臣支柱、下臂、轉向節、防傾桿；後扭力樑、彈簧、減震器。位置由 cross-rig.js 算
 import * as THREE from 'three';
-import { bold, C, PG, TAU, V, aim, box, clamp, fine, solo, flat, flex, hex, lerp, limb, lx, ly, lz, merge } from './cross-geo.js?v=1470';
-import { ang, F, R } from './cross-rig.js?v=1470';
+import { bold, C, PG, TAU, V, aim, box, clamp, fine, solo, flat, flex, hex, lerp, limb, lx, ly, lz, merge } from './cross-geo.js?v=1480';
+import { ang, F, R } from './cross-rig.js?v=1480';
 const Y = V(0, 1, 0), quat = d => new THREE.Quaternion().setFromUnitVectors(Y, d.clone().normalize());
 export const grp = (parent, ...k) => { const g = new THREE.Group(); for (const o of k) g.add(o); parent.add(g); return g; };
 export const follow = (o, M) => { o.matrixAutoUpdate = false; o.matrix.copy(M); o.matrixWorldNeedsUpdate = true; };

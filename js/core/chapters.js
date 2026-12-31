@@ -8,7 +8,6 @@
       { n: '1.1', name: '認識', names: { tractor: '認識曳引機' }, tractor: 13 },
       // 舊 1.2「尺寸、座標與規格」（步驟 14）已刪除（使用者 12/02）；舊連結 machinery:14 由 go() 轉到 1.1
       { n: '1.2', name: '本機', names: { tractor: '本機與操作方式' }, tractor: 0 },   // 12/10：曳引機 1.2 改為介紹教具 Fiat 311R 與頁面操作
-      { n: '1.3', name: '出車前檢查', tractor: 20 },   // 12/24：五油三水
     ] },
     { n: '2', name: '引擎', subs: [
       { n: '2.1', name: '引擎本體', tractor: 1, c: 'four-stroke' },
@@ -37,7 +36,11 @@
       { n: '6.1', name: '車輪與輪胎', tractor: 18, c: 'tyre' },
       { n: '6.2', name: '懸吊', names: { tractor: '輪距與斜坡' }, tractor: 19 },
     ] },
+    { n: '7', name: '保養', subs: [
+      { n: '7.1', name: '出車前檢查', tractor: 20 },   // 12/31：五油三水，原本在 1.3；讀者認識零件之後才看得懂
+    ] },
   ];
+  const MOVED = { tractor: { '1.3': 20 } };   // 搬過家的節號：舊網址 machinery:1.3 仍找得到（links.js）
   const MODELS = {
     tractor: { name: '曳引機', full: '曳引機（Fiat 311R 教具）', hash: '#machinery' },
   };
@@ -65,5 +68,5 @@
   const tocRows = (m, view) => CH.map(g => {
     const subs = (g.subs || [g]).map(s => { const st = state(s, m); return { n: s.n, t: nm(s, m), to: st === 'ok' ? [view, { step: s[m] }] : null, tag: TAG[st] || '' }; });
     const ok = subs.some(s => s.to); return { n: g.n, t: nm(g, m), items: ok ? subs : [], dis: !ok, tag: ok ? '' : subs[0].tag }; });
-  window.MACH_CH = { CH, MODELS, state, TAG, nm, rows, order, numOf, nameOf, chapOf, tocRows };
+  window.MACH_CH = { CH, MOVED, MODELS, state, TAG, nm, rows, order, numOf, nameOf, chapOf, tocRows };
 })();

@@ -1,8 +1,8 @@
 // 舊車與新車 3 煞車：沒有 ABS ↔ 有 ABS。濕地 70 km/h，箱子突然掉到路上，一邊煞車一邊閃
-import { THREE, PG, V, D, clamp, goal, mark, go, bad } from './carold-kit.js?v=1470';
-import { box, seg, res, gloss, fmt } from './lab-kit.js?v=1470';
-import { BODY_SRC } from './carold-drive.js?v=1470';
-import { createPair, ground } from './carold-drive.js?v=1470';
+import { THREE, PG, V, D, clamp, go, bad, take, pt, todo, why, NOW, bo } from './carold-kit.js?v=1480';
+import { box, seg, res, gloss, fmt } from './lab-kit.js?v=1480';
+import { BODY_SRC } from './carold-drive.js?v=1480';
+import { createPair, ground } from './carold-drive.js?v=1480';
 const V0 = 70 / 3.6, XB = 34, X0 = -24, LZ = [-5.2, 5.2], RAW = 7 * D;
 export default function create({ lab, grab }) {
   const g = new THREE.Group(); lab.scene.add(g); const P = createPair({ lab, grab, g, lanes: [[0, LZ[0]], [0, LZ[1]]] }), { world, cars } = P;
@@ -24,12 +24,15 @@ export default function create({ lab, grab }) {
     crates.flat().forEach(b => { const u = b.userData; if (!b.visible) return; if (u.hit) { u.v.y -= 9.8 * q; b.position.addScaledVector(u.v, q); b.rotation.x += u.w.x * q; b.rotation.z += u.w.z * q; if (b.position.y < 0.4) { b.position.y = 0.4; u.v.y = Math.abs(u.v.y) * 0.25; u.v.x *= 0.72; u.v.z *= 0.72; u.w.multiplyScalar(0.6); } if (u.v.length() > 0.1) mv = true; } else if (b.position.y > u.home.y) { b.position.y = Math.max(u.home.y, b.position.y - 26 * dt); mv = true; } });
     const rx = (cars[0].sim.s.X + cars[1].sim.s.X) / 2; U.ref += (rx - U.ref) * (U.phase === 'run' ? 1 : 1 - Math.exp(-dt * 6)); mv = P.draw(q, [U.ref, 0]) || mv;
     cars.forEach((c, i) => { const r = U.res[i], v = c.sim.speed(), t = r === 'hit' ? '撞上了' : r === 'miss' ? '閃過去了' : r === 'stop' ? '停住了' : c.lock ? '輪子鎖死，轉不動' : U.fall && P.cars[i].sim.s.in.brk > 0.1 && v > 1 && i ? 'ABS 一放一夾' : ''; c.tag.set(t); c.tag.on = g.visible && !!t; c.tag.el.classList.toggle('co-warn', r === 'hit' || (!!c.lock && r === 'go')); }); return mv; }
-  return { g, U, P, tick, launch, reset, leave() { U.phase = 'wait'; }, step: { s: '煞車', t: '煞車：有沒有 ABS', html: () => `<p>下雨天，時速 70 公里，前面突然掉下一疊箱子。抓住方向盤往下拉是煞車，同時往左或往右拖，試試看閃不閃得開。兩台車吃的是同一個動作。</p>
-      <p>舊車的輪子一下就鎖死，光圈變紅。鎖死的前輪只會往前滑，方向盤轉了也沒用。新車的電腦盯著每個輪子，快鎖住就放開一點，馬上再夾緊，一秒好幾次，所以還能轉彎。</p>
-      ${box(`<div class="viz-row"><button type="button" class="tool-btn primary" id="c3-demo">看示範</button><button type="button" class="tool-btn" id="c3-re">重來</button></div>` + seg('c3-slow', '速度', [['0.3', '很慢'], ['0.5', '慢'], ['1', '真實']]))}${res([['c3-o', '舊車'], ['c3-n', '新車']])}${goal('c3-g1')}${goal('c3-g2')}`,
-      adv: { has: '模型與年代', html: () => gloss([['一樣的地方', '兩台的重量、輪胎、煞車力都設成一樣（950 kg），只差 ABS'], ['地面', '濕的柏油，抓地力大約是乾地的六成（估計值）'], ['ABS 的範圍', '滑得比車速慢 16% 就放鬆煞車'], ['鍵盤', '左右方向鍵轉、下鍵煞車'], ['年代', '1983 年路上的車大多沒有 ABS，這裡不是在講某一款的配備']]) + `<p>輪胎一次只有一份抓地力，見${go('tyre:0', '輪胎')}；來令片和卡鉗見${go('brake:2', '煞車')}。在碎石或厚雪上，鎖死的輪子有時反而停得比較短。</p>` }, src: ['車輛動力是本站的平面模型，每秒算五百次；數字是估計值', BODY_SRC, '新車是本站自己畫的外形，不代表任何一款'] },
+  return { parts: { wheel: () => [P.wh], old: () => [cars[0].p], new: () => [cars[1].p] }, ok: () => [U.done.a, U.done.b],
+    now: () => { const [o, n] = U.res, T = { hit: '撞上', miss: '閃過', stop: '及時停住' }; if (U.phase === 'wait') return '等待開始。抓住方向盤，或按「看示範」。'; if (T[o] && T[n]) return `舊車${bo(T[o])}，新車${bo(T[n])}。`; const k = cars.map(c => c.lock); return U.fall ? k[0] ? '舊車的前輪鎖死，方向盤轉了也沒有作用。' : '箱子掉下來了。' : '定速 70 km/h。'; },
+    g, U, P, tick, launch, reset, leave() { U.phase = 'wait'; }, step: { s: '煞車', t: '煞車：有沒有 ABS', html: () => `${take('鎖死的前輪無法轉向。ABS 讓車輪保持轉動，煞車時仍然能閃避。')}
+      <p>濕路上時速 70 km，前方突然掉下一疊箱子。抓住${pt('wheel', '方向盤', '#2f353d')}左右拖是轉向，往下拉是煞車，兩台車收到相同的操作。${pt('old', '舊車', '#e6bf62')}沒有 ABS，${pt('new', '新車', '#1c64c4')}有。輪子下的光圈變紅，代表那一輪鎖死。</p>
+      ${todo([{ do: '箱子一掉下來，煞車拉到底，同時往旁邊打方向', see: '舊車前輪鎖死，直直滑過去撞上。新車邊煞邊轉，閃過箱子。' }, { do: '按「重來」，先打方向閃開，再煞車', see: '車輪沒有鎖死，舊車也閃得過。' }])}${NOW}
+      ${box(`<div class="viz-row"><button type="button" class="tool-btn primary" id="c3-demo">看示範</button><button type="button" class="tool-btn" id="c3-re">重來</button></div>` + seg('c3-slow', '播放速度', [['0.3', '很慢'], ['0.5', '慢'], ['1', '真實']]))}${res([['c3-o', '舊車'], ['c3-n', '新車']])}
+      ${why('ABS 怎麼防止鎖死', `<p>每個車輪都有輪速感知器。某一輪慢得比車身多約 16%，代表快要鎖死，防鎖死煞車系統（ABS）就放掉那一輪的油壓，等它重新轉動再加壓，每秒重複好幾次。輪胎維持滾動，才有側向的抓地力可以轉向，見<a href="#car" data-goto="car:4.4">4.4 煞車</a>。</p>`)}`,
+      adv: { has: '模型與年代', html: () => gloss([['一樣的地方', '兩台的重量、輪胎、煞車力都設成一樣（950 kg），只差 ABS'], ['地面', '濕的柏油，抓地力大約是乾地的六成（估計值）'], ['ABS 的範圍', '滑得比車速慢 16% 就放鬆煞車'], ['鍵盤', '左右方向鍵轉、下鍵煞車'], ['年代', '1983 年路上的車大多沒有 ABS，這裡不是在講某一款的配備']]) + `<p>輪胎的抓地力有上限，見${go('tyre:0', '輪胎')}；來令片和卡鉗見${go('brake:2', '煞車')}。在碎石或厚雪上，鎖死的輪子有時反而停得比較短。</p>` }, src: ['車輛動力是本站的平面模型，每秒算五百次；數字是估計值', BODY_SRC, '新車是本站自己畫的外形，不代表任何一款'] },
     shot: () => ({ c: [2.6, 0.5, 0], w: 23, h: 16, dir: [-1, 0.62, 0] }),
     enter() { U.done = {}; U.slow = 0.5; reset(); lab.bindSeg('c3-slow', () => U.slow, v => { U.slow = +v; }); lab.q('c3-demo').onclick = () => { U.phase = 'end'; launch(true); }; lab.q('c3-re').onclick = () => reset(); },
-    read(put) { const t = i => ({ hit: bad('撞上了'), miss: '閃過去了', stop: '停住了' })[U.res[i]] || (U.phase === 'run' ? `${fmt(cars[i].sim.speed() * 3.6)} km/h` : '70 km/h'); put('c3-o', t(0)); put('c3-n', t(1)); const [o, n] = U.res, e = U.phase === 'end';
-      put('c3-g1', mark(U.done.a, e && n === 'hit' ? '兩台都撞上了。箱子一掉下來就踩，同時往旁邊拖' : '煞車踩到底，同時打方向，讓新車閃過去', '新車閃過去了，舊車直直滑進箱子裡')); put('c3-g2', mark(U.done.b, U.done.a ? '換個開法救舊車：先打方向閃開，再踩煞車' : '用舊車也閃過去', '沒鎖死的輪子才轉得動。以前的人學的是一放一踩，自己當 ABS')); } };
+    read(put) { const t = i => ({ hit: bad('撞上了'), miss: '閃過去了', stop: '停住了' })[U.res[i]] || (U.phase === 'run' ? `${fmt(cars[i].sim.speed() * 3.6)} km/h` : '70 km/h'); put('c3-o', t(0)); put('c3-n', t(1)); } };
 }

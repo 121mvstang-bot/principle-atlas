@@ -1,8 +1,8 @@
 // 舊車與新車 4 穩定：沒有 ↔ 車身穩定系統（VSC／ESC）。彎中油門太大，車尾滑出去，電腦單獨煞外側前輪把車頭拉回來
-import { THREE, PG, V, D, clamp, goal, mark, go, bad } from './carold-kit.js?v=1470';
-import { ctl, box, seg, res, gloss, fmt } from './lab-kit.js?v=1470';
-import { BODY_SRC } from './carold-drive.js?v=1470';
-import { createPair, ground } from './carold-drive.js?v=1470';
+import { THREE, PG, V, D, clamp, go, bad, take, pt, todo, why, NOW, bo } from './carold-kit.js?v=1480';
+import { ctl, box, seg, res, gloss, fmt } from './lab-kit.js?v=1480';
+import { BODY_SRC } from './carold-drive.js?v=1480';
+import { createPair, ground } from './carold-drive.js?v=1480';
 const R = 28, L0 = 34, HALF = Math.PI / 2, OFFS = [[15, 15], [0, 0]], RAW = 22 * D;
 // 自己開的時候，前輪會被後傾角帶著轉向車子真正在走的方向（和汽車 4.5 相同）
 const AL = 0.62, feel = S => S.u > 2 ? Math.atan2(S.v + 1.13 * S.r, S.u) : 0;
@@ -32,14 +32,17 @@ export default function create({ lab, grab }) {
     else P.show(0, 0, 0.4);
     if (U.phase !== 'wait') { const a = P.pos(cars[0]), b = P.pos(cars[1]), far = Math.hypot(a[0] - b[0], a[1] - b[1]) > 30, to = far ? (U.res[1] && !U.res[0] ? 0 : 1) : 0.5; U.mix += (to - U.mix) * (1 - Math.exp(-dt * 2.2)); }
     const t = refOf(), e = U.phase === 'run' ? 1 : 1 - Math.exp(-dt * 5); if (Math.hypot(t[0] - U.ref[0], t[1] - U.ref[1]) > 0.01) { U.ref = [U.ref[0] + (t[0] - U.ref[0]) * e, U.ref[1] + (t[1] - U.ref[1]) * e]; mv = true; } mv = P.draw(q, U.ref) || mv;
-    cars.forEach((c, i) => { const r = U.res[i], t = r === 'spin' ? '轉圈了' : r === 'off' ? '衝出去了' : r === 'ok' ? '過彎了' : c.spin ? '車尾甩出去了' : i && U.cut > 0 ? (c.sim.s.r >= 0 ? '單獨煞右前輪' : '單獨煞左前輪') : ''; c.tag.set(t); c.tag.on = g.visible && !!t; c.tag.el.classList.toggle('co-warn', r === 'spin' || r === 'off' || c.spin); }); return mv; }
-  return { g, U, P, tick, launch, reset, leave() { U.phase = 'wait'; }, step: { s: '穩定', t: '穩定：車身穩定系統', html: () => `<p>進彎以後油門踩太大，後輪抓不住地，車尾往外滑。舊車只能靠駕駛自己收油、反打救回來，慢一點點就轉圈了。</p>
-      <p>新車的電腦比對方向盤的角度和車身真正轉的角度。發現車頭轉過頭，就自己收油，再單獨夾住外側的前輪。那一輪往後拉，車頭就被拉正，看紅色的箭頭。</p>
-      <p>自己試的時候，你開舊車，新車自己沿著車道走；油門和煞車兩台一樣。</p>
-      ${box(ctl('c4-v', '進彎速度', 40, 80, 5) + seg('c4-wet', '路面', [['0', '乾的'], ['1', '濕的']]) + seg('c4-side', '跟著看', [['old', '舊'], ['both', '一起'], ['new', '新']]) + `<div class="viz-row"><button type="button" class="tool-btn primary" id="c4-demo">自動駕駛開一次</button></div>`)}${res([['c4-o', '舊車'], ['c4-n', '新車'], ['c4-on', '系統幫了多久']])}${goal('c4-g1')}${goal('c4-g2')}`,
-      adv: { has: '模型與操作', html: () => gloss([['自己開', '抓著方向盤左右拖，放手油門全開，往下拉收油並煞車。鍵盤是方向鍵'], ['彎道', '半徑 28 公尺，乾地大約 56 km/h 就到極限（估計值）'], ['什麼時候出手', '車身轉得比方向盤要的多，或車身歪超過 5 度'], ['車頭推出去', '實車還會煞內側後輪，把車頭拉回彎裡。這裡沒有做'], ['名稱', '各廠叫法不同，常見的有 VSC、ESC、ESP']]) + `<p>自己反打救車的玩法在汽車頁的甩尾，抓地力上限見${go('friction:0', '摩擦')}。</p>` }, src: ['車輛動力是本站的平面模型；兩台的重量、輪胎、馬力一樣，只差穩定系統', BODY_SRC, '新車是本站自己畫的外形，不代表任何一款'] },
+    cars.forEach((c, i) => { const r = U.res[i], t = r === 'spin' ? '打轉了' : r === 'off' ? '衝出去了' : r === 'ok' ? '過彎了' : c.spin ? '車尾甩出去了' : i && U.cut > 0 ? (c.sim.s.r >= 0 ? '單獨煞右前輪' : '單獨煞左前輪') : ''; c.tag.set(t); c.tag.on = g.visible && !!t; c.tag.el.classList.toggle('co-warn', r === 'spin' || r === 'off' || c.spin); }); return mv; }
+  return { parts: { wheel: () => [P.wh], old: () => [cars[0].p], new: () => [cars[1].p] }, ok: () => [U.done.a, U.done.b],
+    now: () => { const T = { spin: '打轉', off: '衝出彎道', ok: '順利過彎' }, [o, n] = U.res; return U.phase === 'wait' ? '等待開始。按「自動駕駛開一次」，或抓住方向盤自己開。' : o && n ? `舊車${bo(T[o])}，新車${bo(T[n])}${n === 'ok' ? `，系統介入 ${fmt(U.on, 1)} 秒` : ''}。` : U.cut > 0 ? `新車的穩定系統介入中：收油，煞住${cars[1].sim.s.r >= 0 ? '右' : '左'}前輪。` : '進彎中。'; },
+    g, U, P, tick, launch, reset, leave() { U.phase = 'wait'; }, step: { s: '穩定', t: '穩定：車身穩定系統', html: () => `${take('車尾滑出去時，穩定系統單獨煞住一個車輪，把車頭拉回正確的方向。')}
+      <p>${pt('old', '舊車', '#e6bf62')}只能靠駕駛收油和反打。${pt('new', '新車', '#1c64c4')}的電腦比較${pt('wheel', '方向盤', '#2f353d')}的角度和車身實際的轉動，發現車身轉得太多，就收油，並煞住外側前輪，紅色箭頭是那一輪的力。自己開時你開舊車，新車照著車道走，油門和煞車兩台一樣。</p>
+      ${todo([{ do: '進彎速度 60 km/h，按「自動駕駛開一次」', see: '舊車車尾滑出、打轉。新車的右前輪被單獨煞住，順利過彎。' }, { do: '進彎速度調到 75 km/h，再開一次', see: '兩台都衝出彎道。' }])}${NOW}
+      ${box(ctl('c4-v', '進彎速度', 40, 80, 5) + seg('c4-wet', '路面', [['0', '乾的'], ['1', '濕的']]) + seg('c4-side', '視角', [['old', '舊'], ['both', '一起'], ['new', '新']]) + `<div class="viz-row"><button type="button" class="tool-btn primary" id="c4-demo">自動駕駛開一次</button></div>`)}${res([['c4-o', '舊車'], ['c4-n', '新車'], ['c4-on', '系統介入時間']])}
+      ${why('煞一個輪子為什麼能轉正車身', `<p>外側前輪的煞車力往後拉，作用在重心的外側，形成和打轉方向相反的<a href="#torque" data-goto="torque:0">力矩</a>，車頭就被拉回來。收油則讓後輪恢復側向抓地力。系統只能重新分配四個輪胎的抓地力，車速超過輪胎的極限，還是會滑出去。</p>`)}`,
+      adv: { has: '模型與操作', html: () => gloss([['自己開', '抓著方向盤左右拖，放手油門全開，往下拉收油並煞車。鍵盤是方向鍵'], ['彎道', '半徑 28 公尺，乾地大約 56 km/h 就到極限（估計值）'], ['什麼時候出手', '車身轉得比方向盤要的多，或車身歪超過 5 度'], ['車頭推出去', '實車還會煞內側後輪，把車頭拉回彎裡。這裡沒有做'], ['名稱', '各廠叫法不同，常見的有 VSC、ESC、ESP']]) + `<p>自己反打救車，見${go('car:4.5', '4.5 甩尾')}。抓地力上限見${go('friction:0', '摩擦')}。</p>` }, src: ['車輛動力是本站的平面模型；兩台的重量、輪胎、馬力一樣，只差穩定系統', BODY_SRC, '新車是本站自己畫的外形，不代表任何一款'] },
     shot: () => { const one = U.side !== 'both'; return { c: [one ? 1 : 0, 0, 0], w: one ? 27 : 39, h: one ? 20 : 29, dir: [-0.8, 0.95, 0.35] }; },
     enter() { U.done = {}; put_(); reset(); lab.bind('c4-v', () => U.v, v => `${v} km/h`, v => { U.v = v; U.phase = 'end'; reset(); }); lab.bindSeg('c4-wet', () => U.wet, v => { U.wet = v; reset(); }); lab.bindSeg('c4-side', () => U.side, v => { U.side = v; put_(); lab.frame(); }); lab.q('c4-demo').onclick = () => { U.phase = 'end'; launch(true); }; },
-    read(put) { const T = { spin: bad('轉圈了'), off: bad('衝出彎道'), ok: '過彎了' }, t = i => T[U.res[i]] || (U.phase === 'run' ? `${fmt(cars[i].sim.speed() * 3.6)} km/h` : '—'); put('c4-o', t(0)); put('c4-n', t(1)); put('c4-on', `${fmt(U.on, 1)} 秒`); put('c4-g1', mark(U.done.a, U.phase === 'end' && U.res[1] !== 'ok' ? '連新車也出去了，慢一點再試' : '找一個速度，舊車轉圈、新車過得了', '同樣的油門和彎道，差在有沒有人幫忙踩那一輪')); put('c4-g2', mark(U.done.b, '再快一點，看系統救到什麼時候就救不了', '兩台都出去了。它只會分配抓地力，變不出更多')); } };
+    read(put) { const T = { spin: bad('打轉了'), off: bad('衝出彎道'), ok: '過彎了' }, t = i => T[U.res[i]] || (U.phase === 'run' ? `${fmt(cars[i].sim.speed() * 3.6)} km/h` : '—'); put('c4-o', t(0)); put('c4-n', t(1)); put('c4-on', `${fmt(U.on, 1)} 秒`); } };
   function put_() { const one = U.side !== 'both', k = one ? 0.62 : 1; P.wh.position.set(-13.4 * k, 2.2 * k + 1, 5.9 * k); P.wh.scale.setScalar(2.5 * k); const d = V(-0.8, 0.95, 0.35).normalize(); P.wh.quaternion.setFromUnitVectors(V(0, 0, 1), d); const u = V(0, 1, 0).applyQuaternion(P.wh.quaternion), w = V(0, 1, 0).addScaledVector(d, -d.y).normalize(), a = Math.atan2(u.clone().cross(w).dot(d), u.dot(w)); P.wh.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(d, a)); }
 }

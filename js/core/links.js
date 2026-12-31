@@ -12,14 +12,15 @@
   // 目前這一頁停在哪一步：說明欄節號列的選取項
   const stepHere = () => { const sec = document.querySelector('.view:not([hidden])'), a = sec && [...sec.querySelectorAll(':scope > aside.info')].find(x => !x.hidden && x.offsetParent !== null);
     const on = a && a.querySelector('.stepper [data-s][aria-selected="true"], [data-e][aria-pressed="true"]'); return on ? +(on.dataset.s ?? on.dataset.e) : null; };
-  const labelOf = (v, step) => { const m = V(v).model, n = m && step != null ? window.MACH_CH.numOf(m, step) : ''; return V(v).name + (n ? ' ' + n : ''); };
+  const secOf = (v, step) => { const S = REG().STEPS, C = S[V(v).of || v] || {}; return Object.keys(C).reverse().find(k => k.includes('.') && (C[k] === step || C[k] === v + ':' + step)) || ''; };   // 步驟 → 節號（汽車、油電車）
+  const labelOf = (v, step) => { const m = V(v).model, n = m && step != null ? window.MACH_CH.numOf(m, step) : step != null ? secOf(v, step) : ''; return V(v).name + (n ? ' ' + n : ''); };
   const put = (k, o) => { try { sessionStorage.setItem(k, JSON.stringify(o)); } catch (e) {} };
   const LINK = window.LINK = {
     // link = true（data-goto 連結）才記住來處；從目錄、首頁跳轉不需要返回鈕
     go(v, payload, link) {
       const from = here(), T = V(v), F = V(from); try { sessionStorage.removeItem(KEY); } catch (e) {}
       // 無人機整機頁與它的元件頁之間本來就有返回鈕，不重複
-      if (link && T && F && from !== v && from !== 'home' && T.parent !== from && F.parent !== v && !(T.parent && T.parent === F.parent)) {
+      if (link && T && F && (F.of || from) !== (T.of || v) && from !== 'home' && T.parent !== from && F.parent !== v && !(T.parent && T.parent === F.parent)) {
         const s = stepHere(); live.add(from); put(KEY, { to: v, view: from, step: s, label: labelOf(from, s) });
       }
       put('link:' + v, payload || {});
@@ -31,7 +32,7 @@
     },
     // 固定序號 → 現在的 [網址, 步驟]（對照表在 js/data/topics.js 的 STEPS）
     // 有章節編號的系統頁也接受節號：machinery:4.2；節號不存在就到第一節
-    at(str) { let [v, st] = str.split(':'); const m = V(v) && V(v).model; if (m && /^\d+\.\d+$/.test(st || '') && window.MACH_CH) { let k = 0; while (k < 60 && window.MACH_CH.numOf(m, k) !== st) k++; st = String(k < 60 ? k : 0); }
+    at(str) { let [v, st] = str.split(':'); const m = V(v) && V(v).model; if (m && /^\d+\.\d+$/.test(st || '') && window.MACH_CH) { let k = 0; while (k < 60 && window.MACH_CH.numOf(m, k) !== st) k++; st = String(k < 60 ? k : (window.MACH_CH.MOVED[m] || {})[st] ?? 0); }
       const M = REG().STEPS[v], t = M && st !== undefined ? M[st] : undefined; return typeof t === 'string' ? t.split(':') : [v, t === undefined ? st : String(t)]; },
     goto(str) { const [v, st] = LINK.at(str); if (v === 'intro') LINK.go('drone', { open: 'intro:main', tab: st || undefined }, true); else if (v === 'drone' && st) LINK.go('drone', { open: st.replace('-', ':') }, true); else LINK.go(v, { step: +st || 0 }, true); },
     origin(v) { try { const o = JSON.parse(sessionStorage.getItem(KEY)); return o && o.to === v && V(o.view) ? o : null; } catch (e) { return null; } },

@@ -1,10 +1,9 @@
 // 原理圖鑑｜汽車頁 4.5 甩尾的場地：車子固定在畫面中央，地面、角錐、胎痕往後跑。車輛模型在 car86-sim.js
 // 操作：方向鍵或 WASD、空白鍵手煞車；滑鼠或手指按住畫面當搖桿（左右＝方向盤，往上＝油門，往下＝煞車）
 import * as THREE from 'three';
-import { C, clamp, box, ly, merge, V } from './cross-geo.js?v=1470';
-import { autopilot, createSim, SPEC } from './car86-sim.js?v=1470';
-import { mark } from './car86-text.js?v=1470';
-import { wheelDeg } from './car86-rig.js?v=1470';
+import { C, clamp, box, ly, merge, V } from './cross-geo.js?v=1480';
+import { autopilot, createSim, SPEC } from './car86-sim.js?v=1480';
+import { wheelDeg } from './car86-rig.js?v=1480';
 const D = Math.PI / 180, K = 10, R0 = 11, CG = V(11.3, 0, 0);
 export function createDrift({ lab, kit, s, sh, U }) {
   const root = new THREE.Group(), world = new THREE.Group(), car = new THREE.Group(); root.add(world, car); lab.scene.add(root); root.visible = false; const sim = createSim(), S = sim.s, on = () => s.sec === '4.5' && lab.active(), steerK = 540 / wheelDeg(540);
@@ -30,7 +29,7 @@ export function createDrift({ lab, kit, s, sh, U }) {
   const T = { cur: 0, best: 0, spin: 0, wasSpin: false, saved: 0, over: 0, off: 0 };
   function take() { demo = false; Object.assign(T, { cur: 0, best: 0, spin: 0, wasSpin: false }); S.in.raw = null; reset(true); mode(); }
   function reset(mine) { sim.place('A', { X: R0, Y: 0, yaw: Math.PI / 2, u: mine ? 0 : 5 }); st = kt = 0; T.cur = 0; T.wasSpin = false; for (const m of marks) { m.last = null; m.c.fill(0); m.m.geometry.attributes.color.needsUpdate = true; } for (const c of cones) { c.position.copy(c.userData.home); c.rotation.set(0, 0, 0); c.userData.v = null; } C0.x = C0.z = 0; setRing(); lab.dirty(); }
-  function mode() { const b = lab.q('c8-start'), d = lab.q('c8-demo'); if (b) { b.textContent = demo ? '換我開' : '回到起點'; d.disabled = demo; } const h = lab.info.querySelector('.c8-how'); if (h) h.innerHTML = demo ? '現在是電腦在開。按住畫面、按方向鍵，或按「換我開」就接手。' : matchMedia('(pointer: coarse)').matches ? '按住畫面當搖桿：往上推是油門，左右是方向盤，往下拉是煞車。先轉彎、再重踩油門，車尾一滑就往反方向打。' : '方向鍵開車，空白鍵拉手煞車；按住畫面拖曳也可以。先轉彎、再重踩油門，車尾一滑就往反方向打。'; hb.hidden = !on() || demo; if (demo) { S.in.raw = 0; } }
+  function mode() { const b = lab.q('c8-start'), d = lab.q('c8-demo'); if (b) { b.textContent = demo ? '換我開' : '回到起點'; d.disabled = demo; } const h = lab.info.querySelector('.c8-how'); if (h) h.innerHTML = demo ? '先看電腦示範。按「換我開」、按方向鍵或按住畫面，就由你接手。' : matchMedia('(pointer: coarse)').matches ? '按住畫面當搖桿：往上是油門，往下是煞車，左右是方向盤。' : '方向鍵開車，空白鍵拉手煞車，也可以按住畫面拖曳。'; hb.hidden = !on() || demo; if (demo) { S.in.raw = 0; } }
   function input(dt) { const I = S.in; I.raw = null; let x = joy ? -joy.dx : 0, t = joy ? Math.max(0, -joy.dy - 0.12) / 0.88 : 0, b = joy ? Math.max(0, joy.dy - 0.2) / 0.8 : 0; if (keys.l || keys.r) x = (keys.l ? 1 : 0) - (keys.r ? 1 : 0); if (keys.d) b = 1; kt = keys.u ? 1 : joy || b || keys.h ? 0 : Math.max(0, kt - dt * 0.9); t = Math.max(t, kt); /* 按鍵只有踩和放：放開後腳慢慢抬，約 1 秒收完，乾地才不會一放就抓回去 */ st += clamp(x - st, -dt * 6, dt * 6); I.steer = st; I.thr = t; I.brk = b; I.hand = keys.h ? 1 : 0; }
   function mark_(i, x, z, a, w) { const m = marks[i]; if (a < 0.04) { m.last = null; return; } const hx = w.x * 0.8, hz = w.z * 0.8, q = [x - hx, z - hz, x + hx, z + hz]; if (m.last) { if (Math.hypot(x - m.last.x, z - m.last.z) < 0.9) return; const k = m.k % NM, o = 12 * k, L = m.last.q; m.p.set([L[0], 0, L[1], L[2], 0, L[3], q[0], 0, q[1], q[2], 0, q[3]], o); for (let j = 0; j < 4; j++) m.c.set([0.07, 0.08, 0.09, j < 2 ? m.last.a : a], 16 * k + 4 * j); m.k++; const G = m.m.geometry.attributes; G.position.needsUpdate = G.color.needsUpdate = true; } m.last = { x, z, q, a }; }
   // ---------- 4.4 濕路煞車：時速 60 定速前進，踩了才開始算距離 ----------
@@ -58,5 +57,5 @@ export function createDrift({ lab, kit, s, sh, U }) {
   return { sim, T, BR, brakeReset, tick, reset, take, get demo() { return demo; }, setDemo() { demo = true; reset(); mode(); }, wet: v => { U.mu = v; },
     enter() { demo = true; U.yawC = null; reset(); T.best = T.spin = 0; mode(); const b = lab.q('c8-start'), d = lab.q('c8-demo'); if (b) b.onclick = () => take(); if (d) d.onclick = () => { demo = true; reset(); mode(); }; },
     show(v) { root.visible = v; if (!v || s.sec !== '4.5') { hb.hidden = pad.hidden = true; joy = null; } },
-    read(put) { if (s.sec === '4.4') { const lk = Math.abs(S.w[0]) < 1; put('c8-bv', `${Math.round(sim.speed() * 3.6)} km/h`); put('c8-bw', BR.done ? '停了' : lk ? '<em class="crx-bad">鎖死，在滑</em>' : '還在轉'); put('c8-bd', BR.on ? `${BR.d.toFixed(1)} m` : '還沒踩'); put('c8-g18', mark(BR.worst, '一腳踩到底，看滑多遠', `輪子鎖死，滑了 ${BR.worst.toFixed(1)} m`)); put('c8-g19', mark(BR.worst && BR.best && BR.best < BR.worst - 2, BR.worst ? '再來一次，踩輕一點，不要鎖死' : '先做上面那一項', `沒有鎖死只用了 ${BR.best.toFixed(1)} m，少了 ${(BR.worst - BR.best).toFixed(1)} m`)); return; } const be = Math.abs(sim.beta()) / D; put('c8-beta', `${Math.round(be)}°`); put('c8-sp', `${Math.round(sim.speed() * 3.6)} km/h`); put('c8-sec', `${T.cur.toFixed(1)} 秒`); put('c8-best', demo ? '示範' : `${T.best.toFixed(1)} 秒`); put('c8-g5', mark(!demo && T.spin > 0, '方向盤打死、油門全開，看看會怎樣', '轉圈了。車尾滑出去以後沒有反打，就是這個結果')); put('c8-g6', mark(!demo && T.best >= 4, '反打加控制油門，連續甩 4 秒', '救得回來，還能一直甩')); } };
+    read(put) { if (s.sec === '4.4') { const lk = Math.abs(S.w[0]) < 1; put('c8-bv', `${Math.round(sim.speed() * 3.6)} km/h`); put('c8-bw', BR.done ? '停了' : lk ? '<em class="crx-bad">鎖死，在滑</em>' : '還在轉'); put('c8-bd', BR.on ? `${BR.d.toFixed(1)} m` : '還沒踩'); return; } const be = Math.abs(sim.beta()) / D; put('c8-beta', `${Math.round(be)}°`); put('c8-sp', `${Math.round(sim.speed() * 3.6)} km/h`); put('c8-sec', `${T.cur.toFixed(1)} 秒`); put('c8-best', demo ? '示範' : `${T.best.toFixed(1)} 秒`); } };
 }

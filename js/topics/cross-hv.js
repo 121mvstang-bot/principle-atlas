@@ -1,7 +1,7 @@
 // 原理圖鑑｜Corolla Cross 高壓電池、維修插頭、橘色電纜、12 V 電瓶與線路（#cross 第 4 章）。介面見 docs/CROSS_API.md
 // 電芯數（兩排各 28 顆）、箱內排列、電瓶與插頭的確切位置是推測；小改款起用鋰電池、插頭在行李廂駕駛側有出處（docs/CROSS.md）
 import * as THREE from 'three';
-import { bold, C, PG, TAU, V, box, cube, fine, solo, hex, hose, hoseGeo, limb, lod, ly, lz, merge, pipe, thick } from './cross-geo.js?v=1470';
+import { bold, C, PG, TAU, V, box, cube, fine, solo, hex, hose, hoseGeo, limb, lod, ly, lz, merge, pipe, thick } from './cross-geo.js?v=1480';
 const B = { x0: 18.5, x1: 22.4, y0: 3.24, y1: 5.2, z0: -5.35, z1: 5.2 }, CELL = { n: 28, t: 0.265, w: 1.46, h: 0.92, z: -3.3, y: 3.72 }, ROW = [19.5, 21.25];
 const zs = (line, t, z0, z1) => PG.slab(PG.poly(thick(line, t), 0), z0, z1, { b: 0 });                       // 鈑金：xy 折線沿 z 拉伸
 export function createCrossHv(kit) {

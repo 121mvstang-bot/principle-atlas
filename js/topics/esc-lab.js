@@ -3,15 +3,15 @@
 // 電流路徑粒子、三相橋電路卡、訊號線上的 DShot 位元、MOSFET 溫度。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import * as EM from './motor-em.js?v=1470';
-import * as PG from './part-geo.js?v=1470';
-import * as MG from './motor-geo.js?v=1470';
-import { droneKit, plastic, lamMat } from './drone-kit.js?v=1470';
-import { pcb, addPcb, PACK, PCB } from './pcb-geo.js?v=1470';
-import { BC, place, flat, ecap, solder, lead, xt60, jstHeader, jstPlug, silk, pour } from './board-kit.js?v=1470';
-import { escHand } from './esc-hand.js?v=1470';
-import { limitZoom } from './zoom-limit.js?v=1470';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1470';
+import * as EM from './motor-em.js?v=1480';
+import * as PG from './part-geo.js?v=1480';
+import * as MG from './motor-geo.js?v=1480';
+import { droneKit, plastic, lamMat } from './drone-kit.js?v=1480';
+import { pcb, addPcb, PACK, PCB } from './pcb-geo.js?v=1480';
+import { BC, place, flat, ecap, solder, lead, xt60, jstHeader, jstPlug, silk, pour } from './board-kit.js?v=1480';
+import { escHand } from './esc-hand.js?v=1480';
+import { limitZoom } from './zoom-limit.js?v=1480';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1480';
 
 const $ = id => document.getElementById(id);
 const canvas = $('ecanvas2'), stage = canvas.parentElement, info = $('einfo');

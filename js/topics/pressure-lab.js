@@ -3,11 +3,12 @@
 // 只用水、管子、活塞、重物示範；泵、閥、油缸的構造在 #hydraulic，機器上的位置與數字在曳引機第 4 章
 // 顏色：水（油）由藍到紅 = 壓力由低到高（hyd-kit.js ramp），橘 = 力與可以拖的東西
 import * as THREE from 'three';
-import { createLab, firstVisit, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1470';
-import { contactShadow } from './mach-light.js?v=1470';
-import * as PG from './part-geo.js?v=1470';
-import { turned, tubeT, rodT, rbox, hexTube, merge } from './lab-parts.js?v=1470';
-import { hydKit, C, TAU, clamp, lerp, lathe, ramp, rampCss } from './hyd-kit.js?v=1470';
+import { createLab, firstVisit, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1480';
+import { NOW, bo, pt as P, take, todo, tracker, why } from './explain.js?v=1480';
+import { contactShadow } from './mach-light.js?v=1480';
+import * as PG from './part-geo.js?v=1480';
+import { turned, tubeT, rodT, rbox, hexTube, merge } from './lab-parts.js?v=1480';
+import { hydKit, C, TAU, clamp, lerp, lathe, ramp, rampCss } from './hyd-kit.js?v=1480';
 
 const G = 9.81, RHO = 1000;
 // ---------- 規格（教學模型的設定值） ----------
@@ -15,7 +16,7 @@ const T1 = { H: 1.6, U: 2.5 };                                            // 水
 const PIPE = { D: 40 };                                                   // 粗段內徑 40 mm
 const LIFT = { A: 0.02, U: 0.12, st: 0.276 };                             // 活塞 200 cm²；1 單位 = 0.12 m；行程
 const HOSE = { p0: 3e5, Q0: 20 / 6e4, d: 0.012 };                         // 管口 300 kPa、全開 20 L/min、內徑 12 mm（估計值）
-const s = { dep: 0.8, tank: 'wide', x1: 20, ratio: '10', W: 200, d: 50, Q: 30, load: 4, q4: 30, open: 40, play: true };
+const s = { dep: 0.8, tank: 'wide', x1: 20, ratio: '10', W: 200, d: 80, Q: 30, load: 4, q4: 30, open: 40, play: true };
 const MORE = '<b>延伸閱讀（尚未逐條核對原文）</b>：';
 const SRC = { model: '尺寸、重量、流量為教學模型的設定值', m1: MORE + 'OpenStax，<i>University Physics Volume 1</i>，第 14 章 Fluid Mechanics（壓力、帕斯卡原理、連續方程式、白努利方程式）', m2: MORE + 'F. M. White，<i>Fluid Mechanics</i>，McGraw-Hill（管路與孔口的壓力損失）', hose: '軟管全開 20 L/min、孔口流量係數 0.6 為估計值；夾扁的形狀為示意' };
 const go = (g, t) => `<a href="#${g.split(':')[0]}" data-goto="${g}">${t}</a>`;
@@ -24,41 +25,52 @@ const SMALL = '#3b6fd6', BIG = '#e8590c';
 
 const STEPS = [
   { s: '深度', t: '水的深度與壓力', src: [SRC.model, SRC.m1],
-    html: () => `<p class="lead">潛到泳池底，耳朵會痛。拖橘色小球往下沉，四周的箭頭是水推它的力，從哪個方向來都一樣長，沉得深就一起變長。每深 1 m，<b>壓力</b>（pressure）大約多 10 kPa，等於每平方公分多壓 0.1 公斤。</p>
+    html: () => `${take('水下的壓力由深度決定，和水箱的大小、形狀無關。')}
+      <p>${P('ball', '小球', C.force)}四周的箭頭是水推它的力，每個方向都一樣大。每加深 1 m，壓力（pressure）約增加 10 kPa。左邊三個洞裡，最下面的洞水噴得最快。</p>
+      ${todo([{ do: '把小球沉到 1.20 m', see: '壓力從 7.8 升到 11.8 kPa，箭頭一起變長。' }, { do: '水箱切到「窄」', see: '水少了一大半，同樣深度的壓力沒有改變。' }])}${NOW}
       ${box(ctl('pz-dep', '小球的深度', 0.15, 1.2, 0.01) + seg('pz-tk', '水箱', [['wide', '寬'], ['slim', '窄']]))}
-      ${res([['pz-p', '這個深度的壓力'], ['pz-c', '每平方公分受力']])}
-      <p>換成窄的水箱，水少了一大半，同樣的深度壓力還是一樣。壓力只看上面有多深的水，所以左邊三個洞，最下面那個噴得最快。</p>`,
+      ${res([['pz-p', '壓力'], ['pz-c', '每平方公分受力']])}
+      ${why('壓力為什麼只看深度', `<p>某個深度的水，要撐住正上方的水柱。深度加倍，水柱的重量加倍，每單位面積承受的力也加倍。水箱加寬，水雖然變多，底面積也一起變大，每平方公尺分到的重量不變。</p>`)}`,
     adv: { has: '進階：公式、水柱噴多快', html: () => `<div class="fx"><span class="main">p = ρ · g · h</span></div><div class="fx"><span class="main">v = √(2 g h)</span></div>${gloss([['p', '壓力（pressure，Pa）：每平方公尺受到的力。1 kPa = 1,000 Pa，1 bar = 100 kPa。這裡只算水造成的部分，沒有加上大氣壓力。'], ['ρ', '密度（density，kg/m³）：水 1,000。'], ['g', '重力加速度 9.81 m/s²。'], ['h', '水面下的深度（depth，m）。'], ['v', '洞口噴出的速度（m/s）：忽略洞口的摩擦。']])}` } },
   { s: '活塞', t: '兩個活塞', src: [SRC.model, SRC.m1],
-    html: () => `<p class="lead">抓住左邊的手把往下拖。油從管子擠到右邊，大活塞帶著 200 公斤的重物上升，手只要出 20 公斤的力。兩個壓力表一直指在同一格，大活塞的面積是 10 倍，油推它的力也有 10 倍。</p>
-      ${box(ctl('pz-x', '小活塞往下壓', 0, 80, 1) + seg('pz-r', '大活塞面積', [['2', '2 倍'], ['5', '5 倍'], ['10', '10 倍']]) + ctl('pz-w', '重物', 50, 500, 10))}
+    html: () => `${take('密閉的油裡，壓力處處相同。活塞面積大，得到的力就大。')}
+      <p>${P('p1', '小活塞', C.pist)}把油推到${P('p2', '大活塞', '#f2b25a')}底下，兩個${P('ga', '壓力表', '#3f4853')}的讀數一直相同。大活塞的面積是小活塞的 10 倍，油推它的力也是 10 倍。</p>
+      ${todo([{ do: '把小活塞往下壓到 80 mm', see: '手出 196 N，頂起 200 kg 的重物。重物只上升 8 mm。' }, { do: '大活塞面積改成 2 倍', see: '手要出 981 N，重物上升 40 mm。' }])}${NOW}
+      ${box(ctl('pz-x', '小活塞行程', 0, 80, 1) + seg('pz-r', '大活塞面積', [['2', '2 倍'], ['5', '5 倍'], ['10', '10 倍']]) + ctl('pz-w', '重物', 50, 500, 10))}
       ${bars([['', '力'], ['pz-f1', '小活塞', SMALL], ['pz-f2', '大活塞', BIG], ['', '移動距離'], ['pz-s1', '小活塞', SMALL], ['pz-s2', '大活塞', BIG]])}
-      <p>小活塞壓下 40 mm，重物才升 4 mm，擠過去的油就那麼多，攤在大活塞底下只剩薄薄一層。省力就得多走距離，跟${go('energy:0', '斜坡')}一樣。${go('brake:5', '煞車的油壓')}和${go('hydraulic:5', '油缸')}都用這個放大力。</p>`,
+      ${why('省了力，距離就要變長', `<p>油幾乎不能壓縮。小活塞擠出多少體積，大活塞底下就增加多少體積，面積是 10 倍，上升的高度就只有十分之一。力乘上距離，兩邊相等，能量沒有變多，和${go('energy:0', '斜坡')}一樣。${go('brake:5', '煞車')}和${go('hydraulic:5', '油缸')}都用這個方法放大力。</p>`)}`,
     adv: { has: '進階：公式、液體的壓縮量', html: () => `<div class="fx"><span class="main">p = F<sub>1</sub> ÷ A<sub>1</sub> = F<sub>2</sub> ÷ A<sub>2</sub></span></div><div class="fx"><span class="main">A<sub>1</sub> · x<sub>1</sub> = A<sub>2</sub> · x<sub>2</sub></span></div>${gloss([['F', '力（force，N）：抬 1 kg 約需 9.8 N。'], ['A', '活塞面積（piston area，m²）：本步小活塞 5 cm²。'], ['x', '活塞的移動距離（displacement，mm）。']])}<p class="small">密閉液體裡壓力處處相同，叫<b>帕斯卡原理</b>（Pascal’s principle）。這裡忽略摩擦與液體本身的重量。油加壓 100 bar，體積約縮小 0.7%（估計值）。</p>` } },
   { s: '流速', t: '粗管與細管的流速', src: [SRC.model, SRC.m1],
-    html: () => `<p class="lead">河道變窄的地方，水流得特別急。這裡把水每隔一段染成深色，每段的體積都一樣。流到細的地方，同一段水被拉長，得走快一點才不會擋住後面。管徑縮成一半，流速變成 4 倍。</p>
+    html: () => `${take('流量相同時，截面積小的地方，流速一定比較快。')}
+      <p>${P('pipe', '水管', '#c3cad3')}裡的水每隔一段染成深色，每段的體積相同。流到細的地方，同一段水被拉長，走得比較快。每分鐘流過的體積叫流量（flow rate），粗段和細段一樣多。</p>
+      ${todo([{ do: '細段的管徑縮到 50%', see: '細段的流速變成粗段的 4 倍。' }, { do: '流量加到 60 L/min', see: '兩段的流速都加倍，4 倍的關係不變。' }])}${NOW}
       ${box(ctl('pz-d', '細段的管徑', 40, 100, 1) + ctl('pz-q', '流量', 5, 60, 1))}
-      ${res([['pz-v1', '粗段的流速'], ['pz-v2', '細段的流速']])}
-      <p>每分鐘流過的體積叫<b>流量</b>（flow rate）。水幾乎壓不縮，左邊進去多少，右邊同一時間就出來多少，所以粗段和細段的流量一樣，速度不同。</p>`,
+      ${res([['pz-v1', '粗段流速'], ['pz-v2', '細段流速']])}
+      ${why('細的地方為什麼一定變快', `<p>水幾乎不能壓縮，每秒流進粗段的體積，必須等於流出細段的體積。流量等於截面積乘上流速。管徑縮成一半，截面積剩四分之一，流速就要變成 4 倍，才送得走同樣多的水。</p>`)}`,
     adv: { has: '進階：公式、細段的壓力', html: () => `<div class="fx"><span class="main">Q = A<sub>1</sub> · v<sub>1</sub> = A<sub>2</sub> · v<sub>2</sub></span></div>${gloss([['Q', '流量（flow rate，m³/s 或 L/min）。'], ['A', '管子的截面積（cross-section area，m²）：粗段內徑 40 mm。'], ['v', '平均流速（mean velocity，m/s）。']])}<p class="small">水要加速，後面的壓力就得比前面高，所以細段的壓力反而比較低。忽略摩擦時，p + ½ρv² 沿著管子不變（白努利方程式，Bernoulli’s equation）。3D 的流動放慢 10 倍。</p>` } },
   { s: '負載', t: '負載、壓力與速度', src: [SRC.model, SRC.m1],
-    html: () => `<p class="lead">把活塞上的重物加重，左邊透明管裡的水柱就升高。水柱比活塞底高出多少，代表壓力有多大，活塞上升的速度卻沒變。再把水開大，這次活塞升得快，水柱高出的部分不變。</p>
-      ${box(ctl('pz-ld', '活塞與重物', 1, 8, 0.5) + ctl('pz-q4', '流進來的水', 0, 60, 1))}
+    html: () => `${take('負載決定壓力，流量決定速度，兩者互不影響。')}
+      <p>${P('ram', '活塞與重物', '#f2b25a')}壓在水上。左邊透明的${P('tube', '測壓管', '#cfe3f2')}裡，水柱比活塞底面高出多少，代表水的壓力有多大。</p>
+      ${todo([{ do: '活塞與重物加到 8 kg', see: '水柱升高，壓力從 1.96 升到 3.92 kPa。上升速度仍是 2.5 cm/s。' }, { do: '流量加到 60 L/min', see: '上升速度加倍，變成 5.0 cm/s。壓力不變。' }])}${NOW}
+      ${box(ctl('pz-ld', '活塞與重物', 1, 8, 0.5) + ctl('pz-q4', '流量', 0, 60, 1))}
       ${res([['pz-p4', '水的壓力'], ['pz-v4', '上升速度']])}
-      <p>壓力由壓著的重量決定，速度由流進來的水量決定。上面什麼都不放，水開得再大，壓力也上不來。${go('hydraulic:2', '齒輪泵')}送油給油缸時也是這樣。</p>`,
+      ${why('壓力從哪裡來', `<p>水受到阻擋才有壓力。重物往下壓，水要用同樣大的力頂住，所以壓力等於重量除以活塞面積。流量增加，活塞上升得快，空間也增加得快，壓力不會升高。上面什麼都不放，水開得再大也沒有壓力。${go('hydraulic:2', '齒輪泵')}送油給油缸也是相同的情形。</p>`)}`,
     adv: { has: '進階：公式', html: () => `<div class="fx"><span class="main">p = m · g ÷ A</span></div><div class="fx"><span class="main">v = Q ÷ A</span></div>${gloss([['m', '活塞與重物的質量（mass，kg）。'], ['A', '活塞面積（piston area，m²）：200 cm²。'], ['Q', '流量（flow rate，m³/s）。'], ['v', '活塞上升的速度（m/s）。']])}<p class="small">忽略管子的阻力與活塞的摩擦。實際的管子有阻力，水流得快時，入口的壓力會比活塞下面高一些。</p>` } },
   { s: '發熱', t: '壓力、流量與發熱', src: [SRC.hose, SRC.m2],
-    html: () => `<p class="lead">轉動夾子，把正在出水的軟管夾扁。壓力乘上流量，是水每秒帶進來的能量，管口 300 kPa、全開每分鐘 20 L，剛好 100 W。水擠過窄縫掉了壓力，卻沒有推動任何東西，那些能量就變成熱。</p>
+    html: () => `${take('流體擠過窄縫，壓力降低卻沒有推動東西，這部分能量全部變成熱。')}
+      <p>${P('clamp', '夾子', '#8d99a6')}把正在出水的${P('hose', '軟管', '#454c56')}夾扁，兩個${P('g5', '壓力表', '#3f4853')}量窄縫前後的壓力。管口 300 kPa、全開 20 L/min，水每秒帶進來的能量是 100 W。</p>
+      ${todo([{ do: '開口夾到 15%', see: '發熱最多，約 38 W。流量剩 12 L/min。' }, { do: '再夾到 3%', see: '水幾乎不流，發熱反而降到 14 W。' }])}${NOW}
       ${box(ctl('pz-op', '夾扁後剩下的開口', 0, 100, 1))}
-      ${res([['pz-q5', '流量'], ['pz-h5', '窄縫的發熱']])}
-      <p>開口剩一成半時最熱，大約 38 W，再夾下去水幾乎不流，熱反而變少。300 kPa 只讓水升高 0.07 °C，換成 150 bar 的油，擠一次就升高約 9 °C（估計值），見${go('hydraulic:4', '釋壓閥')}。</p>`,
+      ${res([['pz-q5', '流量'], ['pz-h5', '窄縫的發熱功率']])}
+      ${why('為什麼夾到中間最熱', `<p>發熱功率等於壓力降乘上流量。全開時流量大，但是窄縫沒有壓力降。夾得很緊時壓力降大，流量卻很小。兩者都不小的時候，發熱最多。這裡的水只升高 0.07 °C。換成 150 bar 的油，擠過一次就升高約 9 °C（估計值），見${go('hydraulic:4', '釋壓閥')}。</p>`)}`,
     adv: { has: '進階：公式、流量模型', html: () => `<div class="fx"><span class="main">P = p · Q</span></div><div class="fx"><span class="main">ΔT = Δp ÷ (ρ c)</span></div>${gloss([['P', '功率（power，W）。'], ['p、Δp', '壓力、通過窄縫掉的壓力（pressure drop，Pa）。'], ['Q', '流量（flow rate，m³/s）：20 L/min = 0.00033 m³/s。'], ['ρ c', '每立方公尺升高 1 °C 需要的熱：水 4.18 MJ、油約 1.65 MJ（估計值）。']])}<p class="small">管子本身的阻力與窄縫的阻力都和流量的平方成正比；窄縫用孔口公式 Q = 0.6 A √(2Δp ÷ ρ) 計算。用節流的方式調速度很方便，多出來的功率全部變成熱。</p>` } },
 ];
 
 const $c = document.getElementById('pzcanvas'); if ($c) firstVisit('pressure', init);
 
 function init() {
-  const lab = createLab({ view: 'pressure', canvas: 'pzcanvas', info: 'pzinfo', eyebrow: '原理 · 力學', title: '流體壓力', concept: 'pressure', steps: STEPS, enter, tick, shot });
+  const lab = createLab({ view: 'pressure', canvas: 'pzcanvas', info: 'pzinfo', eyebrow: '原理 · 力學', title: '流體壓力', concept: 'pressure', steps: STEPS, enter, tick, shot,
+    parts: { ball: () => [pb], p1: () => [p1], p2: () => [p2], ga: () => ga, pipe: () => [hold3], ram: () => [rm4], tube: () => [glass4], clamp: () => [sc], hose: () => [f5.w], g5: () => g5 } });
   const { scene, mesh, label } = lab, K = hydKit(lab), { V, grp, pt, boxG, zone, oil, net, pipe, cylinder, piston, chrome, plateau, colG, arrow, weight, gauge, tap, tank, cast, bolts, columns, bench, trim } = K, HALF = [new THREE.Plane(V(0, 0, -1), 0)], CAST = '#6f7b88', WATER = '#6db3f0';
   const shade = contactShadow(scene, { w: 1, d: 1, opacity: 0.75 }), floor = (x, w, y) => { shade.position.set(x, y, -0.6); shade.scale.set(w, 5, 1); };
   const setBars = (rows, mx) => rows.forEach(([id, v, t]) => { const e = lab.q(id); if (e) e.style.width = Math.max(0.5, clamp(v / mx, 0, 1) * 100) + '%'; lab.put(id + 'v', t); });
@@ -127,7 +139,7 @@ function init() {
   // ==================== 4 負載與壓力（0.12 m／單位） ====================
   const G4 = grp(), z4 = zone(4), z4d = zone(4), z4t = zone(4), N4 = net(G4, { dens: 60, size: 0.12 }), r4 = Math.sqrt(LIFT.A / Math.PI) / LIFT.U, X4 = 1.7, Y4 = -1.5, YP = -2.55, SX = -1.9, st4 = { u: 0.1, dump: 0 }, S4 = LIFT.st / LIFT.U;
   pipe(G4, [[-5.4, YP], [X4, YP], [X4, Y4 - 0.1]], 0.2, z4, { R: 0.5 }); cylinder(G4, X4, { r: r4, y0: Y4, y1: Y4 + S4 + 1.1, bot: 0.3, boss: 0.12 }); const oc4 = oil(colG(r4), z4, G4); oc4.position.set(X4, Y4 + 0.012, 0);
-mesh(tubeT(0.17, 0.235, YP + 0.2, 4.75, 0.02), '#cfe3f2', { parent: G4, op: 0.2 }).position.x = SX; const col4 = oil(colG(0.166), z4, G4); col4.position.set(SX, YP + 0.12, 0); col4.renderOrder = -1;
+const glass4 = mesh(tubeT(0.17, 0.235, YP + 0.2, 4.75, 0.02), '#cfe3f2', { parent: G4, op: 0.2 }); glass4.position.x = SX; const col4 = oil(colG(0.166), z4, G4); col4.position.set(SX, YP + 0.12, 0); col4.renderOrder = -1;
   mesh(hexTube(0.24, 0.42, 0.34).translate(SX, YP + 0.42, 0), '#b9a06a', { parent: G4, cut: true }); cast(PG.merge(PG.block(0.2, 4.6, 0.16, 0.04, 0.03).translate(SX - 0.02, 1.2, -0.62), ...[-0.2, 2.2, 3.9].map(y => PG.block(0.5, 0.14, 0.62, 0.04, 0.03).translate(SX, y, -0.42)), PG.block(1.2, 0.2, 0.8, 0.05, 0.04).translate(SX, -3.85, -0.62), PG.block(0.3, 2.9, 0.2, 0.05, 0.03).translate(SX, -2.4, -0.62)), CAST, { parent: G4 });
   bench(G4, -4.9, 5.0, -3.95, { z0: -1.8, z1: 1.0 }); columns(G4, [X4 - 0.7, X4 + 0.7].map(x => [x, -0.55, -3.95, Y4 - 0.3, 0.11]));
   const zt4 = zone(4), tp4 = tap(G4, X4 + 1.15, YP, 0, zt4, 0.17); tp4.scale.setScalar(0.72); pipe(G4, [[X4, YP], [X4 + 0.85, YP]], 0.17, z4, {}); pipe(G4, [[X4 + 1.45, YP], [X4 + 2.35, YP], [X4 + 2.35, YP - 0.45]], 0.17, z4d, { R: 0.35 }); const bk = tank(G4, X4 + 1.75, X4 + 3.0, -3.8, -3.05, z4t, 1.2); bk.level(-3.35);
@@ -167,6 +179,13 @@ mesh(tubeT(0.17, 0.235, YP + 0.2, 4.75, 0.02), '#cfe3f2', { parent: G4, op: 0.2 
     if (k === 0) { B('pz-dep', 'dep', v => `${fmt(v, 2)} m`); lab.bindSeg('pz-tk', () => s.tank, v => { s.tank = v; }); floor(0.3, 13, -3.72); hints([L1.g]); } if (k === 1) { B('pz-x', 'x1', v => `${fmt(v)} mm`); lab.bindSeg('pz-r', () => s.ratio, v => { s.ratio = v; }); B('pz-w', 'W', v => `${fmt(v)} kg`); floor(0, 13, -4.42); hints([L2.g]); }
     if (k === 2) { B('pz-d', 'd', v => `${fmt(v)}%（${fmt(PIPE.D * v / 100)} mm）`); B('pz-q', 'Q', v => `${fmt(v)} L/min`); floor(0, 14, -3.1); hints([]); } if (k === 3) { B('pz-ld', 'load', v => `${fmt(v, 1)} kg`); B('pz-q4', 'q4', v => `${fmt(v)} L/min`); floor(0, 11.5, -4.35); hints([]); } if (k === 4) { B('pz-op', 'open', v => `${fmt(v)}%`); floor(0.4, 13.6, -3.1); hints([L5.g]); }
     scale.style.display = k === 0 || k === 2 ? 'none' : ''; scale.querySelector('b').textContent = { 1: '14 bar', 3: '4 kPa', 4: '320 kPa' }[k] || ''; syncBar(); }
-  let last = '', busy = 0; function tick(dt) { const k = lab.step, mv = tk[k](s.play ? dt : 0), sig = JSON.stringify(s) + st4.u.toFixed(3); if (sig !== last) { last = sig; busy = 40; } if (mv) busy = 40; return busy-- > 0; }
-  trim(scene, 0.3); lab.start(); window.PRES_LAB = { s, lab, st4, flow5 };   // 測試用
+  const track = tracker(lab, [
+    { ok: () => [s.dep >= 1.17, s.tank === 'slim'], now: () => `深度 ${fmt(s.dep, 2)} m，壓力 ${bo(`${fmt(RHO * G * s.dep / 1000, 1)} kPa`)}。` },
+    { ok: () => [s.ratio === '10' && s.x1 >= 76, s.ratio === '2'], now: () => `手的力是重物重量的 ${bo(`1/${s.ratio}`)}，小活塞走的距離是大活塞的 ${bo(`${s.ratio} 倍`)}。` },
+    { ok: () => [s.d <= 53, s.Q >= 57], now: () => `細段的截面積是粗段的 ${fmt((s.d / 100) ** 2 * 100)}%，流速是 ${bo(`${fmt((100 / s.d) ** 2, 1)} 倍`)}。` },
+    { ok: () => [s.load >= 7.5, s.q4 >= 57], now: () => `水柱高出 ${bo(`${fmt(s.load / LIFT.A / RHO * 100)} cm`)}，活塞${st4.dump ? '正在放水下降' : s.q4 ? `每秒上升 ${fmt(s.q4 / 6e4 / LIFT.A * 100, 1)} cm` : '停住'}。` },
+    { ok: () => [s.open >= 11 && s.open <= 20, s.open <= 4], now: () => { const F = flow5(s.open / 100); return `壓力降 ${fmt(F.dp / 1000)} kPa × 流量 ${fmt(F.Q * 6e4, 1)} L/min = ${bo(`${fmt(F.dp * F.Q)} W`)}。`; } },
+  ], () => lab.step);
+  let last = '', busy = 0; function tick(dt) { track(); const k = lab.step, mv = tk[k](s.play ? dt : 0), sig = JSON.stringify(s) + st4.u.toFixed(3); if (sig !== last) { last = sig; busy = 40; } if (mv) busy = 40; return busy-- > 0; }
+  trim(scene, 0.3); lab.start(); window.PRES_LAB = { s, lab, tick, st4, flow5 };   // 測試用
 }

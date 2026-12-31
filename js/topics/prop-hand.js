@@ -1,6 +1,6 @@
 // 原理圖鑑｜螺旋槳頁的手：1 拉槳尖改槳徑、拉推力箭頭  2 左右拖剖面換位置  3 扳葉片改攻角  4 扳葉片改螺距、按槳轂加葉片  5 拉槳尖、撥快、按槳轂  6 把槳或地面推近
 import * as THREE from 'three';
-import { grabLab, proxy } from './grab-lab.js?v=1470';
+import { grabLab, proxy } from './grab-lab.js?v=1480';
 const V = (...p) => new THREE.Vector3(...p), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), O = V(0, 0, 0), r1 = x => Math.round(x * 10) / 10;
 export function propHand({ renderer, scene, camera, active, ps, W, resync }) {
   const G = grabLab({ view: 'prop', renderer, scene, camera, active, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches }), on = (...a) => () => a.includes(ps.step), IN = 0.127;   // 1 吋槳徑 = 0.127 場景單位的半徑

@@ -25,7 +25,7 @@
     drone: { name: '無人機', layer: 1 },
     machinery: { name: '曳引機', layer: 1, model: 'tractor' },
     car: { name: '汽車', layer: 1 },   // AE86（js/topics/car86-lab.js）
-    carold: { name: '舊車與新車', layer: 1, parent: 'car' },
+    carold: { name: '汽車', layer: 1, of: 'car' },   // 汽車第 5 章「舊車與新車」：場景不同所以另開一個 view，讀者看到的仍是同一頁（目錄在 js/topics/car-menu.js）
     cross: { name: '油電車', layer: 1 },
     motor: { name: '馬達', layer: 2, parent: 'drone' }, prop: { name: '螺旋槳', layer: 2, parent: 'drone' }, esc: { name: '電子調速器', layer: 2, parent: 'drone' },
     battery: { name: '鋰電池', layer: 2, parent: 'drone' }, pm: { name: '分電板', layer: 2, parent: 'drone' }, sensor: { name: '感測器', layer: 2, parent: 'drone' },
@@ -57,14 +57,23 @@
     motor: [3, 4, 5, 5, 6, 7, 9, 0, 1, 2, 10, 11, 8],   // 0–6 原本是無刷的七步；7 有刷第一步（連到整頁用 motor:7）、8 換向器、9 負載、10 伺服、11 步進、12 發熱
     engine: { 3.3: 3.6, 3.4: 3.7, 3.5: 3.8, 3.6: 3.9, atkinson: 3.1, carb: 3.3, inject: 3.4, efi: 3.5, spark: 3.6, knock: 3.7, octane: 3.8, diesel: 3.9 },   // 第 3 章插進化油器、噴射三步：舊網址 3.3–3.6 往後移；站內連結用名稱
     brake: ['energy:1', 'friction:0', 0, 1, 2, 3],   // 0 動能 → 能量與熱；1 木塊 → 摩擦；連到整頁用 brake:2
-    cross: { 1.1: 0, 1.2: 1, 1.3: 2, 2.1: 3, 2.2: 4, 2.3: 5, 2.4: 6, 3.1: 7, 3.2: 8, 3.3: 9, 3.4: 10, 4.1: 11, 4.2: 12, 4.3: 13, 5.1: 14, 5.2: 15, 5.3: 16, 6.1: 17, 6.2: 18, 6.3: 19 },   // 節號（#cross:3.2）；整數照舊
-    // 汽車改成 AE86（12/31）：前面 0–16 是 Countach 時的步驟，對到內容相近的節；站內連結用節號
-    car: { 0: 1, 1: 3, 2: 4, 3: 5, 4: 6, 5: 2, 6: 6, 7: 7, 8: 7, 9: 9, 10: 1, 11: 12, 12: 11, 13: 13, 14: 14, 15: 0, 16: 0, 1.1: 0, 1.2: 1, 1.3: 2, 2.1: 3, 2.2: 4, 2.3: 5, 2.4: 6, 3.1: 7, 3.2: 8, 3.3: 9, 4.1: 10, 4.2: 11, 4.3: 12, 4.4: 13, 4.5: 14 },
+    cross: { 0: 0, 1: 1, 2: 19, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6, 8: 7, 9: 8, 10: 9, 11: 10, 12: 11, 13: 12, 14: 13, 15: 14, 16: 15, 17: 16, 18: 17, 19: 18, 1.1: 0, 1.2: 1, 1.3: 19, 2.1: 2, 2.2: 3, 2.3: 4, 2.4: 5, 3.1: 6, 3.2: 7, 3.3: 8, 3.4: 9, 4.1: 10, 4.2: 11, 4.3: 12, 5.1: 13, 5.2: 14, 5.3: 15, 6.1: 16, 6.2: 17, 6.3: 18, 7.1: 19 },   // 站內連結用節號（#cross:3.2）；五油三水從 1.3 搬到 7.1（12/31），舊的整數與 1.3 照舊找得到
+    // 汽車改成 AE86（12/31）：前面 0–16 是 Countach 時的步驟，對到內容相近的節；站內連結用節號。1.3 五油三水搬到 6.1；第 5 章在 carold
+    car: { 0: 1, 1: 2, 2: 3, 3: 4, 4: 5, 5: 14, 6: 5, 7: 6, 8: 6, 9: 8, 10: 1, 11: 11, 12: 10, 13: 12, 14: 13, 15: 0, 16: 0, 1.1: 0, 1.2: 1, 1.3: 14, 2.1: 2, 2.2: 3, 2.3: 4, 2.4: 5, 3.1: 6, 3.2: 7, 3.3: 8, 4.1: 9, 4.2: 10, 4.3: 11, 4.4: 12, 4.5: 13, 5.1: 'carold:0', 5.2: 'carold:1', 5.3: 'carold:2', 5.4: 'carold:3', 5.5: 'carold:4', 5.6: 'carold:5', 6.1: 14 },
     vtx: [0, 1, 2, 'comms:3', 3],           // 3 發射功率與距離 → 通訊與定位「傳得到多遠」
   };
   // 首頁「系統」區：同一類的幾頁放在一張寬卡裡（要加電動車：在 pages 多一列）。[主題 id, 卡片上的名稱, 一句話]
   const FAMILY = [
-    { id: 'car', name: '汽車', blurb: '先看一台老車怎麼動，再看四十年來改了什麼。', pages: [['car', '汽車（AE86）', '引擎、手排、後輪驅動，一件一件拆，最後自己甩尾。'], ['carold', '舊車與新車', '同一個情況，兩台車一起反應，看新技術幫了什麼。'], ['cross', '油電車', '引擎和兩顆馬達怎麼分工，零件可以抓著轉。']] },
+    { id: 'car', name: '汽車', blurb: '先看一台老車怎麼動，再看四十年來改了什麼。', pages: [['car', '汽車', '拆開 1983 年的 AE86，再和現在的車比一比。'], ['cross', '油電車', '引擎和兩顆馬達怎麼分工，零件可以抓著轉。']] },
+  ];
+  // 汽車的章節：[章名, [[節號, 短名, 標題]…]]。頁面右上的目錄、全書目錄、上一步下一步都從這裡來
+  const CAR = [
+    ['簡介', [['1.1', '認識', '認識這台車'], ['1.2', '動力流', '動力怎麼走']]],
+    ['引擎', [['2.1', '引擎本體', '四缸引擎本體'], ['2.2', '正時與氣門', '正時皮帶與雙凸輪軸'], ['2.3', '進氣與供油', '進氣與供油'], ['2.4', '點火與冷卻', '點火與冷卻']]],
+    ['傳動', [['3.1', '離合器與手排', '離合器與五速手排'], ['3.2', '傳動軸', '傳動軸與萬向節'], ['3.3', '差速器', '差速器與限滑']]],
+    ['底盤', [['4.1', '前懸吊', '前輪的麥花臣支柱'], ['4.2', '後軸懸吊', '整根的後軸'], ['4.3', '轉向', '轉向'], ['4.4', '煞車', '煞車'], ['4.5', '甩尾', '甩尾']]],
+    ['舊車與新車', [['5.1', '供油', '供油：化油器與電子噴射'], ['5.2', '點火與氣門', '點火與氣門'], ['5.3', '煞車', '煞車：有沒有 ABS'], ['5.4', '穩定', '穩定：車身穩定系統'], ['5.5', '轉向', '轉向：助力怎麼變'], ['5.6', '撞擊', '撞擊：潰縮區與氣囊']]],
+    ['保養', [['6.1', '五油三水', '五油三水']]],
   ];
   const DOMAINS = [
     { id: 'vehicle', name: '載具與機械' }, { id: 'computing', name: '電子與計算' }, { id: 'optics', name: '光學與影像' }, { id: 'physics', name: '物理' }, { id: 'energy', name: '能源' },
@@ -74,21 +83,17 @@
       blurb: '推力產生、姿態量測與閉迴路控制：從螺旋槳、無刷馬達到飛行控制器。', meta: '11 章',
       keys: 'drone uav multirotor 四旋翼 螺旋槳 馬達 電調 esc 電池 飛控 gps camera gimbal 相機 雲台 果凍效應 fpv vtx 圖傳 video transmission' },
     { id: 'tractor', layer: 1, name: '曳引機', en: 'Tractor', domain: 'vehicle', status: 'ok', hash: '#machinery', feat: 'tractor', thumb: 'img/topics/tractor.webp',
-      blurb: '以實驗室的 Fiat 311R 剖切教具為本：柴油引擎、傳動、液壓舉升與三點懸吊。', meta: '6 章 18 節',
-      keys: 'tractor fiat someca 柴油 引擎 離合器 變速箱 差速器 液壓 pto 三點懸吊',
-      own: [['PTO 動力輸出', '3.6', 'machinery:15'], ['液壓泵與控制閥', '4.1', 'machinery:16'], ['三點懸吊', '4.3', 'machinery:17']] },
+      blurb: '以實驗室的 Fiat 311R 剖切教具為本：柴油引擎、傳動、液壓舉升與三點懸吊。', meta: '7 章 20 節',
+      keys: 'tractor fiat someca 柴油 引擎 離合器 變速箱 差速器 液壓 pto 三點懸吊 保養 五油三水 機油尺',
+      own: [['PTO 動力輸出', '3.6', 'machinery:15'], ['液壓泵與控制閥', '4.1', 'machinery:16'], ['三點懸吊', '4.3', 'machinery:17'], ['五油三水', '7.1', 'machinery:20']] },
     { id: 'car', layer: 1, name: '汽車', en: 'Car', domain: 'vehicle', status: 'ok', hash: '#car', feat: 'car', thumb: 'img/topics/car.webp',
-      blurb: '把 1983 年的 AE86 拆開來看：直列四缸、五速手排、傳動軸、整根的後軸，每一節都能動手，最後下場甩尾。', meta: '4 章 15 節',
-      keys: 'car toyota ae86 trueno corolla levin 4a-ge dohc t-vis 分電盤 正時皮帶 後輪驅動 後驅 fr 手排 傳動軸 萬向節 限滑 lsd 麥花臣 整體式後軸 橫拉桿 齒條 碟煞 鎖死 甩尾 drift 反打 摩擦圓 五油三水',
-      own: [['五油三水', '1.3', 'car:1.3'], ['傳動軸與萬向節', '3.2', 'car:3.2'], ['整體式後軸', '4.2', 'car:4.2'], ['甩尾', '4.5', 'car:4.5']] },
-    { id: 'carold', layer: 1, name: '舊車與新車', en: 'Old Cars, New Cars', domain: 'vehicle', status: 'ok', hash: '#carold', thumb: 'img/topics/carold.webp',
-      blurb: '同一個動作，舊車和新車一起做：冷車發動、濕地急煞、彎中太快、停車打方向、撞牆，看四十年來哪裡變了。', meta: '6 小步',
-      keys: 'old new car ae86 carburettor injection distributor coil vvt abs esc vsc stability eps power steering crumple zone airbag seat belt crash 舊車 新車 化油器 電子噴射 分電盤 可變正時 防鎖死 車身穩定 電動輔助轉向 油壓轉向 潰縮區 氣囊 安全帶 撞擊',
-      own: [['ABS', '3', 'carold:2'], ['車身穩定系統', '4', 'carold:3'], ['轉向助力', '5', 'carold:4'], ['潰縮區與氣囊', '6', 'carold:5']] },
+      blurb: '把 1983 年的 AE86 拆開來看：直列四缸、五速手排、傳動軸、整根的後軸，每一節都能動手，和現在的車放在一起比。', meta: '6 章 21 節',
+      keys: 'car toyota ae86 trueno corolla levin 4a-ge dohc t-vis 分電盤 正時皮帶 後輪驅動 後驅 fr 手排 傳動軸 萬向節 限滑 lsd 麥花臣 整體式後軸 橫拉桿 齒條 碟煞 鎖死 甩尾 drift 反打 摩擦圓 五油三水 old new car ae86 carburettor injection distributor coil vvt abs esc vsc stability eps power steering crumple zone airbag seat belt crash 舊車 新車 化油器 電子噴射 分電盤 可變正時 防鎖死 車身穩定 電動輔助轉向 油壓轉向 潰縮區 氣囊 安全帶 撞擊',
+      own: [['五油三水', '6.1', 'car:6.1'], ['ABS', '5.3', 'car:5.3'], ['車身穩定系統', '5.4', 'car:5.4'], ['轉向助力', '5.5', 'car:5.5'], ['潰縮區與氣囊', '5.6', 'car:5.6'], ['傳動軸與萬向節', '3.2', 'car:3.2'], ['整體式後軸', '4.2', 'car:4.2'], ['甩尾', '4.5', 'car:4.5']] },
     { id: 'cross', layer: 1, name: '油電車', en: 'Hybrid Car', domain: 'vehicle', status: 'ok', hash: '#cross', thumb: 'img/topics/cross.webp',
-      blurb: '以台灣路上的 Corolla Cross 1.8 油電版為例：引擎、兩顆馬達和一組行星齒輪怎麼分工，零件可以直接抓著轉。', meta: '6 章 20 節',
+      blurb: '以台灣路上的 Corolla Cross 1.8 油電版為例：引擎、兩顆馬達和一組行星齒輪怎麼分工，零件可以直接抓著轉。', meta: '7 章 20 節',
       keys: 'hybrid car corolla cross toyota 2zr-fxe p610 mg1 mg2 inverter ev thsd 油電 混合動力 電動 回充 高壓電池 變頻器 阿特金森 五油三水 行車前檢查 機油 abs 麥花臣 扭力樑 胎壓',
-      own: [['五油三水', '1.3', 'cross:2'], ['高壓電池', '4.1', 'cross:11'], ['變頻器與升壓', '4.2', 'cross:12'], ['ABS', '5.3', 'cross:16'], ['麥花臣懸吊', '6.1', 'cross:17'], ['扭力樑', '6.2', 'cross:18']] },
+      own: [['五油三水', '7.1', 'cross:7.1'], ['高壓電池', '4.1', 'cross:4.1'], ['變頻器與升壓', '4.2', 'cross:4.2'], ['ABS', '5.3', 'cross:5.3'], ['麥花臣懸吊', '6.1', 'cross:6.1'], ['扭力樑', '6.2', 'cross:6.2']] },
     { id: 'engine', layer: 2, name: '引擎', en: 'Engine', domain: 'vehicle', status: 'ok', hash: '#engine', thumb: 'img/topics/engines.webp',
       blurb: '從一次燃燒開始，一件一件組出單缸引擎：四行程、壓縮比、爆震、辛烷值與柴油，最後比較九種引擎。', meta: '5 章 27 小步',
       keys: 'atkinson 阿特金森 晚關 engine types steam two-stroke four-stroke inline v8 v12 boxer wankel rotary diesel octane knock piston crankshaft flywheel cam valve 蒸汽機 外燃機 內燃機 二行程 四行程 直列 對臥 轉子 點火順序 活塞 曲軸 飛輪 凸輪軸 辛烷值 爆震 壓縮比 混合比 化油器 噴油嘴 噴射 直噴 歧管噴射 氧感知器 carburettor carburetor injection injector efi 柴油 十六烷值 預燃室 潤滑 平衡重',
@@ -138,5 +143,5 @@
     { id: 'semiconductor', layer: 2, name: '半導體', en: 'Semiconductor', domain: 'computing', status: 'plan', keys: 'semiconductor transistor 電晶體 晶片' },
     { id: 'relativity', layer: 3, name: '相對論', en: 'Relativity', domain: 'physics', status: 'plan', keys: 'relativity einstein' },
   ];
-  window.TOPIC_REG = { FAMILY, LAYERS, VIEWS, REDIRECT, STEPS, DOMAINS, TOPICS, get: id => TOPICS.find(t => t.id === id), layer: n => LAYERS[n - 1], byView: v => TOPICS.find(t => t.hash === '#' + v) };
+  window.TOPIC_REG = { CAR, FAMILY, LAYERS, VIEWS, REDIRECT, STEPS, DOMAINS, TOPICS, get: id => TOPICS.find(t => t.id === id), layer: n => LAYERS[n - 1], byView: v => TOPICS.find(t => t.hash === '#' + v) };
 })();

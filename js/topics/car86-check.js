@@ -1,20 +1,20 @@
-// 原理圖鑑｜汽車頁 1.3 五油三水（AE86）：自己拔油尺、開水箱蓋、開電瓶加水孔。各油壺水桶的位置與容量是推測
+// 原理圖鑑｜汽車頁 6.1 五油三水（AE86）：自己拔油尺、開水箱蓋、開電瓶加水孔。各油壺水桶的位置與容量是推測
 import * as THREE from 'three';
-import { tank } from './cross-kit.js?v=1470';
-import { box, C, clamp, cube, ly, merge, pipe, TAU, V } from './cross-geo.js?v=1470';
+import { tank } from './cross-kit.js?v=1480';
+import { box, C, clamp, cube, ly, merge, pipe, TAU, V } from './cross-geo.js?v=1480';
 export const ITEMS = [   // k：1 自己看、2 保養廠看、0 這台沒有
-  { g: 0, t: '機油', k: 1, at: [2.2, 7.4, 1.25], shot: { c: [2.0, 7.3, 1.3], w: 6.6, h: 5.2, dir: [-0.5, 0.55, 1] }, d: '抓住黃色拉環往上抽。第一次抽出來的油痕是甩上去的，不準；擦乾、插到底，再抽一次才是油面。' },
+  { g: 0, t: '機油', k: 1, at: [2.2, 7.4, 1.25], shot: { c: [2.0, 7.3, 1.3], w: 6.6, h: 5.2, dir: [-0.5, 0.55, 1] }, d: '黃色拉環就是油尺，插在引擎左側，尺尖伸進油底殼。' },
   { g: 0, t: '變速箱油', k: 2, at: [6.6, 4.6, 0.6], shot: { c: [7, 3.6, 0], w: 12, h: 6, dir: [-0.4, 0.4, 1] }, d: '手排變速箱用齒輪油，沒有油尺，要頂起車子從側面的螺絲孔看。' },
-  { g: 0, t: '煞車油', k: 1, at: [2.0, 7.3, -3.6], shot: { c: [2.0, 6.7, -3.6], w: 5, h: 3.8, dir: [-0.8, 0.45, 0.55] }, d: '在引擎室靠駕駛那一側，半透明的小壺。來令片磨薄，液面會慢慢降；幾天內掉很多，就是哪裡在漏。' },
-  { g: 0, t: '方向機油', k: 0, at: [-1.5, 2.6, 0], shot: { c: [-1.2, 3.0, 0], w: 13, h: 7, dir: [-1, 0.45, 0.35] }, d: '這裡畫的是沒有助力的齒條，轉方向全靠手，所以沒有這一壺油（有沒有助力依車型，推測）。' },
-  { g: 0, t: '汽油', k: 1, at: [28.6, 4.4, -1], shot: { c: [27, 4.2, -1], w: 15, h: 8, dir: [0.7, 0.55, -1] }, d: '看儀表就知道。油箱在後軸後面。' },
-  { g: 1, t: '水箱水', k: 1, at: [-5.25, 7.0, 1.4], shot: { c: [-4.6, 6.3, 0.2], w: 8, h: 5.4, dir: [-0.75, 0.75, 0.6] }, d: '水箱蓋在車頭正中間偏左。先切到「剛熄火」轉開看看，再切到「放涼了」。' },
-  { g: 1, t: '電瓶水', k: 1, at: [-3.0, 6.9, -5.0], shot: { c: [-3.0, 6.2, -5.0], w: 5, h: 3.8, dir: [-0.8, 0.8, -0.3] }, d: '那個年代的電瓶會越用越乾。把上面的加水孔蓋子打開，水要蓋過裡面的極板，不夠就補蒸餾水。' },
-  { g: 1, t: '雨刷水', k: 1, at: [-3.2, 7.7, 5.1], shot: { c: [-3.2, 6.1, 5.1], w: 6, h: 4.6, dir: [-0.8, 0.6, 0.7] }, d: '蓋子上畫著擋風玻璃和水柱。少了自己加，用清水或雨刷精都可以。' },
+  { g: 0, t: '煞車油', k: 1, at: [2.0, 8.0, -3.6], shot: { c: [2.0, 7.3, -3.6], w: 5, h: 3.8, dir: [-0.8, 0.45, 0.55] }, d: '在引擎室靠駕駛那一側，半透明的小壺。來令片磨薄，液面會慢慢下降；幾天內掉很多，代表有地方漏油。' },
+  { g: 0, t: '方向機油', k: 0, at: [-1.5, 2.6, 0], shot: { c: [-1.2, 3.0, 0], w: 13, h: 7, dir: [-1, 0.45, 0.35] }, d: '這裡畫的是沒有油壓助力的齒條，所以沒有這一壺油（有沒有助力依車型，推測）。' },
+  { g: 0, t: '汽油', k: 1, at: [28.6, 4.4, -1], shot: { c: [27, 4.2, -1], w: 15, h: 8, dir: [0.7, 0.55, -1] }, d: '看儀表板的油量表。油箱在後軸後面。' },
+  { g: 1, t: '水箱水', k: 1, at: [-5.25, 7.0, 1.4], shot: { c: [-4.6, 6.3, 0.2], w: 8, h: 5.4, dir: [-0.75, 0.75, 0.6] }, d: '水箱蓋在車頭中間偏左。蓋子裡的彈簧讓系統保持壓力，水超過 100 °C 也不會沸騰。' },
+  { g: 1, t: '電瓶水', k: 1, at: [-3.0, 6.9, -5.0], shot: { c: [-3.0, 6.2, -5.0], w: 5, h: 3.8, dir: [-0.8, 0.8, -0.3] }, d: '這個年代的電瓶會慢慢失水。上面一排是加水孔，打開才看得到極板。' },
+  { g: 1, t: '雨刷水', k: 1, at: [-3.2, 7.7, 5.1], shot: { c: [-3.2, 6.1, 5.1], w: 6, h: 4.6, dir: [-0.8, 0.6, 0.7] }, d: '蓋子上有擋風玻璃和水柱的圖案，用清水或雨刷精補充。' },
 ];
 const LO = 0.34, HI = 0.62;                                                                     // 油尺兩條刻線離尺尖多遠
-export function createCheck({ lab, kit, s, U, mark }) {
-  const g = kit.group('chk'), M = (q, c, o) => kit.M(q, c, o), grp = (p, ...k) => { const o = new THREE.Group(); for (const x of k) o.add(x); p.add(o); return o; }, on = () => s.sec === '1.3', D = { up: 0, film: 'wet', dirty: true, cap: 0, hot: 1, cell: 0, read: 0, burn: 0, water: 0.35, fill: 0 };
+export function createCheck({ lab, kit, s, U }) {
+  const g = kit.group('chk'), M = (q, c, o) => kit.M(q, c, o), grp = (p, ...k) => { const o = new THREE.Group(); for (const x of k) o.add(x); p.add(o); return o; }, on = () => s.sec === '6.1', D = { up: 0, film: 'wet', dirty: true, cap: 0, hot: 1, cell: 0, read: 0, burn: 0, water: 0.35, fill: 0 };
   // 機油尺
   const B0 = V(1.75, 2.6, 0.95), T0 = V(2.2, 7.0, 1.25), dir = T0.clone().sub(B0).normalize(), L = T0.distanceTo(B0), Q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dir), tube = grp(g, M(ly([[0.08, L * 0.35], [0.12, L * 0.35], [0.12, L - 0.15], [0.17, L - 0.12], [0.17, L], [0.08, L]], 16, 0.01), C.steel2)); tube.position.copy(B0); tube.quaternion.copy(Q);
   const st = grp(g, M(box(0.11, L, 0.03, 0, L / 2, 0, 0.03, 0.005), C.steel), M(merge([LO, HI].map(y => cube(0.09, 0.02, 0.045, 0, y, 0))), '#20252b', { line: false }), M(merge(new THREE.TorusGeometry(0.3, 0.065, 10, 26).toNonIndexed().translate(0, L + 0.42, 0), ly([[0, -0.06], [0.12, -0.06], [0.12, 0.14], [0, 0.14]], 16, 0.01).translate(0, L, 0)), '#f2b705')); st.quaternion.copy(Q); kit.name(st, '機油尺', 'Oil Dipstick', '尺尖有兩條刻線，油痕要落在中間。');
@@ -41,5 +41,7 @@ export function createCheck({ lab, kit, s, U, mark }) {
       rag.visible = ITEMS[it].t === '機油'; const lv = LO + (U.oil - 2.7) / 1 * (HI - LO); film.visible = D.film === 'read' && lv > 0.02; film.scale.y = Math.max(0.01, lv); for (const m of sm) m.visible = D.film === 'wet';
       cap.position.copy(CP).add(V(D.cap > 0.35 ? D.cap * 0.9 : 0, D.cap * 0.75, 0)); cap.rotation.y = D.cap * 3; const jet = D.burn && D.cap > 0.3 ? 1 : 0; for (let i = 0; i < 26; i++) { const a = (sd[i][0] + t * 0.9) % 1; O.position.set(CP.x + (sd[i][1] - 0.5) * a * 3.4, CP.y + 0.1 + a * 4.2, CP.z + (sd[i][2] - 0.5) * a * 3.4); O.scale.setScalar(jet * (0.35 + a * 2.2) * (1 - a) + 1e-4); O.updateMatrix(); puff.setMatrixAt(i, O.matrix); } puff.instanceMatrix.needsUpdate = true;
       if (D.fill && D.cell) D.water = Math.min(0.92, D.water + dt * 0.35); if (D.water > 0.85) U.done.cell = 1; caps.position.y += ((D.cell ? 0.7 : 0) - caps.position.y) * k; wat.scale.y = Math.max(0.05, D.water) * 1.1; ring.position.set(...ITEMS[it].at); ring.quaternion.copy(lab.camera.quaternion); const u = (t * 0.8) % 1; ring.children[1].scale.setScalar(1 + u * 0.9); rm.opacity = 0.9; ring.visible = !(ITEMS[it].t === '機油' && D.up > 0.2) && !jet; return true; },
-    read(put) { const f = D.film, l = U.oil; put('c8-dip', f === 'read' ? (l < 2.68 ? '<em class="crx-bad">太低，要補</em>' : l > 3.72 ? '<em class="crx-bad">太多，要放掉一些</em>' : '在兩條線中間') : f === 'clean' ? '擦乾了，插回去再抽一次' : D.up > 0.5 ? '抹花了，看不準' : '還沒抽'); put('c8-g7', mark(U.done.oil, '抽、擦、插到底、再抽，讀出油量', '這次的油痕就是油面')); put('c8-g8', mark(U.done.burn, '剛熄火就把水箱蓋轉開', '熱水噴出來了。實車千萬不要這樣做，等涼了再開')); } };
+    read() {},
+    say() { const f = D.film, l = U.oil, n = ITEMS[it].t; if (n === '機油') return f === 'read' ? (l < 2.68 ? '油痕在下刻線以下：<b>太少，要補</b>。' : l > 3.72 ? '油痕超過上刻線：<b>太多，要放掉一些</b>。' : '油痕在兩條刻線之間：<b>油量正常</b>。') : f === 'clean' ? '尺擦乾了。插到底，再抽一次。' : D.up > 0.5 ? '油痕抹花了，看不準。按抹布擦乾。' : '還沒抽油尺。';
+      if (n === '水箱水') return D.burn ? '<b>熱水噴出來了</b>。冷卻系統加壓，蓋子一開，超過 100 °C 的水馬上沸騰。' : D.cap > 0.35 ? '引擎涼了，蓋子可以安全打開。' : D.hot ? '剛熄火，水還在加壓狀態。' : '放涼了，沒有壓力。'; if (n === '電瓶水') return D.water > 0.85 ? '水補好了，液面蓋過極板。' : D.cell ? '正在補蒸餾水。' : '液面低於極板上緣。'; return ['這台車沒有這一項。', '自己就能檢查。', '要頂起車子，交給保養廠。'][ITEMS[it].k]; } };
 }

@@ -1,12 +1,12 @@
 // 原理圖鑑｜Corolla Cross 底盤總成（#cross）：懸吊、轉向、煞車、車輪、半軸外端、車身底部、油箱、排氣後段。介面見 docs/CROSS_API.md
 import * as THREE from 'three';
-import { ang, F, R, frontCorner, rackTravel, rearArm } from './cross-rig.js?v=1470';
-import { createSusp, follow } from './cross-susp.js?v=1470';
-import { createSteer } from './cross-steer.js?v=1470';
-import { ACT, MC, createBrake } from './cross-brake.js?v=1470';
-import { tyreCut, wheelParts } from './cross-wheel.js?v=1470';
-import { lod } from './cross-geo.js?v=1470';
-import { createBody, createExhaust, createHalf, createTank } from './cross-under.js?v=1470';
+import { ang, F, R, frontCorner, rackTravel, rearArm } from './cross-rig.js?v=1480';
+import { createSusp, follow } from './cross-susp.js?v=1480';
+import { createSteer } from './cross-steer.js?v=1480';
+import { ACT, MC, createBrake } from './cross-brake.js?v=1480';
+import { tyreCut, wheelParts } from './cross-wheel.js?v=1480';
+import { lod } from './cross-geo.js?v=1480';
+import { createBody, createExhaust, createHalf, createTank } from './cross-under.js?v=1480';
 const P = (x, y, z, d) => new THREE.Plane(new THREE.Vector3(x, y, z), d);
 // 哪一節要看哪些群組的細部
 const CLOSE = { 2.3: /^(fuel|exh)/, 3.4: /^(tr\.half|wheel\.f)/, 5.1: /^(steer|wheel\.f)/, 5.2: /^brake/, 5.3: /^brake/, 6.1: /^(susp\.front|steer\.rack|body\.sub|wheel\.f)/, 6.2: /^(susp\.rear|wheel\.r)/, 6.3: /^wheel\.f/ }, NEAR = (sec, n) => !!(CLOSE[sec] && CLOSE[sec].test(n));

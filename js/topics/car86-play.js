@@ -1,17 +1,17 @@
 // 原理圖鑑｜汽車頁（AE86）各節可以直接抓的東西：開車門、踩油門、抬後輪、推後軸
 import * as THREE from 'three';
-import { C, box, clamp, cube, lerp, ly, merge, TAU, V } from './cross-geo.js?v=1470';
-import { createGrab } from './grab.js?v=1470';
-import { mark, U33 } from './car86-text.js?v=1470';
-import { createCheck } from './car86-check.js?v=1470';
-import { F, wheelDeg } from './car86-rig.js?v=1470';
-import { CAR, GEAR, FINAL, TE } from './car86-names.js?v=1470';
+import { C, box, clamp, cube, lerp, ly, merge, TAU, V } from './cross-geo.js?v=1480';
+import { createGrab } from './grab.js?v=1480';
+import { U33 } from './car86-text.js?v=1480';
+import { createCheck } from './car86-check.js?v=1480';
+import { F, wheelDeg } from './car86-rig.js?v=1480';
+import { CAR, GEAR, FINAL, TE } from './car86-names.js?v=1480';
 const D = Math.PI / 180, G9 = 9.81;
 export function createPlay({ lab, kit, s, U, sh, ch, br, dr }) {
   const G = createGrab(lab), root = new THREE.Group(); lab.scene.add(root); const sec = n => s.sec === n, M = (g, c, o) => kit.M(g, c, o), grp = (...k) => { const g = new THREE.Group(); for (const o of k) g.add(o); root.add(g); return g; }, sync = () => lab.sync(), Y = V(0, 1, 0), done = {};
   // ---------- 1.1 打開各個部件：拉一下就開，點一下開關 ----------
   const P = sh.P, wd = (o, x, y, z) => () => o.localToWorld(V(x, y, z)), opened = new Set();
-  const lid = (k, objs, at, dir, len, tip, r) => { const w = sh.want; let v0 = 0; G.add({ on: () => sec('1.1') && sh.mode() !== 'off', objs: () => objs, at, dir, r, tip, tipAt: () => at().add(V(0, 0.9, 0)), start() { v0 = w[k]; }, move(d, q) { w[k] = clamp(v0 + q / len); }, end(q) { w[k] = Math.abs(q) < 0.12 ? (v0 > 0.5 ? 0 : 1) : w[k] > (v0 > 0.5 ? 0.75 : 0.25) ? 1 : 0; if (w[k]) opened.add(k); lab.dirty(); } }); };
+  const lid = (k, objs, at, dir, len, tip, r) => { const w = sh.want; let v0 = 0; G.add({ on: () => sec('1.1') && sh.mode() === 'solid', objs: () => objs, at, dir, r, tip, tipAt: () => at().add(V(0, 0.9, 0)), start() { v0 = w[k]; }, move(d, q) { w[k] = clamp(v0 + q / len); }, end(q) { w[k] = Math.abs(q) < 0.12 ? (v0 > 0.5 ? 0 : 1) : w[k] > (v0 > 0.5 ? 0.75 : 0.25) ? 1 : 0; if (w[k]) opened.add(k); lab.dirty(); } }); };
   lid('hood', [P.hood], wd(P.hood, -11.6, -1.9, 0), () => V(-0.35, 1, 0), 9, '引擎蓋', 1.5); lid('pop', [P.popL, P.popR], wd(P.popL, -0.8, 1.2, 0 + 5.2), () => Y, 1.8, '跳燈', 0.9);
   lid('doorL', [P.doorL], wd(P.doorL, 11.4, 7.3, 0.9), () => V(0.3, 0, 1), 10, '左車門', 1.6); lid('doorR', [P.doorR], wd(P.doorR, 11.4, 7.3, -0.9), () => V(0.3, 0, -1), 10, '右車門', 1.6); lid('hatch', [P.hatch], wd(P.hatch, 10, -3.6, 0), () => V(0.4, 1, 0), 9, '尾門', 1.5);
   // ---------- 1.2 油門 ----------
@@ -33,8 +33,8 @@ export function createPlay({ lab, kit, s, U, sh, ch, br, dr }) {
   G.add({ on: () => sec('4.2'), objs: () => [dr.ax], at: () => V(X + 1.2, 3.1, 0), dir: () => V(0, 0, 1), r: 1.5, arrowAt: () => V(X + 1.9, 4.9, 0), tip: '左右推後軸', tipAt: () => V(X + 1.6, 5.6, 0), move: d => { push = clamp(push + d, -1.05, 1.05); }, end: () => { push = 0; } });
   function run42(dt) { let mv = false; const w = TAU * 1.35; GL.forEach((h, i) => { const k = i ? 'rr' : 'rl', o = sus[k]; if (G.dragging !== h) for (let j = 0; j < 4; j++) { const q = dt / 4; o[1] += (w * w * (want[k] - o[0]) - 0.6 * w * o[1]) * q; o[0] += o[1] * q; } if (Math.abs(o[1]) + Math.abs(o[0] - want[k]) > 2e-3) mv = true; else if (G.dragging !== h) { o[0] = want[k]; o[1] = 0; } s.susp[k] = o[0]; });
     const to = s.pan === 0 ? push + (push ? 0 : 0) : push * 0.03, k = s.pan === 0 ? 26 : 200; for (let j = 0; j < 4; j++) { const q = dt / 4; lv += (k * (to - lt) - (s.pan === 0 ? 2.2 : 24) * lv) * q; lt += lv * q; } if (Math.abs(lv) + Math.abs(to - lt) > 2e-3) mv = true; else { lt = to; lv = 0; } s.lat = clamp(lt, -0.95, 0.95); if (s.pan !== 0) s.lat = 0; if (Math.abs(ch.st.ax ? ch.st.ax.roll : 0) > 2 * D) done.tilt = 1; if (s.pan === 0 && Math.abs(s.lat) > 0.75) done.lat = 1; return mv; }
-  // ---------- 1.3 五油三水 ----------
-  U.done = done; const chk = createCheck({ lab, kit, s, U, mark }); for (const g of chk.grabs) G.add(g);
+  // ---------- 6.1 五油三水 ----------
+  U.done = done; const chk = createCheck({ lab, kit, s, U }); for (const g of chk.grabs) G.add(g);
   // ---------- 3.1 分離叉、排檔桿 ----------
   const L31 = { fa: 0, lat: 0, grind: 0, base: null, hint: 0 }, map = { 0: [0, 0], 1: [-1, 1], 2: [1, 1], 3: [-1, 0], 4: [1, 0], 5: [-1, -1] }, GATE = l => l > 0.5 ? 1 : l < -0.5 ? -1 : 0, shifted = new Set();
   let ped = 1; const setC = v => { ped = v; sync(); };
@@ -68,19 +68,19 @@ export function createPlay({ lab, kit, s, U, sh, ch, br, dr }) {
   function run43(dt) { if (s.tieOff) { s.loose += Math.sin(s.t * 5) * dt * 0.5 - s.loose * dt * 0.6; if (Math.abs(s.steer) > 200) done.tie = 1; return true; } if (Math.abs(s.steer) > 520) done.lock = 1; return false; }
   // ---------- 4.4 踩煞車 ----------
   G.add({ on: () => sec('4.4'), objs: () => [br.P.b], pad: 1.5, at: () => br.P.b.localToWorld(V(0.5, -3.3, 0)), dir: () => V(-1, -0.15, 0), r: 1.6, tip: '踩煞車', tipAt: () => V(6.6, 6.6, -3.55), move: d => { U.brk = clamp(U.brk + d * 0.5); sync(); } });
-  return { G, done, opened, load, chk, setGear: gear, setC, pedal: () => ped, wheelDeg: W2,
-    enter(S) { G.reset(); Object.assign(U, { thr: 0, a: 0, shift: 0 }); want.rl = want.rr = lt = lv = push = 0; for (const k in sus) sus[k][0] = sus[k][1] = 0; for (const k in s.susp) s.susp[k] = 0; s.pan = 1; s.lat = 0; s.steer = 0; s.gear = 1; s.clutch = 1; s.thr = s.brake = s.hyd = s.park = 0; s.v = 0; for (const k in done) delete done[k]; opened.clear(); shifted.clear(); ped = 1; hold = ''; Object.assign(L31, { fa: 0, lat: 0, grind: 0, back: 0 }); Object.assign(s.flags, { phase: 0, wob: 0, lever: [0, 0] }); Object.assign(U, { oil: 3.2, ps: 1500, ice: 0, damp: 1, brk: 0 }); s.lsd = S.n === '3.3' ? 0 : 1; s.tieOff = 0; s.loose = 0; ax = axv = axw = 0; Object.assign(f1, { x: 0, v: 0, w: 0, n: 0, free: false }); s.rpm.in = s.rpm.prop = 0; if (S.n === '3.1') { s.gear = 0; s.rpm.e = s.rpm.in = 1500; } if (S.check) chk.enter(); },
+  return { G, done, opened, shifted, wheels: () => [wr.rl, wr.rr], load, chk, setGear: gear, setC, pedal: () => ped, wheelDeg: W2,
+    enter(S) { G.reset(); Object.assign(U, { thr: 0, a: 0, shift: 0 }); want.rl = want.rr = lt = lv = push = 0; for (const k in sus) sus[k][0] = sus[k][1] = 0; for (const k in s.susp) s.susp[k] = 0; s.pan = 1; s.lat = 0; s.steer = 0; s.gear = 1; s.clutch = 1; s.thr = s.brake = s.hyd = s.park = 0; s.v = 0; for (const k in done) delete done[k]; opened.clear(); shifted.clear(); ped = 1; hold = ''; Object.assign(L31, { fa: 0, lat: 0, grind: 0, back: 0 }); Object.assign(s.flags, { phase: 0, wob: 0, lever: [0, 0] }); Object.assign(U, { oil: 3.2, ps: 1500, ice: 0, damp: 1, brk: 0 }); s.lsd = S.n === '3.3' ? 0 : 1; s.tieOff = 0; s.loose = 0; ax = axv = axw = 0; wr.rl = wr.rr = 60; Object.assign(f1, { x: 0, v: 0, w: 0, n: 0, free: false }); s.rpm.in = s.rpm.prop = 0; if (S.n === '3.1') { s.gear = 0; s.rpm.e = s.rpm.in = 1500; } if (S.check) chk.enter(); },
     tick(dt) { let mv = G.tick(dt); const a = sec('1.2'), b = sec('4.2'); if (a) mv = run12(dt) || mv; if (b) mv = run42(dt) || mv; if (sec('3.1')) mv = run31(dt) || mv; else for (const m of sp) m.visible = false; if (sec('3.2')) mv = run32(dt) || mv; if (sec('3.3')) mv = run33(dt) || mv; if (sec('4.1')) mv = run41(dt) || mv; if (sec('4.3')) mv = run43(dt) || mv; trace(sec('4.3')); mv = chk.tick(dt) || mv; for (const g of [f1.top, f1.rod, f1.base]) g.visible = sec('4.1'); f1.top.position.y = s.susp.fl - 0.01; f1.rod.position.y = s.susp.fl - 0.42;
       const L = load(); ar.forEach((g, i) => { g.visible = a; if (a) { const l = L[i < 2 ? 0 : 1] / 2 / 1000; g.children[0].scale.y = l * 1.15 + 0.8; } });
       for (const k in lift) { const o = lift[k], y = s.susp[k]; for (const g of [o.top, o.rod, o.base]) g.visible = b; if (b) { o.top.position.y = y - 0.01; o.rod.position.y = y - 0.42; const roll = (ch.st.ax ? ch.st.ax.roll : 0) / D, w = 1.85 * clamp(1 - Math.abs(roll) * 0.16, 0.25, 1), edge = (1.85 - w) / 2 * Math.sign(roll); o.pr.scale.z = w; o.pr.position.z = s.lat + edge; o.pr.material.color.set(Math.abs(roll) > 1.5 ? '#e03131' : '#4dabf7'); } }
       return mv; },
     read(put) { const rpm = v => `${Math.round(v / 10) * 10} rpm`;
-      if (sec('1.3')) chk.read(put);
-      if (sec('3.1')) { put('c8-re', rpm(s.rpm.e)); put('c8-rp', s.rpm.prop < 8 ? '不動' : rpm(s.rpm.prop)); put('c8-rt', s.gear ? `${GEAR[s.gear - 1].toFixed(2)} 倍` : '空檔'); put('c8-g9', mark(done.all5, `踩著離合器，把 1 到 5 檔都排一次（${shifted.size}／5）`, '五個檔都排過了，1 檔力氣最大，5 檔轉得比引擎還快')); put('c8-g10', mark(done.grind, '不踩離合器，硬推進檔看看', '打齒了，排檔桿會被彈回來')); }
-      if (sec('3.2')) { put('c8-ang', `${joint().toFixed(1)}°`); const f = fluct(); put('c8-fl', f < 0.25 ? '幾乎沒有' : `<em class="${f > 1 ? 'crx-bad' : ''}">±${f.toFixed(1)}%</em>`); put('c8-g11', mark(done.wob, '把叉子裝歪，轉快一點，再抬後軸', '整根軸開始甩，開車的人會覺得車底在抖')); }
-      if (sec('3.3')) { put('c8-wl', rpm(wr.rl).replace(/^-?0 /, '0 ')); put('c8-wr', rpm(wr.rr)); put('c8-fx', `${(Math.round(pull33() / 100) * 100).toLocaleString('en-US')} N`); put('c8-g12', mark(done.hold, '按住一個後輪，看另一個', '一邊停住，另一邊就轉兩倍快，平均起來不變')); put('c8-g13', mark(done.stuck && done.lsd, done.stuck ? '左輪空轉，車子不動。裝上限滑再看' : '讓左後輪壓在冰上', '右輪分到力氣了，車子出得來')); }
-      if (sec('4.1')) { put('c8-h', `${Math.round(s.susp.fl * 100)} mm`); put('c8-spf', `${(Math.round(Math.max(0, s.susp.fl) * 100 * 20 / 10) * 10).toLocaleString('en-US')} N`); put('c8-n', f1.free || f1.n ? `${Math.floor(f1.n)} 下` : '—'); put('c8-g14', mark(done.calm, '抬高再放手，看它多快停下來', '晃一兩下就停了')); put('c8-g15', mark(done.bounce, '放掉避震器的油，再抬一次', '彈個不停，輪胎有一半的時間沒壓好地面')); }
-      if (sec('4.3')) { const [a, b] = W2(), R = Math.abs(radius()), f = x => `${x > 0.4 ? '左 ' : x < -0.4 ? '右 ' : ''}${Math.abs(x).toFixed(0)}°`; put('c8-sw', f(s.steer)); put('c8-fl2', f(a)); put('c8-fr2', f(b)); put('c8-rad', isFinite(R) && R < 200 ? `${R.toFixed(1)} m` : '直行'); put('c8-g16', mark(done.lock, '打到底，比一比左右前輪的角度', '打到底了，內側輪轉得比外側多')); put('c8-g17', mark(done.tie, '拆掉左邊拉桿，再打方向盤', '左前輪不聽話了，自己亂晃。出過事故或拉桿頭鬆掉就是這樣')); } if (sec('1.1')) { const n = opened.size; put('c8-g1', mark(n >= 5, `五個地方都打開看看（${n}／5）`, '全開了，引擎躺在前軸上面，後座後面是空的')); }
-      if (sec('1.2')) { const L = load(), k = v => `${Math.round(v / G9 / 5) * 5} kg`; put('c8-v', `${Math.round(s.v)} km/h`); put('c8-g', `${s.gear} 檔`); put('c8-ff', k(L[0])); put('c8-fr', k(L[1])); put('c8-g2', mark(done.sq, '油門踩到底，讓後輪壓得比前輪重', '後輪比前輪重了，車頭看起來也抬高一點')); }
-      if (sec('4.2') && ch.st.ax) { const r = Math.abs(ch.st.ax.roll) / D; put('c8-cam', `${r.toFixed(1)}°`); put('c8-area', `${Math.round(clamp(1 - r * 0.16, 0.25, 1) * 100)}%`); put('c8-lat', `${Math.abs(ch.st.ax.dz * 100).toFixed(s.pan === 0 ? 0 : 1)} mm`); put('c8-g3', mark(done.tilt, '只抬一邊，讓後軸歪超過 2°', '兩輪一起歪了，沒碰到的那一輪也只剩外側或內側著地')); put('c8-g4', mark(done.lat, s.pan === 0 ? '抓住軸殼左右推' : '拆掉橫拉桿，再推推後軸', '後軸整根晃出去將近 8 公分，輪胎會磨到車身')); } } };
+      if (sec('6.1')) chk.read(put);
+      if (sec('3.1')) { put('c8-re', rpm(s.rpm.e)); put('c8-rp', s.rpm.prop < 8 ? '不動' : rpm(s.rpm.prop)); put('c8-rt', s.gear ? `${GEAR[s.gear - 1].toFixed(2)} 倍` : '空檔'); }
+      if (sec('3.2')) { put('c8-ang', `${joint().toFixed(1)}°`); const f = fluct(); put('c8-fl', f < 0.25 ? '幾乎沒有' : `<em class="${f > 1 ? 'crx-bad' : ''}">±${f.toFixed(1)}%</em>`); }
+      if (sec('3.3')) { put('c8-wl', rpm(wr.rl).replace(/^-?0 /, '0 ')); put('c8-wr', rpm(wr.rr)); put('c8-fx', `${(Math.round(pull33() / 100) * 100).toLocaleString('en-US')} N`); }
+      if (sec('4.1')) { put('c8-h', `${Math.round(s.susp.fl * 100)} mm`); put('c8-spf', `${(Math.round(Math.max(0, s.susp.fl) * 100 * 20 / 10) * 10).toLocaleString('en-US')} N`); put('c8-n', f1.free || f1.n ? `${Math.floor(f1.n)} 次` : '—'); }
+      if (sec('4.3')) { const [a, b] = W2(), R = Math.abs(radius()), f = x => `${x > 0.4 ? '左 ' : x < -0.4 ? '右 ' : ''}${Math.abs(x).toFixed(0)}°`; put('c8-sw', f(s.steer)); put('c8-fl2', f(a)); put('c8-fr2', f(b)); put('c8-rad', isFinite(R) && R < 200 ? `${R.toFixed(1)} m` : '直行'); } if (sec('1.1')) { const n = opened.size; }
+      if (sec('1.2')) { const L = load(), k = v => `${Math.round(v / G9 / 5) * 5} kg`; put('c8-v', `${Math.round(s.v)} km/h`); put('c8-g', `${s.gear} 檔`); put('c8-ff', k(L[0])); put('c8-fr', k(L[1])); }
+      if (sec('4.2') && ch.st.ax) { const r = Math.abs(ch.st.ax.roll) / D; put('c8-cam', `${r.toFixed(1)}°`); put('c8-area', `${Math.round(clamp(1 - r * 0.16, 0.25, 1) * 100)}%`); put('c8-lat', `${Math.abs(ch.st.ax.dz * 100).toFixed(s.pan === 0 ? 0 : 1)} mm`); } } };
 }

@@ -3,10 +3,11 @@
 // 只用磁鐵、銅線、鐵粉示範；電刷、繞組、換相在 #motor。單位：1 場景單位 = 1 cm（第 5 步另計）。
 // 顏色：紅 = N、藍 = S、紫 = 磁場、黃 = 電流、綠 = 受力、橘 = 可以拖的東西。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1470';
-import * as G from './part-geo.js?v=1470';
-import { bent, wire } from './motor-geo.js?v=1470';
-import { contactShadow } from './mach-light.js?v=1470';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1480';
+import { NOW, bo, pt as P, take, todo, tracker, why } from './explain.js?v=1480';
+import * as G from './part-geo.js?v=1480';
+import { bent, wire } from './motor-geo.js?v=1480';
+import { contactShadow } from './mach-light.js?v=1480';
 
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, MU0 = 4e-7 * Math.PI;
 const C = { N: '#e5484d', S: '#3b8fd6', B: '#7048e8', I: '#f2c12e', F: '#2f9e44', cu: '#c9793f', steel: '#c9d1da', cast: '#59616c', bed: '#aab4bf', wood: '#c79a62', wood2: '#a87c4a', brass: '#c79a3c', hand: '#e8590c', iron: '#4a525d', core: '#8a94a0', paper: '#f4f5f3' };
@@ -24,37 +25,53 @@ const SRC = { a: '延伸閱讀（尚未逐條核對原文）：OpenStax <i>Unive
 const cv = (id, l) => `<canvas class="lab-cv" id="${id}" role="img" aria-label="${l}"></canvas>`, key = a => `<div class="lab-key">${a.map(([c, t]) => `<span><i style="--c:${c}"></i>${t}</span>`).join('')}</div>`;
 
 const STEPS = [
-  { s: '磁力線', t: '磁鐵與磁力線', prob: '板子上撒了鐵粉，磁鐵一放上去，鐵粉就自己排成一條條弧線，從 N 極繞到 S 極。', src: [SRC.a, '磁鐵尺寸 5 × 1.5 × 1.5 cm、剩磁 0.4 T，為估計值；磁場由兩端的磁極面積分算出'],
-    html: () => `<p class="lead">拖著指北針沿弧線走，指針會一路貼著線轉。這些線叫<b>磁力線</b>（field line），擠在一起的地方磁場（magnetic field）比較強。把指北針往外拉，讀數掉得很快。再放兩支磁鐵，N 對 S 時縫隙裡的線筆直穿過去，N 對 N 就往旁邊散開。${go('motor', 7, '馬達')}用的是前一種擺法，縫還要更窄。</p>
+  { s: '磁力線', t: '磁鐵與磁力線', src: [SRC.a, '磁鐵尺寸 5 × 1.5 × 1.5 cm、剩磁 0.4 T，為估計值；磁場由兩端的磁極面積分算出'],
+    html: () => `${take('磁場有方向，也有強弱。指北針指的是方向，磁力線擠得密的地方磁場強。')}
+      <p>板子上撒了鐵粉，沿著磁場排成弧線，從${P('mag', '磁鐵', C.N)}的 N 極出來、回到 S 極，叫磁力線（field line）。${P('comp', '指北針', C.hand)}的讀數，是它所在位置的磁場強度。</p>
+      ${todo([{ do: '把指北針拖到磁鐵旁邊', see: '磁力線變密，讀數從 6.5 升到 10 mT 以上。' }, { do: '磁鐵切到「N 對 S」，縫縮到 1 cm', see: '縫裡的磁力線筆直通過，讀數約 184 mT。' }, { do: '切到「N 對 N」', see: '兩邊的磁力線互相推開，縫中間的磁場接近 0。' }])}${NOW}
       ${box(seg('mg-arr', '磁鐵', [['one', '一支'], ['ns', 'N 對 S'], ['nn', 'N 對 N']]) + ctl('mg-gap', '兩支之間的縫', 1, 5, 0.1))}
-      ${res([['mg-b1', '指北針那裡的磁場'], ['mg-e1', '和地磁比']])}`,
+      ${res([['mg-b1', '指北針處的磁場'], ['mg-e1', '相當於地磁的']])}
+      ${why('距離拉遠，磁場為什麼很快變弱', `<p>N 極和 S 極的作用方向相反。離得遠，兩極到你的距離差不多，效果大部分互相抵消，剩下的很少。距離加倍，磁場大約只剩八分之一。所以${go('motor', 7, '馬達')}的磁鐵和線圈之間，只留很窄的縫。</p>`)}`,
     adv: { has: '符號、單位', html: () => `${gloss([['B', '磁通密度（magnetic flux density，T），平常說的磁場強度。1 T = 1000 mT = 1,000,000 µT。'], ['地磁', `臺灣約 ${EARTH * 1e6} µT（估計值）。`], ['N、S', '磁力線從 N 極出來、回到 S 極，在磁鐵內部接成一圈。']])}<p class="small">離磁鐵夠遠以後，距離加倍，磁場剩大約八分之一。</p>` } },
-  { s: '電流生磁', t: '電流也會生出磁場', prob: '電流關到 0，鐵粉亂成一片。推到 10 A，鐵粉馬上繞著銅線排成圓圈，指北針也跟著轉，可是銅本身吸不住磁鐵。', src: [SRC.a, '鐵芯加強 10 倍為估計值，棒子的粗細長短不同，倍數也不同'],
-    html: () => `<p class="lead">一條直線的磁場很弱，10 A 在 2 cm 外只有 0.1 mT，不過已經比地磁大，無人機的${go('sensor', 6, '磁力計')}因此要離電源線遠一點。把線繞成<b>線圈</b>（coil），每一圈的磁場疊起來，把指北針拖進線圈中間，讀數跳到 2.3 mT。拖回右端，再塞一根鐵芯，同一個位置會強十倍左右（估計值）。把電流拉到負的，N 和 S 會跟著對調。</p>
+  { s: '電流生磁', t: '電流也會生出磁場', src: [SRC.a, '鐵芯加強 10 倍為估計值，棒子的粗細長短不同，倍數也不同'],
+    html: () => `${take('電流周圍會產生磁場。導線繞成線圈，再放進鐵芯，磁場就會加強。')}
+      <p>${P('cu', '銅線', C.cu)}通電以後，鐵粉繞著它排成圓圈，${P('comp', '指北針', C.hand)}也跟著轉向。銅本身吸不住磁鐵，磁場來自電流，電流停止，磁場就消失。</p>
+      ${todo([{ do: '電流調到 0', see: '鐵粉散亂，指北針只受地磁影響。' }, { do: '電流 10 A，切到「線圈」，把指北針拖進線圈中間', see: '每一圈的磁場加在一起，讀數約 2.3 mT。' }, { do: '切到「線圈＋鐵芯」', see: '指北針移到右端，那裡的磁場從 0.2 變成 2.0 mT，強了 10 倍（估計值）。' }])}${NOW}
       ${box(seg('mg-kind', '銅線', [['wire', '一條直線'], ['coil', '線圈'], ['core', '線圈＋鐵芯']]) + ctl('mg-i2', '電流', -10, 10, 0.5))}
-      ${res([['mg-b2', '指北針那裡的磁場'], ['mg-e2', '和地磁比']])}`,
-    adv: { has: '公式、符號表', html: () => `<div class="fx"><span class="main">B<sub>直線</sub> = μ<sub>0</sub> I ÷ (2π r)　　B<sub>線圈中央</sub> ≈ μ<sub>0</sub> N I ÷ ℓ</span></div>${gloss([['μ<sub>0</sub>', '真空磁導率（permeability），4π × 10⁻⁷ T·m/A。'], ['I', '電流（current，A）。'], ['r', '離導線的距離（m）。'], ['N, ℓ', `線圈的圈數與長度：這裡 ${COIL.n} 圈、${COIL.L} cm。`]])}<p class="small">右手握住導線，拇指指電流，四指彎的方向就是磁場的方向。導線旁的電流如果一直來回變，磁場的變化會往外傳出去，天線發射訊號靠的就是這個。</p>` } },
-  { s: '導線受力', t: '通電的導線會被推開', prob: '一條銅線像鞦韆一樣掛在兩塊磁鐵中間。電流一通，它就往旁邊盪，停在斜斜的位置，關掉又垂回來。', src: [SRC.a, '銅線在磁場裡的長度 5 cm、重 5 g，為示例值；兩條吊線的重量不計'],
-    html: () => `<p class="lead">拉動電流，看它盪多遠。電流反過來，它就往另一邊跑；磁鐵換強一點，同樣的電流推得更遠。推力的方向和電流、磁場都垂直，大小等於磁場乘上電流，再乘上泡在磁場裡的線長。5 A 只有 25 mN，大約兩個半迴紋針的重量，所以馬達要用很多圈線、很強的磁鐵。</p>
+      ${res([['mg-b2', '指北針處的磁場'], ['mg-e2', '相當於地磁的']])}
+      ${why('線圈和鐵芯為什麼能加強磁場', `<p>線圈每一圈在中間產生的磁場方向相同，會全部加起來。鐵的內部有許多小區域，各自像一顆小磁鐵，平常方向混亂。放進線圈以後，它們轉向同一個方向，加上自己的磁場。電流反向，N 極和 S 極就對調。</p>`)}`,
+    adv: { has: '公式、符號表', html: () => `<div class="fx"><span class="main">B<sub>直線</sub> = μ<sub>0</sub> I ÷ (2π r)　　B<sub>線圈中央</sub> ≈ μ<sub>0</sub> N I ÷ ℓ</span></div>${gloss([['μ<sub>0</sub>', '真空磁導率（permeability），4π × 10⁻⁷ T·m/A。'], ['I', '電流（current，A）。'], ['r', '離導線的距離（m）。'], ['N, ℓ', `線圈的圈數與長度：這裡 ${COIL.n} 圈、${COIL.L} cm。`]])}<p class="small">10 A 的直導線在 2 cm 外約 0.1 mT，已經超過地磁，所以無人機的${go('sensor', 6, '磁力計')}要離電源線遠一點。右手握住導線，拇指指電流，四指彎的方向就是磁場的方向。導線旁的電流如果一直來回變，磁場的變化會往外傳出去，天線發射訊號靠的就是這個。</p>` } },
+  { s: '導線受力', t: '通電的導線會被推開', src: [SRC.a, '銅線在磁場裡的長度 5 cm、重 5 g，為示例值；兩條吊線的重量不計'],
+    html: () => `${take('通電的導線在磁場裡會受力，方向同時垂直於電流和磁場。')}
+      <p>${P('swing', '銅線', C.cu)}掛在上下兩塊${P('mg3', '磁鐵', C.N)}之間，可以擺動。紫色箭頭是磁場，黃色是電流，綠色是推力，叫勞侖茲力（Lorentz force）。</p>
+      ${todo([{ do: '電流調到 10 A', see: '推力從 25 升到 50 mN，銅線擺得更遠。' }, { do: '電流調到 −10 A', see: '推力大小相同，方向相反，銅線擺向另一邊。' }, { do: '磁鐵的磁場加到 150 mT', see: '同樣的電流，推力升到 75 mN。' }])}${NOW}
       ${box(ctl('mg-i3', '電流', -10, 10, 0.5) + ctl('mg-b3', '磁鐵的磁場', 20, 150, 5))}
-      ${cv('mg-cv3', '推力隨電流變化')}`,
+      ${cv('mg-cv3', '推力隨電流變化')}${key([[C.F, '推力'], [C.hand, '現在的位置']])}
+      ${why('推力為什麼這麼小', `<p>磁場會把移動中的電荷推向側面，整條導線的推力就是這些力的總和。電流、磁場、導線長度，任何一個加倍，推力就加倍。5 A 只有 25 mN，大約是 2.5 g 的重量。所以${go('motor', 7, '馬達')}要用很多圈導線和很強的磁鐵。</p>`)}`,
     adv: { has: '公式、符號表、右手定則', html: () => `<div class="fx"><span class="main">F = B · I · L</span></div>${gloss([['F', '推力（force，N），也叫勞侖茲力（Lorentz force）。'], ['B', '磁通密度（T）。'], ['I', '電流（A）。'], ['L', '在磁場裡的線長（m）：0.05。']])}<p class="small">右手四指指電流，彎向磁場，拇指就是推力的方向。鞦韆停住的角度由推力和重量決定：tan θ = F ÷ (m g)。</p>` } },
-  { s: '感應', t: '磁鐵掃過線圈會發電', prob: '這個線圈沒有接電池，只接了一顆電表。磁鐵在旁邊動一下，指針就擺一下，停著不動，指針也不動。', src: [SRC.a, '磁鐵同第 1 步；線圈半徑 1.6 cm，當成很薄的一圈'],
-    html: () => `<p class="lead">抓住磁鐵自己推推看，慢慢進去，指針只抖一點；快速抽出來，它會往反方向甩過去。線圈感覺到的是磁場的變化，變得快，電壓就高，這叫<b>電磁感應</b>（induction）。圈數加倍，電壓也加倍。放手之後磁鐵會自己來回，可以比較快慢兩種速度。發電機和${go('motor', 7, '馬達')}裡面都有這件事。</p>
+  { s: '感應', t: '磁鐵掃過線圈會發電', src: [SRC.a, '磁鐵同第 1 步；線圈半徑 1.6 cm，當成很薄的一圈'],
+    html: () => `${take('穿過線圈的磁場改變時，線圈會產生電壓。變化得快，電壓就高。')}
+      <p>把${P('car', '磁鐵', C.N)}推進${P('coil', '線圈', C.cu)}，${P('mt', '電表', '#2f3740')}的指針擺向一側，抽出來就擺向另一側。線圈沒有接電池，電壓完全來自磁場的變化，這個現象叫電磁感應（induction）。</p>
+      ${todo([{ do: '抓住磁鐵，推進去，再快速抽出來', see: '兩個方向的電壓相反。動作快，指針擺得遠。停住不動，電壓是 0。' }, { do: '圈數加到 400', see: '電壓的峰值從約 166 升到 332 mV，加倍。' }, { do: '自動來回的快慢調到 2 倍', see: '磁場變化得更快，峰值再加倍。' }])}${NOW}
       ${box(ctl('mg-n', '線圈圈數', 50, 400, 10) + ctl('mg-spd', '自動來回的快慢', 0.5, 2, 0.1))}
-      ${cv('mg-cv4', '線圈電壓隨時間變化')}`,
+      ${cv('mg-cv4', '線圈電壓隨時間變化')}${key([[C.hand, '線圈電壓']])}
+      ${why('為什麼一定要有變化', `<p>磁鐵停在線圈裡，穿過線圈的磁場再強也不產生電壓。磁鐵移動時，穿過線圈的磁通量（magnetic flux）改變，才推動線圈裡的電荷。每一圈都產生同樣的電壓，圈數加倍，總電壓也加倍。發電機就是讓磁鐵一直轉，磁場不停改變。</p>`)}`,
     adv: { has: '公式、符號表', html: () => `<div class="fx"><span class="main">e = −N · ΔΦ ÷ Δt</span></div>${gloss([['e', '感應電壓，也叫感應電動勢（electromotive force，V）。'], ['N', '圈數。'], ['Φ', '磁通量（magnetic flux，Wb）：穿過線圈的磁場 × 面積。'], ['Δt', '花的時間（s）。']])}<p class="small">負號的意思是：感應出來的電流會生出磁場，去抵抗原來的變化。畫面速度放慢為十分之一，電壓以實際速度計算。</p>` } },
-  { s: '反電動勢', t: '跑起來以後的反向電壓', prob: '兩根軌道接上電池，銅棒橫放在上面，被磁場推著跑。照前面的算法推力一直都在，它卻加速到一半就不再變快。', src: [SRC.a, '磁場 0.5 T、棒長 0.2 m、電阻 0.05 Ω、棒重 50 g，為示例值；不計摩擦與軌道的電阻'],
-    html: () => `<p class="lead">銅棒一邊跑，一邊也在切過磁場，所以它自己會生出電壓，方向剛好和電池相反，叫<b>反電動勢</b>（back-EMF）。跑得快，剩下能推電流的電壓就少，最後電流小到剛好扛住負載，速度就定了。負載拉重，它慢下來，電流變大。把負載調成負的，等於有人推著它跑，電流倒過來替電池充電，這時候它是一台發電機。</p>
+  { s: '反電動勢', t: '跑起來以後的反向電壓', src: [SRC.a, '磁場 0.5 T、棒長 0.2 m、電阻 0.05 Ω、棒重 50 g，為示例值；不計摩擦與軌道的電阻'],
+    html: () => `${take('導體在磁場裡移動，會產生和電源相反的電壓，跑得快，電流就變小。')}
+      <p>${P('bar', '銅棒', C.cu)}橫放在兩根${P('rail', '軌道', C.brass)}上，接到${P('bt', '電池', '#3b4652')}。有電流時，磁場推著它跑。它移動時切過磁場，自己也產生電壓，方向和電池相反，叫反電動勢（back-EMF）。</p>
+      ${todo([{ do: '往回拉的負載加到 0.30 N', see: '速度從 2.5 降到 1.5 m/s，電流從 1 升到 3 A。' }, { do: '負載調到「推著跑」0.15 N', see: '速度超過 3 m/s，電流反向，替電池充電，變成發電機。' }])}${NOW}
       ${box(ctl('mg-v', '電池電壓', 0.1, 0.4, 0.01) + ctl('mg-load', '往回拉的負載', -0.2, 0.4, 0.01))}
-      ${cv('mg-cv5', '電流隨速度變化')}`,
+      ${cv('mg-cv5', '電流隨速度變化')}${key([['#3b6fd6', '電流'], ['#868e96', '扛住負載需要的電流'], [C.hand, '現在的位置']])}
+      ${why('速度為什麼會停在一個值', `<p>速度增加，反電動勢升高，電池剩下能推動電流的電壓變少，推力也變小。推力降到剛好等於負載，就不再加速。負載加重時，銅棒先慢下來，反電動勢降低，電流增加，推力就補回來。馬達的轉速和電流也是這樣決定的。</p>`)}`,
     adv: { has: '公式、能量', html: () => `<div class="fx"><span class="main">e = B · L · v　　I = (V − e) ÷ R</span></div>${gloss([['e', '反電動勢（V）。'], ['v', '銅棒的速度（m/s）。'], ['V, R', '電池電壓（V）與整圈的電阻（Ω）：0.05。'], ['B · L', '磁場 × 棒長：0.1 V 每 m/s，也剛好是 0.1 N 每安培。']])}<p class="small">e × I 這部分電功率，等於推力 × 速度，全部變成了動作；剩下的 I² × R 變成熱。所以每安培推多少力，和每 m/s 生多少電壓，會是同一個數字。畫面放慢為四分之一。</p>` } },
 ];
 
 const $c = document.getElementById('mgcanvas'); if ($c) firstVisit('magnet', init);
 
 function init() {
-  const lab = createLab({ view: 'magnet', canvas: 'mgcanvas', info: 'mginfo', eyebrow: '理論 · 電磁', title: '電磁力', concept: 'magnet', steps: STEPS, enter, tick, shot });
+  const lab = createLab({ view: 'magnet', canvas: 'mgcanvas', info: 'mginfo', eyebrow: '理論 · 電磁', title: '電磁力', concept: 'magnet', steps: STEPS, enter, tick, shot,
+    parts: { mag: () => [m1, m2], comp: () => [comp], cu: () => [gW, gC], swing: () => [swing], mg3: () => [mg3], car: () => [car], coil: () => [coil4], mt: () => [mt], bar: () => [bar5], rail: () => [rail5], bt: () => [bt] } });
   const { scene, mesh, label } = lab, V = (x, y, z = 0) => new THREE.Vector3(x, y, z), grp = (p = scene, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); p.add(g); return g; }, pt = (p, x, y, z = 0) => { const o = new THREE.Object3D(); o.position.set(x, y, z); p.add(o); return o; };
   const YF = -3.9, shade = contactShadow(scene, { w: 1, d: 1, opacity: 0.7 }), floor = (x, w, y, d = 5) => { shade.position.set(x, y, 0); shade.scale.set(w, d, 1); };
   const matte = c => { const m = lab.mat(c).clone(); m.metalness = 0; m.roughness = 0.85; m.envMapIntensity = 0.6; return m; }, M = (g, c, p, o = {}) => mesh(g, c, { parent: p, ...o }), MM = (g, c, p, o) => { const m = M(g, c, p, o); m.material = matte(c); return m; };
@@ -126,8 +143,8 @@ function init() {
   const G4 = grp(scene, 0, YF, 0), Y4 = 3.5; M(G.block(13, 0.36, 5, 0.14, 0.06).translate(0, 0.18, 0), C.wood, G4);
   M(G.merge(G.at(G.rod(0.16, -5.9, 3.6, 0.03), 0, Y4 - 1.0, 0), ...[-5.7, 3.4].map(x => G.merge(G.at(G.alongY(G.rod(0.16, 0.36, Y4 - 0.86, 0.02)), x, 0, 0), G.at(G.alongY(G.turned([[0, 0.36], [0.5, 0.36], [0.5, 0.48], [0.28, 0.6], [0.2, 0.9], [0, 0.9]], 0.02, { n: 36 })), x, 0, 0)))), C.steel, G4);
   const car = grp(G4, 0, Y4, 0), mg4 = magnet(car); M(G.merge(G.block(1.1, 0.42, 0.7, 0.1, 0.05).translate(-1.7, -1.0, 0), G.block(0.7, 0.3, 0.5, 0.06, 0.03).translate(-1.7, -0.78, 0)), C.hand, car); void mg4;
-  // 線圈：繞在透明的管子上，框著磁鐵；底座黑色
-  { const r = IND.R + 0.12, L = []; for (let l = 0; l < 3; l++) for (let i = 0; i < 9 - l % 2; i++) L.push(new THREE.TorusGeometry(r + l * 0.16, 0.085, 10, 64).rotateY(Math.PI / 2).translate(-0.72 + (i + (l % 2) * 0.5) * 0.18, 0, 0)); M(G.merge(L), C.cu, G4, { line: false }).position.set(-1.2 + 1.2, Y4, 0); M(G.merge(...[-1, 1].map(k => G.tube(IND.R, r + 0.62, k * 0.94 - 0.07, k * 0.94 + 0.07, 0.02, { n: 72 }))), '#e8ebee', G4).position.set(0, Y4, 0);
+  let coil4; // 線圈：繞在透明的管子上，框著磁鐵；底座黑色
+  { const r = IND.R + 0.12, L = []; for (let l = 0; l < 3; l++) for (let i = 0; i < 9 - l % 2; i++) L.push(new THREE.TorusGeometry(r + l * 0.16, 0.085, 10, 64).rotateY(Math.PI / 2).translate(-0.72 + (i + (l % 2) * 0.5) * 0.18, 0, 0)); coil4 = M(G.merge(L), C.cu, G4, { line: false }); coil4.position.set(0, Y4, 0); M(G.merge(...[-1, 1].map(k => G.tube(IND.R, r + 0.62, k * 0.94 - 0.07, k * 0.94 + 0.07, 0.02, { n: 72 }))), '#e8ebee', G4).position.set(0, Y4, 0);
     M(G.merge(G.block(2.3, 0.4, 2.4, 0.08, 0.05).translate(0, 0.56, 0), G.block(1.9, Y4 - IND.R - 1.15, 0.9, 0.08, 0.04).translate(0, (Y4 - IND.R - 1.15) / 2 + 0.7, 0)), C.cast, G4); }
   // 電表
   const mt = grp(G4, 4.95, 0.36, 0.3), hand = grp(mt, 0, 1.0, 0.63); MM(G.slab(G.poly([[-1.35, 0], [1.35, 0], [1.35, 2.3], [-1.35, 2.3]], 0.22), -0.6, 0.55, { b: 0.08, seg: 2 }), '#2f3740', mt); { const f = MM(G.slab(G.rect(2.2, 1.45, 0.12, 0, 1.4), 0.55, 0.58, { b: 0.01 }), '#ffffff', mt, { line: false }); f.castShadow = false; }
@@ -177,7 +194,15 @@ function init() {
   bp.addEventListener('click', () => { s.play = !s.play; syncBar(); lab.dirty(); }); bar.querySelector('[data-r]').addEventListener('click', () => lab.frame());
   function tick2(run) { const on = Math.abs(s.I2) > 0.1; if (s.kind === 'wire') { uW = ((uW + s.I2 * 0.05 * run) % 1 + 1) % 1; fW.forEach((m, i) => { m.visible = on; const z = ((uW + i / 3) % 1) * 4.4 - 1.6; m.position.z = s.I2 < 0 ? z + 0.6 : z; m.rotation.y = s.I2 < 0 ? Math.PI : 0; m.visible = on && z > 0.12; }); }
     else { uW = ((uW - s.I2 * 0.03 * run) % 1 + 1) % 1; fC.forEach((m, i) => { const t = 0.12 + ((uW + i * 0.37) % 1) * 0.76, a = t * Math.PI, st = COIL.L / COIL.n; m.visible = on; m.position.set(-COIL.L / 2 + (i + a / TAU) * st, -COIL.R * Math.cos(a), COIL.R * Math.sin(a) + 0.02); const d = V(0, Math.sin(a), Math.cos(a)); m.quaternion.setFromUnitVectors(V(0, 1), s.I2 > 0 ? d.negate() : d); }); polesL.forEach((l, i) => { l.on = on; const n = (i === 0) === (s.I2 > 0); l.set(n ? '<b style="color:#d9363c">N</b>' : '<b style="color:#2a7cc0">S</b>'); }); } }
+  const bAt = () => Math.hypot(...fieldAt(comp.position.x, comp.position.y)), peak = () => st4.h.reduce((a, h) => h[0] > st4.t - 4 ? Math.max(a, Math.abs(h[1])) : a, 0);
+  const track = tracker(lab, [
+    { ok: () => [s.arr === 'one' && bAt() > 10e-3, s.arr === 'ns' && s.gap <= 1.2, s.arr === 'nn' && bAt() < 5e-3], now: () => s.arr === 'one' ? `指北針在 ${bo(showB(bAt()))} 的位置，指針沿著磁力線的方向。` : s.arr === 'ns' ? `縫 ${fmt(s.gap, 1)} cm，兩支磁鐵的磁場方向相同，加在一起：${bo(showB(bAt()))}。` : `縫中間兩邊的磁場方向相反，互相抵消：${bo(showB(bAt()))}。` },
+    { ok: () => [Math.abs(s.I2) < 0.1, s.kind === 'coil' && Math.abs(s.I2) > 9 && Math.abs(comp.position.x) < 2.6 && Math.abs(comp.position.y) < 1, s.kind === 'core' && Math.abs(s.I2) > 0.1], now: () => Math.abs(s.I2) < 0.1 ? '沒有電流，沒有磁場。' : `${s.kind === 'wire' ? '直線' : s.kind === 'coil' ? '線圈' : '線圈加鐵芯'}，電流 ${fmt(s.I2, 1).replace('-', '−')} A，指北針處 ${bo(showB(bAt()))}。` },
+    { ok: () => [s.I3 >= 9.5, s.I3 <= -9.5, s.B3 >= 145], now: () => `推力 = ${fmt(s.B3)} mT × ${fmt(Math.abs(s.I3), 1)} A × 5 cm = ${bo(`${fmt(Math.abs(s.B3 * s.I3 * SW.L))} mN`)}${s.I3 < -0.1 ? '，方向向左' : s.I3 > 0.1 ? '，方向向右' : ''}。` },
+    { ok: m => { if (st4.held) { m.p = Math.max(m.p || 0, st4.e); m.n = Math.min(m.n || 0, st4.e); } return [m.p > 0.08 && m.n < -0.08, s.N >= 390, s.spd >= 1.95]; }, now: () => st4.held && Math.abs(st4.e) < 0.004 ? '磁鐵停住，磁場不變，電壓是 0。' : `最近幾秒的電壓峰值 ${bo(`${fmt(peak())} mV`)}。` },
+    { ok: () => [s.load >= 0.29 && st5.I > 2.6, s.load <= -0.13 && st5.I < -0.8], now: () => { const e = RAIL.BL * st5.v; return `電池 ${fmt(s.V, 2)} V − 反電動勢 ${fmt(e, 2)} V，剩 ${bo(`${fmt(s.V - e, 2).replace('-', '−')} V`)}${st5.I < -0.05 ? '，電流反向，正在充電。' : ' 推動電流。'}`; } },
+  ], () => lab.step);
   let last = '', settle = 0;
-  function tick(dt) { const k = lab.step, run = s.play ? dt : 0; if (k < 2) { if (k === 1) tick2(run); setFil(); needle(Math.min(dt, 0.03)); } else [tick3, tick4, tick5][k - 2](k === 2 ? dt : k === 3 && st4.held || k === 4 && st5.held ? dt : run); const sig = JSON.stringify(s) + [k, cp.a.toFixed(3), comp.position.x, comp.position.y, uW.toFixed(3), st3.a.toFixed(4), st4.x.toFixed(3), st4.t, st5.x.toFixed(3), st5.v.toFixed(3)].join(); if (sig !== last) { last = sig; settle = 12; } if (settle > 0) { settle--; return true; } return false; }
-  lab.start(); window.MAGNET_LAB = { s, lab, GR, comp, st3, st4, st5, fieldAt };   // 測試用
+  function tick(dt) { track(); const k = lab.step, run = s.play ? dt : 0; if (k < 2) { if (k === 1) tick2(run); setFil(); needle(Math.min(dt, 0.03)); } else [tick3, tick4, tick5][k - 2](k === 2 ? dt : k === 3 && st4.held || k === 4 && st5.held ? dt : run); const sig = JSON.stringify(s) + [k, cp.a.toFixed(3), comp.position.x, comp.position.y, uW.toFixed(3), st3.a.toFixed(4), st4.x.toFixed(3), st4.t, st5.x.toFixed(3), st5.v.toFixed(3)].join(); if (sig !== last) { last = sig; settle = 12; } if (settle > 0) { settle--; return true; } return false; }
+  lab.start(); window.MAGNET_LAB = { s, lab, tick, GR, comp, st3, st4, st5, fieldAt };   // 測試用
 }

@@ -2,12 +2,12 @@
 // 鑄件是剖開的實體（js/data/cross-engine-cad.js）；氣門機構、正時鏈、水管、氣體在這裡算。除了缸徑、行程、缸距，外形與尺寸是推測
 // 角度：ang.e = 0 是第 1 缸壓縮上死點，走 4π 一個循環；凸輪軸轉一半。點火 1-3-4-2
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1470';
-import { tank } from './cross-kit.js?v=1470';
-import { ENG, AXIS } from './cross-spec.js?v=1470';
-import { lod } from './cross-geo.js?v=1470';
-import { loadSet } from './engine-cad.js?v=1470';
-import { sectionMat, lookMat } from './lab-look.js?v=1470';
+import * as PG from './part-geo.js?v=1480';
+import { tank } from './cross-kit.js?v=1480';
+import { ENG, AXIS } from './cross-spec.js?v=1480';
+import { lod } from './cross-geo.js?v=1480';
+import { loadSet } from './engine-cad.js?v=1480';
+import { sectionMat, lookMat } from './lab-look.js?v=1480';
 const { merge, at, turned, alongZ, alongY, slab, poly, circle, tubeAlong } = PG, TAU = Math.PI * 2, D = Math.PI / 180, V = (x, y, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const X0 = -2.08, DK = 5.89, ZC = ENG.z, CR = AXIS.input, RC = ENG.stroke / 2, LR = 1.47, OFF = [0, 540, 180, 360], EXO = 130, EXC = 366, DUR = 260;   // 汽缸中心線、缸頭座面、連桿長 147（估計）、各缸壓縮上死點、排氣門開關、進氣門開啟長度（推測）
 const TH = 14 * D, e0 = X0 - CR[0];
@@ -51,7 +51,7 @@ export function createCrossEngine(kit) {
   for (const [b, n] of Object.entries(HOME)) slot(n, b);
   const FAR = { blk: 'eng.block', hed: 'eng.head', cov: 'eng.cover', ccv: 'eng.chain', smp: 'eng.oil', man: 'fuel.intake', exm: 'exh.front' }, farG = Object.fromEntries(Object.entries(FAR).map(([k, n]) => [k, sub(grp(n))]));
   const crank = sub(grp('eng.crank'), CR[0], CR[1], 0), rods = ZC.map(z => sub(grp('eng.pistons'), 0, 0, z)), pis = ZC.map(z => sub(grp('eng.pistons'), X0, 5, z)), thp = sub(grp('fuel.intake'), -3.85, 5.38, -1.10), fans = [-1.48, 1.48].map(z => sub(grp('cool.eng'), -6.77, 4.925, z));
-  const LOD = []; let ready = false; loadSet('../data/cross-engine-cad.js?v=1470').then(cad => {
+  const LOD = []; let ready = false; loadSet('../data/cross-engine-cad.js?v=1480').then(cad => {
     const put = (g, b, only) => { for (const p of cad.spec(b, only)) { if (p.c === 'sec') { const m = new THREE.Mesh(p.g, secM); m.raycast = () => {}; m.userData.keep = true; g.add(m); } else g.add(M(p.g, p.c, { line: p.o.outline !== false, hull: p.o.hull })); } };
     for (const b in HOME) put(V_[b], b); for (const k in FAR) put(farG[k], 'far', ['far_' + k]); put(crank, 'crk'); rods.forEach(g => put(g, 'rod')); pis.forEach(g => put(g, 'pis')); put(thp, 'thp'); fans.forEach(g => put(g, 'fan'));
     kit.name(V_.air, '空氣濾清器', 'Air Filter', '空氣從車頭進來，先在這裡濾掉灰塵。'); kit.name(V_.thb, '節氣門', 'Throttle Body', '一片會轉的圓片，決定放多少空氣進去。'); kit.name(thp, '節氣門片', 'Throttle Plate', '一片會轉的圓片，決定放多少空氣進去。'); for (const b of ['manF', 'manZ']) kit.name(V_[b], '進氣歧管', 'Intake Manifold', '塑膠做的，把空氣分給四個汽缸。'); kit.name(V_.wpe, '電動水泵', 'Electric Water Pump', '用電推水，沒有皮帶。轉多快由電腦決定。'); kit.name(V_.rad, '水箱', 'Radiator', '熱水從扁管流過去，風把熱帶走。'); kit.name(V_.shr, '風扇罩', 'Fan Shroud', '後面有兩顆電動風扇，車子不動的時候靠它們吸風。'); kit.name(V_.wpi, '變頻器水泵', 'Inverter Water Pump', '小的這一套水由它推。'); kit.name(V_.rdi, '變頻器水箱', 'Inverter Radiator', '擺在最前面，先吹到最冷的風。'); kit.name(V_.ccvF, '正時鏈蓋', 'Timing Chain Cover', '蓋住整條正時鏈。引擎腳也鎖在上面。');
@@ -93,6 +93,8 @@ export function createCrossEngine(kit) {
   const clampG = (p, r) => { const c = new THREE.CatmullRomCurve3(p.map(v => new THREE.Vector3(...v)), false, 'centripetal'), L = c.getLength(); return [0.16 / L, 1 - 0.16 / L].map(u => PG.tube(r + 0.004, r + 0.026, -0.05, 0.05, 0.006, { n: 22 }).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(1, 0, 0), c.getTangentAt(u))).translate(...c.getPointAt(u).toArray())); };
   const hose = (g, H, r) => { const G = sub(g), t = Object.entries(H).map(([k, p]) => tubeAlong(p, k === 'fill' ? 0.075 : r, k === 'fill' ? 20 : 34, k === 'fill' ? 7 : 10)), solid = M(merge(t), 'rubb'), glass = M(merge(t), '#9fb4c4', { op: 0.3 }); G.add(solid, glass, M(merge(Object.entries(H).filter(([k]) => k !== 'fill').flatMap(([, p]) => clampG(p, r))), 'steel', S)); return { g: G, solid, glass }; }, hE = hose(grp('cool.eng'), HOSE, 0.2), hI = hose(grp('cool.inv'), IH, 0.115);
   const T1 = tank(kit, { c: [-6.0, 6.7, -4.4], w: 1.1, h: 1.6, d: 1.3, color: '#ff8fb3' }), T2 = tank(kit, { c: [-5.7, 6.8, 3.9], w: 0.9, h: 1.3, d: 1.0, color: '#ff8fb3' }); grp('cool.eng').add(T1.g); grp('cool.inv').add(T2.g);
+  // 副桶的支架：鎖在兩側縱樑上
+  grp('cool.eng').add(M(merge(slab(PG.rect(0.7, 1.95, 0.12), 6.63, 6.7, { b: 0.012 }).rotateX(-Math.PI / 2).translate(-6.0, 0, -4.72)), 'steel', S)); grp('cool.inv').add(M(merge(slab(PG.rect(0.6, 1.95, 0.12), 6.63, 6.8, { b: 0.012 }).rotateX(-Math.PI / 2).translate(-5.7, 0, 4.5)), 'steel', S));
   // 流動的水（2.4）：熱的紅、冷的藍
   const BL = [[-3.0, 4.35, -4.3], [-2.75, 5.2, -3.9], [-2.75, 5.3, -2.0], [-2.7, 6.1, -1.4], [-2.4, 6.4, -0.9]], RAD = [[-7.13, 6.7, 3.1], [-7.13, 6.4, 1.2], [-7.13, 4.6, -0.8], [-7.13, 3.1, -3.0]], fl = (p, c, r = 0.085, par) => kit.flow(p, { r, gap: 0.42, color: c, parent: par }), gE = sub(grp('cool.eng')), gI = sub(grp('cool.inv'));
   const W1 = [fl(HOSE.cold, '#2f7fd6', 0.09, gE), fl(BL, '#c9652f', 0.08, gE), fl(HOSE.hot, '#e03131', 0.09, gE), fl(RAD, '#8a63d2', 0.08, gE)], W2 = [fl(IH.cold, '#2f7fd6', 0.06, gI), fl(IH.up, '#2f7fd6', 0.06, gI), fl(IH.hot, '#e8772e', 0.06, gI)];
@@ -118,7 +120,7 @@ export function createCrossEngine(kit) {
   const LIQ = { hot: new THREE.Color('#e03131'), mid: new THREE.Color('#8a63d2') };
   return { parts, eng: api, anchors: { 'eng.top': [-2.08, 7.8, -2.6], 'eng.oilCap': [-2.59, 7.85, -3.36], 'eng.filter': [-3.9, 2.61, -2.5], 'eng.chainL': [-1.35, 5.6, -5.0], 'eng.crankL': [-2.3, 3.6, -2.7], 'eng.inL': [-3.4, 6.6, -2.7], 'eng.valveIn': [LI.cam.x - 0.15, LI.cam.y + 0.25, -4.0], 'eng.valveEx': [LE.cam.x + 0.15, LE.cam.y + 0.25, -4.0], 'eng.vvt': [CI[0] - 0.2, CI[1] + 0.35, -5.05], 'fuel.injL': [-3.2, 6.75, -4.05], 'fuel.in': [-3.19, 7.09, -0.84], 'fuel.air': [-4.75, 8.0, 0.7], 'fuel.thr': [-4.25, 4.95, -1.0], 'exh.cat': [0.95, 5.3, -2.6], 'exh.out': [1.33, 4.03, -1.6], 'exh.egrL': [-0.6, 7.4, -2.6], 'cool.rad': [-7.1, 7.45, -2.2], 'cool.pumpE': [-3.35, 4.1, -4.75], 'cool.pumpI': [-5.4, 4.0, 3.3], 'cool.engTank': T1.cap, 'cool.invTank': T2.cap, 'mount.eng': [-1.98, 6.25, -5.25] },
     update(s) {
-      const h = s.sec, near = h[0] === '2' || (h === '1.3' && s.sub === 1), z = h === '2.2' || h === '2.3', x = h === '2.1', w = h === '2.4', e = s.ang.e, key = h + near + ready;
+      const h = s.sec, near = h[0] === '2' || (h === '7.1' && s.sub === 1), z = h === '2.2' || h === '2.3', x = h === '2.1', w = h === '2.4', e = s.ang.e, key = h + near + ready;
       if (key !== look) { look = key; const n = near && ready, on = (b, v) => { V_[b].visible = v; };
         for (const k in farG) farG[k].visible = !near; on('blkF', n && !x && !z && !w); on('blkX', n && x); on('blkW', n && w); on('blkZ', n && z); on('blkS', n && !z && !x && !w); on('hedF', n && !z); on('hedZ', n && z); on('hedC', n && !w); on('hed1', n && !z && !w); on('covF', n && !z); on('ccvF', n && !x && !z); on('manF', n && !z); on('manZ', n && z); on('thb', n && h !== '2.3'); on('thbZ', n && h === '2.3'); LOD.forEach(f => f(near)); for (const b of ['manS', 'ral', 'inj', 'smp', 'wpe', 'exh', 'egr', 'exm']) on(b, n); fans.forEach(g => { g.visible = near; }); on('pmp', n && (x || z)); coils.visible = n && !z; plugs.visible = n && z; thp.visible = n; CH.visible = n && x; VT.forEach(v => { v.all.forEach(g => { g.visible = n && !w; }); v.v.visible = v.sp.visible = v.k === 0; }); cam.forEach(g => { g.visible = n; g.userData.nose.visible = !z; }); crank.visible = n; rods.concat(pis).forEach((g, i) => { g.visible = n && !w && (!z || i % 4 === 0); });
         for (const H of [hE, hI]) { H.solid.visible = !w; H.glass.visible = w; } gE.visible = gI.visible = w; dots.visible = z; gF.visible = gX.visible = gR.visible = h === '2.3'; }

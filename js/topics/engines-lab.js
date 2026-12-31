@@ -4,23 +4,23 @@
 // 模型：js/topics/engines-models.js；文字：js/topics/engines-data.js；網址 #engines、data-goto="engines:N"（N = TYPES 索引）。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1470';
-import { contactShadow } from './mach-light.js?v=1470';
-import { studioEnv, studioLights } from './lab-look.js?v=1470';
-import { makeKit, SPECS, PARTS, PH, PH_NAME, TAU, DEG } from './engines-models.js?v=1470';
-import { recip } from './engines-recip.js?v=1470';
-import { steam } from './engines-steam.js?v=1470';
-import { rotary } from './engines-rotary.js?v=1470';
-import { twoStroke } from './engines-two.js?v=1470';
-import { loadSet } from './engine-cad.js?v=1470';
-import { TYPES, SRC } from './engines-data.js?v=1470';
+import { limitZoom } from './zoom-limit.js?v=1480';
+import { contactShadow } from './mach-light.js?v=1480';
+import { studioEnv, studioLights } from './lab-look.js?v=1480';
+import { makeKit, SPECS, PARTS, PH, PH_NAME, TAU, DEG } from './engines-models.js?v=1480';
+import { recip } from './engines-recip.js?v=1480';
+import { steam } from './engines-steam.js?v=1480';
+import { rotary } from './engines-rotary.js?v=1480';
+import { twoStroke } from './engines-two.js?v=1480';
+import { loadSet } from './engine-cad.js?v=1480';
+import { TYPES, SRC } from './engines-data.js?v=1480';
 
 
 // 由 engine-lab.js 在第一次進第 5 章時呼叫。host：{ canvas, info（說明欄）, active() }
 // 剖開的鑄件：第一次打開二行程或轉子時才載入。CAD 失敗就用自製鑄件，再失敗才退回舊的程序幾何；完整外觀（不剖切）只有自製鑄件有
-const get = f => loadSet(f).catch(e => { console.warn('鑄件載入失敗', f, e); return null; }), OWN = { two: '../data/engine-cast-two.js?v=1470', rot: '../data/engine-cast-rotary.js?v=1470' }, casts = {};
+const get = f => loadSet(f).catch(e => { console.warn('鑄件載入失敗', f, e); return null; }), OWN = { two: '../data/engine-cast-two.js?v=1480', rot: '../data/engine-cast-rotary.js?v=1480' }, casts = {};
 const needCast = T => T.spec === 'two' ? 'two' : T.kind === 'rotary' ? 'rot' : null;
-const loadCast = async k => { if (casts[k]) return casts[k]; const cad = await get('../data/engine-cast-cad.js?v=1470'), own = cad ? null : await get(OWN[k]); return casts[k] = { cad, own, full: () => get(OWN[k]) }; };
+const loadCast = async k => { if (casts[k]) return casts[k]; const cad = await get('../data/engine-cast-cad.js?v=1480'), own = cad ? null : await get(OWN[k]); return casts[k] = { cad, own, full: () => get(OWN[k]) }; };
 export function mountTypes({ canvas, info, active }) {
   const stage = canvas.parentElement;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -168,9 +168,10 @@ export function mountTypes({ canvas, info, active }) {
     const box = info.querySelector('#eg-body'); if (!box) return;
     // 只有一種的步驟（二行程、轉子、蒸汽機），兩段文字寫在 engine-ch5.js；有得選的，第二段跟著型號換
     box.innerHTML = `${set.length > 1 ? `<p>${T.say}</p>${pick}` : ''}
-        <h4 class="eg-h">${T.kind === 'steam' ? '進汽時序' : T.kind === 'rotary' ? '三個工作室的行程' : multi ? '曲柄排列與點火時序' : '行程時序'}</h4>
-        <div class="eg-tm${m.cyls ? '' : ' nocrank'}">${m.cyls ? '<canvas id="eg-crank" aria-label="曲柄前視圖：曲柄銷位置與缸排方向"></canvas>' : ''}<canvas id="eg-tl" aria-label="各缸行程時序；可拖曳轉動曲軸"></canvas></div>
+        <h4 class="eg-h" style="margin-top:14px">${T.kind === 'steam' ? '進汽時序' : T.kind === 'rotary' ? '三個工作室的行程' : multi ? '曲柄排列與點火時序' : '行程時序'}</h4>
+        <div class="eg-tm${m.cyls ? '' : ' nocrank'}">${m.cyls ? '<canvas id="eg-crank" aria-label="曲柄前視圖：曲柄銷位置與缸排方向"></canvas>' : ''}<canvas id="eg-tl"${m.cyls ? '' : ` style="height:${26 + m.rows.length * 17}px"`} aria-label="各缸行程時序；可拖曳轉動曲軸"></canvas></div>
         <div class="legend-row eg-lg">${lg}<span class="eg-cur">▏ 目前曲軸角</span></div>
+        ${api.why || ''}
         ${window.ADV.box(`<p>${T.lead}</p><ul class="simple small">${T.facts.map(([l, v]) => `<li>${l}：${v}</li>`).join('')}${T.pts.map(p => `<li>${p}</li>`).join('')}<li>${T.kind === 'rotary' ? '時序圖橫軸為偏心軸轉角（轉子轉 1 圈 = 1080°）' : '時序圖橫軸為曲軸轉角'}，可以直接拖動。</li></ul>`, '進階：構造、運作與實例')}
         <p class="small muted en-src">來源：${T.src.map(k => SRC[k]).join('；')}；3D 為示意比例，非特定機型尺寸</p>`;
     if (window.PANEL && window.PANEL.more) window.PANEL.more(box);   // 補充與來源收進「更多」
@@ -255,6 +256,6 @@ export function mountTypes({ canvas, info, active }) {
   };
   renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.05); if (document.hidden || !active() || api.frozen || !(st.play || st.v || tw || tween || performance.now() - wakeT < 1300)) return; tick(dt); });   // 停著、沒人碰就不畫
   for (const [e, t] of [[stage, 'pointerdown'], [stage, 'wheel'], [stage, 'click'], [stage, 'input'], [info, 'pointerdown'], [info, 'input'], [info, 'click'], [window, 'resize'], [document, 'visibilitychange']]) e.addEventListener(t, wake, { passive: true, capture: true }); stage.addEventListener('pointermove', e => { if (e.buttons) wake(); }, { passive: true }); info.addEventListener('pointermove', e => { if (e.buttons) wake(); }, { passive: true }); new MutationObserver(wake).observe(document.documentElement, { attributes: true }); new ResizeObserver(wake).observe(stage);
-  const api = { byHand: 0, each: null, st, hints, hint, used: usedH, THREE, px(p) { const q = p.clone().project(camera), r = canvas.getBoundingClientRect(); return [(q.x + 1) / 2 * r.width + r.left, (1 - q.y) / 2 * r.height + r.top]; }, wake, scene, boxC, syncBar, phases: () => cur.rows.filter(r => !r.cc).map(r => cur.phaseAt(r, st.th)), get turning() { return !!tw; }, renderer, setCut(on) { st.cut = on; if (cur) cur.setCut(on); syncBar(); }, show(list, i, instant) { set = list; show(i, instant); }, compare, tick, resize: () => { resize(); if (cur && !pair) frame(true); }, get th() { return st.th; }, set th(v) { st.th = v; }, get idx() { return st.idx; }, get cur() { return cur; }, frozen: false, view(p, t) { tween = null; camera.position.set(...p); controls.target.set(...t); controls.update(); } };
+  const api = { find: L => { const o = []; for (const m of pair ? pair.map(p => p.m) : [cur]) m.group.traverse(x => { if (x.isMesh && !x.userData.outline && !x.userData.ghost && L.includes(x.userData.pk) && visible(x)) o.push(x); }); return o; }, byHand: 0, each: null, st, hints, hint, used: usedH, THREE, px(p) { const q = p.clone().project(camera), r = canvas.getBoundingClientRect(); return [(q.x + 1) / 2 * r.width + r.left, (1 - q.y) / 2 * r.height + r.top]; }, wake, scene, boxC, syncBar, phases: () => cur.rows.filter(r => !r.cc).map(r => cur.phaseAt(r, st.th)), get turning() { return !!tw; }, renderer, setCut(on) { st.cut = on; if (cur) cur.setCut(on); syncBar(); }, show(list, i, instant) { set = list; show(i, instant); }, compare, tick, resize: () => { resize(); if (cur && !pair) frame(true); }, get th() { return st.th; }, set th(v) { st.th = v; }, get idx() { return st.idx; }, get cur() { return cur; }, frozen: false, view(p, t) { tween = null; camera.position.set(...p); controls.target.set(...t); controls.update(); } };
   return api;
 }

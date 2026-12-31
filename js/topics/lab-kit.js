@@ -7,12 +7,13 @@
 //   剖切：lab.mesh(…, { cut: true })，切掉的範圍由 lab.setCut([平面…]) 決定，切面自動補成淺紅色
 // firstVisit(view, init)：第一次進到這一頁才執行 init（建立 WebGL、模型），沒看過的頁不占繪圖資源
 // plot(canvas, {…})：說明欄的折線圖
-import { createGlow } from './grab.js?v=1470';
+import { createGlow } from './grab.js?v=1480';
+import { bindParts, did } from './explain.js?v=1480';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1470';
-import { studioEnv, studioLights, lookMat, sectionMat } from './lab-look.js?v=1470';
-import { guardLoop } from './loop-guard.js?v=1470';
+import { limitZoom } from './zoom-limit.js?v=1480';
+import { studioEnv, studioLights, lookMat, sectionMat } from './lab-look.js?v=1480';
+import { guardLoop } from './loop-guard.js?v=1480';
 
 export const fmt = (x, d = 0) => (+x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 // 說明欄常用片段
@@ -24,7 +25,7 @@ export const gloss = rows => `<table class="gloss lab-gloss">${rows.map(([s, d])
 export const term = (id, t) => `<span class="term" data-hl="${id}" title="對應的控制">${t}</span>`;   // 內文提到可調的量：點了讓控制項亮一下
 
 export const prob = t => `<p class="lab-open">${t}</p>`;   // 每一小步的開頭：從讀者看得到的情況講起，不加標籤
-export { onFirstVisit as firstVisit } from '../core/first-visit.js?v=1470';
+export { onFirstVisit as firstVisit } from '../core/first-visit.js?v=1480';
 const C2D = { ink: '#17202b', muted: '#5b6573', line: '#e1e4e9' };
 // plot(canvas, { x: [最小, 最大], y: […], xt, yt: 刻度, xl, yl: 軸名, area: [[x0, x1, 顏色, 文字]], s: [{ p: [[x, y]…], c: 顏色, w, dash, fill 填滿多邊形的顏色（可以沒有 c） }], dots: [[x, y, 顏色]], v: 目前 x })
 export function plot(cv, { x, y, xt = [], yt = [], xl = '', yl = '', area = [], s = [], dots = [], v = null }) {
@@ -129,7 +130,7 @@ export function createLab(o) {
     info.scrollTop = 0; if (window.MSHEET) window.MSHEET.shown(); }
   info.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b && !b.disabled) { go(+b.dataset.s); return; }
     const t = e.target.closest('[data-hl]'), c = t && q(t.dataset.hl); if (c) { const w = c.closest('.ctl, .lab-seg'); w.classList.add('hl'); w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); setTimeout(() => w.classList.remove('hl'), 1200); } });
-  function go(k, instant) { lab.step = Math.max(0, Math.min(o.steps.length - 1, k)); sync = []; light(null); render(); o.enter(lab.step, lab); if (!reduce && drags.size) hintT = 0; frame(instant); }
+  function go(k, instant) { lab.step = Math.max(0, Math.min(o.steps.length - 1, k)); sync = []; light(null); if (names) names.clear(); render(); o.enter(lab.step, lab); if (!reduce && drags.size) hintT = 0; frame(instant); }
   // 綁定滑桿：bind('id', 目前值, 顯示文字, 改變時)
   function bind(id, get, show, set) { const el = q(id); if (!el) return; const out = q('o-' + id), up = () => { el.value = get(); out.textContent = show(get()); }; up(); el.addEventListener('input', () => { set(+el.value); up(); dirty(); }); sync.push(up); }
   function bindSeg(id, get, set) { const el = q(id); if (!el) return; const up = () => el.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(get())))); up(); el.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { set(b.dataset.v); up(); dirty(); } }); sync.push(up); }
@@ -142,13 +143,15 @@ export function createLab(o) {
   function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); stage.classList.toggle('narrow', w < 620); camera.aspect = w / h; { const pad = padR(); if (pad) camera.setViewOffset(w, h, pad / 2, 0, w, h); else if (camera.view) camera.clearViewOffset(); } camera.updateProjectionMatrix(); outline.uniforms.res.value.set(w, h); outline.uniforms.px.value = w < 620 ? 0.5 : 0.8; if (!userCam) frame(true); dirty(); }
   const lab = { THREE, scene, camera, renderer, stage, info, step: 0, q, put, mesh, swap, mat, matCut, setCut, cutExtra, label, bind, bindSeg, go, frame, dirty, reduce, active,
     sync: () => sync.forEach(f => f()), drag: (obj, h) => { drags.set(obj, h); return obj; }, get dragging() { return cur; }, live };
+  // o.parts：說明欄的零件代號 → 物件（函式，可回傳陣列）；lab.did(k)：動手清單第 k 條做到了
+  const names = bindParts(info, id => { const f = o.parts && o.parts[id]; return f ? (typeof f === 'function' ? f() : f) : null; }, () => dirty()); lab.did = k => did(info, k);
   (window.LABS ||= {})[o.view] = lab;   // 測試用
   function take() { if (!active()) return; const p = window.LINK.take(o.view); resize(); if (p && p.step != null) go(+p.step || 0, true); dirty(); }
   lab.start = () => { new ResizeObserver(resize).observe(stage); go(0, true); resize(); addEventListener('hashchange', () => setTimeout(take, 0)); take();
     const clock = new THREE.Clock();
     guardLoop(renderer, canvas, () => { const dt = Math.min(clock.getDelta(), 0.05); if (document.hidden || !active()) return;
       if (tw) { tw.k = Math.min(1, tw.k + dt / 0.8); const e = 1 - (1 - tw.k) ** 3; camera.position.lerpVectors(tw.a, tw.b, e); controls.target.lerpVectors(tw.c, tw.d, e); if (tw.k >= 1) tw = null; dirty(); }
-      controls.update(); if (o.tick(dt, lab)) dirty(); hint(dt); glow.sync(); if (!need) return; need--;
+      controls.update(); if (o.tick(dt, lab)) dirty(); hint(dt); glow.sync(); names.sync(); if (!need) return; need--;
       renderer.setClearColor(document.documentElement.dataset.mode === 'dark' ? 0x161b22 : 0xffffff, 1); renderer.render(scene, camera); drawLabels(); }); };
   return lab;
 }

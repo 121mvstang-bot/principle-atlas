@@ -181,6 +181,7 @@ function select(key) {
   if (!key) { closePanel(); return; }
   if (!key.includes(':')) key = 'prop:' + key;
   if (key === 'gimbal:main') key = 'cam:main';   // 舊網址
+  if (/^(prop|motor|esc):/.test(key) && !MOTORS[idOfKey(key)]) key = 'intro:main';   // 網址打錯：回到簡介，不要空白
   if (key !== 'intro:main' && poseDemo) { poseDemo = null; showPose(); }
   selected = key; paint();
   const part = partOfKey(key), id = idOfKey(key);

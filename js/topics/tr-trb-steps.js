@@ -1,7 +1,7 @@
 // 曳引機 3.1 離合器、3.2 變速箱與整串減速：小步說明、操作與小圖（12/23 依 ARCH3 改寫）
 // 第 1 層只留本機的位置、連接、數字與一個操作；拆解、踏板曲線、起步打滑在離合器頁（#clutch），同步器在變速箱頁（#gearbox）。
 // 模型在 tr-trb.js（由 tractor-drive.js 建立）；host 由 tractor-lab.js 提供。數值除註明來源外皆為教學模型估計值；3D 位移為了看得見而放大。
-import { EX, GEAR_I, GEAR_KEYS, GEAR_NAME, SEL, RANGE, MAIN, CLP, clampK } from './tr-trb.js?v=1470';
+import { EX, GEAR_I, GEAR_KEYS, GEAR_NAME, SEL, RANGE, MAIN, CLP, clampK } from './tr-trb.js?v=1480';
 
 const TAU = Math.PI * 2;
 // 離合器（估計值）：踏板總行程 140 mm、踏板 → 壓板總槓桿比 25
@@ -22,32 +22,13 @@ export function createTrbSteps(host) {
   const ALL = ['1', '2', '3', 'R', '4', '5', '6', 'R2'];
 
   // ---------- 各小步內容 ----------
-  const BODY = {
-    6: [
-      () => `<p>踩下踏板，拉桿推動殼子下面的分離叉，叉子把<b>離合器</b>（clutch）的壓板拉開，引擎和變速箱就分開了。拖動踏板行程，看叉子和壓板跟著動。</p>
-        <p>踏板總共踩 14 cm，壓板只退開 2.5 mm 左右（估計值，3D 有放大）。前 15% 是空的，過了 55% 就完全分開。裡面有哪些零件，見${cl(2, '離合器的構造')}。</p>
-        ${labCtl('l-clPed', '離合器踏板行程', 0, 1, 0.01)}
-        ${res([['trb-te', '可傳扭矩（估計值）', ''], ['trb-lift', '壓板退開（估計值）', '']])}`,
-      () => `<p>這顆離合器最多可以傳約 210 N·m，引擎最大 108 N·m，多了將近一倍（估計值）。多留的這一段，用來應付磨耗和突然的衝擊。</p>
-        <p>把摩擦係數往下拉，等於摩擦片沾了油。橘色那條縮到比灰色短，離合器就會打滑。怎麼算的見${cl(1, '摩擦面數與半徑')}，起步時的打滑見${cl(4, '起步時的打滑')}。</p>
-        ${labCtl('l-clMu', '摩擦係數（沾油＝變小）', 0.1, 0.45, 0.01)}
-        <canvas class="trb-cv" id="trb-cv6" style="height:74px" aria-label="離合器可傳扭矩和引擎最大扭矩比較"></canvas>`,
-    ],
-    7: [
-      () => `<p>按不同的檔位，橘線就是動力走的路。它從右邊的離合器進來，先經過高低段，傳到下面的<b>副軸</b>（countershaft），再由主齒輪送回上面的<b>主軸</b>（main shaft），往左去後橋。</p>
-        <p>上排按鈕是低速段，下排是高速段，3 組主齒輪乘上高低兩段，共 6 個前進檔（推測）。沒選到的齒輪為什麼也在轉，見${gb(0, '常嚙合的齒輪組')}。</p>
-        ${gearSeg(ALL)}
-        ${res([['trb-it', '引擎到後輪的總減速比', ''], ['r-vb', '車速（目前轉速）', '']])}
-        <div class="adv-only">${res([['trb-g', '目前檔位', ''], ['trb-ig', '變速箱減速比', ''], ['trb-nc', '副軸轉速', '']])}<table class="steps" id="t-gears"></table></div>`,
-      () => `<p>選 1 檔，從引擎看到後輪，一共減速四次。引擎只有 108 N·m，到後輪軸放大成約 1.7 萬 N·m（估計值），轉速同時降成 190 分之一。為什麼轉得慢就有力，見${tq(2, '扭矩與轉速的交換')}。</p>
-        <p>照這樣算，1 檔推得出 26 kN，可是兩個後輪只抓得住約 6.3 kN（估計值）。所以低檔拖得太重時，輪子會先打滑，引擎不會熄火。</p>
-        ${gearSeg(ALL)}
-        <canvas class="trb-cv" id="trb-cv7t" style="height:158px" aria-label="引擎到後輪各級的扭矩與轉速"></canvas>`,
-      () => `<p>圖上每條斜線是一個檔位。額定 2,200 rpm 時，1 檔每小時走 2.9 公里，用來犁田，6 檔 22.8 公里，用來趕路（估計值）。</p>
-        <p>作業時引擎多半在 1,500 到 2,200 rpm 之間，也就是綠色那一帶。在 2,200 rpm 升一檔，轉速會掉到三分之二左右，剛好還在裡面。</p>
-        ${gearSeg(ALL)}${host.labRpm()}
-        <canvas class="trb-cv" id="trb-cv7c" aria-label="各檔車速與引擎轉速" style="height:210px"></canvas>`,
-    ],
+  const cvs = (id, h, l) => `<canvas class="trb-cv" id="${id}" style="height:${h}px" aria-label="${l}"></canvas>`, X = host.ex;
+  const BODY = {   // 文字在 tr-explain.js，這裡只有控制項與圖
+    6: [() => X('6.0', `${labCtl('l-clPed', '離合器踏板行程', 0, 1, 0.01)}${res([['trb-te', '可傳扭矩（估計值）', ''], ['trb-lift', '壓板退開（估計值）', '']])}`),
+      () => X('6.1', `${labCtl('l-clMu', '摩擦係數（沾油＝變小）', 0.1, 0.45, 0.01)}${cvs('trb-cv6', 74, '離合器可傳扭矩和引擎最大扭矩比較')}`)],
+    7: [() => X('7.0', `${gearSeg(ALL)}${res([['trb-it', '引擎到後輪的總減速比', ''], ['r-vb', '車速（目前轉速）', '']])}<div class="adv-only">${res([['trb-g', '目前檔位', ''], ['trb-ig', '變速箱減速比', ''], ['trb-nc', '副軸轉速', '']])}<table class="steps" id="t-gears"></table></div>`),
+      () => X('7.1', `${gearSeg(ALL)}${cvs('trb-cv7t', 158, '引擎到後輪各級的扭矩與轉速')}`),
+      () => X('7.2', `${gearSeg(ALL)}${host.labRpm()}${cvs('trb-cv7c', 210, '各檔車速與引擎轉速')}`)],
   };
   const html = step => `${subNav(step)}<div class="trb-body" data-trbstep="${step}">${BODY[step].map((f, i) => `<div data-trbpane="${i}"${i === S.sub[step] ? '' : ' hidden'}>${f()}</div>`).join('')}</div>`;
 

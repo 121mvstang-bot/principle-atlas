@@ -1,8 +1,8 @@
 // 原理圖鑑｜Corolla Cross 1.8 Hybrid（台灣版）：章節與各節說明。第 1 層只講這台：在哪裡、接到誰、數字、試一次；原理連到元件頁與理論頁
 // 每節：n 節號、t 標題、s 短名、c 層級列用的共用原理、iso 聚焦的系統或群組、shot 取景、lab 標籤 [文字, 錨點]、set 進來時的狀態、html()、adv、src
-import { ctl, box, res, seg, gloss } from './lab-kit.js?v=1470';
-import { MODES } from './cross-spec.js?v=1470';
-import { ITEMS } from './cross-check.js?v=1470';
+import { ctl, box, res, seg, gloss } from './lab-kit.js?v=1480';
+import { MODES } from './cross-spec.js?v=1480';
+import { ITEMS } from './cross-check.js?v=1480';
 const BV = { disc: { c: [-0.75, 3.35, 7.3], w: 3.9, h: 3.3, dir: [-0.6, 1.15, 0.9] }, mc: { c: [4.2, 6.6, 4.3], w: 8, h: 6.6, dir: [-0.25, 0.3, 1] }, all: { c: [12.6, 4.4, 0], w: 36, h: 13, dir: [-0.65, 0.5, 1] }, rear: { c: [26.4, 3.5, 7.2], w: 5.2, h: 4.4, dir: [0.35, 0.35, 1] }, road: { c: [-14, 3, 0], w: 118, h: 46, dir: [0.7, 0.62, 1] } };   // 煞車兩節的取景
 const G = (to, t) => `<a href="#${to.split(':')[0]}" data-goto="${to}">${t}</a>`, B = (t, en) => `<b>${t}</b>${en ? `（${en}）` : ''}`;
 const EC = t => window.TOPIC_REG.VIEWS.ecvt ? G('ecvt:0', t) : t;   // 油電變速頁完成後才有連結
@@ -13,11 +13,11 @@ const S = {
   tc: 'toyota-club.net：混合動力變速驅動 P610、1NM 馬達、油水容量表', pc: 'PriusChat P610 討論串：齒數與扭矩分配（引用豐田文件）', acr: 'australiancar.reviews：2ZR-FXE 引擎', mms: 'Toyota 美規車主手冊（2024）：維修插頭位置',
   est: '頁面上標「估計值」的是本站自己設定的，標「推測」的是照常見配置畫的，沒有直接出處。',
 };
-export const CHAP = ['簡介', '引擎', '油電傳動', '高壓電系統', '轉向與煞車', '底盤'];
-export const CHSYS = [null, ['engine', 'fuel', 'exhaust', 'coolE', 'coolI'], ['trans'], ['hv', 'lv'], ['steer', 'brake'], ['susp', 'wheel']];
+export const CHAP = ['簡介', '引擎', '油電傳動', '高壓電系統', '轉向與煞車', '底盤', '保養'];
+export const CHSYS = [null, ['engine', 'fuel', 'exhaust', 'coolE', 'coolI'], ['trans'], ['hv', 'lv'], ['steer', 'brake'], ['susp', 'wheel'], null];
 const ALL = { c: [12.4, 4.4, 0], w: 40.5, h: 16, dir: [-0.62, 0.5, 1] };
 
-// 1.3 的三小步（UI：目前選到哪一項，cross-lab.js 會改）
+// 7.1 的三小步（UI：目前選到哪一項，cross-lab.js 會改）
 export const UI = { sub: 0, item: 0, look2: 'oil', lack: 'oil', bv: 'disc', park: 0, out: false, oilL: 3.6, lv2: 0.6, lackL: 1 };
 const BAY = { c: [-1.8, 7.0, 0], w: 17, h: 12, dir: [-0.8, 1.35, 0] };
 const LOOK2 = {
@@ -51,18 +51,15 @@ const CHECK = [
 ];
 
 export const STEPS = [
-  { n: '1.1', t: '認識這台車', s: '認識', shot: ALL, set: { mode: 'cruise' }, lab: [['引擎', 'eng.top', [-3.5, 13.2, -5]], ['變速驅動與馬達', 'inv.top', [0, 15.2, 1.4]], ['高壓電池', 'batt.top', [20.5, 9.6, 0]], ['油箱', 'fuel.tankL', [22, -1.6, 9]]],
+  { n: '1.1', shell: ['solid'], t: '認識這台車', s: '認識', shot: ALL, set: { mode: 'cruise' }, lab: [['引擎', 'eng.top', [-3.5, 13.2, -5]], ['變速驅動與馬達', 'inv.top', [0, 15.2, 1.4]], ['高壓電池', 'batt.top', [20.5, 9.6, 0]], ['油箱', 'fuel.tankL', [22, -1.6, 9]]],
     html: () => `<p>台灣路上常見的 Corolla Cross，這一台是 1.8 油電版，前輪驅動。車長 4.46 公尺，車重大約 1.4 公噸。引擎蓋底下橫著放兩樣東西，副駕那一側是引擎，駕駛這一側是變速驅動，兩顆馬達都藏在裡面。</p>
       <p>按下面的按鈕，先看哪些東西燒油，再看哪些用電。後座底下前後擠著油箱和高壓電池，一根橘色的粗電纜從車底通到車頭。</p>${box(seg('cx-who', '只看', [['all', '全部'], ['oil', '燒油的'], ['ev', '用電的'], ['run', '會動的']]))}`,
-    adv: { has: '規格', html: () => gloss([['尺寸', '4,460 × 1,825 × 1,620 mm，軸距 2,640 mm'], ['車重', '1,425 kg（旗艦，小改款前）；2026 年式 1,390 kg'], ['引擎', '2ZR-FXE，直列四缸 1,798 cc，98 ps'], ['系統輸出', '122 ps（引擎加馬達）'], ['油耗', '23.5 km/L（能源署，小改款）'], ['車殼', '目前只畫地板與門檻，是通用結構的示意']]) }, src: [S.ltn, S.ucar, S.est] },
-  { n: '1.2', t: '動力怎麼走', s: '動力流', shot: { c: [9.5, 4.6, 0], w: 38, h: 15, dir: [-0.45, 0.55, 1] }, set: { mode: 'start' }, flow: true, lab: [['引擎', 'eng.top', [-3, 12.6, -5]], ['兩顆馬達', 'inv.top', [-1, 13.4, 3]], ['高壓電池', 'batt.top', [20.5, 9.4, 0]], ['油箱', 'fuel.tankL', [21, -1.4, 9]]],
+    adv: { has: '規格', html: () => gloss([['尺寸', '4,460 × 1,825 × 1,620 mm，軸距 2,640 mm'], ['車重', '1,425 kg（旗艦，小改款前）；2026 年式 1,390 kg'], ['引擎', '2ZR-FXE，直列四缸 1,798 cc，98 ps'], ['系統輸出', '122 ps（引擎加馬達）'], ['油耗', '23.5 km/L（能源署，小改款）'], ['車殼', '外形是本站自己設計的五門跨界車，不是原廠的樣子。長、寬、高、軸距和車輪位置照規格，線條、燈和內裝都是示意']]) }, src: [S.ltn, S.ucar, S.est] },
+  { n: '1.2', shell: ['glass'], t: '動力怎麼走', s: '動力流', shot: { c: [9.5, 4.6, 0], w: 38, h: 15, dir: [-0.45, 0.55, 1] }, set: { mode: 'start' }, flow: true, lab: [['引擎', 'eng.top', [-3, 12.6, -5]], ['兩顆馬達', 'inv.top', [-1, 13.4, 3]], ['高壓電池', 'batt.top', [20.5, 9.4, 0]], ['油箱', 'fuel.tankL', [21, -1.4, 9]]],
     html: () => `<p>起步的時候引擎沒有轉，電池送電給 MG2，由它推前輪，所以車子幾乎沒聲音。車速上來以後引擎才加入，力分成兩路，一路直接到車輪，一路帶 MG1 發電。</p>
       <p>五種情況都按一次，看光點往哪邊走。踩煞車的時候 MG2 反過來發電，電流回到電池，這叫${B('回充', 'regeneration')}。</p>${box(modes(['start', 'cruise', 'accel', 'regen', 'charge']))}
       <div class="crx-key"><span style="--c:#d08a1d"><i></i>汽油</span><span style="--c:#3d9a5f"><i></i>轉動</span><span style="--c:#e8590c"><i></i>電</span></div>${res([['cx-e', '引擎轉速'], ['cx-kw', '電池（估計值）']])}`,
     adv: { has: '計算', html: () => `<p>五種情況的車速和引擎轉速是本站設定的例子。MG1、MG2 的轉速由齒數算出來，功率由車重、風阻和扭矩估算。</p>${gloss([['MG1', '目前 <b id="cx-a1"></b>'], ['MG2', '目前 <b id="cx-a2"></b>']])}` }, src: [S.tc, S.pc, S.est] },
-  { n: '1.3', t: '行車前檢查', s: '五油三水', set: { mode: 'charge', off: true }, subs: CHECK, get shot() { return CHECK[UI.sub].shot(); }, get lab() { return CHECK[UI.sub].lab(); },
-    html: () => `<div class="es"><div class="es-sub">${CHECK.map((c, i) => `<button type="button" data-sub="${i}" aria-selected="${i === UI.sub}">${c.s}</button>`).join('')}</div><h4 class="es-h">${CHECK[UI.sub].t}</h4><div class="crx-sub">${CHECK[UI.sub].html()}</div></div>`,
-    adv: { has: '補充', html: () => gloss([['五油', '機油、變速箱油、煞車油、方向機油、汽油'], ['三水', '水箱水、電瓶水、雨刷水'], ['冷車還是熱車', '機油要冷車量還是熱車等幾分鐘再量，各家說法不同，以車主手冊為準'], ['兩刻度之間', '1.5 L（同系列 2.0 油電美規手冊，1.8 沒有查到，標為估計值）'], ['示意', '油壓、水溫、踏板行程的數字是本站設定的，用來看趨勢']]) }, src: ['五油三水的說法：kingautos.net、今周刊（2018）', S.tc, '油尺刻度間的油量：carmanualsonline（2023 美規 2.0 油電）', S.est] },
 
   { n: '2.1', t: '橫著放的四缸引擎', s: '引擎', c: ['four-stroke'], iso: ['eng.block', 'eng.head', 'eng.cover', 'eng.crank', 'eng.pistons', 'eng.valves', 'eng.chain', 'eng.oil', 'eng.coil'], shot: { c: [-2.1, 4.55, -2.9], w: 7.4, h: 7.4, dir: [-1, 0.32, -0.6] }, set: { mode: 'cruise', e: 1900 }, ctlE: true, lab: [['正時鏈', 'eng.chainL'], ['曲軸', 'eng.crankL'], ['汽門室蓋', 'eng.top'], ['機油濾芯', 'eng.filter']],
     html: () => `<p>站在車頭往裡面看，四個汽缸從右到左排成一列，第 1 缸在最右邊，靠近正時鏈。曲軸的左端直接接變速驅動，中間沒有離合器。</p>
@@ -98,7 +95,7 @@ export const STEPS = [
       <p>打方向盤，外圈的輪子會轉得比內圈快。再到畫面上按住一個輪子不讓它轉，另一輪馬上變成兩倍快，力都從沒擋住的那邊跑掉。裡面的小齒輪怎麼做到，見${G('diff:2', '差速器')}。</p>${box(ctl('cx-st', '方向盤（正＝左轉）', -450, 450, 10))}${res([['cx-wl', '左前輪'], ['cx-wr', '右前輪']])}`,
     adv: { has: '計算', html: () => gloss([['轉彎半徑', '軸距 2.64 m ÷ tan(前輪角)'], ['前輪角', '方向盤角度 ÷ 15（轉向比是估計值）'], ['輪速', '以車速 20 km/h、輪距 1.56 m 計算']]) }, src: [S.est] },
 
-  { n: '4.1', t: '後座下的高壓電池', s: '高壓電池', c: ['battery'], iso: ['hv'], shot: { c: [20.2, 4.8, 0.5], w: 22, h: 10.5, dir: [-0.35, 0.8, 1] }, set: { mode: 'regen' }, lab: [['高壓電池', 'batt.top'], ['維修插頭', 'batt.plug'], ['高壓電纜', 'cable.mid']],
+  { n: '4.1', shell: ['glass'], t: '後座下的高壓電池', s: '高壓電池', c: ['battery'], iso: ['hv'], shot: { c: [20.2, 4.8, 0.5], w: 22, h: 10.5, dir: [-0.35, 0.8, 1] }, set: { mode: 'regen' }, lab: [['高壓電池', 'batt.top'], ['維修插頭', 'batt.plug'], ['高壓電纜', 'cable.mid']],
     html: () => `<p>掀開後座的椅墊，底下就是這顆電池（推測）。2024 年 10 月小改款以後從鎳氫換成鋰電池，輕了 14 公斤。它不用插電，電都來自煞車回充和引擎發電。</p>
       <p>電量不會用到見底，也不會充到全滿，電腦讓它停在中間一段，壽命才長。綠燈亮幾顆就是還剩多少電，切到煞車回充看它往上爬。把右邊的橘色維修插頭往上拔，電池從中間斷成兩段，車頭就沒有高壓電了。電池裡面的構造見${G('battery:0', '鋰電池')}。</p>${box(modes(['start', 'regen']))}${res([['cx-soc', '電量（估計值）'], ['cx-kw', '電池（估計值）']])}`,
     adv: { has: '規格', html: () => gloss([['種類', '鋰電池（小改款前是鎳氫）'], ['維修插頭', '在行李廂駕駛側的飾板裡（2024 美規手冊），技師施工前拔掉'], ['電量範圍', '40–70% 是常見的控制範圍（估計值）']]) }, src: [S.ucar, S.mms, S.est] },
@@ -106,7 +103,7 @@ export const STEPS = [
     html: () => `<p>變速驅動上面疊著一個銀色的盒子（位置是推測）。電池給的是直流電，馬達要的是三相交流電，盒子裡的開關一秒切換好幾千次，把直流切成交流。</p>
       <p>進馬達之前還會先升壓。同樣送 40 kW，電壓拉高，電流就變小，電線不用那麼粗，也比較不燙。把電壓往下拉，看橘色電纜燙到發紅。開關怎麼切出三相電，見${G('esc:0', '電子調速器')}。</p>${box(ctl('cx-u', '升壓後的電壓', 200, 600, 10))}${res([['cx-i', '40 kW 時的電流'], ['cx-heat', '電線發熱（和 200 V 比）']])}`,
     adv: { has: '計算', html: () => gloss([['電流', '功率 ÷ 電壓'], ['電線發熱', '和電流平方成正比'], ['電壓範圍', '200–600 V 是估計值，這台的實際電壓沒有查到'], ['冷卻', '用 2.4 的小水路帶走熱']]) }, src: [S.tc, S.est] },
-  { n: '4.3', t: '12 V 電瓶與安全', s: '12 V 與安全', c: ['battery'], iso: ['hv', 'lv', 'steer.col'], shot: { c: [1.2, 7.6, 3.6], w: 17, h: 8.5, dir: [0.5, 0.6, 1] }, set: { mode: 'charge' }, power: true, lab: [['12 V 電瓶', 'lv.batt'], ['高壓電池', 'batt.top'], ['維修插頭', 'batt.plug']],
+  { n: '4.3', shell: ['glass', { hood: 1 }], t: '12 V 電瓶與安全', s: '12 V 與安全', c: ['battery'], iso: ['hv', 'lv', 'steer.col'], shot: { c: [1.2, 7.6, 3.6], w: 17, h: 8.5, dir: [0.5, 0.6, 1] }, set: { mode: 'charge' }, power: true, lab: [['12 V 電瓶', 'lv.batt'], ['高壓電池', 'batt.top'], ['維修插頭', 'batt.plug']],
     html: () => `<p>車上另外有一顆普通的 12 V 電瓶。燈、螢幕、門鎖和電腦都靠它，按下啟動鍵，也是它先把高壓電池的開關吸起來。它沒電的時候，高壓電池再滿也開不了車。</p>
       <p>先把電瓶左邊的負極接頭往上拔，再去按方向盤旁邊的啟動鈕，電池盒裡的繼電器吸不起來，車子一點反應也沒有。</p><p class="crx-safe">橘色的電纜和插頭都是高壓，任何情況都不要自己拆。泡水或撞到以後離開車子，交給原廠處理。</p>${res([['cx-12', '12 V 電瓶送出'], ['cx-hv', '高壓電']])}`,
     adv: { has: '補充', html: () => gloss([['充電', '高壓電經過變頻器裡的降壓電路，變成 14 V 左右，替 12 V 電瓶充電'], ['電瓶位置', '畫在引擎室是推測'], ['關電後', '變頻器裡的電容還要幾分鐘才放完，所以技師也要等']]) }, src: [S.mms, S.est] },
@@ -120,7 +117,7 @@ export const STEPS = [
     html: () => `<p>輕踩煞車的時候，碟盤幾乎沒有夾。MG2 反過來當發電機，前輪被它拖慢，動能變成電存回電池。踩得再深，油壓才把四個輪子的來令片壓上去。</p>
       <p>抓住卡鉗往內壓（或踩踏板），車速往下掉，壓得重碟盤就燒紅。快停的時候 MG2 轉得太慢，發不出電，全部交給油壓。平常來令片用得少，所以通常比較耐。油壓怎麼把腳力放大，見${G('brake:5', '踏板到車輪的力')}。</p>${box(seg('cx-bv', '看哪裡', [['disc', '碟盤'], ['mc', '踏板與主缸'], ['all', '整條油路']]) + ctl('cx-br', '煞車踏板', 0, 100, 2))}${res([['cx-rg', '回充（估計值）'], ['cx-hy', '油壓煞車（估計值）']])}`,
     adv: { has: '計算', html: () => gloss([['情況', '車速 50 km/h'], ['需要的力', '車重 × 減速度，踩到底 0.9 g（估計值）'], ['回充上限', 'MG2 發電 25 kW，再換成車輪上的力（估計值）'], ['碟盤', '四輪都是碟煞']]) }, src: [S.ltn, S.est] },
-  { n: '5.3', t: 'ABS 與電子手煞車', s: 'ABS', c: ['brake', 'friction'], get iso() { return UI.park ? ['brake.rear', 'susp.rear'] : null; }, get shot() { return UI.park ? BV.rear : BV.road; }, set: { mode: 'regen' }, abs: true, get lab() { return UI.park ? [['手煞車馬達', 'brake.epb'], ['後碟盤', 'brake.rdiscL']] : []; },
+  { n: '5.3', shell: ['solid'], t: 'ABS 與電子手煞車', s: 'ABS', c: ['brake', 'friction'], get iso() { return UI.park ? ['brake.rear', 'susp.rear'] : null; }, get shot() { return UI.park ? BV.rear : BV.road; }, set: { mode: 'regen' }, abs: true, get lab() { return UI.park ? [['手煞車馬達', 'brake.epb'], ['後碟盤', 'brake.rdiscL']] : []; },
     html: () => `<p>急煞的時候，如果輪子完全停住，車子還在往前滑，方向盤就沒有用了。引擎室裡的控制單元一秒放開、夾緊好幾次，讓輪子一直保持在快鎖住的邊緣。</p>
       <p>前面 13 公尺突然出現路障。先把 ABS 關掉踩一次，輪子鎖死，方向盤怎麼打都沒用。再打開試一次；濕的路就算有 ABS 也煞不住，要一邊煞一邊拖車頭閃過去。手煞車則是後卡鉗上的小馬達在壓來令片。</p>${box(seg('cx-mu', '路面', [['0.9', '乾'], ['0.6', '濕'], ['0.15', '結冰']]) + seg('cx-abs', 'ABS', [['1', '有'], ['0', '關掉']]) + '<button type="button" class="tool-btn primary" id="cx-go">急踩煞車</button>' + seg('cx-pk', '手煞車', [['0', '放開'], ['1', '拉起']]))}${res([['cx-stop', '從 50 km/h 滑了'], ['cx-out', '離路障']])}`,
     adv: { has: '計算', html: () => gloss([['煞停距離', '車速² ÷ (2 × μ × 9.81)，不含反應時間'], ['μ', '乾 0.9、濕 0.6、結冰 0.15；輪子鎖死打滑時再打八折（估計值）'], ['畫面', '慢動作，前後距離有縮短']]) }, src: [S.ltn, S.est] },
@@ -137,5 +134,9 @@ export const STEPS = [
     html: () => `<p>胎壁上印著 225/50 R18。胎面寬 225 mm，胎壁高是寬度的一半，輪圈 18 吋，整顆直徑大約 68 公分。</p>
       <p>前輪每一顆要撐 430 公斤左右，貼在地上的面積差不多是一個手掌。拉打氣筒灌氣，或按住氣嘴放氣。氣太少胎壁鼓出來，兩邊磨得兇；打太飽只剩中間著地。面積怎麼算，見${G('tyre:0', '接地面積')}。</p>${box(ctl('cx-bar', '胎壓', 60, 340, 5))}${res([['cx-area', '每輪接地面積（估計值）'], ['cx-ty', '輪胎的狀況']])}`,
     adv: { has: '計算', html: () => gloss([['變形', '畫面上的下沉和鼓起有放大'], ['每輪荷重', '1,425 kg × 前軸 60%（估計值）÷ 2'], ['面積', '荷重 ÷ 胎壓，沒有算胎壁自己的支撐'], ['建議胎壓', '看駕駛座門框上的貼紙']]) }, src: [S.ltn, S.est] },
+
+  { n: '7.1', shell: ['glass', { hood: 1 }], t: '行車前檢查', s: '五油三水', set: { mode: 'charge', off: true }, subs: CHECK, get shot() { return CHECK[UI.sub].shot(); }, get lab() { return CHECK[UI.sub].lab(); },
+    html: () => `<div class="es"><div class="es-sub">${CHECK.map((c, i) => `<button type="button" data-sub="${i}" aria-selected="${i === UI.sub}">${c.s}</button>`).join('')}</div><h4 class="es-h">${CHECK[UI.sub].t}</h4><div class="crx-sub">${CHECK[UI.sub].html()}</div></div>`,
+    adv: { has: '補充', html: () => gloss([['五油', '機油、變速箱油、煞車油、方向機油、汽油'], ['三水', '水箱水、電瓶水、雨刷水'], ['冷車還是熱車', '機油要冷車量還是熱車等幾分鐘再量，各家說法不同，以車主手冊為準'], ['兩刻度之間', '1.5 L（同系列 2.0 油電美規手冊，1.8 沒有查到，標為估計值）'], ['示意', '油壓、水溫、踏板行程的數字是本站設定的，用來看趨勢']]) }, src: ['五油三水的說法：kingautos.net、今周刊（2018）', S.tc, '油尺刻度間的油量：carmanualsonline（2023 美規 2.0 油電）', S.est] },
 ];
 export const chapOf = k => +STEPS[k].n[0] - 1;

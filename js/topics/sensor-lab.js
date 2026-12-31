@@ -3,14 +3,14 @@
 // 左側是 GPS 磁力計與電源線。換步驟只移動鏡頭、開關圖層。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { group as quadGroup } from '../drone/quad-model.js?v=1470';
-import { limitZoom } from './zoom-limit.js?v=1470';
-import * as PG from './part-geo.js?v=1470';
-import { droneKit, plastic } from './drone-kit.js?v=1470';
-import { pcb, addPcb, PACK } from './pcb-geo.js?v=1470';
-import { BC, place, flat, block, lead, jstHeader, silk } from './board-kit.js?v=1470';
-import { droneGrab } from './drone-grab.js?v=1470';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1470';
+import { group as quadGroup } from '../drone/quad-model.js?v=1480';
+import { limitZoom } from './zoom-limit.js?v=1480';
+import * as PG from './part-geo.js?v=1480';
+import { droneKit, plastic } from './drone-kit.js?v=1480';
+import { pcb, addPcb, PACK } from './pcb-geo.js?v=1480';
+import { BC, place, flat, block, lead, jstHeader, silk } from './board-kit.js?v=1480';
+import { droneGrab } from './drone-grab.js?v=1480';
+import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1480';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scanvas'), stage = canvas.parentElement, info = $('sninfo');

@@ -3,10 +3,10 @@
 // 除了缸徑 81、行程 77、壓縮比 9.4、氣門夾角 50°，尺寸和外形都是推測。角度：ang.e = 0 是第 1 缸壓縮上死點，走 4π 一個循環；點火 1-3-4-2
 // 局部座標（1 單位 = 100 mm）：曲軸沿 z、−z 朝車頭、y 向上、+x 是車子右側。每個群組裡有一個子群組把它轉成整車座標（local 3）
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1470';
-import { loadSet } from './engine-cad.js?v=1470';
-import { sectionMat, lookMat } from './lab-look.js?v=1470';
-import { bindText } from './car86-eng-text.js?v=1470';
+import * as PG from './part-geo.js?v=1480';
+import { loadSet } from './engine-cad.js?v=1480';
+import { sectionMat, lookMat } from './lab-look.js?v=1480';
+import { bindText } from './car86-eng-text.js?v=1480';
 const { merge, at, turned, alongZ, alongY, slab, circle, tubeAlong } = PG, TAU = Math.PI * 2, D = Math.PI / 180, V = (x, y, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 export const ZC = [-2.10, -1.225, -0.35, 0.525], CY = 3.55, DK = 5.465, RC = 0.385, LR = 1.22, CH = 0.31, OFF = [0, 540, 180, 360], X0 = 0.9, ORDER = [0, 2, 3, 1];   // 汽缸中心、曲軸高、缸頭座面、曲柄半徑、連桿長（估計）、各缸壓縮上死點、整顆往後移、點火順序
 const TH = 25 * D, RB = 0.17, LIFT = 0.068, HALF = 134, CEX = 246, CIN = 474;   // 氣門半夾角、凸輪基圓、最大升程、開啟時間的一半（曲軸度）、排氣與進氣最大升程的位置：後四項是推測
@@ -51,7 +51,7 @@ export function createCar86Engine(kit) {
   const B = {}; for (const [b, n] of Object.entries(HOME)) B[b] = R(n);
   const crk = sub(R('eng.crank'), 0, CY, 0), fly = sub(crk), pul = sub(crk), gp = R('eng.pistons'), rods = ZC.map(z => sub(gp, 0, 0, z)), pis = ZC.map(z => sub(gp, 0, 5, z));
   const gi = R('fuel.intake'), tvs = sub(gi, -1.24, 6.011, 0), thp = sub(gi, -3.0, 6.185, -2.95), gn = R('eng.ign'), dist = sub(gn, LE.cam.x, LE.cam.y, 0), cap = sub(dist);
-  let ready = false; loadSet('../data/car86-engine-cad.js?v=1470').then(cad => {
+  let ready = false; loadSet('../data/car86-engine-cad.js?v=1480').then(cad => {
     const put = (g, b) => { for (const p of cad.spec(b)) { if (p.c === 'sec') { const m = new THREE.Mesh(p.g, secM); m.raycast = () => {}; m.userData.keep = true; g.add(m); } else g.add(M(p.g, p.c, { line: p.o.outline !== false, hull: p.o.hull })); } };
     for (const b in HOME) put(B[b], b); put(crk, 'acrk'); put(fly, 'afly'); put(pul, 'apul'); rods.forEach(g => put(g, 'arod')); pis.forEach(g => put(g, 'apis')); put(tvs, 'atvs'); put(thp, 'athp'); put(dist, 'adst'); put(cap, 'adcp');
     const N = (o, ...a) => kit.name(o, ...a); N(fly, '飛輪', 'Flywheel', '很重的鐵盤，靠慣性把一下一下的爆發磨平。離合器就壓在它上面。'); N(pul, '曲軸皮帶盤', 'Crank Pulley', '外側的皮帶帶動水泵和發電機。'); N(tvs, 'T-VIS 蝶閥', 'T-VIS Butterflies', '每一缸有兩條進氣道，低轉的時候關掉其中一條。'); N(thp, '節氣門', 'Throttle Plate', '踩油門就是在轉這一片，決定放多少空氣進去。'); N(B.aair, '空氣濾清器', 'Air Filter', '空氣從這裡進來，先濾掉灰塵。'); N(dist, '分電盤', 'Distributor', '把高壓電輪流分給四個火星塞。'); N(B.afr, '水泵、發電機與皮帶', 'Water Pump & Alternator', '由曲軸前端的皮帶帶動。'); N(B.abc, '正時皮帶蓋', 'Timing Belt Cover', '塑膠做的，擋灰塵和水。'); N(B.asmp, '油底殼', 'Oil Pan', '機油存在這裡，深的那一段在前軸後面。');
@@ -79,7 +79,7 @@ export function createCar86Engine(kit) {
   const idl = sub(gb, path.idler[0], path.idler[1], 0); idl.add(M(merge(lz([[0.09, CZ - 0.12], [RI - 0.012, CZ - 0.12], [RI - 0.012, CZ + 0.12], [0.09, CZ + 0.12]], 36), lz([[0, CZ - 0.16], [0.075, CZ - 0.16], [0.075, CZ + 0.24], [0, CZ + 0.24]], 6)), 'steel')); kit.name(idl, '張緊輪', 'Belt Tensioner', '從背面頂著皮帶，讓它繃緊、不跳齒。');
   kit.name(rimE, '凸輪軸皮帶輪', 'Cam Sprocket', '齒數是曲軸那一個的兩倍，所以慢一半。'); kit.name(rimI, '凸輪軸皮帶輪', 'Cam Sprocket', '齒數是曲軸那一個的兩倍，所以慢一半。'); kit.name(rimK, '曲軸皮帶輪', 'Crank Sprocket', '帶動正時皮帶。');
   const segG = merge(slab(shp([[-P / 2 - 0.004, -0.02], [P / 2 + 0.004, -0.02], [P / 2 + 0.004, 0.006], [-P / 2 - 0.004, 0.006]]), CZ - 0.095, CZ + 0.095, { b: 0 }), slab(shp([[-0.021, 0.005], [0.021, 0.005], [0.014, 0.036], [-0.014, 0.036]]), CZ - 0.095, CZ + 0.095, { b: 0 }));
-  const belt = new THREE.InstancedMesh(segG, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85 }), path.n), O3 = new THREE.Object3D(), cc = new THREE.Color(); belt.frustumCulled = false; belt.castShadow = true; belt.userData.keep = true; belt.userData.noLod = true; gb.add(belt); kit.name(belt, '正時皮帶', 'Timing Belt', '橡膠做的，裡面有纖維。會老化，要照里程更換。'); for (let i = 0; i < path.n; i++) belt.setColorAt(i, cc.set(i % 24 === 0 ? '#ffb01f' : '#343a42'));
+  const belt = new THREE.InstancedMesh(segG, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85 }), path.n), O3 = new THREE.Object3D(), cc = new THREE.Color(); belt.frustumCulled = false; belt.castShadow = true; belt.userData.keep = belt.userData.glowI = true; belt.userData.noLod = true; gb.add(belt); kit.name(belt, '正時皮帶', 'Timing Belt', '橡膠做的，裡面有纖維。會老化，要照里程更換。'); for (let i = 0; i < path.n; i++) belt.setColorAt(i, cc.set(i % 24 === 0 ? '#ffb01f' : '#343a42'));
   const fall = Array.from({ length: path.n }, () => ({ x: 0, y: 0, z: 0, a: 0, vx: 0, vy: 0, vz: 0, w: 0 }));
   function runBelt(e) { const s = s0 + e / TAU * NC * P; for (let i = 0; i < path.n; i++) { const p = path.at(s + i * P), q = path.at(s + i * P + 0.03), r = path.at(s + i * P - 0.03); O3.position.set(p[0], p[1], 0); O3.rotation.set(0, 0, Math.atan2(q[1] - r[1], q[0] - r[0])); O3.scale.setScalar(1); O3.updateMatrix(); belt.setMatrixAt(i, O3.matrix); const f = fall[i]; f.x = p[0]; f.y = p[1]; f.z = 0; f.a = O3.rotation.z; } belt.instanceMatrix.needsUpdate = true; }
   function dropBelt(dt) { let mv = false; for (let i = 0; i < path.n; i++) { const f = fall[i]; if (f.y > 2.42) { mv = true; f.vy -= 14 * dt; f.x += f.vx * dt; f.y = Math.max(2.42, f.y + f.vy * dt); f.z = Math.max(-1.5, f.z + f.vz * dt); f.a += f.w * dt; } O3.position.set(f.x, f.y, f.z); O3.rotation.set(0, 0, f.a); O3.updateMatrix(); belt.setMatrixAt(i, O3.matrix); } belt.instanceMatrix.needsUpdate = true; return mv; }

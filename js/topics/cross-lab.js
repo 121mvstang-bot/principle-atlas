@@ -1,18 +1,21 @@
 // 原理圖鑑｜汽車頁（#cross）：台灣版 Corolla Cross 1.8 Hybrid 的骨架
 // 這裡管：步驟與說明欄、鏡頭、系統目錄、外觀與聚焦、點零件、狀態（轉速、角度、溫度、功率）。模型在 cross-engine/trans/chassis/hv/check.js，介面見 docs/CROSS_API.md
 import * as THREE from 'three';
-import { createLab, firstVisit, fmt } from './lab-kit.js?v=1470';
-import { CAR, SYS, MODES, speeds, newState } from './cross-spec.js?v=1470';
-import { GROUPS } from './cross-names.js?v=1470';
-import { STEPS, CHAP, CHSYS, UI, chapOf } from './cross-text.js?v=1470';
-import { createKit } from './cross-kit.js?v=1470';
-import { createCrossEngine } from './cross-engine.js?v=1470';
-import { createCrossTrans } from './cross-trans.js?v=1470';
-import { createCrossHand } from './cross-hand.js?v=1470';
-import { createCrossChassis } from './cross-chassis.js?v=1470';
-import { createCrossHv } from './cross-hv.js?v=1470';
-import { createCrossCheck, ITEMS, OIL } from './cross-check.js?v=1470';
-import { createPlay } from './cross-play.js?v=1470';
+import { createLab, firstVisit, fmt } from './lab-kit.js?v=1480';
+import { CAR, SYS, MODES, speeds, newState } from './cross-spec.js?v=1480';
+import { GROUPS } from './cross-names.js?v=1480';
+import { STEPS, CHAP, CHSYS, UI, chapOf } from './cross-text.js?v=1480';
+import { createKit } from './cross-kit.js?v=1480';
+import { createCrossEngine } from './cross-engine.js?v=1480';
+import { createCrossTrans } from './cross-trans.js?v=1480';
+import { createCrossHand } from './cross-hand.js?v=1480';
+import { createCrossChassis } from './cross-chassis.js?v=1480';
+import { createCrossHv } from './cross-hv.js?v=1480';
+import { createCrossCheck, ITEMS, OIL } from './cross-check.js?v=1480';
+import { createPlay } from './cross-play.js?v=1480';
+import { createShell } from './cross-shell.js?v=1480';
+import { createBatch } from './car86-batch.js?v=1480';
+import { contactShadow } from './mach-light.js?v=1480';
 
 firstVisit('cross', () => {
 const SLOW = 0.012, TAU = Math.PI * 2, D2R = Math.PI / 180, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -37,12 +40,15 @@ function phone(k, S) { const st = document.getElementById('crxcanvas').parentEle
   const pad = 0.34, H = S.h / (1 - pad), vis = Math.max(H, S.w * h / w) * 1.17; return { ...S, h: H, c: [S.c[0], S.c[1] - vis * pad / 2, S.c[2]] }; }
 const lab = createLab({ view: 'cross', canvas: 'crxcanvas', info: 'crxinfo', eyebrow: '系統 · 陸上動力', title: '油電車', steps: STEPS,
   shot: k => phone(k, STEPS[k].shot), padR: () => { const w = lab ? lab.stage.clientWidth : 0; return w > 860 ? 225 : 0; },   // 右邊讓開系統目錄
-  panel: k => { const c = chapOf(k), ids = STEPS.map((_, i) => i).filter(i => chapOf(i) === c); return { layer: 1, goto: 'cross:' + k, concept: STEPS[k].c || [], here: '油電車 ' + STEPS[k].n, steps: ids.map(i => STEPS[i].t), nums: ids.map(i => STEPS[i].n), sid: ids, k: ids.indexOf(k), go: i => lab.go(i), prev: NAV(ids[0] - 1), next: NAV(ids[ids.length - 1] + 1) }; },
+  panel: k => { const c = chapOf(k), ids = STEPS.map((_, i) => i).filter(i => chapOf(i) === c); return { layer: 1, goto: 'cross:' + STEPS[k].n, concept: STEPS[k].c || [], here: '油電車 ' + STEPS[k].n, steps: ids.map(i => STEPS[i].t), nums: ids.map(i => STEPS[i].n), sid: ids, k: ids.indexOf(k), go: i => lab.go(i), prev: NAV(ids[0] - 1), next: NAV(ids[ids.length - 1] + 1) }; },
   enter, tick });
 const K = createKit(lab), { kit } = K, mods = {}, anc = n => kit.anchor(n);
 for (const [n, f] of [['engine', createCrossEngine], ['trans', createCrossTrans], ['chassis', createCrossChassis], ['hv', createCrossHv], ['check', createCrossCheck]]) {
   try { const m = mods[n] = f(kit); K.setAnchors(m.anchors); } catch (e) { console.error('cross 模型 ' + n, e); } }
-K.onChange = () => { for (const m of Object.values(mods)) if (m && m.anchors) K.setAnchors(m.anchors); K.forget(); placeLabels(); paint(); cutNow = '?'; cut(); };
+const sh = createShell(kit, () => document.documentElement.dataset.mode === 'dark'), shade = contactShadow(lab.scene, { x: 13, y: -0.04, z: 0, w: 54, d: 28, opacity: 0.8 });
+// 整車遠看：不動的零件併起來畫；包在殼裡、看不到的不畫
+const INNER = /^(eng\.(crank|pistons|valves|chain)|tr\.(psd|mg1|mg2|counter|diff|damper|park|pump)|chk\.mark)$/, batch = createBatch(K.root, K.groups, n => /^(eng\.(block|head|cover|coil|oil)|fuel|exh|cool|hv|lv|body\.(floor|sub)|steer\.rack|susp|brake\.(master|abs|lines|front|rear)|tr\.(case|half))/.test(n), () => false);
+K.onChange = () => { batch.drop(); for (const m of Object.values(mods)) if (m && m.anchors) K.setAnchors(m.anchors); K.forget(); placeLabels(); paint(); cutNow = '?'; cut(); };
 
 const hand = mods.trans && mods.trans.hand ? createCrossHand({ lab, s, want, U, hand: mods.trans.hand, eng: mods.engine && mods.engine.eng }) : null;   // 3.1–3.4、4.2 用手轉零件
 
@@ -61,18 +67,31 @@ function flows() { const on = !!STEPS[lab.step].flow, hvOn = on || ['4.1', '4.3'
 
 // ---------- 標籤 ----------
 let labs = []; const lead = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#6b7682', depthTest: false, transparent: true })); lead.renderOrder = 8; lead.frustumCulled = false; lead.raycast = () => {}; lab.scene.add(lead);
-function placeLabels() { labs.forEach(l => l.remove()); const P = []; labs = (STEPS[lab.step].lab || []).map(([t, a, at]) => { const p = a[0] === '@' ? mods.check.points[a.slice(1)] : anc(a); if (!at) return lab.label(t, p); const q = new THREE.Vector3(...at); P.push(p, q); return lab.label(t, q); });   // 第三項：標籤拉開放的位置，用細線連回零件
+function placeLabels() { labs.forEach(l => l.remove()); const P = []; labs = (shut() ? [] : (STEPS[lab.step].lab || []).filter(l => s.sec !== '1.1' || sh.mode() !== 'solid' || !sh.ready() || sh.opened('hood') && /^(引擎|變速)/.test(l[0])))   // 車殼蓋著，裡面的零件不標
+    .map(([t, a, at]) => { const p = a[0] === '@' ? mods.check.points[a.slice(1)] : anc(a); if (!at) return lab.label(t, p); const q = new THREE.Vector3(...at); P.push(p, q); return lab.label(t, q); });   // 第三項：標籤拉開放的位置，用細線連回零件
   lead.geometry.dispose(); lead.geometry = new THREE.BufferGeometry().setFromPoints(P); lead.visible = P.length > 0; }
 
 // ---------- 外觀與聚焦 ----------
 const WHO = { all: null, oil: ['fuel', 'exhaust', 'engine', 'coolE'], ev: ['hv', 'lv', 'tr.mg1', 'tr.mg2', 'coolI'], run: ['trans', 'wheel', 'eng.crank', 'eng.pistons'] };
 function focus() { const S = STEPS[lab.step]; if (U.sys) return U.sys; if (S.n === '1.1') return WHO[U.who]; if (S.subs) return UI.sub === 1 ? { oil: ['chk.dip'], water: ['coolE', 'coolI'], brake: ['brake.master'] }[UI.look2] : UI.sub === 2 ? { oil: [], water: ['cool.eng'], brake: [] }[UI.lack] : null; if (S.flow) return ['hv.batt', 'fuel.tank', 'wheel', 'hv.inv', 'tr.case', 'tr.half', 'eng.block', 'eng.head', 'eng.cover', 'eng.oil', 'eng.chain']; if (S.cool && U.loop !== 'both') return U.loop === 'e' ? ['coolE', 'eng.block', 'eng.head'] : ['coolI', 'hv.inv']; return S.iso || null; }
-const play = createPlay({ lab, kit, mods, s, want, U, UI });
+const play = createPlay({ lab, kit, mods, s, want, U, UI, sh });
 const cutOf = n => { for (const m of Object.values(mods)) if (m && m.cuts && m.cuts[n]) return m.cuts[n]; return []; };   // 剖切：各節的 cut 是模組 cuts 裡的名稱
 let cutNow = '';
 function cut() { const n = STEPS[lab.step].cut || '', p = n ? cutOf(n) : []; if (n + p.length === cutNow) return; cutNow = n + p.length; lab.setCut(p); lab.dirty(); }
 const view = () => { placeLabels(); paint(); cut(); lab.frame(); };   // 同一節換看的地方
-function paint() { const S = STEPS[lab.step]; K.paint(U.look, focus(), !!U.sys || !(S.n[0] === '2' || S.n[0] === '3' && S.n !== '3.4' || S.n === '4.2')); s.look = U.look; }
+function paint() { batch.drop(); const S = STEPS[lab.step]; K.paint(U.look, focus(), !!U.sys || !(S.n[0] === '2' || S.n[0] === '3' && S.n !== '3.4' || S.n === '4.2')); s.look = U.look; mechOn(true); }
+// 車殼裝著、都關上時，看不到的零件不用畫
+const shut = () => sh.ready() && sh.mode() === 'solid' && !sh.opened(); let mech = '';
+const whole = () => s.sec === '1.1' || s.sec === '7.1' && !UI.sub;
+function mechOn(force) { const full = sh.ready() && sh.alpha() > 0.995 && !sh.opened('hood'), k = `${full}${sh.alpha() > 0.01}${sh.opened('flap')}${shut()}`; if (!force && k === mech) return; mech = k; if (!force) { placeLabels(); paint(); return; }
+  if (full && !focus()) for (const [n, g] of Object.entries(K.groups)) g.visible = /^(wheel|cabin|steer\.col|brake\.(front|rear)|body\.|exh\.rear)/.test(n) && n !== 'body.sub' || sh.opened('flap') && (n === 'fuel.tank' || n === 'chk.mark'); else if (!focus() && whole()) for (const [n, g] of Object.entries(K.groups)) if (INNER.test(n) && !(n === 'chk.mark' && s.sec === '7.1') || sh.mode() === 'solid' && /^(fuel\.tank|susp\.rear|brake\.lines|hv\.cable)$/.test(n) && !(n === 'fuel.tank' && sh.opened('flap'))) g.visible = false;
+  if (!focus() && sh.ready() && whole()) for (const [n, g] of Object.entries(K.groups)) g.traverse(m => { m.castShadow = false; if (m.userData.line && m.isMesh && n !== 'body.shell') { const q = m.geometry; if (!q.attributes.position) return; if (!q.boundingSphere) q.computeBoundingSphere(); if (sh.mode() !== 'off' || q.boundingSphere.radius < 1.7) m.visible = false; } });   // 整車遠看：小零件不描邊，隔著玻璃的都不描
+  lead.visible = labs.length > 0 && !shut();
+  batch.set(!focus() && !full && whole() && U.look === 'real');
+  sh.look(); shade.visible = !focus() && /^(1\.1|5\.3)$/.test(s.sec); lab.dirty(); }
+const shellB = document.getElementById('crxshell'), markShell = () => { shellB.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === sh.mode()))); lookB.hidden = sh.mode() === 'solid'; };
+function setShell(m) { sh.setMode(m); markShell(); lab.dirty(); }
+shellB.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) setShell(b.dataset.v); });
 const lookB = document.getElementById('crxlook');
 function setLook(v) { U.look = v; lookB.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); legend.classList.toggle('real', v === 'real'); paint(); }
 lookB.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) setLook(b.dataset.v); });
@@ -82,7 +101,7 @@ new MutationObserver(paint).observe(document.documentElement, { attributes: true
 // ---------- 系統目錄：點章名只看那個系統，點小節換到那一節 ----------
 CHAP.forEach((name, c) => { const el = document.createElement('div'); el.className = 'grp'; const sw = (CHSYS[c] || []).map(k => `<i style="background:${SYS[k].c}"></i>`).join('') || '<i style="background:var(--bg)"></i>';
   el.innerHTML = `<button type="button" class="gb" aria-expanded="false"><span class="sw">${sw}</span><span class="gn">${c + 1}</span>${name}<span class="car">▾</span></button><div class="sub" hidden>${STEPS.map((S, i) => chapOf(i) === c ? `<button type="button" data-k="${i}"><span class="gn">${S.n}</span>${S.s}</button>` : '').join('')}</div>`;
-  el.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { legend.classList.remove('open'); lab.go(+b.dataset.k); return; } if (!e.target.closest('.gb')) return; const op = U.open === c; U.open = op ? null : c; U.sys = op ? null : CHSYS[c]; markLegend(); paint(); }); legend.appendChild(el); });
+  el.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { legend.classList.remove('open'); lab.go(+b.dataset.k); return; } if (!e.target.closest('.gb')) return; const op = U.open === c; U.open = op ? null : c; U.sys = op ? null : CHSYS[c]; if (U.sys && sh.mode() === 'solid') setShell('glass'); markLegend(); paint(); }); legend.appendChild(el); });
 { const t = legend.querySelector('.t'); t.setAttribute('role', 'button'); t.tabIndex = 0; const tg = () => t.setAttribute('aria-expanded', String(legend.classList.toggle('open'))); t.addEventListener('click', tg); t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tg(); } }); }
 function markLegend() { [...legend.querySelectorAll('.grp')].forEach((g, c) => { const o = U.open === c; g.querySelector('.gb').setAttribute('aria-expanded', String(o)); g.querySelector('.gb').setAttribute('aria-pressed', String(!!U.sys && o)); g.querySelector('.sub').hidden = !o; }); legend.querySelectorAll('[data-k]').forEach(b => { if (+b.dataset.k === lab.step) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); b.setAttribute('aria-pressed', String(+b.dataset.k === lab.step)); }); }
 
@@ -98,24 +117,26 @@ function setMode(m, over = {}) { s.mode = m; const M = MODES[m]; Object.assign(w
 function enter(k) { const S = STEPS[k], o = S.set || {}, on = {}; s.k = k; s.sec = S.n; s.sub = 0; s.on = !o.off; for (const p of ['v', 'e']) if (o[p] != null) on[p] = o[p]; setMode(o.mode || 'cruise', on); if (o.off) { want.v = want.e = 0; want.brake = 0; }
   s.steer = 0; s.park = 0; U.bp = 0; U.both = 0; U.sys = null; U.open = chapOf(k); s.v = want.v; if (S.abs) { want.e = 0; s.v = 50; }
   if (S.n === '2.3') want.thr = U.load / 100; if (S.subs) { UI.sub = 0; UI.item = 0; auto = 0; subBody(false); } else mods.check.pick(null);
+  { const [m, o] = S.shell || ['off']; sh.setMode(m); sh.closeAll(o); if (first) sh.jump(); markShell(); }
   UI.bv = 'disc'; UI.park = 0; play.enter(S); closeCard(); placeLabels(); markLegend(); paint(); cut();
   const B = lab.bind, G = lab.bindSeg, r = v => `${fmt(v)} rpm`;
-  G('cx-mode', () => s.mode, v => setMode(v)); G('cx-who', () => U.who, v => { U.who = v; paint(); }); G('cx-loop', () => U.loop, v => { U.loop = v; paint(); });
+  G('cx-mode', () => s.mode, v => setMode(v)); G('cx-who', () => U.who, v => { U.who = v; if (v !== 'all' && sh.mode() === 'solid') setShell('glass'); paint(); }); G('cx-loop', () => U.loop, v => { U.loop = v; paint(); });
   B('cx-re', () => want.e, r, v => { want.e = v; }); B('cx-v', () => want.v, v => `${fmt(v)} km/h`, v => { want.v = v; }); B('cx-ivc', () => U.ivc, v => `${v}°`, v => { U.ivc = v; }); B('cx-load', () => U.load, v => `${v}%`, v => { U.load = v; want.thr = v / 100; });
   B('cx-u', () => U.u, v => `${v} V`, v => { U.u = v; }); B('cx-st', () => Math.round(s.steer), v => `${v}°`, v => { s.steer = v; }); B('cx-br', () => Math.round(want.brake * 100), v => `${v}%`, v => { want.brake = v / 100; }); B('cx-bp', () => Math.round(U.bp), v => `${v} mm`, v => { U.bp = v; }); B('cx-bar', () => Math.round(U.bar), v => `${v} kPa`, v => { U.bar = v; });
   G('cx-both', () => U.both, v => { U.both = +v; }); G('cx-mu', () => U.mu, v => { U.mu = +v; play.reset(); }); G('cx-abs', () => U.abs, v => { U.abs = +v; play.reset(); }); G('cx-eps', () => U.eps, v => { U.eps = +v; }); G('cx-damp', () => U.damp, v => { U.damp = +v; play.kick(); }); { const b = lab.q('cx-go'); if (b) b.addEventListener('click', play.panic); } G('cx-pk', () => UI.park, v => { UI.park = s.park = +v; view(); }); G('cx-bv', () => UI.bv, v => { UI.bv = v; view(); }); G('cx-on', () => +s.on, v => { s.on = v === '1'; want.e = s.on ? MODES.charge.e : 0; }); }
 
-// ---------- 1.3 五油三水：三小步 ----------
+// ---------- 7.1 五油三水：三小步 ----------
 let auto = 0;
 function subBody(cam = true) {   // 重畫這一小步的內容並綁定控制
   const S = STEPS[lab.step], C = S.subs[UI.sub], i = lab.info, el = i.querySelector('.crx-sub'); s.sub = UI.sub; i.querySelectorAll('.es-sub [data-sub]').forEach(b => b.setAttribute('aria-selected', String(+b.dataset.sub === UI.sub)));
-  i.querySelector('.es-h').textContent = C.t; el.innerHTML = C.html(); mods.check.act('reset'); UI.out = false; mods.check.pick(UI.sub ? null : UI.item); U.sys = null; if (UI.sub !== 2) UI.lackL = 1;
+  i.querySelector('.es-h').textContent = C.t; el.innerHTML = C.html(); mods.check.act('reset'); shellOf(UI.sub ? ['off'] : ITEMS[UI.item].shell); UI.out = false; mods.check.pick(UI.sub ? null : UI.item); U.sys = null; if (UI.sub !== 2) UI.lackL = 1;
   const B = lab.bind, G = lab.bindSeg; if (!UI.sub) showItem(UI.item, false);
   G('cx-l2', () => UI.look2, v => { if (v === UI.look2) return; UI.look2 = v; UI.lv2 = 0.6; subBody(); }); G('cx-l3', () => UI.lack, v => { if (v === UI.lack) return; UI.lack = v; UI.lackL = 1; subBody(); });
   B('cx-oil', () => UI.oilL, v => `${fmt(v, 1)} L`, v => { UI.oilL = v; if (mods.check.dipState.phase === 'out' || mods.check.dipState.film !== 'wet') { mods.check.act('reset'); if (UI.out) { UI.out = false; placeLabels(); lab.frame(); } } }); B('cx-lv2', () => UI.lv2, v => `${fmt(v * 100)}%`, v => { UI.lv2 = v; }); B('cx-lack', () => UI.lackL, v => `${fmt(v * 100)}%`, v => { UI.lackL = v; });
   const p = lab.q('cx-pull'); if (p) p.onclick = () => { const o = mods.check.dipState.phase === 'in'; mods.check.act(o ? 'pull' : 'push'); UI.out = o; placeLabels(); lab.frame(); }; const w = lab.q('cx-wipe'); if (w) w.onclick = () => { mods.check.act('wipe'); lab.dirty(); };
   placeLabels(); paint(); if (cam) lab.frame(); }
-function showItem(k, cam = true) { const o = ITEMS[UI.item].shot, n = ITEMS[k].shot; UI.item = k; mods.check.pick(k); lab.info.querySelectorAll('[data-item]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.item === k))); lab.put('cx-itd', `<b>${ITEMS[k].t}</b>　${ITEMS[k].d}`); placeLabels(); if (cam && (o || n)) lab.frame(); lab.dirty(); }
+const shellOf = ([m, o] = ['glass', { hood: 1 }]) => { sh.setMode(m); sh.closeAll(o); markShell(); };
+function showItem(k, cam = true) { const o = ITEMS[UI.item].shot, n = ITEMS[k].shot; if (ITEMS[k].shell !== ITEMS[UI.item].shell) shellOf(ITEMS[k].shell); UI.item = k; mods.check.pick(k); lab.info.querySelectorAll('[data-item]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.item === k))); lab.put('cx-itd', `<b>${ITEMS[k].t}</b>　${ITEMS[k].d}`); placeLabels(); if (cam && (o || n)) lab.frame(); lab.dirty(); }
 lab.info.addEventListener('click', e => { const b = e.target.closest('[data-sub]'), it = e.target.closest('[data-item]'); if (b) { UI.sub = +b.dataset.sub; auto = 0; subBody(); lab.info.scrollTop = 0; } if (it) { auto = -1; showItem(+it.dataset.item); } });
 
 // ---------- 每幀 ----------
@@ -130,7 +151,7 @@ function tick(dt) {
   s.kwB = s.on || s.mode === 'charge' ? battery() : 0;
   mv = ease(s, 'Tw', U.holdE ? 132 : s.run ? 86 + 6 * s.load : 40, U.holdE ? 0.22 : 0.8) || mv; mv = ease(s, 'Ti', U.holdI ? 104 : 38 + 0.5 * Math.min(40, Math.abs(s.kwB) + s.rpm.mg2 / 400), U.holdI ? 0.22 : 0.8) || mv;   // 2.4 按住水泵：熱帶不走，水溫往上爬（示意）
   s.ivcLate = clamp((U.ivc - 40) / 70, 0, 1); s.soc = clamp(s.soc - s.kwB * dt / 900, 0.4, 0.7);
-  mv = play.springs(dt, S) || mv; mv = play.tick(dt, S) || mv;
+  if (sh.tick(dt)) mv = true; mechOn(); mv = play.springs(dt, S) || mv; mv = play.tick(dt, S) || mv;
   if (S.subs) { s.flags.cam = lab.camera.quaternion; Object.assign(s.flags, { look2: UI.look2, lack: UI.lack, oilL: UI.oilL, lackL: UI.lackL });   // 第 1 小步：自己不點就每 3.4 秒換下一樣，八樣輪完停住
     if (!UI.sub && auto >= 0 && !lab.reduce) { auto += dt; if (auto > 3.4) { auto = UI.item < ITEMS.length - 1 ? 0 : -1; if (auto === 0) showItem(UI.item + 1); } } mv = true; }
   { const L = s.lv, t2 = S.subs && UI.sub === 1, t3 = S.subs && UI.sub === 2, wat = t2 && UI.look2 === 'water' ? UI.lv2 : t3 && UI.lack === 'water' ? UI.lackL : 0.75; mv = ease(L, 'coolE', wat, 8) || mv; mv = ease(L, 'coolI', 0.75, 8) || mv; mv = ease(L, 'brake', t2 && UI.look2 === 'brake' ? UI.lv2 : 0.8, 8) || mv; L.oil = t2 ? (UI.oilL - OIL.low) / (OIL.full - OIL.low) : 0.8; }
@@ -152,5 +173,5 @@ function read() { const P = lab.put, r = v => `${fmt(Math.round(v / 10) * 10)} r
   { const Q = play.Q; P('cx-stop', Q.ph === 'go' ? '還沒踩' : `${fmt(Q.run, 1)} m`); P('cx-out', Q.res === 'hit' ? col('撞上了', true) : Q.res === 'miss' ? '閃過去了' : Q.res === 'ok' ? '停住了' : Q.ph === 'go' ? '13 m' : Q.lock ? col('輪子鎖死', true) : '輪子還在轉'); } P('cx-sf', `${fmt(Math.round(Math.max(0, 28 * s.susp.fl * 100) / 10) * 10)} N`); P('cx-tw2', `${fmt(Math.atan((s.susp.rl - s.susp.rr) * 100 / 430) / D2R, 1)}°`); P('cx-area', `${fmt(MASS * 9.81 * 0.3 / U.bar * 10)} cm²`); P('cx-ty', U.bar < 170 ? col('胎壁一直折，會發燙', true) : U.bar > 290 ? col('只剩中間著地', true) : '五條胎紋都著地'); }
 
 setLook('real'); lab.start();
-window.CROSS = { play, hand, get drawn() { return lab.renderer.info.render.triangles; }, calls: () => lab.renderer.info.render.calls, lab, state: s, mods, kit, K, U, go: k => lab.go(k), hold: h => { U.hold = h; }, GROUPS, tris() { const o = {}; for (const [n, g] of Object.entries(K.groups)) { let t = 0; g.traverse(m => { if (m.isMesh && m.geometry) t += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); o[n] = Math.round(t); } return o; } };   // 測試用
+window.CROSS = { sh, STEPS, play, hand, get drawn() { return lab.renderer.info.render.triangles; }, calls: () => lab.renderer.info.render.calls, lab, state: s, mods, kit, K, U, go: k => lab.go(k), hold: h => { U.hold = h; }, GROUPS, tris() { const o = {}; for (const [n, g] of Object.entries(K.groups)) { let t = 0; g.traverse(m => { if (m.isMesh && m.geometry) t += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); o[n] = Math.round(t); } return o; } };   // 測試用
 });

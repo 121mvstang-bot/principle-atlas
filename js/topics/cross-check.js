@@ -1,15 +1,15 @@
-// 原理圖鑑｜Corolla Cross 1.3 行車前檢查（五油三水）：機油尺、雨刷水箱、檢查點的圈，和「少了會怎樣」的三個剖開示意
+// 原理圖鑑｜Corolla Cross 7.1 行車前檢查（五油三水）：機油尺、雨刷水箱、檢查點的圈，和「少了會怎樣」的三個剖開示意
 // 機油尺照實際順序：拔出（油痕被抹花，不準）→ 擦乾 → 插到底 → 再拔（油痕＝油面）。兩刻度之間 1.5 L 是估計值
 import * as THREE from 'three';
-import { tank } from './cross-kit.js?v=1470';
-import { merge, at, alongY, turned, tubeAlong, block, tube, rod, spring } from './part-geo.js?v=1470';
+import { tank } from './cross-kit.js?v=1480';
+import { merge, at, alongY, turned, tubeAlong, block, tube, rod, spring } from './part-geo.js?v=1480';
 
 export const ITEMS = [   // k：1 自己查、2 保養廠查、0 這台沒有
   { g: 0, t: '機油', k: 1, a: ['eng.dip'], d: '引擎旁邊有一支帶黃色拉環的油尺，拔出來就看得到油痕。換油連濾芯約 4.2 公升。' },
   { g: 0, t: '變速箱油', k: 2, a: ['tr.fill'], d: '變速驅動裡約 3.6 公升，沒有油尺（推測），保養的時候請技師檢查。' },
   { g: 0, t: '煞車油', k: 1, a: ['brake.res'], d: '駕駛這一側靠近擋風玻璃的半透明小壺，液面要在兩條刻線中間。' },
   { g: 0, t: '方向機油', k: 0, a: ['steer.motor'], d: '這台沒有。以前靠油壓幫忙轉方向，現在換成轉向柱上的這顆馬達（位置是推測）。', shot: { c: [5.6, 7.6, 2.2], w: 17, h: 11, dir: [-0.8, 0.8, 0.9] } },
-  { g: 0, t: '汽油', k: 1, a: ['fuel.cap'], d: '看儀表就知道。油箱 36 公升，加油口在車尾側邊（左右邊是推測）。', shot: { c: [23, 5, 3], w: 17, h: 11, dir: [0.5, 0.6, 1] } },
+  { g: 0, t: '汽油', k: 1, a: ['fuel.cap'], d: '看儀表就知道。油箱 36 公升，加油口在車尾側邊（左右邊是推測）。', shell: ['solid', { flap: 1 }], shot: { c: [25.2, 7.4, 8], w: 13, h: 8.4, dir: [0.42, 0.28, 1] } },
   { g: 1, t: '水箱水', k: 1, a: ['cool.engTank', 'cool.invTank'], d: '有兩個副桶，一個給引擎，一個給變頻器。冷車的時候看液面，兩桶都要看。' },
   { g: 1, t: '電瓶水', k: 0, a: ['lv.batt'], d: '現在的電瓶多半是免加水的，不用補。順便看接頭有沒有鬆、有沒有長白色粉末。' },
   { g: 1, t: '雨刷水', k: 1, a: ['washer.cap'], d: '蓋子上畫著擋風玻璃和水柱。日規的容量是 4.8 公升，少了自己加就好。' },
@@ -35,7 +35,7 @@ export function createCrossCheck(kit) {
   function act(a) { if (a === 'pull') { if (D.phase === 'in') { D.to = 1; D.phase = 'out'; if (D.film === 'clean') D.film = 'read'; } } else if (a === 'wipe') { if (D.phase === 'out') { D.wipe = 1; } } else if (a === 'push') { if (D.phase === 'out') { D.to = 0; D.phase = 'in'; if (D.film !== 'clean') D.film = 'wet'; } } else { D.to = D.at = 0; D.phase = 'in'; D.film = 'wet'; D.wipe = 0; } }
 
   // ---------- 雨刷水箱 ----------
-  const W = tank(kit, { c: [-7.1, 4.4, -6.2], w: 1.3, h: 2.9, d: 1.3, color: '#4aa8e8', cap: '#1c6fb8', capR: 0.34, neck: 0.55, lo: 0.15, hi: 0.9 }); wash.add(W.g);
+  const W = tank(kit, { c: [-6.2, 4.4, -6.5], w: 1.3, h: 2.9, d: 1.3, color: '#4aa8e8', cap: '#1c6fb8', capR: 0.34, neck: 0.55, lo: 0.15, hi: 0.9 }); wash.add(W.g);
 
   // ---------- 檢查點的圈 ----------
   const mR = new THREE.MeshBasicMaterial({ color: '#e8590c', transparent: true, depthTest: false }), rings = [0, 1].map(() => { const g = new THREE.Group(), r = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.055, 10, 48), mR), r2 = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.03, 8, 48), mR); r.renderOrder = r2.renderOrder = 9; r.raycast = r2.raycast = () => {}; g.add(r, r2); g.userData = { r2 }; mark.add(g); return g; });
@@ -69,7 +69,7 @@ export function createCrossCheck(kit) {
   const R = { oil: 0, press: 0, travel: 0, bar: 0 };
 
   function update(s) {
-    const F = s.flags, dt = Math.min(0.05, Math.max(0, s.t - (update.t || 0))); update.t = s.t; const c1 = s.sec === '1.3', view = c1 && s.sub === 1 && F.look2 === 'oil', d3 = c1 && s.sub === 2 ? F.lack : null;
+    const F = s.flags, dt = Math.min(0.05, Math.max(0, s.t - (update.t || 0))); update.t = s.t; const c1 = s.sec === '7.1', view = c1 && s.sub === 1 && F.look2 === 'oil', d3 = c1 && s.sub === 2 ? F.lack : null;
     // 機油尺
     if (!view && D.phase === 'out') act('reset'); D.at += (D.to - D.at) * (1 - Math.exp(-dt * 3.2)); if (Math.abs(D.to - D.at) < 1e-3) D.at = D.to; s.dip = D.at; stick.position.copy(Bt).addScaledVector(DIR, OUT * D.at);
     if (D.wipe) { D.wipe = Math.max(0, D.wipe - dt / 1.6); if (!D.wipe) D.film = 'clean'; } cloth.visible = D.wipe > 0; cloth.position.y = 0.1 + D.wipe * 1.3; const cut = D.wipe > 0 ? cloth.position.y : 9;   // 抹布由上往下擦，擦過的地方變乾淨

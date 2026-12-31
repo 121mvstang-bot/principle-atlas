@@ -1,13 +1,16 @@
 // 原理圖鑑｜Corolla Cross 頁第 3–6 章：可以直接玩的東西，和做錯的後果
 // 打方向盤、壓卡鉗、踩踏板、抬輪子、打氣、拔維修插頭、拆 12 V 接頭；鎖死的輪胎會滑、壞掉的避震器會一直彈、沒氣的輪胎會塌
 import * as THREE from 'three';
-import { CAR } from './cross-spec.js?v=1470';
-import { C, PG, TAU, V, box, clamp, cube, flex, hose, hoseGeo, lerp, ly, lz, merge } from './cross-geo.js?v=1470';
-import { createGrab } from './grab.js?v=1470';
-export function createPlay({ lab, kit, mods, s, want, U, UI }) {
+import { CAR } from './cross-spec.js?v=1480';
+import { C, PG, TAU, V, box, clamp, cube, flex, hose, hoseGeo, lerp, ly, lz, merge } from './cross-geo.js?v=1480';
+import { createGrab } from './grab.js?v=1480';
+export function createPlay({ lab, kit, mods, s, want, U, UI, sh }) {
   const G = createGrab(lab), ch = mods.chassis.ref, hv = mods.hv.ref, M = (g, c, o) => { const m = kit.M(g, c, o); return m; }, root = new THREE.Group(); lab.scene.add(root); const grp = (...k) => { const g = new THREE.Group(); for (const o of k) g.add(o); root.add(g); return g; }, sec = n => s.sec === n, D = Math.PI / 180;
   Object.assign(U, { eps: 1, abs: 1, damp: 1, bq: 0, plug: 1, clamp12: 1, hold: '', wheelHold: '' });
   const Y = V(0, 1, 0), wp = o => { const p = V(0, 0, 0); o.updateWorldMatrix(true, false); return p.setFromMatrixPosition(o.matrixWorld); }, sync = () => lab.sync();
+  // ---------- 1.1 打開引擎蓋、車門、尾門、加油口蓋：拉一下就開，點一下開關 ----------
+  for (const [k, tip, r] of [['hood', '引擎蓋', 1.6], ['doorFL', '前門', 1.5], ['doorRL', '後門', 1.5], ['doorFR', '', 1.5], ['doorRR', '', 1.5], ['hatch', '尾門', 1.6], ['flap', '', 0.8]]) { const { at, dir, len } = sh.handle(k); let v0 = 0;
+    G.add({ on: () => sh.ready() && (sec('1.1') && sh.mode() === 'solid' || sh.mode() !== 'off' && sec('7.1') && UI.sub === 0 && k === 'hood'), objs: () => sh.objs(k), pad: k === 'hatch' ? 1.6 : 0.7, at, dir: () => dir, r, tip: tip, tipAt: () => at().add(V(0, 0.9, 0)), start() { v0 = sh.amount(k); }, move(d, q) { sh.open(k, v0 + q / len); }, end(q) { sh.open(k, Math.abs(q) < 0.12 ? (v0 > 0.5 ? 0 : 1) : sh.amount(k) > (v0 > 0.5 ? 0.75 : 0.25) ? 1 : 0); lab.dirty(); } }); }
   // ---------- 5.1 方向盤 ----------
   const colD = V(4.0, 1.85, 0).normalize(), turn = d => { s.steer = clamp(s.steer + d / D * (sec('5.1') && !U.eps ? 0.4 : 1), -480, 480); sync(); };
   G.add({ on: () => sec('5.1'), objs: () => [ch.steer.rot], kind: 'rot', at: () => V(9.7, 9.35, 3.75), dir: () => colD, r: 2.3, tip: '轉方向盤', tipAt: () => V(9.6, 11.9, 3.75), move: turn });

@@ -1,7 +1,7 @@
 // 原理圖鑑｜曳引機頁第 3–6 章：每一小步可以抓的零件與後果（機制在 tr-grab.js；第 2 章在 tr-hands.js）
 // HX 多用到：grip 台架車輪先停（手正在轉齒輪）、dW 手轉出來的車輪角、stopW 握住的半軸、ph 手轉液壓泵
 import * as THREE from 'three';
-import { HX } from './tr-hands.js?v=1470';
+import { HX } from './tr-hands.js?v=1480';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), R2D = 180 / Math.PI;
 
 export function restHands(H) {
@@ -12,7 +12,7 @@ export function restHands(H) {
   const find = n => { let L = memo.get(n); if (!L || !L.length || !alive(L[0])) { L = []; veh.traverse(m => { if (m.isMesh && m.userData.sub === n && !m.userData.noPick) L.push(m); }); memo.set(n, L); } return L; };
   const mid = n => { const m = find(n)[0]; if (!m) return [0, 99, 0]; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); m.geometry.boundingBox.getCenter(v); return arr(veh.worldToLocal(m.localToWorld(v))); };
   const click = s => info.querySelector(s)?.click(), run = () => ts.run && ts.crankT <= 0, D = DT.DIFF_X, spark = (p, n = 10) => { for (let i = 0; i < n; i++) grab.puff(p, { v: [0, 0.8, 0.8], c: i % 2 ? '#ffb300' : '#ff6a00', s0: 0.025, s1: 0.05, T: 0.55, spread: 1.6, g: 4 }); };
-  const roll = d => { HX.dW = (HX.dW || 0) - d / DT.FINAL; };
+  const roll = d => { HX.roll = (HX.roll || 0) + Math.abs(d); HX.dW = (HX.dW || 0) - d / DT.FINAL; };
 
   // ---------- 3.1 離合器 ----------
   grab.add('6.0', { at: () => [mid('分離軸承'), mid('分離叉')], r: 0.32, tip: '推分離軸承', ar: 0.4, glow: () => [...find('分離軸承'), ...find('分離叉')], slider: 'l-clPed', path: s => [-6.5 + 0.55 * s, -2.4, 0.15] });
@@ -38,7 +38,7 @@ export function restHands(H) {
   grab.add('9.1', { at: () => { const a = mid('右煞車凸輪臂'); return [a, [a[0], a[1] + 0.25, a[2]], [a[0], a[1] - 0.25, a[2]]]; }, r: 0.26, tip: '拉煞車臂', ar: 0.4, glow: () => find('右煞車凸輪臂'), slider: 'l-pedF', path: s => [D - 0.05 + 0.75 * s, DT.HY - 0.85, 1.95] });
 
   // ---------- 3.6 PTO ----------
-  const pto = on => { const was = LAB.pto === 'on'; if (on === was) return; if (on && ts.rpm > 1200 && run()) { spark(mid('PTO 撥爪離合器'), 22); HX.shake = 0.9; } setLab('pto', on ? 'on' : 'off'); };
+  const pto = on => { const was = LAB.pto === 'on'; if (on === was) return; if (on && ts.rpm > 1200 && run()) { spark(mid('PTO 撥爪離合器'), 22); HX.grind = 1; HX.shake = 0.9; } setLab('pto', on ? 'on' : 'off'); };
   const lpAt = (z, f = 1) => { const p = knobP(W.lp); v.copy(p).multiplyScalar(f).applyQuaternion(q4.setFromEuler(eu.set(0, 0, z))); return [W.lp.position.x + v.x, W.lp.position.y + v.y, W.lp.position.z + v.z]; };
   let kp = null; const knobP = g => { if (kp && kp.g === g) return kp.p; const keep = knob; knob = null; const p = knobL(g).clone(); knob = keep; kp = { g, p }; return p; };
   grab.add('15.0', { at: () => [lpAt(W.lp.rotation.z), lpAt(W.lp.rotation.z, 0.6)], when: () => !!W.lp, r: 0.28, tip: '扳 PTO 桿', ar: 0.42, glow: () => [W.lp], get: () => LAB.pto === 'on' ? 1 : 0, path: s => lpAt(-0.1 + 0.45 * s), set: s => pto(s > 0.5) });
@@ -48,10 +48,10 @@ export function restHands(H) {
   grab.add('15.2', { at: () => { const c = toolC(); return [c, [c[0], c[1], c[2] - 1.5], [c[0], c[1], c[2] + 1.5]]; }, when: () => !!tool(), r: 0.9, tip: '壓進土裡', ar: 0.8, glow: () => [tool()], slider: 'l-ptoP', path: s => { const c = toolC(); return [c[0], -3.2 - 2.4 * s, c[2]]; } });
 
   // ---------- 第 4 章 ----------
-  grab.add('16.0', { at: () => [mid('液壓泵齒輪')], r: 0.34, tip: '轉泵的齒輪', ar: 0.34, glow: () => find('液壓泵齒輪'), begin() { HX.gripP = 1; }, end() { HX.gripP = 0; }, turn: { c: [-2.07, -1.05, 2.06], axis: [0, 0, 1], r: 0.2, set: d => { HX.ph = (HX.ph || 0) + Math.abs(d) * 0.02; HX.pg = (HX.pg || 0) + d; } }, enter() { this.turn.c = mid('液壓泵齒輪'); } });
+  grab.add('16.0', { at: () => [mid('液壓泵齒輪')], r: 0.34, tip: '轉泵的齒輪', ar: 0.34, glow: () => find('液壓泵齒輪'), begin() { HX.gripP = 1; }, end() { HX.gripP = 0; }, turn: { c: [-2.07, -1.05, 2.06], axis: [0, 0, 1], r: 0.2, set: d => { HX.ph = (HX.ph || 0) + Math.abs(d) * 0.02; HX.pg = (HX.pg || 0) + d; HX.pump4 = (HX.pump4 || 0) + Math.abs(d); } }, enter() { this.turn.c = mid('液壓泵齒輪'); } });
   const ql = (f = 1) => { const g = QUAD.lever; return local(g, 0, 1.05 * f, 0); }, qAt = s => { const g = QUAD.lever, a = (0.5 - s) * 1.6; v.set(-Math.sin(a) * 1.05, Math.cos(a) * 1.05, 0).applyQuaternion(g.parent.getWorldQuaternion(q4)); const o = g.getWorldPosition(new THREE.Vector3()).add(v.multiplyScalar(g.getWorldScale(new THREE.Vector3()).x)); return arr(veh.worldToLocal(o)); };
   const quad = { at: () => [ql(), ql(0.6)], r: 0.28, tip: '扳控制桿', ar: 0.42, glow: () => [QUAD.lever], slider: 'l-lever', path: qAt };
-  grab.add('16.1', quad); grab.add('16.2', { at: () => [mid('控制閥閥芯')], r: 0.24, tip: '推閥芯', dir: [1, 0, 0], ar: 0.32, glow: () => find('控制閥閥芯'), drag({ x, s, scr }) { const c = scr(mid('控制閥閥芯')), b = scr([-13.4, -0.2, 0]), k = Math.sign(b.x - c.x) || 1; grab.sSet('l-lever', clamp(HK.lift + (x - s.x) * k / 160)); }, end() { grab.sSet('l-lever', HK.lift); } });
+  grab.add('16.1', quad); grab.add('16.2', { at: () => [mid('控制閥閥芯')], r: 0.24, tip: '推閥芯', dir: [1, 0, 0], ar: 0.32, glow: () => find('控制閥閥芯'), drag({ x, s, scr }) { HX.spool = Math.abs(x - s.x) > 12; const c = scr(mid('控制閥閥芯')), b = scr([-13.4, -0.2, 0]), k = Math.sign(b.x - c.x) || 1; grab.sSet('l-lever', clamp(HK.lift + (x - s.x) * k / 160)); }, end() { grab.sSet('l-lever', HK.lift); } });
   // 抬、放：往一個方向拖就是舉升，反方向是下降，放手停住
   const lift = (o, dir) => ({ ...o, dir, begin(s) { s.a = o.at()[0]; }, drag({ tx, ty, s, scr }) { const a = scr(s.a), b = scr(s.a.map((x, i) => x + dir[i])), l = Math.hypot(b.x - a.x, b.y - a.y) || 1, d = (tx * (b.x - a.x) + ty * (b.y - a.y)) / l; dv.liftUp = d > 10; dv.liftDn = d < -10; }, end() { dv.liftUp = dv.liftDn = false; } });
   grab.add('10.0', lift({ at: () => [mid('舉升油缸活塞'), mid('活塞密封環')], r: 0.34, tip: '推活塞', ar: 0.45, glow: () => find('舉升油缸活塞') }, [-1, 0, 0]));
@@ -103,5 +103,5 @@ export function restHands(H) {
     // 前輪離地：車頭翹起來
     const want = k === '17.1' && tool() ? clamp(-front() * 1.6 + 0.02, 0, 0.16) : 0; if (Math.abs(want - pitch) > 1e-3) { pitch += (want - pitch) * Math.min(1, dt * 4); mv = true; } else pitch = want; if (pitch || H.pitched) { H.pitch(pitch); H.pitched = !!pitch; }
     return mv; }
-  return { tick, reset() { HX.grip = HX.gripP = 0; HX.stopW = null; dv.liftUp = dv.liftDn = false; } };
+  return { tick, reset() { HX.roll = HX.pump4 = 0; HX.grind = HX.spool = false; HX.grip = HX.gripP = 0; HX.stopW = null; dv.liftUp = dv.liftDn = false; } };
 }

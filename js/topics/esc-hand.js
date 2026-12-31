@@ -1,7 +1,7 @@
 // 原理圖鑑｜電子調速器頁的手：1 拔電池插頭  2 按開關（同一組上下都開＝短路）  3、4、5、8 推桿  4 按住馬達加負載  5 晃訊號線  6 按處理器或對調馬達線  7 掀飛控、燒掉一顆開關
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1470';
-import { grabLab, proxy } from './grab-lab.js?v=1470';
+import * as PG from './part-geo.js?v=1480';
+import { grabLab, proxy } from './grab-lab.js?v=1480';
 const V = (...p) => new THREE.Vector3(...p), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), X1 = V(1, 0, 0), Y1 = V(0, 1, 0), TAU = Math.PI * 2;
 const FADE = { 2: { at: [0.62, -0.1, 0.62], key: 'duty', a: 0, b: 100, st: 1 }, 3: { at: [1.02, -0.1, 0.66], key: 'beta', a: 0, b: 30, st: 1 }, 4: { at: [-0.75, -0.1, 0.92], key: 'thr', a: 0, b: 100, st: 1 }, 7: { at: [0, -0.1, 0.54], key: 'I', a: 0, b: 60, st: 0.5 } }, L = 0.86;
 export function escHand({ renderer, scene, camera, active, reduce, es, W, plastic, M, resync, ROWS, PE }) {

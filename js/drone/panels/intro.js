@@ -33,10 +33,10 @@ const UAV_KINDS = [
 // ---- 移動方式：點一列，模型做一次示範（只在上鎖時；解鎖後由遙控器控制） ----
 // u：各馬達相對轉速（懸停 = 0.7）。機頭 -Z、右 +X；φ 右翼下為正、θ 機頭上為正、ψ 俯視順時針為正
 const MOVES = {
-  up:   { name: '上升', txt: '四顆一起加速', u: { M1: 1, M2: 1, M3: 1, M4: 1 }, dy: 0.2 },
-  roll: { name: '往右滾轉', txt: '左邊加速、右邊減速', u: { M1: 0.45, M4: 0.45, M2: 1, M3: 1 }, phi: 16, dx: 0.25 },
-  fwd:  { name: '前進', txt: '後面加速、前面減速', u: { M1: 0.45, M3: 0.45, M2: 1, M4: 1 }, theta: -14, dz: -0.3 },
-  yaw:  { name: '右轉（偏航）', txt: '逆時針轉的兩顆加速：槳轉得越快，對機身的反扭矩越大，機身往反方向（順時針，向右）轉', u: { M1: 1, M2: 1, M3: 0.45, M4: 0.45 }, psi: 90 },
+  up:   { name: '上升', txt: '四顆同時加速', short: '四顆同時加速，總推力大於重量', u: { M1: 1, M2: 1, M3: 1, M4: 1 }, dy: 0.2 },
+  roll: { name: '往右滾轉', txt: '左側加速、右側減速', short: '左側加速、右側減速，機身右傾', u: { M1: 0.45, M4: 0.45, M2: 1, M3: 1 }, phi: 16, dx: 0.25 },
+  fwd:  { name: '前進', txt: '後方加速、前方減速', short: '後方加速、前方減速，機頭下壓後往前移動', u: { M1: 0.45, M3: 0.45, M2: 1, M4: 1 }, theta: -14, dz: -0.3 },
+  yaw:  { name: '右轉（偏航）', txt: '逆時針的 M1、M2 加速，順時針的 M3、M4 減速', short: '逆時針兩顆加速，反扭矩使機身順時針轉', u: { M1: 1, M2: 1, M3: 0.45, M4: 0.45 }, psi: 90 },
 };
 const HOVER_U = 0.7;   // 只是簡介「移動方式」示意圖的圓圈大小基準，不是實機懸停油門（實機約 30%）
 let moveDemo = null;
@@ -50,7 +50,7 @@ function moveSVG(k) {
       <text x="${cx}" y="${cy + 4}" font-size="11" text-anchor="middle" font-family="IBM Plex Mono, monospace" fill="var(--ink)">${id}</text>
       <text x="${cx}" y="${cy + (y < 0 ? -r - 5 : r + 13)}" font-size="10" text-anchor="middle" fill="${up ? '#e2551b' : 'var(--muted)'}">${ccw ? '↺' : '↻'} ${up ? '加速' : dn ? '減速' : ''}</text>`;
   }
-  return `<svg viewBox="0 0 220 170" width="100%" style="max-width:260px" role="img" aria-label="俯視：各馬達轉速">${g}</svg>`;
+  return `<svg viewBox="0 -14 220 192" width="100%" style="max-width:260px" role="img" aria-label="俯視：各馬達轉速">${g}</svg>`;
 }
 function startMove(k) {
   if (sim.armed) return;
@@ -79,40 +79,23 @@ function renderIntro() {
   info.innerHTML = headerX('intro', '無人機簡介', 'UAV · Unmanned Aerial Vehicle', [['overview', '認識無人機'], ['frame', '座標與姿態'], ['move', '移動方式']]) + `
   <div class="pages">
     <section class="page" data-page="overview">
-      <div class="step-kr"><span class="lvl b">基礎</span>${window.ADV ? window.ADV.toggle() : ''}</div>
-      <p class="easy">無人機靠四顆槳把空氣往下推而飛起來；只要改變四顆槳的轉速差，就能上升、傾斜、前進和轉向。這一節先建立整體印象，後面各節再一個零件一個零件拆開看。</p>
-      <p class="lead"><b>無人機</b>（UAV，Unmanned Aerial Vehicle）就是上面沒有人、由遙控器或電腦程式來飛的飛行器。從玩具、空拍機到農業噴藥機，都算無人機。</p>
-      <h3 class="refs-h">常見的四種</h3>
+      <h3 class="refs-h">常見機種</h3>
       <div class="kinds">${UAV_KINDS.map(([n, d, svg], i) => { const k = ['uav-multirotor', 'uav-fixedwing', 'uav-heli', 'uav-vtol'][i];
         return `<button type="button" data-photo="${k}" aria-label="${n}：看實例照片"><svg viewBox="0 0 80 50" aria-hidden="true">${svg}</svg><b>${n}</b><span>${d}</span><img src="img/photos/${k}.jpg" alt="" loading="lazy">${window.photoCount && window.photoCount(k) > 1 ? `<i class="ph-n">${window.photoCount(k)} 張</i>` : ''}</button>`; }).join('')}</div>
-      <p class="small hint-photo">點各類型可看實例照片，放大後可左右切換。</p>
-      <h3 class="refs-h">多旋翼的飛行原理</h3>
-      <ol class="simple">
-        <li>螺旋槳轉動，把空氣往下推；空氣同時把槳往上推，這就是<b>推力</b>。</li>
-        <li>四顆槳的推力加起來比飛機重，就會上升；剛好一樣重，就停在空中。</li>
-        <li>四顆槳兩兩反方向轉，機身才不會跟著打轉。</li>
-        <li>讓某幾顆轉快、某幾顆轉慢，飛機就會傾斜、轉向或前後左右移動。</li>
-      </ol>
-      <h3 class="refs-h">應用</h3>
-      <div class="uses">${['空拍攝影', '農業噴灑', '測繪建模', '巡檢（電塔、橋樑）', '搜救', '物流配送', '競速與娛樂', '科學研究'].map(t => `<span>${t}</span>`).join('')}</div>
-      <h3 class="refs-h">多旋翼的組成</h3>
-      <table class="steps parts">${[['螺旋槳', '旋轉時推動空氣，產生推力。', 'prop:M1'], ['馬達', '無刷馬達，將電能轉為帶動螺旋槳的機械功率。', 'motor:M1'], ['電子調速器（ESC）', '接收飛控的油門訊號，將電池的直流電切換成三相交流電驅動無刷馬達。', 'esc:M1'], ['電池', '提供全機的直流電源。', 'battery:main'], ['飛控', '讀取感測器估測姿態與位置，計算各馬達的輸出。', 'fc:main'], ['接收機與遙控器', '遙控器發送操控指令，接收機解碼後傳給飛控。', 'rx:main'], ['GPS', '接收衛星訊號，提供位置與速度；模組內的磁力計提供航向。', 'gps:main'], ['機架', '承載並固定所有元件，承受飛行時的力與振動。', 'frame:main']]
-        .map(([n, d, k]) => `<tr><td><button type="button" class="linkish" data-open="${k}">${n}</button></td><td>${d}</td></tr>`).join('')}</table>
+      <p class="small">用途：空拍、農業噴灑、測繪、電塔與橋樑巡檢、搜救、物流、競速與科學研究。</p>
+      <h3 class="refs-h">各零件的說明</h3>
+      <div class="dr-parts">${[['螺旋槳', 'prop:M1'], ['馬達', 'motor:M1'], ['電變（ESC）', 'esc:M1'], ['電池', 'battery:main'], ['分電板', 'pm:main'], ['飛控', 'fc:main'], ['GPS', 'gps:main'], ['接收機', 'rx:main'], ['數傳', 'telem:main'], ['機架', 'frame:main']].map(([n, k]) => `<button type="button" class="tool-btn" data-open="${k}">${n}</button>`).join('')}</div>
     </section>
     <section class="page" data-page="frame">
-      <p>機體座標跟著飛機轉：<b class="ax-x">x 往前</b>、<b class="ax-y">y 往右</b>、<b class="ax-z">z 往下</b>。拉滑桿看三種姿態。</p>
       ${ctl('p-phi', '<i>φ</i> 滾轉（繞 x）', -45, 45, 1)}${ctl('p-theta', '<i>θ</i> 俯仰（繞 y）', -45, 45, 1)}${ctl('p-psi', '<i>ψ</i> 偏航（繞 z）', -180, 180, 1)}
       <div class="ctl-row"><button type="button" class="tool-btn" id="p-zero">歸零</button><span class="small" id="p-note"></span></div>
       <div class="svgbox">${frameSVG()}</div>
-      <ul class="simple small"><li>機體座標：前、右、下（FRD，forward-right-down）。</li><li>圖中 ⊗ 表示箭頭垂直指進螢幕（遠離你），像從後面看到箭尾；⊙ 則是指出螢幕。</li><li>地面座標：北、東、地（NED，north-east-down）。</li><li>z 朝下：PX4、ArduPilot 的慣例。數學課的 z 軸通常朝上，這裡反過來不是飛機倒著飛：x 朝前、y 朝右時，照右手定則 z 就會朝下；好處是機頭往右轉時偏航角為正，和羅盤方位（往東是 90°）一致。</li></ul>
-      <details class="small"><summary>進階：ROS 的座標慣例</summary><p>ROS：地面座標用 ENU（east-north-up），機體座標用 FLU（forward-left-up）。NED → ENU：x、y 對調，z 取負；FRD → FLU：y、z 取負。</p></details>
+      <details class="small"><summary>進階：座標慣例</summary><p>機體座標為前、右、下（FRD，forward-right-down），地面座標為北、東、地（NED，north-east-down）。圖中 ⊗ 表示箭頭指向紙面內，⊙ 表示指向紙面外。</p><p>ROS：地面座標用 ENU（east-north-up），機體座標用 FLU（forward-left-up）。NED → ENU：x、y 對調，z 取負；FRD → FLU：y、z 取負。</p></details>
     </section>
     <section class="page" data-page="move">
-      <p>四顆馬達轉速一變，飛機就動：</p>
       <table class="steps moves"><tr><th>動作</th><th>馬達</th></tr>
         ${Object.entries(MOVES).map(([k, m]) => `<tr data-move="${k}" tabindex="0" role="button"><td>▶ ${m.name}</td><td>${m.txt}</td></tr>`).join('')}</table>
       <div class="svgbox" id="move-fig">${moveSVG(null)}</div>
-      <p class="small">水平移動要先傾斜，讓推力有一部分往前推。詳細分配見 <button type="button" class="linkish" data-goto="control:6">8 飛行控制 → 第 7 步 混控</button>。</p>
     </section>
   </div>
   <div class="step-nav"><span></span><button type="button" class="tool-btn primary" data-goto="prop:0">下一節：2 螺旋槳原理 →</button></div>`;
@@ -151,6 +134,7 @@ function renderFrame() {
     </section>
     <section class="page" data-page="weight">
       ${fxBlock('推重比 = T<sub>上限</sub> / W', 'c-twr2')}
+      ${ctl('s-pay', '掛載重量', 0, 1500, 10)}
       <canvas id="cv-wt" class="anim" style="height:290px" aria-label="重量分配"></canvas>
       ${resBox([['r-wsum', '材料清單合計'], ['r-wmeas', '起飛重量（估計值）'], ['r-wother', '線材、螺絲、束帶等'], ['r-wtwr', '推重比（設計值）']])}
     </section>
@@ -165,10 +149,9 @@ function renderFrame() {
       ${ctl('s-fc', '截止頻率 f<sub>c</sub>', 20, 200, 1)}
       <canvas id="cv-vib" class="anim" style="height:150px" aria-label="濾波器響應"></canvas>
       ${resBox([['r-frot', '馬達轉頻（懸停）'], ['r-fbl', '槳葉通過頻率'], ['r-att', '振動衰減'], ['r-lag', '相位延遲（10 Hz）']])}
-      <p class="small">截止越低越能擋振動，但控制延遲越大。與第 7 節感測器步驟 8 相同的二階巴特沃斯模型；陷波與減震見該頁。</p>
     </section>
   </div>`;
-  bindSliders([['s-wb', 'wb'], ['s-fc', 'fc']], frameSpec, updateFrame);
+  bindSliders([['s-wb', 'wb'], ['s-fc', 'fc'], ['s-pay', 'pay']], frameSpec, updateFrame);
   bindTerms(); bindTabs('frame'); updateFrame();
 }
 function updateFrame() {
@@ -186,17 +169,17 @@ function updateFrame() {
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, y]) => g += `<circle cx="${c + x * a}" cy="${c + y * a}" r="${r}" fill="${over ? 'rgba(229,72,77,.2)' : 'rgba(246,196,69,.25)'}" stroke="${over ? '#e5484d' : '#d9a21b'}"/><circle cx="${c + x * a}" cy="${c + y * a}" r="5" fill="#e5484d" stroke="#1c2a3a"/>`);
     sw.innerHTML = `<svg viewBox="0 0 ${S} ${S}" width="${S}" height="${S}" role="img" aria-label="機架俯視">${g}<rect x="${c - 12}" y="${c - 16}" width="24" height="32" rx="3" fill="#3b8fd6" stroke="#1c2a3a"/></svg>`; }
   // 重量
-  const sum = BOM_W.reduce((a, b) => a + b[1], 0), meas = spec.mass, pf = propPerf();
+  const sum = BOM_W.reduce((a, b) => a + b[1], 0), meas = spec.mass + frameSpec.pay, pf = propPerf(); o('s-pay', fmt(frameSpec.pay) + ' g');
   const tw40 = pf.T40G * 4 / meas;
   const c2 = $i('c-twr2'); if (c2) c2.innerHTML = `電池 ${BAT().Icont} A 上限：${fmt(pf.T40G * 4)} / ${fmt(meas)} = <b>${tw40.toFixed(2)}</b>（設計值）；瞬間滿油門 ${(pf.TmaxG * 4 / meas).toFixed(2)}（超過電池上限）；不計電池壓降 ${(pf.TmaxIdealG * 4 / meas).toFixed(2)}（理想值）。皆為估計值。`;
-  setT('r-wsum', fmt(sum, 1) + ' g'); setT('r-wmeas', fmt(meas) + ' g'); setT('r-wother', fmt(Math.max(0, meas - sum)) + ' g'); setT('r-wtwr', tw40.toFixed(2), tw40 < 2);
+  setT('r-wsum', fmt(sum, 1) + ' g'); setT('r-wmeas', fmt(meas) + ' g'); setT('r-wother', fmt(Math.max(0, spec.mass - sum)) + ' g'); setT('r-wtwr', tw40.toFixed(2), tw40 < 2);
   const cw = $i('cv-wt');
   if (cw && cw.offsetParent) { const c = cvPrep(cw), { g, w, h, ink, muted, line } = c;
-    const rows = [...BOM_W, ['其他', Math.max(0, meas - sum)]], max = Math.max(...rows.map(r => r[1])), rh = (h - 8) / rows.length, L = 138;
+    const rows = [...BOM_W, ['其他', Math.max(0, spec.mass - sum)], ...(frameSpec.pay ? [['掛載', frameSpec.pay]] : [])], max = Math.max(...rows.map(r => r[1])), rh = (h - 8) / rows.length, L = 138;
     rows.forEach(([n, v], i) => { const y = 4 + i * rh;
       g.fillStyle = ink; g.font = '11px Noto Sans TC, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(n, 0, y + rh / 2);
       g.fillStyle = line; g.fillRect(L, y + 4, w - L - 48, rh - 8);
-      g.fillStyle = i === rows.length - 1 ? '#a7b0ba' : '#3b8fd6'; g.fillRect(L, y + 4, (w - L - 48) * v / max, rh - 8);
+      g.fillStyle = n === '其他' ? '#a7b0ba' : n === '掛載' ? '#e8590c' : '#3b8fd6'; g.fillRect(L, y + 4, (w - L - 48) * v / max, rh - 8);
       g.fillStyle = muted; g.font = '10px IBM Plex Mono, monospace'; g.fillText(fmt(v) + ' g', w - 44, y + rh / 2); }); }
   // 振動
   const L2 = motorLoads(), fr = L2.nH, fb = fr * spec.B, H = f => 1 / Math.sqrt(1 + (f / frameSpec.fc) ** 4), ph = f => { const x = f / frameSpec.fc; return Math.atan2(Math.SQRT2 * x, 1 - x * x) * 180 / Math.PI; };
@@ -220,20 +203,20 @@ function renderPM() {
       <canvas id="cv-ploss" class="anim" style="height:150px" aria-label="電流與線阻發熱"></canvas>
       <div class="legend-row"><span style="--c:#d9480f">目前線阻的發熱</span><span style="--c:#c3cad3">0.5、10 mΩ 參考</span></div>
       ${resBox([['r-pih', '懸停總電流'], ['r-pim', '滿油門總電流'], ['r-plh', '懸停損耗'], ['r-plm', '滿油門損耗']])}
-      <p class="small">5.2 V 穩壓供飛控；電變直接吃電池電壓。</p>
     </section>
     <section class="page" data-page="sense">
+      ${ctl('s-vdiv', '電壓係數 V_DIV', 12, 24, 0.02)}${ctl('s-pi', '電池電流', 0, 120, 1)}
       ${fxBlock('V<sub>bat</sub> = V<sub>adc</sub> · BAT1_V_DIV', 'c-vs')}
       ${fxBlock('I = V<sub>adc</sub> · BAT1_A_PER_V', 'c-is')}
       <table class="gloss">
         <tr><th>V<sub>adc</sub></th><td>分電板送給飛控的類比電壓（0–3.3 V）。</td></tr>
         <tr><th>BAT1_*</th><td>PX4 參數，在 QGC 電源設定裡校正。</td></tr>
       </table>
-      ${resBox([['r-vadc', '電壓腳 V<sub>adc</sub>'], ['r-iadc', '電流腳 V<sub>adc</sub>'], ['r-vb', '電池電壓'], ['r-ib', '目前電流']])}
-      <p class="small">係數以 V_DIV 18.18、A_PER_V 36.36 示意，實際請用 QGC 量電池電壓與電流後校正。</p>
+      ${resBox([['r-vadc', '電壓腳 V<sub>adc</sub>'], ['r-iadc', '電流腳 V<sub>adc</sub>'], ['r-vb', '飛控顯示電壓'], ['r-ib', '飛控顯示電流']])}
+      <p class="small">電池以每芯 4.0 V 計算；正確係數 V_DIV 18.18、A_PER_V 36.36 為示意值。</p>
     </section>
   </div>`;
-  bindSliders([['s-pr', 'r']], pmSpec, updatePM);
+  bindSliders([['s-pr', 'r'], ['s-vdiv', 'div'], ['s-pi', 'I']], pmSpec, updatePM);
   bindTerms(); bindTabs('pm'); updatePM();
 }
 function updatePM() {
@@ -247,10 +230,11 @@ function updatePM() {
   if (pd) pd.innerHTML = `<div class="pnode bat">電池 ${V.toFixed(1)} V</div><i>↓ ${fmt(sim.armed ? Object.values(sim.u).reduce((a, u) => a + u * u, 0) / 4 * IM : IH, 1)} A</i>
     <div class="pnode pm">PM06 V2 · 120 A</div>
     <div class="prow">${['M1', 'M2', 'M3', 'M4'].map(id => `<div class="pnode esc">ESC ${id}<b>${fmt((sim.armed ? sim.u[id] ** 2 : (IH / 4) / L.IM) * L.IM, 1)} A</b></div>`).join('')}<div class="pnode fc">飛控<b>5.2 V</b></div></div>`;
-  const KV = 18.18, KA = 36.36, Inow = sim.armed ? Object.values(sim.u).reduce((a, u) => a + u * u, 0) / 4 * IM : 0.4, Vnow = spec.cells * 4.0;
-  const c1 = $i('c-vs'); if (c1) c1.innerHTML = `= ${(Vnow / KV).toFixed(3)} · ${KV} = <b>${Vnow.toFixed(1)} V</b>`;
+  const KV = pmSpec.div, KA = 36.36, Inow = sim.armed ? Object.values(sim.u).reduce((a, u) => a + u * u, 0) / 4 * IM : pmSpec.I, Vreal = spec.cells * 4.0, Vadc = Vreal / 18.18, Vnow = Vadc * KV;   // 分壓電阻的實際倍率 18.18；KV 是飛控裡設定的係數
+  setT('o-s-vdiv', KV.toFixed(2)); setT('o-s-pi', fmt(Inow, 0) + ' A');
+  const c1 = $i('c-vs'); if (c1) c1.innerHTML = `= ${Vadc.toFixed(3)} · ${KV.toFixed(2)} = <b>${Vnow.toFixed(1)} V</b>`;
   const c2 = $i('c-is'); if (c2) c2.innerHTML = `= ${(Inow / KA).toFixed(3)} · ${KA} = <b>${fmt(Inow, 1)} A</b>`;
-  setT('r-vadc', (Vnow / KV).toFixed(3) + ' V'); setT('r-iadc', (Inow / KA).toFixed(3) + ' V'); setT('r-vb', Vnow.toFixed(1) + ' V'); setT('r-ib', fmt(Inow, 1) + ' A');
+  setT('r-vadc', Vadc.toFixed(3) + ' V'); setT('r-iadc', (Inow / KA).toFixed(3) + ' V'); setT('r-vb', Vnow.toFixed(1) + ' V', Math.abs(Vnow - Vreal) > 0.3); setT('r-ib', fmt(Inow, 1) + ' A');
 }
 // 12/11：配電頁的線阻滑桿 → 發熱曲線（電流平方乘線阻），縱軸固定在 10 mΩ 的範圍，拉大線阻時曲線明顯變陡；藍點懸停、橘點滿油門
 function drawLossCurve(cv, IH, IM) {

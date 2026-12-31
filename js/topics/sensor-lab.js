@@ -3,16 +3,16 @@
 // 左側是 GPS 磁力計與電源線。換步驟只移動鏡頭、開關圖層。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { group as quadGroup } from '../drone/quad-model.js?v=1490';
-import { limitZoom } from './zoom-limit.js?v=1490';
-import * as PG from './part-geo.js?v=1490';
-import { droneKit, plastic } from './drone-kit.js?v=1490';
-import { pcb, addPcb, PACK } from './pcb-geo.js?v=1490';
-import { BC, place, flat, block, lead, jstHeader, silk } from './board-kit.js?v=1490';
-import { droneGrab } from './drone-grab.js?v=1490';
-import { step3, guide, refs, list, legend, chart, dress } from './p2-step.js?v=1490';
-import { pt as P } from './explain.js?v=1490';
-import { inOrder } from './ex-seq.js?v=1490';
+import { group as quadGroup } from '../drone/quad-model.js?v=1500';
+import { limitZoom } from './zoom-limit.js?v=1500';
+import * as PG from './part-geo.js?v=1500';
+import { droneKit, plastic } from './drone-kit.js?v=1500';
+import { pcb, addPcb, PACK } from './pcb-geo.js?v=1500';
+import { BC, place, flat, block, lead, jstHeader, silk } from './board-kit.js?v=1500';
+import { droneGrab } from './drone-grab.js?v=1500';
+import { step3, guide, refs, list, legend, chart, dress } from './p2-step.js?v=1500';
+import { pt as P } from './explain.js?v=1500';
+import { inOrder } from './ex-seq.js?v=1500';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scanvas'), stage = canvas.parentElement, info = $('sninfo');

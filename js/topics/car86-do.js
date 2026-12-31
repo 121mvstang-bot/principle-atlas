@@ -1,6 +1,6 @@
 // 原理圖鑑｜汽車頁：說明欄的動手清單（做到自動打勾）與即時結果句，以及零件名稱 → 3D 物件
 // RULE[節].ok() 回傳每一條做到了沒（一旦做到就記住，換節才清掉）；now() 是清單下面那一句
-import { fmt } from './lab-kit.js?v=1490';
+import { fmt } from './lab-kit.js?v=1500';
 const D = Math.PI / 180, B = t => `<b>${t}</b>`;
 export function createDo({ lab, K, s, U, play, drift, E, ch, dr, U33 }) {
   // 代號：有點的是群組（tr.prop），其他是零件卡片上的名稱；逗號分開可以寫好幾個

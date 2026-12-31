@@ -52,7 +52,7 @@ function applyMotorModel() {
 const statorVol = () => Math.PI * (motorSpec.d / 2) ** 2 * motorSpec.h / 1000; // cm³（外徑估算）
 const motorScale = () => (motorSpec.d ** 2 * motorSpec.h) / (28 ** 2 * 7);
 const kt = () => 60 / (2 * Math.PI * motorSpec.kv);                              // N·m/A
-// 單顆馬達在轉速 n（rev/s）、負載扭力 Q 下的電氣量：相電流 I = Q/K_t + I₀，電功率 = I·(n/K_V + I·R_loop)
+// 單顆馬達在轉速 n（rev/s）、負載扭矩 Q 下的電氣量：相電流 I = Q/K_t + I₀，電功率 = I·(n/K_V + I·R_loop)
 function motorElec(n, Q) {
   const I0 = ((window.PARTS && PARTS.motor) || { I0: 1.3 }).I0, I = Q / kt() + I0, Ve = n * 60 / motorSpec.kv + I * rLoop();
   return { I, Ve, Pe: I * Ve };
@@ -91,19 +91,19 @@ const RES_HOW = {
   'r-bwh': '= 標稱電壓 × 容量', 'r-bmass': '= 能量 ÷ 144 Wh/kg（估計值）', 'r-btot': '全機重量設定，換電池時自動加減', 'r-btime': '= 容量 × 80% ÷ 懸停總電流（含航電，估計值）',
   'r-bih': '= 四顆電功率 ÷ 電池端電壓', 'r-bim': '= 4 × 單顆滿油門相電流（佔空比 = 1），已計入電池壓降', 'r-bimax': '= C × 容量；預設 30C = 99 A（估計值）', 'r-bmar': '= 1 − 滿油門電流 ÷ 連續上限；超過時只能短暫使用', 'r-bvt': '= 標稱電壓 − 滿油門電流 × 電池內阻',
   // 電子調速器
-  'r-eih': '= 懸停扭力 ÷ K<sub>t</sub> + I<sub>0</sub>', 'r-eim': '= 滿油門扭力 ÷ K<sub>t</sub> + I<sub>0</sub>', 'r-emar': '= 1 − 滿油門電流 ÷ 額定電流', 'r-epw': '= 滿油門相電流 × 電池端電壓（佔空比 = 1，已計入壓降）',
+  'r-eih': '= 懸停扭矩 ÷ K<sub>t</sub> + I<sub>0</sub>', 'r-eim': '= 滿油門扭矩 ÷ K<sub>t</sub> + I<sub>0</sub>', 'r-emar': '= 1 − 滿油門電流 ÷ 額定電流', 'r-epw': '= 滿油門相電流 × 電池端電壓（佔空比 = 1，已計入壓降）',
   // 馬達
   'r-mvol': '= π(d/2)²·h', 'r-mscale': '= d²·h ÷ (28²·7)，相對 2807', 'r-mpmax': '滿油門平衡點的軸功率', 'r-mrpm': '滿油門平衡點的轉速',
   'r-n0': '= K<sub>V</sub> × V', 'r-nmax': 'V = I·R + n/K<sub>V</sub> 與槳阻力矩的交點', 'r-lim': 'I·R 壓降讓轉速低於空載', 'r-nh': '單顆推力 = 全機重量 ÷ 4 時的轉速',
-  'r-qh': '= C<sub>P</sub>·ρ·n²·D⁵ ÷ 2π（懸停轉速）', 'r-ih': '= 懸停扭力 ÷ K<sub>t</sub> + I<sub>0</sub>', 'r-qm': '= C<sub>P</sub>·ρ·n<sub>max</sub>²·D⁵ ÷ 2π', 'r-im': '= 滿油門扭力 ÷ K<sub>t</sub> + I<sub>0</sub>',
+  'r-qh': '= C<sub>P</sub>·ρ·n²·D⁵ ÷ 2π（懸停轉速）', 'r-ih': '= 懸停扭矩 ÷ K<sub>t</sub> + I<sub>0</sub>', 'r-qm': '= C<sub>P</sub>·ρ·n<sub>max</sub>²·D⁵ ÷ 2π', 'r-im': '= 滿油門扭矩 ÷ K<sub>t</sub> + I<sub>0</sub>',
   // 飛控
   'r-os': '= 響應最高點超出目標的比例', 'r-ts': '最後一次離開目標 ±5% 的時間', 'r-ess': '= |1 − 2 s 時的響應|',
   'r-pp': '= 1013.25·(1 − h/44330)<sup>5.255</sup>', 'r-dpm': '= p(h) − p(h + 1 m)', 'r-hn': '= 感測雜訊 ÷ 每公尺壓差', 'r-simh': '遙控器模擬中的高度',
   // 1 簡介、機架、分電板
-  'r-wsum': '= 材料清單各項相加', 'r-wmeas': '= 全機重量設定', 'r-wother': '= 起飛重量 − 清單合計', 'r-wtwr': '= 電池電流到 99 A 上限時的總推力 ÷ 起飛重量（設計值）',
+  'r-wsum': '= 材料清單各項相加', 'r-wmeas': '= 全機重量設定 + 掛載', 'r-wother': '= 全機重量 − 清單合計', 'r-wtwr': '= 電池電流到 99 A 上限時的總推力 ÷ 起飛重量（設計值）',
   'r-frot': '= 懸停轉速 ÷ 60', 'r-fbl': '= 轉頻 × 槳葉數', 'r-att': '= 20·log|H(f<sub>槳</sub>)|，二階巴特沃斯 |H| = 1/√(1 + (f/f<sub>c</sub>)⁴)', 'r-lag': '= atan2(√2 x, 1 − x²)，x = 10 Hz ÷ f<sub>c</sub>；換算時間 = φ ÷ (360° × 10 Hz)',
   'r-pih': '= 四顆電功率 ÷ 電池端電壓', 'r-pim': '= 4 × 單顆滿油門相電流（佔空比 = 1），已計入電池壓降', 'r-plh': '= I<sub>懸停</sub>²·R', 'r-plm': '= I<sub>滿油門</sub>²·R',
-  'r-vadc': '= 電池電壓 ÷ V_DIV', 'r-iadc': '= 電流 ÷ A_PER_V', 'r-vb': '= S × 4.0 V（示意）', 'r-ib': '遙控器模擬的總電流，未解鎖時 0.4 A',
+  'r-vadc': '= 電池電壓 ÷ V_DIV', 'r-iadc': '= 電流 ÷ A_PER_V', 'r-vb': '= S × 4.0 V（示意）', 'r-ib': '= V<sub>adc</sub> × 36.36；飛行中改用遙控器模擬的總電流',
   // GPS、數傳
   'r-mh': '示意值 30°', 'r-mm': '= 真實航向 + 偏差', 'r-me': '= 干擾電流 × 0.9°/A（估計值）',
   'r-prx': '= 發射功率 + 2 × 天線增益 − 路徑損耗', 'r-sens': '數傳模組規格', 'r-marg': '= 收到功率 − 靈敏度',

@@ -3,18 +3,19 @@
 // 顏色：橘 = 方向盤與轉向機、藍 = 左、綠 = 右、紫 = 連桿、深灰 = 車架與輪胎。俯視時車頭朝畫面上方（−z）。
 // 數值：曳引機 5.1（tractor-lab.js VEH、LK）與汽車 4.3（car86-rig.js）；3、4 步的零件為 tr-cad.js loadMisc，關節點與姿態算法同 tractor-lab.js poseLinkage。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1490';
-import { contactShadow } from './mach-light.js?v=1490';
-import { profile } from './gear-geo.js?v=1490';
-import { hydKit, C as HC, TAU, clamp, lerp, rodG } from './hyd-kit.js?v=1490';
-import { NOW, bo, pt as P, take, todo, tracker, why } from './explain.js?v=1490';
-import * as PG from './part-geo.js?v=1490';
-import { wheelG } from './lab-parts.js?v=1490';
-import { loadMisc, weld } from './tr-cad.js?v=1490';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1500';
+import { contactShadow } from './mach-light.js?v=1500';
+import { profile } from './gear-geo.js?v=1500';
+import { hydKit, C as HC, TAU, clamp, lerp, rodG } from './hyd-kit.js?v=1500';
+import { NOW, bo, pt as P, take, todo, tracker, why } from './explain.js?v=1500';
+import * as PG from './part-geo.js?v=1500';
+import { R_REAR } from './tr-trb.js?v=1500';
+import { wheelG } from './lab-parts.js?v=1500';
+import { loadMisc, weld } from './tr-cad.js?v=1500';
 
 const D2R = Math.PI / 180, C = { in: '#f2a33a', L: '#5b8def', R: '#4dab8c', rod: '#9a8fd0', steel: '#c9d1da', dark: '#8b96a3', ink: '#5a5f68', tyre: '#4a4f57', bad: '#e8590c', ok: '#2f8f6c', gnd: '#e4e8ed' };
 // ---------- 規格 ----------
-const TR = { L: 1.95, B: 1.32, Br: 1.53, rf: 0.36, rr: 0.66, d: 38, i: 18, Nf: 0.35 * 1420 * 9.81 };   // 曳引機 5.1：軸距、主銷距、後輪距、輪半徑、最大轉角、轉向機減速比；前軸荷重（估計值）
+const TR = { L: 1.95, B: 1.32, Br: 1.53, rf: 0.36, rr: R_REAR, d: 38, i: 18, Nf: 0.35 * 1420 * 9.81 };   // 曳引機 5.1：軸距、主銷距、後輪距、輪半徑、最大轉角、轉向機減速比；前軸荷重（估計值）
 const CAR = { L: 2.4, B: 1.355, d: 38, turns: 3, rp: 0.009 }; CAR.i = CAR.turns * 180 / CAR.d;             // 汽車 4.3
 const SW = { r: 0.2, Tk: 270, eta: 0.5 };                                                                 // 方向盤半徑；靜止時轉動兩個前輪需要的扭矩、蝸桿效率（估計值）
 const s = { R: 5, mode: 'own', d2: 25, arm: 19, sw: 0, ir: 18, lk: 0, st5: 0, al: 'cas', cas: 5, kpi: 8, toe: 4, v: 1, type: 'four', st: 1, play: true };

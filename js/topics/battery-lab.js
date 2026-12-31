@@ -3,13 +3,13 @@
 //   左：6S1P 軟包電池組（外皮剪開一半）→ 一片軟包電芯攤開的疊層 → 三種外形（圓柱剖面、軟包、方形）→ 右：電極微觀（石墨｜隔離膜｜正極層狀氧化物）
 //   微觀區的鋰離子在兩極之間來回遷移，外部電路的電子同步流動；正、負極結構依電池種類切換。
 import * as THREE from 'three';
-import { droneKit } from './drone-kit.js?v=1490';
-import { batteryHand } from './battery-hand.js?v=1490';
+import { droneKit } from './drone-kit.js?v=1500';
+import { batteryHand } from './battery-hand.js?v=1500';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1490';
-import * as G from './part-geo.js?v=1490';
-import { pt as P } from './explain.js?v=1490';
-import { step3, guide, live, refs, list, legend, chart, dress } from './p2-step.js?v=1490';
+import { limitZoom } from './zoom-limit.js?v=1500';
+import * as G from './part-geo.js?v=1500';
+import { pt as P } from './explain.js?v=1500';
+import { step3, guide, live, refs, list, legend, chart, dress } from './p2-step.js?v=1500';
 
 const $ = id => document.getElementById(id);
 const canvas = $('bcanvas'), stage = canvas.parentElement, info = $('binfo');

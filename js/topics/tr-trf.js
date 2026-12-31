@@ -3,7 +3,7 @@
 // 3D 加件（第一次進來才建立）：土槽、配重塊與灌水剖示、輪距示意（半透明輪胎＋作物行）、尺寸標註；6.2 的斜坡模型在 tr-slope.js。常駐細節：後輪與前輪的氣嘴。
 // host：tractor-lab.js 提供（見 TY = createTyreLab(...)）
 import * as THREE from 'three';
-import { createSlope, tipAngle, upN } from './tr-slope.js?v=1490';
+import { createSlope, tipAngle, upN } from './tr-slope.js?v=1500';
 
 const TAU = Math.PI * 2, D2R = Math.PI / 180;
 // 實車輪胎（典型值）：12.4-28（舊稱 11-28）外徑約 1,245 mm、胎寬 315 mm；6.00-16 外徑約 735 mm、胎寬 170 mm（Firestone／Titan 農用胎規格表的典型值，各廠略不同）
@@ -49,7 +49,7 @@ export function createTyreLab(host) {
   const muOf = () => host.SOIL[LAB.soil].mu * (st.dir === 'rev' && LAB.soil !== 'hard' ? 0.9 : 1);   // 反裝：鬆軟地面約少一成（估計值）
 
   // ---------- HTML ----------
-  // 12/22 tri：6 前進檔後，田間作業檔是 1–4 檔（額定轉速約 2.9／4.4／6.6／10 km/h）；從 3.2 帶來 5、6、R 檔時改回 2 檔
+  // 12/22 tri：6 前進檔後，田間作業檔是 1–4 檔（額定轉速約 2.7／4.1／6.2／9.4 km/h）；從 3.2 帶來 5、6、R 檔時改回 2 檔
   const bodyHTML = () => { if (!['1', '2', '3', '4'].includes(String(LAB.gear))) LAB.gear = '2'; return bodyHTML0(); };
   const bodyHTML0 = () => `<h4 class="es-h">${st.k[st.step] + 1}. ${cur().t}</h4>${cur().body()}`;
   function html(step) {

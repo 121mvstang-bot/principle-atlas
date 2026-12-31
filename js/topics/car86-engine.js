@@ -3,10 +3,10 @@
 // 除了缸徑 81、行程 77、壓縮比 9.4、氣門夾角 50°，尺寸和外形都是推測。角度：ang.e = 0 是第 1 缸壓縮上死點，走 4π 一個循環；點火 1-3-4-2
 // 局部座標（1 單位 = 100 mm）：曲軸沿 z、−z 朝車頭、y 向上、+x 是車子右側。每個群組裡有一個子群組把它轉成整車座標（local 3）
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1490';
-import { loadSet } from './engine-cad.js?v=1490';
-import { sectionMat, lookMat } from './lab-look.js?v=1490';
-import { bindText } from './car86-eng-text.js?v=1490';
+import * as PG from './part-geo.js?v=1500';
+import { loadSet } from './engine-cad.js?v=1500';
+import { sectionMat, lookMat } from './lab-look.js?v=1500';
+import { bindText } from './car86-eng-text.js?v=1500';
 const { merge, at, turned, alongZ, alongY, slab, circle, tubeAlong } = PG, TAU = Math.PI * 2, D = Math.PI / 180, V = (x, y, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 export const ZC = [-2.10, -1.225, -0.35, 0.525], CY = 3.55, DK = 5.465, RC = 0.385, LR = 1.22, CH = 0.31, OFF = [0, 540, 180, 360], X0 = 0.9, ORDER = [0, 2, 3, 1];   // 汽缸中心、曲軸高、缸頭座面、曲柄半徑、連桿長（估計）、各缸壓縮上死點、整顆往後移、點火順序
 const TH = 25 * D, RB = 0.17, LIFT = 0.068, HALF = 134, CEX = 246, CIN = 474;   // 氣門半夾角、凸輪基圓、最大升程、開啟時間的一半（曲軸度）、排氣與進氣最大升程的位置：後四項是推測
@@ -51,7 +51,7 @@ export function createCar86Engine(kit) {
   const B = {}; for (const [b, n] of Object.entries(HOME)) B[b] = R(n);
   const crk = sub(R('eng.crank'), 0, CY, 0), fly = sub(crk), pul = sub(crk), gp = R('eng.pistons'), rods = ZC.map(z => sub(gp, 0, 0, z)), pis = ZC.map(z => sub(gp, 0, 5, z));
   const gi = R('fuel.intake'), tvs = sub(gi, -1.24, 6.011, 0), thp = sub(gi, -3.0, 6.185, -2.95), gn = R('eng.ign'), dist = sub(gn, LE.cam.x, LE.cam.y, 0), cap = sub(dist);
-  let ready = false; loadSet('../data/car86-engine-cad.js?v=1490').then(cad => {
+  let ready = false; loadSet('../data/car86-engine-cad.js?v=1500').then(cad => {
     const put = (g, b) => { for (const p of cad.spec(b)) { if (p.c === 'sec') { const m = new THREE.Mesh(p.g, secM); m.raycast = () => {}; m.userData.keep = true; g.add(m); } else g.add(M(p.g, p.c, { line: p.o.outline !== false, hull: p.o.hull })); } };
     for (const b in HOME) put(B[b], b); put(crk, 'acrk'); put(fly, 'afly'); put(pul, 'apul'); rods.forEach(g => put(g, 'arod')); pis.forEach(g => put(g, 'apis')); put(tvs, 'atvs'); put(thp, 'athp'); put(dist, 'adst'); put(cap, 'adcp');
     const N = (o, ...a) => kit.name(o, ...a); N(fly, '飛輪', 'Flywheel', '很重的鐵盤，靠慣性把一下一下的爆發磨平。離合器就壓在它上面。'); N(pul, '曲軸皮帶盤', 'Crank Pulley', '外側的皮帶帶動水泵和發電機。'); N(tvs, 'T-VIS 蝶閥', 'T-VIS Butterflies', '每一缸有兩條進氣道，低轉的時候關掉其中一條。'); N(thp, '節氣門', 'Throttle Plate', '踩油門就是在轉這一片，決定放多少空氣進去。'); N(B.aair, '空氣濾清器', 'Air Filter', '空氣從這裡進來，先濾掉灰塵。'); N(dist, '分電盤', 'Distributor', '把高壓電輪流分給四個火星塞。'); N(B.afr, '水泵、發電機與皮帶', 'Water Pump & Alternator', '由曲軸前端的皮帶帶動。'); N(B.abc, '正時皮帶蓋', 'Timing Belt Cover', '塑膠做的，擋灰塵和水。'); N(B.asmp, '油底殼', 'Oil Pan', '機油存在這裡，深的那一段在前軸後面。');

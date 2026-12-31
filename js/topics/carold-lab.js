@@ -1,17 +1,17 @@
 // 原理圖鑑｜舊車與新車（#carold，讀者看到的是汽車第 5 章）：同一個情況、同一個動作，舊的和新的做法一起反應
 // 每一步一個檔案（carold-1.js…），create({ lab, grab }) → { g, step, shot, enter, read, tick }。共用的車、光點、煙在 carold-kit.js；3、4 的車輛動力在 carold-drive.js
-import { createLab, firstVisit } from './lab-kit.js?v=1490';
-import { createGrab } from './grab.js?v=1490';
-import { contactShadow } from './mach-light.js?v=1490';
-import { CAR, chapter, createMenu, near } from './car-menu.js?v=1490';
-import { SYS } from './car86-names.js?v=1490';
-import { CHSYS } from './car86-text.js?v=1490';
-import s1 from './carold-1.js?v=1490';
-import s2 from './carold-2.js?v=1490';
-import s3 from './carold-3.js?v=1490';
-import s4 from './carold-4.js?v=1490';
-import s5 from './carold-5.js?v=1490';
-import s6 from './carold-6.js?v=1490';
+import { createLab, firstVisit } from './lab-kit.js?v=1500';
+import { createGrab } from './grab.js?v=1500';
+import { contactShadow } from './mach-light.js?v=1500';
+import { CAR, chapter, createMenu, near } from './car-menu.js?v=1500';
+import { SYS } from './car86-names.js?v=1500';
+import { CHSYS } from './car86-text.js?v=1500';
+import s1 from './carold-1.js?v=1500';
+import s2 from './carold-2.js?v=1500';
+import s3 from './carold-3.js?v=1500';
+import s4 from './carold-4.js?v=1500';
+import s5 from './carold-5.js?v=1500';
+import s6 from './carold-6.js?v=1500';
 firstVisit('carold', () => {
   const MAKE = [s1, s2, s3, s4, s5, s6], S = [], cur = () => S[lab.step], STEPS = MAKE.map(() => ({}));
   let key = '', done = [];   // 動手清單：做到就記住，換步或換情況才清掉

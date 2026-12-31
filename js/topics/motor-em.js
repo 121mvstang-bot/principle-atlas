@@ -34,7 +34,7 @@ export function currents(th, mode, I, beta = 0) {
   const a = I * Math.sqrt(3) / 2;
   return PHI.map(f => { const u = wrap(th - f - beta + 1e-7); return u >= Math.PI / 6 && u < 5 * Math.PI / 6 ? a : u >= 7 * Math.PI / 6 && u < 11 * Math.PI / 6 ? -a : 0; });
 }
-// 瞬時扭力（以 FOC、β=0 為 1）
+// 瞬時扭矩（以 FOC、β=0 為 1）
 export const torque = (th, mode, beta = 0) => { const e = emf(th), i = currents(th, mode, 1, beta); return (e[0] * i[0] + e[1] * i[1] + e[2] * i[2]) / 1.5; };
 // Clarke 轉換，回傳空間向量 [α, β]
 const clarke = v => [(2 / 3) * (v[0] - v[1] / 2 - v[2] / 2), (2 / 3) * (Math.sqrt(3) / 2) * (v[1] - v[2])];
@@ -173,7 +173,7 @@ export function drawPhasor(cv, st) {
 }
 
 // ---------- 波形 ----------
-// 上：反電動勢（虛線）與相電流（實線）；下：瞬時扭力（本模式實線、另一模式淡線）
+// 上：反電動勢（虛線）與相電流（實線）；下：瞬時扭矩（本模式實線、另一模式淡線）
 export function drawWaves(cv, st) {
   const c = prep(cv); if (!c) return; const { g, w, h, ink, muted, line } = c;
   const L = 30, Rm = 8, top = 6, mid = h * 0.58, bot = h - 16, thE = wrap((st.p || 7) * st.thM);
@@ -235,6 +235,6 @@ export function drawEffMap(cv, m) {
   for (let k = 0; k <= 4; k++) { const n = nMax * k / 4; g.fillText(Math.round(n / 1000) + 'k', X(n), h - B + 13); }
   g.fillText('轉速 n（rpm）', L + pw / 2, h - 3);
   g.textAlign = 'right'; for (let k = 0; k <= 4; k++) { const q = qMax * k / 4; g.fillText(Math.round(q * 1000), L - 4, Y(q) + 3); }
-  g.save(); g.translate(10, Tp + ph / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText('扭力 τ（mN·m）', 0, 0); g.restore();
+  g.save(); g.translate(10, Tp + ph / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText('扭矩 τ（mN·m）', 0, 0); g.restore();
 }
 export const EFF_BANDS = ['<50%', '50', '60', '70', '75', '80', '85', '≥90%'];

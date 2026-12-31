@@ -4,13 +4,13 @@
 // 1、2、4、5 步與汽車變速箱用 gear-geo.js 的漸開線齒輪；第 3 步與曳引機變速箱用 CAD 零件（tr-cad.js），齒數讀 tr-trb.js。
 // 轉動件都放在 axle()：群組已轉 90°，裡面的零件一律以本地 z 為軸（本地 z = 場景 x）。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1490';
-import { NOW, bo, pt as P, take, todo, tracker, why } from './explain.js?v=1490';
-import * as G from './part-geo.js?v=1490';
-import { contactShadow } from './mach-light.js?v=1490';
-import { TEETH, RANGE, MAIN, SEL, GEAR_I, SLV } from './tr-trb.js?v=1490';
-import { GEAR, FINAL as CAR_F } from './car86-names.js?v=1490';
-import { loadDrivetrain } from './tr-cad.js?v=1490';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1500';
+import { NOW, bo, pt as P, take, todo, tracker, why } from './explain.js?v=1500';
+import * as G from './part-geo.js?v=1500';
+import { contactShadow } from './mach-light.js?v=1500';
+import { R_REAR, TEETH, RANGE, MAIN, SEL, GEAR_I, SLV } from './tr-trb.js?v=1500';
+import { GEAR, FINAL as CAR_F } from './car86-names.js?v=1500';
+import { loadDrivetrain } from './tr-cad.js?v=1500';
 
 const TAU = Math.PI * 2, D = Math.PI / 180, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 const C = { in: '#f2a33a', out: '#5b8def', cnt: '#4dab8c', free: '#c9d1da', slv: '#e9c46a', rail: '#9a8fd0', dark: '#8b96a3', brass: '#d6a13b', force: '#e8590c', bad: '#e03131', tyre: '#3a3f47', cast: '#59616c', bed: '#aab4bf', st: '#c9d1da' };
@@ -19,7 +19,7 @@ const Z1 = [[18, 42], [25, 35], [32, 28]], M1 = 0.1;                            
 const SY = { rc: 0.031, al: 7 * D, mu: 0.10, J: 0.02, n0: 2000 };                                  // 同步器：與曳引機 3.2 相同（估計值）
 const CAR_I = Object.fromEntries(GEAR.map((g, i) => [i + 1, g]));                                  // AE86 的 T50 變速箱，同汽車 3.1
 const CARZ = { '1': [19, 69], '2': [29, 59], '3': [37, 51], '4': [44, 44], '5': [47, 41], R: [16, 50] }, MC = 3 / 44;   // 3D 用的齒數（示意）；數字顯示用公布的齒比
-const TR = { r: 0.66, fin: 24 }, CAR = { r: 0.289 };
+const TR = { r: R_REAR, fin: 24 }, CAR = { r: 0.289 };
 const s = { g1: 1, n1: 1500, way: 'dog', u: 0, nSh: 400, nIn: 900, p: 0, F: 300, ex: 0, lock: '1', view: '0', rail: [0, 0, 0], sel: 1, dir: 'R', zi: 22, mach: 'tr', rg: 'L', mg: '1', cg: '1', n6: 1500, play: true };
 
 const A = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
@@ -74,14 +74,14 @@ const STEPS = [
       ${res([['gb-ri', '倒檔齒輪比'], ['gb-way5', '輸出軸轉向']])}
       ${why('惰輪為什麼不影響齒輪比', `<p>主動輪轉過幾個齒，惰輪就轉過幾個齒，從動輪也轉過同樣的齒數。惰輪只傳遞轉動，齒輪比仍由主動輪和從動輪的齒數決定。倒檔通常在車子停止後才掛入，所以許多變速箱的倒檔沒有同步器。</p>`)}`,
     adv: { has: '進階：為什麼惰輪齒數會消掉', html: () => `<div class="fx"><span class="main">i = (z<sub>惰</sub> ÷ z<sub>1</sub>) × (z<sub>2</sub> ÷ z<sub>惰</sub>) = z<sub>2</sub> ÷ z<sub>1</sub></span></div><p class="small">主動輪 18 齒、從動輪 36 齒（示例值）。惰輪多一次嚙合，摩擦損失也多一次，而且它的齒兩面都受力。</p>` } },
-  { s: '檔位', t: '副變速與五速變速箱', src: [SRC.kv, SRC.ae, '曳引機齒數為推測（查無資料）；輪胎滾動半徑 0.66 m、0.289 m 為估計值；汽車變速箱的齒數與排列為示意', SRC.more],
+  { s: '檔位', t: '副變速與五速變速箱', src: [SRC.kv, SRC.ae, '曳引機齒數為推測（查無資料）；輪胎半徑 0.62 m、0.289 m 取外徑的一半，沒有算輪胎受壓的變形；汽車變速箱的齒數與排列為示意', SRC.more],
     html: () => `<div class="lab-seg cl-type"><div class="seg" id="gb-mc" role="group" aria-label="機種"><button type="button" data-v="tr">3 速 × 2 段</button><button type="button" data-v="car">五速</button></div></div><div id="gb-b6"></div>`,
     adv: { has: '進階：各檔齒輪比', html: () => `<p class="small">曳引機 3 速乘 2 段的排列是照年代推測的，它在車上的位置見${go('machinery', 7, '曳引機 3.2')}。汽車的數字取自 1983 年的 AE86，見${go('car', 3.1, '汽車 3.1')}；3D 的軸數與排列為示意，同步器以撥爪代替。</p><table class="steps tq-tab"><tr><th>曳引機</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr><tr><td>齒輪比（估計值）</td>${['1', '2', '3', '4', '5', '6'].map(g => `<td>${fmt(GEAR_I[g], 2)}</td>`).join('')}</tr></table><table class="steps tq-tab"><tr><th>汽車</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr><tr><td>齒輪比</td>${['1', '2', '3', '4', '5'].map(g => `<td>${fmt(CAR_I[g], 3)}</td>`).join('')}</tr></table><p class="small">之後還要經過差速器與最終減速：曳引機再除以 24（估計值），汽車除以 ${CAR_F}。汽車的 5 檔小於 1，輸出軸轉得比輸入軸快，也就是<b>超速檔</b>（overdrive）。</p>` } },
 ];
 const B6 = {
   tr: () => `${take('曳引機把兩段副變速和三段主變速串聯，5 對齒輪就有 6 個前進檔。')}
     <p>動力從${P('ti', '輸入軸', C.in)}經過${P('trg', '副變速的套筒', C.slv)}，下到${P('tc', '副軸', C.cnt)}（countershaft），再由主變速回到上方的${P('tm', '主軸', C.out)}。副變速（range gear）選高速段或低速段，主變速選 1、2、3 檔。</p>
-    ${todo([{ do: '副變速切到「高速段」', see: '副軸變快，車速從 2.0 升到 6.8 km/h。主變速沒有動。' }, { do: '主變速切到 3', see: '變成 6 檔，車速 15.6 km/h，是 1 檔的 8 倍。' }])}<p id="gb-say" class="ex-now" aria-live="polite"></p>
+    ${todo([{ do: '副變速切到「高速段」', see: '副軸變快，車速從 1.8 升到 6.4 km/h。主變速沒有動。' }, { do: '主變速切到 3', see: '變成 6 檔，車速 14.6 km/h，是 1 檔的 8 倍。' }])}<p id="gb-say" class="ex-now" aria-live="polite"></p>
     ${box(seg('gb-rg', '副變速', [['L', '低速段'], ['H', '高速段']]) + seg('gb-mg', '主變速', [['1', '1'], ['2', '2'], ['3', '3']]) + ctl('gb-n6', '引擎轉速', 750, 2200, 10))}${res([['gb-v', '車速（估計值）']])}
     ${cv('gb-cv6', '曳引機各檔車速與引擎轉速')}${key([['#e8590c', '現在的檔位'], ['#9aa5b1', '其他檔位']])}
     ${why('曳引機為什麼需要這麼大的範圍', `<p>犁田時要慢速、大扭矩，在路上要能跑得快，引擎轉速的範圍卻很窄。最快檔和最慢檔的齒輪比相差 8 倍，兩種工作才能都讓引擎在有力的轉速運轉。</p>`)}`,

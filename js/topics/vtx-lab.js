@@ -2,18 +2,19 @@
 // 3D 全部程序化建模（toon＋描邊），與其他原理頁同風格；場景不依比例，距離以平方根壓縮顯示。
 // 規格數字來源見頁尾；無官方數字者標「估計值」或「推測」。
 import * as THREE from 'three';
-import { droneKit } from './drone-kit.js?v=1490';
-import { realQuad, liteQuad, pilot as makePilot, turf, farSkip, lat as lathe, SPIN } from './drone-scene.js?v=1490';
+import { droneKit } from './drone-kit.js?v=1500';
+import { realQuad, liteQuad, pilot as makePilot, turf, farSkip, lat as lathe, SPIN } from './drone-scene.js?v=1500';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1490';
-import { droneGrab, proxy } from './drone-grab.js?v=1490';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1490';
+import { limitZoom } from './zoom-limit.js?v=1500';
+import { droneGrab, proxy } from './drone-grab.js?v=1500';
+import { pt as P } from './explain.js?v=1500';
+import { step3, guide, refs, list, legend, chart, dress } from './p2-step.js?v=1500';
 
 const $ = id => document.getElementById(id);
 // 本頁小畫面版面（只用在 #vtx）
 if (!document.getElementById('vx-style')) { const st = document.createElement('style'); st.id = 'vx-style';
   st.textContent = `.vx-pv { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; } .vx-pv.one { grid-template-columns: 1fr; max-width: 360px; }
-  .vx-pv figure { margin: 0; } .vx-pv canvas { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 4px; border: 1px solid var(--line); background: #111; }
+  .vx-pv figure { margin: 0; }   .vx-pv canvas.anim { height: auto; margin: 0; } .vx-pv canvas { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 4px; border: 1px solid var(--line); background: #111; }
   .vx-pv figcaption { font-size: .78rem; color: var(--muted); margin-top: 3px; text-align: center; }`; document.head.appendChild(st); }
 const canvas = $('vxcanvas'), stage = canvas.parentElement, info = $('vxinfo');
 const active = () => document.body.dataset.view === 'vtx';
@@ -147,33 +148,41 @@ const mcol = m => m >= 10 ? '#2f9e44' : m >= 0 ? '#f08c00' : '#e03131';
 // ---------- 步驟 ----------
 const REFS = refs(['DJI, “DJI Launches O3 Air Unit”（新聞稿）：1080p/100fps、延遲低至 30 ms、H.265 最高 50 Mbps。', 'O. Liang, “FPV System” 與 “What is HDZero Digital FPV System”（oscarliang.com）：各系統的延遲、畫質與收訊變差時的樣子。', 'Raceband 頻率表（R1–R8：5658–5917 MHz，間隔 37 MHz）：FPV 社群通用表。', 'C. A. Balanis, <i>Antenna Theory: Analysis and Design</i>, 4th ed., Wiley, 2016（偶極場型、極化失配）。']);
 const STEPS = [
-  { t: '類比與數位', html: () => step({
-    p: ['圖傳把相機的畫面即時送到飛手的眼鏡。<b>類比</b>直接把影像送出去，畫質像老電視，但是幾乎不拖延。<b>數位</b>先把畫面壓縮再送，看得清楚，壓縮和還原要多花一點時間。',
-      '把距離拉遠，比較兩個畫面。類比的雪花慢慢變多，模糊了還看得到路，飛手知道該回頭。數位一直很漂亮，訊號再弱一點就變成方塊，接著整個停住，來得很突然。'],
+  { t: '類比與數位', html: () => step3({
+    take: '飛得越遠，類比的畫面慢慢變差；數位先維持清楚，訊號一不夠就突然停住。',
+    p: `<b>圖傳</b>（video transmitter, VTX）把${P('cam', '相機', '#495057')}的畫面變成無線電，從${P('ant', '機上天線', '#e03131')}送到${P('gog', '眼鏡', '#1c7ed6')}。類比直接送出影像，數位先壓縮再送。${P('drone', '飛機', '#4d5763')}可以直接往外拉，虛線的顏色表示數位訊號還剩多少餘裕。`,
+    todo: [{ do: '距離拉到 1.5 km', see: '類比開始出現雪花，數位仍然清楚。' }, { do: '拉到 3 km', see: '類比蓋滿雜訊，數位降低畫質，出現方塊。' }, { do: '拉到 5.5 km', see: '數位的餘裕小於 0，畫面停在最後一格，類比只剩雜訊。' }],
     act: ctl('v-dist', '飛多遠', 0.1, 6, 0.05) + ctl('v-intf', '旁邊的干擾', 0, 25, 1),
-    out: '<div class="vx-pv"><figure><canvas id="pv-a" class="anim" aria-label="類比圖傳即時畫面"></canvas><figcaption>類比</figcaption></figure><figure><canvas id="pv-d" class="anim" aria-label="數位圖傳即時畫面"></canvas><figcaption>數位</figcaption></figure></div>',
-    calc: fx('P<sub>收</sub> = P<sub>發</sub> + G<sub>機上</sub> + G<sub>眼鏡</sub> − 遮擋 − 路上損耗', 'c-pr0') + res([['r-ma', '類比的餘裕'], ['r-md', '數位的餘裕'], ['r-pr', '收到的功率'], ['r-st', '數位狀態']]) + gloss([['餘裕', '收到的訊號比最低限度強多少（dB）。'], ['P<sub>發</sub>', '這裡取 316 mW。']]),
+    top: true, out: '<div class="vx-pv"><figure><canvas id="pv-a" class="anim" aria-label="類比圖傳即時畫面"></canvas><figcaption>類比，餘裕 <b id="r-ma"></b></figcaption></figure><figure><canvas id="pv-d" class="anim" aria-label="數位圖傳即時畫面"></canvas><figcaption>數位，餘裕 <b id="r-md"></b></figcaption></figure></div>',
+    why: ['數位為什麼會突然斷掉', '雜訊直接加在類比的影像上，訊號弱一點，畫面就髒一點，兩者一起變化。數位送的是 0 和 1，雜訊不大時可以完全修正，所以看不出影響。錯誤多到修不回來，整格畫面就解不開，螢幕只能停住。類比的雪花等於提早警告，飛手有時間回頭。'],
+    calc: fx('P<sub>收</sub> = P<sub>發</sub> + G<sub>機上</sub> + G<sub>眼鏡</sub> − 遮擋 − 路上損耗', 'c-pr0') + res([['r-pr', '收到的功率'], ['r-st', '數位狀態']]) + gloss([['餘裕', '收到的訊號比最低限度強多少（dB）。'], ['P<sub>發</sub>', '這裡取 316 mW。']]),
     notes: '<table class="steps"><tr><th></th><th>類比</th><th>數位</th></tr><tr><td>延遲</td><td>約 10–20 ms</td><td>約 10–45 ms，看系統</td></tr><tr><td>畫質</td><td>約 480 線</td><td>720p–1080p</td></tr><tr><td>訊號變弱</td><td>雪花漸增</td><td>方塊，然後停格</td></tr></table>' + list(['功率、頻率、天線怎麼影響距離，見<a class="lk" href="#comms" data-goto="comms:3">通訊與定位</a>。功率要加到四倍，距離才多一倍。', '5.8 GHz 的電波只有 5 公分長，容易被樹葉和牆擋住，通常比遙控器先斷。', '各國允許的功率不同，比賽常限 25 mW，免得干擾別人。', '靈敏度取類比 −90 dBm（估計值）、數位 −95 dBm（推測）。']), src: REFS }) },
-  { t: '頻道別擠在一起', html: () => step({
-    p: ['好幾個人一起飛，大家的圖傳都在 5.8 GHz 附近，只好分成一格一格的<b>頻道</b>，一人用一格。每個訊號其實有一點寬度，隔壁太近，邊緣就會滲進來，畫面冒出橫紋和鬼影。',
-      '換換看你的頻道，藍色那座山跟著移動，和灰色的山疊在一起時，下面的畫面就花掉。Raceband 每格隔 37 MHz，是比賽常用的排法。Band A 只隔 20 MHz，人多時很容易撞在一起。'],
+  { t: '頻道與干擾', html: () => step3({
+    take: '每個人的圖傳要用不同的頻率，而且要隔得夠開，否則訊號會互相滲透。',
+    p: `${P('drone', '你的飛機', '#1c7ed6')}和${P('others', '其他人的飛機', '#868e96')}都用 5.8 GHz 附近的頻率，分成一格一格的<b>頻道</b>（channel）。每個訊號都有寬度，頻譜圖上像一座山。藍色是你的，兩座山重疊的部分會變成畫面上的橫紋。`,
+    todo: [{ do: '換到第 6 頻道', see: '離最近的人 74 MHz，沒有重疊，畫面變乾淨。' }, { do: '頻道表換成「Band A」', see: '同樣是第 6 頻道，頻率卻不同，只差 4 MHz，畫面花掉。' }, { do: '換回 Raceband，人數加到 7', see: '第 6 頻道也有人用了，只剩第 5 頻道空著。' }],
     act: `<div class="ctl"><label>頻道表</label>${seg('v-band', [['R', 'Raceband'], ['A', 'Band A']], ms.band)}</div>` + `<div class="ctl"><label>你的頻道</label>${seg('v-ch', [1, 2, 3, 4, 5, 6, 7, 8].map(i => [i, String(i)]), ms.ch)}</div>` + ctl('v-npil', '一起飛的人', 0, 7, 1),
-    top: true, out: chart('cv-spec', 160, '5.8 GHz 頻譜') + legend([['#1c7ed6', '你'], ['#868e96', '其他人'], ['#e03131', '疊到的部分']]),
+    top: true, out: chart('cv-spec', 104, '5.8 GHz 頻譜') + '<div class="vx-pv" style="align-items:center"><figure><canvas id="pv-x" class="anim" aria-label="受相鄰頻道干擾的類比畫面"></canvas></figure>' + legend([['#1c7ed6', '你'], ['#868e96', '其他人'], ['#e03131', '重疊的部分']]) + '</div>',
+    why: ['頻道為什麼有固定的間隔', '一個圖傳訊號大約占 20 MHz 寬，兩個中心頻率靠得比這個近，接收機就分不開。Raceband 每格隔 37 MHz，八個人可以同時飛，所以比賽常用。Band A 只隔 20 MHz，相鄰的兩格會互相干擾。通電前要先問清楚別人用哪一格。'],
     calc: res([['r-f', '你的頻率'], ['r-near', '最近的人離多遠'], ['r-ix', '干擾程度'], ['r-ism', '免執照的範圍']]) + list(['干擾用 exp(−(Δf ÷ 22 MHz)²) 估計，22 MHz 是類比訊號寬度的推測值。']),
-    notes: '<div class="vx-pv one"><figure><canvas id="pv-x" class="anim" aria-label="受相鄰頻道干擾的類比畫面"></canvas><figcaption>你的類比畫面</figcaption></figure></div>' + list(['免執照的範圍是 5725–5850 MHz。R1、R2、R7、R8 落在外面，有些地方要業餘無線電執照才能用。', '起飛前先問大家用哪一格再通電，不然會害別人畫面全黑。']), src: REFS }) },
-  { t: '天線的形狀', html: () => step({
-    p: ['直直一根的天線，訊號往四周送得最遠，往頂端和底部幾乎沒有，形狀像甜甜圈。眼鏡上的平板天線像手電筒，只照前方。飛機一低頭，甜甜圈的洞對到你，畫面就變差。',
-      '天線擺的方向也要對。兩根直天線一根躺平，訊號就掉光。蘑菇頭裡的電波一邊前進一邊旋轉，叫<b>圓極化</b>，飛機怎麼滾都收得到，但是兩端要轉同一個方向，右旋配右旋。拉滾轉比較看看。'],
-    act: `<div class="ctl"><label>機上</label>${seg('v-ant', [['lin', '直天線'], ['rhcp', '右旋蘑菇頭']], ms.ant)}</div>` + `<div class="ctl"><label>眼鏡</label>${seg('v-gant', [['omni', '全向'], ['patch', '平板']], ms.gant)}</div>` + `<div class="ctl"><label>眼鏡極化</label>${seg('v-gpol', [['lin', '直'], ['rhcp', '右旋'], ['lhcp', '左旋']], ms.gpol)}</div>` + ctl('v-roll', '飛機滾轉', -90, 90, 1) + ctl('v-pitch', '飛機低頭', 0, 80, 1),
-    top: true, out: res([['r-tot', '比最好的時候少'], ['r-plf', '其中因為方向不合']]),
-    calc: fx('直天線：G(θ) = 2.15 + 20 log[cos(π/2 · cos θ) ÷ sin θ] dBi', 'c-dip') + fx('直對直：20 log |cos Δψ|；直對旋轉：−3 dB', 'c-plf') + res([['r-gt', '機上天線'], ['r-gr', '眼鏡天線']]) + gloss([['dBi', '和理想的全向天線比，強多少。'], ['θ', '看過去的方向和天線的夾角。'], ['Δψ', '兩根直天線相差的角度。']]),
+    notes: list(['免執照的範圍是 5725–5850 MHz。R1、R2、R7、R8 落在外面，有些地方要業餘無線電執照才能用。', '起飛前先問大家用哪一格再通電，不然會害別人畫面全黑。']), src: REFS }) },
+  { t: '天線的方向與極化', html: () => step3({
+    take: '天線有方向，電波的振動也有方向。飛機一傾斜，兩端對不上，訊號就會大幅減弱。',
+    p: `橘色網子是${P('dpat', '機上天線', '#f08c00')}往各方向送出的強度，頂端和底部是凹的。藍色網子是${P('gpat', '眼鏡天線', '#1c7ed6')}的範圍，平板天線只照前方。中間的線是電波，直天線上下振動；${P('ant', '蘑菇頭', '#e03131')}送出的電波邊走邊旋轉，叫<b>圓極化</b>（circular polarization）。`,
+    todo: [{ do: '飛機滾轉到 90°', see: '一直一橫，收到的訊號少 25 dB，距離只剩 5%。' }, { do: '機上和眼鏡都換成「右旋」', see: '同樣側著飛，只少 0.8 dB，幾乎沒有影響。' }, { do: '眼鏡極化換成「左旋」', see: '旋轉方向相反，又少了 17 dB。' }],
+    act: `<div class="ctl"><label>機上</label>${seg('v-ant', [['lin', '直天線'], ['rhcp', '右旋蘑菇頭']], ms.ant)}</div>` + `<div class="ctl"><label>眼鏡極化</label>${seg('v-gpol', [['lin', '直'], ['rhcp', '右旋'], ['lhcp', '左旋']], ms.gpol)}</div>` + ctl('v-roll', '飛機滾轉', -90, 90, 1) + ctl('v-pitch', '飛機低頭', 0, 80, 1),
+    top: true, out: res([['r-tot', '比最好的時候少'], ['r-plf', '其中因為振動方向']]),
+    why: ['旋轉的電波有什麼好處', '直天線只能接收和自己平行的振動，兩端垂直時幾乎收不到。旋轉的電波每個方向都輪流出現，飛機怎麼滾轉，收到的都差不多。另外，電波碰到牆壁反射以後，旋轉方向會倒過來，右旋的天線不容易接收，畫面因此少了很多鬼影。'],
+    calc: `<div class="ctl"><label>眼鏡天線</label>${seg('v-gant', [['omni', '全向'], ['patch', '平板']], ms.gant)}</div>` + fx('直天線：G(θ) = 2.15 + 20 log[cos(π/2 · cos θ) ÷ sin θ] dBi', 'c-dip') + fx('直對直：20 log |cos Δψ|；直對旋轉：−3 dB', 'c-plf') + res([['r-gt', '機上天線'], ['r-gr', '眼鏡天線']]) + gloss([['dBi', '和理想的全向天線比，強多少。'], ['θ', '看過去的方向和天線的夾角。'], ['Δψ', '兩根直天線相差的角度。']]),
     notes: list(['少 6 dB，能飛的距離大約剩一半。', '右旋配左旋理論上收不到，實際大約少 15–20 dB（估計值）。', '圓極化還有一個好處。電波碰到牆或地面反射後會改變旋轉方向，收的那端自然不理它，畫面比較乾淨。', '橘色網子是機上天線，藍色是眼鏡天線，箭頭是電波振動的方向。', '高速飛行時機身壓得很低，所以天線常裝成往後斜。']), src: REFS }) },
-  { t: '眼鏡慢了多久', html: () => step({
-    p: ['從鏡頭看到，到眼鏡亮起來，中間要經過五站：相機讀出、壓縮、無線傳送、還原、螢幕顯示。每站都花一點時間，加起來就是<b>延遲</b>。圖上每一段顏色就是一站。',
-      '這段時間飛機沒有停下來等你。灰色的影子是眼鏡裡看到的位置，真的飛機已經在前面。把速度拉高，再換成延遲比較長的系統，兩架離得更開，要鑽的門框可能早就過了。'],
-    act: seg('v-sys', [['analog', '類比'], ['hdz', 'HDZero'], ['o3', 'O3'], ['ws', 'Walksnail']], ms.sys) + ctl('v-fps', '每秒幾格', 30, 120, 1) + ctl('v-v', '飛行速度', 5, 40, 1),
-    top: true, out: chart('cv-lat', 190, '各系統的延遲') + `<div class="legend-row">${SEGS.map(([n, c]) => `<span style="--c:${c}">${n}</span>`).join('')}</div>`,
-    calc: fx('t = t<sub>相機</sub> + t<sub>壓縮</sub> + t<sub>無線</sub> + t<sub>還原</sub> + t<sub>顯示</sub>', 'c-lat') + fx('Δx = v × t', 'c-lag') + res([['r-lat', '延遲'], ['r-lag', '這段時間飛了'], ['r-fpsx', '一格的時間']]),
+  { t: '延遲', html: () => step3({
+    take: '眼鏡裡的畫面是過去的位置。延遲越長、飛得越快，實際的飛機就超前越多。',
+    p: `畫面從${P('cam', '相機', '#495057')}讀出，經過壓縮、${P('ant', '天線', '#e03131')}傳送、還原，最後在${P('gog', '眼鏡', '#1c7ed6')}顯示，每一站都要時間，總和就是<b>延遲</b>（latency）。灰色的${P('ghost', '影子', '#9aa5b1')}是你看到的位置，${P('drone', '真正的飛機', '#4d5763')}已經在前面。影子的距離放大 4 倍畫。`,
+    todo: [{ do: '飛行速度加到 40 m/s', see: '影子落後更多，實際超前 1.2 m。' }, { do: '系統換成 HDZero', see: '延遲從 30 降到 10.5 ms，只超前 0.42 m。' }, { do: '每秒畫面降到 30 格', see: '一格要等 33 ms，延遲又增加到 28 ms。' }],
+    act: seg('v-sys', [['analog', '類比'], ['hdz', 'HDZero'], ['o3', 'O3'], ['ws', 'Walksnail']], ms.sys) + ctl('v-v', '飛行速度', 5, 40, 1) + ctl('v-fps', '每秒幾格', 30, 120, 1),
+    top: true, out: res([['r-lat', '延遲'], ['r-lag', '期間飛行距離']]) + chart('cv-lat', 160, '各系統的延遲') + `<div class="legend-row">${SEGS.map(([n, c]) => `<span style="--c:${c}">${n}</span>`).join('')}</div>`,
+    why: ['時間花在哪裡', '壓縮要先收集一整塊畫面才能開始，解壓縮也一樣，所以高壓縮的系統等待比較久。相機和螢幕平均各要等半格，每秒格數越少，等待越長。類比不壓縮，延遲固定而且短。HDZero 邊讀邊送，不等整格到齊，所以數位畫面也能做到接近類比的延遲。'],
+    calc: fx('t = t<sub>相機</sub> + t<sub>壓縮</sub> + t<sub>無線</sub> + t<sub>還原</sub> + t<sub>顯示</sub>', 'c-lat') + fx('Δx = v × t', 'c-lag') + res([['r-fpsx', '一格的時間']]),
     notes: list(['每一段的數字是把總延遲拆開的估計值。總延遲參考：O3 官方最低 30 ms，Walksnail 約 20–45 ms，HDZero 和類比約 10–20 ms。', '類比固定每秒約 60 圖場，改每秒幾格不會影響它。', 'HDZero 邊讀邊送，不等整格畫面到齊，所以延遲短而且固定（推測，依廠商說明）。', '畫面裡的影子放大成 4 倍距離，比較看得出來。']), src: REFS }) },
 ];
 
@@ -211,9 +220,10 @@ function render() {
   segBind('v-band', ms, 'band', update, false); segBind('v-ch', ms, 'ch', update);
   segBind('v-ant', ms, 'ant', update, false); segBind('v-gant', ms, 'gant', update, false); segBind('v-gpol', ms, 'gpol', update, false);
   segBind('v-sys', ms, 'sys', update, false);
-  info.scrollTop = 0; update();
+  if (GD) GD.reset(); info.scrollTop = 0; update();
 }
-function go(k) { ms.step = Math.max(0, Math.min(STEPS.length - 1, k)); render(); goShot(); enterHands(); }
+const START = { dist: 0.8, intf: 0, ch: 4, band: 'R', npil: 3, ant: 'lin', gant: 'patch', gpol: 'lin', roll: 0, pitch: 20, yaw: 0, sys: 'o3', fps: 100, v: 25 }, OTH0 = OTHERS.slice();   // 每一步都從這裡開始
+function go(k) { ms.step = Math.max(0, Math.min(STEPS.length - 1, k)); Object.assign(ms, START); others.forEach((o, i) => { o.c = OTHERS[i] = OTH0[i]; }); enterHands(); render(); goShot(); }
 
 // ---------- 計算 ----------
 const P0 = { pt: 25, gt: 2, gr: 2 };
@@ -491,6 +501,7 @@ function tick(dt, now) {
   dPat.rotation.y = 0;
 }
 
+let GD = null;
 // ---------- 重設視角、切換、迴圈 ----------
 const tools = document.createElement('div'); tools.className = 'stage-tools mtools';
 const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'tool-btn'; rb.textContent = '重設視角';
@@ -503,10 +514,27 @@ info.addEventListener('click', e => { if (e.target.closest('#v-gr, #v-rx')) setT
 function takeLink() {
   if (!active() || !window.LINK) return;
   const p = window.LINK.take('vtx'); if (p) { ms.ctx = p; if (p.step != null) ms.step = Math.max(0, Math.min(STEPS.length - 1, p.step)); }
-  render(); goShot(true); enterHands();
+  go(ms.step); goShot(true);
 }
 addEventListener('hashchange', () => setTimeout(takeLink, 0));
-render(); goShot(true); takeLink();
+// ---------- 說明欄：零件、即時結果句、打勾 ----------
+const near = (a, b, e) => Math.abs(a - b) <= e, mute = m => { m.raycast = () => {}; return m; }, dPatP = mute(proxy(dPat.geometry, dPat)), gPatP = mute(proxy(gPat.geometry, gPat)); dPatP.material = dPatP.material.clone(); dPatP.material.color.set('#f08c00');   // 場型本身是半透明網子，另外放一份看不見的來發光
+const find = id => ({ drone: [RQ.root], cam: [RQ.cam], ant: [U.mush, U.dip], gog: [gog], others: others.filter(o => o.q.visible).map(o => o.q), dpat: [dPatP], gpat: [gPatP], ghost: [ghost] })[id];
+GD = guide({ info, step: () => ms.step, find,
+  say: [
+    () => { const a = pv.mA >= 8 ? '類比清楚' : pv.mA >= 1 ? '類比有雪花' : pv.mA >= -3 ? '類比蓋滿雜訊' : '類比只剩雜訊'; return `${fmt(ms.dist, 2)} km：${a}，數位${pv.mD >= 8 ? '<b>清楚</b>' : pv.mD >= 0 ? '<b>出現方塊</b>' : '<b>停格</b>'}。`; },
+    () => { const it = interf(); return `你在 ${fmt(it.f)} MHz，${it.best ? `最近的人差 <b>${fmt(it.best.df)} MHz</b>，${it.I > 0.5 ? '畫面嚴重受干擾' : it.I > 0.15 ? '看得到橫紋' : it.I > 0.02 ? '只有輕微影響' : '幾乎沒有干擾'}` : '附近沒有其他人'}。`; },
+    () => { const g = HD.gain; return `訊號少了 <b>${fmt(Math.abs(g), 1)} dB</b>，能飛的距離剩下 ${fmt(Math.pow(10, Math.min(0, g) / 20) * 100)}%。`; },
+    () => `${SYS[ms.sys].n} 延遲 ${fmt(lat.L, 1)} ms，你看到的是飛機 <b>${fmt(ms.v * lat.L / 1000, 2)} m</b> 以前的位置。`,
+  ],
+  done: [
+    () => [near(ms.dist, 1.5, 0.1), near(ms.dist, 3, 0.15), ms.dist >= 5.3],
+    () => { const f = ms.ch === 6; return [f && ms.band === 'R' && ms.npil <= 3, f && ms.band === 'A', f && ms.band === 'R' && ms.npil === 7]; },
+    () => { const r = Math.abs(ms.roll) >= 87; return [r && ms.ant === 'lin' && ms.gpol === 'lin', r && ms.ant === 'rhcp' && ms.gpol === 'rhcp', ms.ant === 'rhcp' && ms.gpol === 'lhcp']; },
+    () => [ms.v >= 39, ms.v >= 39 && ms.sys === 'hdz' && ms.fps > 90, ms.sys === 'hdz' && ms.fps <= 31],
+  ] });
+window.VTX_LAB = { ms, camera, renderer, find };   // 測試用
+go(0); goShot(true); takeLink();
 const clock = new THREE.Clock();
 let pvAcc = 0;
 renderer.setAnimationLoop(() => {
@@ -514,7 +542,7 @@ renderer.setAnimationLoop(() => {
   if (document.hidden || !active()) return;
   const dark = document.documentElement.dataset.mode === 'dark';
   renderer.setClearColor(dark ? 0x161b22 : 0xffffff, 1);
-  tick(dt, now);
+  tick(dt, now); GD.tick(dt);
   if (tween) { const k = Math.min(1, (now - tween.s) / 900), e = 1 - Math.pow(1 - k, 3);
     camera.position.lerpVectors(tween.p0, tween.p, e); controls.target.lerpVectors(tween.t0, tween.t, e); if (k >= 1) tween = null; }
   follow(dt); G3.tick(dt); controls.update(); renderer.render(scene, camera); drawLabels(LABELS[ms.step]());

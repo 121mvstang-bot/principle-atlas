@@ -5,7 +5,7 @@
 // 變速箱：教具 Fiat 311R 為 6 前進 2 倒檔（同系列 312R：6F + 2R、2–26 km/h，Koneviesti）。
 // 內部排列查無資料，本頁採同年代小型曳引機常見的「3 速主變速 × 高低速副變速」（推測）：
 //   輸入軸 ─(高速段 inH／低速段 inL，由副變速套筒選一)→ 副軸 ─(1、2、3 檔或倒檔)→ 主軸 → 小齒輪
-// 齒輪比為教學模型估計值（齒數推測）：6 檔總比 1、1 檔 7.93，額定 2,200 rpm 時車速約 2.9–22.8 km/h，幾何級數約 1.5 倍一檔。
+// 齒輪比為教學模型估計值（齒數推測）：6 檔總比 1、1 檔 7.93，額定 2,200 rpm 時車速約 2.7–21.4 km/h，幾何級數約 1.5 倍一檔。
 // 12/22 CAD：比值一律用齒數相除，齒輪轉幾圈都不會錯開齒；幾何見 tr-cad.js（載入失敗時留用本檔的程序幾何）。
 // 2/3 檔畫成同步器（含鎖環、錐面、滑塊），其餘為撥爪套筒（dog clutch）。教具年代推測沒有同步器，本頁用 2/3 檔說明原理。
 import * as THREE from 'three';
@@ -19,6 +19,7 @@ export const RANGE = { H: TEETH.cH / TEETH.inH, L: TEETH.cL / TEETH.inL };
 export const MAIN = { '1': TEETH.m1 / TEETH.c1, '2': TEETH.m2 / TEETH.c2, '3': TEETH.m3 / TEETH.c3, R: TEETH.mR / TEETH.cR };
 // 檔位 → [副變速, 主變速]
 export const SEL = { '1': ['L', '1'], '2': ['L', '2'], '3': ['L', '3'], '4': ['H', '1'], '5': ['H', '2'], '6': ['H', '3'], R: ['L', 'R'], R2: ['H', 'R'], N: ['L', null] };
+export const R_REAR = 0.62;   // 後輪半徑（m）：12.4-28 外徑約 1,245 mm 的一半。車速、推力、煞車力都用這一個；輪胎壓扁後的滾動半徑再小一點，沒有另外計算
 export const GEAR_I = { N: 0 };
 for (const [g, [r, m]] of Object.entries(SEL)) if (m) GEAR_I[g] = (m === 'R' ? -1 : 1) * RANGE[r] * MAIN[m];
 export const GEAR_KEYS = ['1', '2', '3', '4', '5', '6', 'R', 'R2'];

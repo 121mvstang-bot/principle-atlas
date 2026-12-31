@@ -1,7 +1,7 @@
 // 原理圖鑑｜汽車頁 6.1 五油三水（AE86）：自己拔油尺、開水箱蓋、開電瓶加水孔。各油壺水桶的位置與容量是推測
 import * as THREE from 'three';
-import { tank } from './cross-kit.js?v=1490';
-import { box, C, clamp, cube, ly, merge, pipe, TAU, V } from './cross-geo.js?v=1490';
+import { tank } from './cross-kit.js?v=1500';
+import { box, C, clamp, cube, ly, merge, pipe, TAU, V } from './cross-geo.js?v=1500';
 export const ITEMS = [   // k：1 自己看、2 保養廠看、0 這台沒有
   { g: 0, t: '機油', k: 1, at: [2.2, 7.4, 1.25], shot: { c: [2.0, 7.3, 1.3], w: 6.6, h: 5.2, dir: [-0.5, 0.55, 1] }, d: '黃色拉環就是油尺，插在引擎左側，尺尖伸進油底殼。' },
   { g: 0, t: '變速箱油', k: 2, at: [6.6, 4.6, 0.6], shot: { c: [7, 3.6, 0], w: 12, h: 6, dir: [-0.4, 0.4, 1] }, d: '手排變速箱用齒輪油，沒有油尺，要頂起車子從側面的螺絲孔看。' },

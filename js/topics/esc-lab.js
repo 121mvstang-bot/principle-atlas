@@ -3,16 +3,16 @@
 // 電流路徑粒子、三相橋電路卡、訊號線上的 DShot 位元、MOSFET 溫度。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import * as EM from './motor-em.js?v=1490';
-import * as PG from './part-geo.js?v=1490';
-import * as MG from './motor-geo.js?v=1490';
-import { droneKit, plastic, lamMat } from './drone-kit.js?v=1490';
-import { pcb, addPcb, PACK, PCB } from './pcb-geo.js?v=1490';
-import { BC, place, flat, ecap, solder, lead, xt60, jstHeader, jstPlug, silk, pour } from './board-kit.js?v=1490';
-import { escHand } from './esc-hand.js?v=1490';
-import { limitZoom } from './zoom-limit.js?v=1490';
-import { pt as P } from './explain.js?v=1490';
-import { step3, guide, refs, list, legend, chart, dress } from './p2-step.js?v=1490';
+import * as EM from './motor-em.js?v=1500';
+import * as PG from './part-geo.js?v=1500';
+import * as MG from './motor-geo.js?v=1500';
+import { droneKit, plastic, lamMat } from './drone-kit.js?v=1500';
+import { pcb, addPcb, PACK, PCB } from './pcb-geo.js?v=1500';
+import { BC, place, flat, ecap, solder, lead, xt60, jstHeader, jstPlug, silk, pour } from './board-kit.js?v=1500';
+import { escHand } from './esc-hand.js?v=1500';
+import { limitZoom } from './zoom-limit.js?v=1500';
+import { pt as P } from './explain.js?v=1500';
+import { step3, guide, refs, list, legend, chart, dress } from './p2-step.js?v=1500';
 
 const $ = id => document.getElementById(id);
 const canvas = $('ecanvas2'), stage = canvas.parentElement, info = $('einfo');
@@ -270,7 +270,7 @@ const STEPS = [
     act: btns([['e-plug', '拔掉／插回電池']]),
     out: res([['r-ih', '懸停電流（每顆）'], ['r-if', '滿油門電流（每顆）']]),
     why: ['為什麼不能把電池直接接到馬達', `無刷馬達的線圈固定不動，要靠外面切換電流，磁場才會轉。電池的電壓方向不變，直接接上去，磁場就停在同一個位置，外殼被吸住，線圈卻一直通過大電流，很快就燒毀。電變每秒切換幾千次，磁場才能一直走在磁鐵前面。磁場怎麼帶動外殼，見${`<a href="#motor" data-goto="motor:5">六步換相</a>`}。`],
-    calc: res([['r-v', '電池電壓', '標稱；懸停時的端電壓'], ['r-a', '額定電流', `可以一直用；峰值 ${PE.peak} A 只能撐 ${PE.peakS} 秒`]]) + list(['電流 = 馬達扭力 ÷ K<sub>t</sub> + 空載電流，扭力由無人機頁目前的槳與轉速算出。']),
+    calc: res([['r-v', '電池電壓', '標稱；懸停時的端電壓'], ['r-a', '額定電流', `可以一直用；峰值 ${PE.peak} A 只能撐 ${PE.peakS} 秒`]]) + list(['電流 = 馬達扭矩 ÷ K<sub>t</sub> + 空載電流，扭矩由無人機頁目前的槳與轉速算出。']),
     notes: list(['板子上有六顆功率開關、推動開關的驅動晶片、一顆小處理器，還有輸入端的電容。', '有些電變會把轉速、電壓、電流和溫度傳回飛控。無人機頁用的 BLHeli_S 原版韌體不會回傳。']) + PIC([['esc-single', '實物：單顆電變'], ['esc-4in1', '實物：四合一電變'], ['esc-4', '整條動力鏈']]), src: ESC_REFS }); } },
   { t: '六個電子開關', card: true, flow: true, html: () => { const o = ops(); return step3({
     take: '六顆開關分成三組，每組管一條馬達線。每次只開一顆上面的和另一組一顆下面的。',
@@ -293,12 +293,12 @@ const STEPS = [
   { t: '換相的時機', flow: true, html: () => { const o = ops(); return step3({
     take: '電變從空著的那條線判斷轉子的位置，再決定什麼時候換下一段。猜錯了，馬達就會停住。',
     p: `${P('motor', '磁鐵', EM.N_COL)}掃過${P('coil', '線圈', PH[0])}時，空著的那條${P('out', '馬達線', PH[1])}會<a href="#magnet" data-goto="magnet:3">感應出電壓</a>。電壓從正翻到負的瞬間，位置就確定了，電變再等 30° 換下一段。轉速高時要提早換，提早的角度叫<b>超前角</b>（timing advance）。`,
-    todo: [{ do: '超前角加到 15°', see: '圖上的電流提早切換，平均扭力從 95% 降到 92%。' }, { do: '加到 30°', see: '平均扭力只剩 83%，曲線的凹陷更深。' }, { do: '按住馬達外殼 2 秒', see: '轉子變慢，電變猜錯位置，馬達抖動後停住。' }],
+    todo: [{ do: '超前角加到 15°', see: '圖上的電流提早切換，平均扭矩從 95% 降到 92%。' }, { do: '加到 30°', see: '平均扭矩只剩 83%，曲線的凹陷更深。' }, { do: '按住馬達外殼 2 秒', see: '轉子變慢，電變猜錯位置，馬達抖動後停住。' }],
     act: ctl('e-beta', '超前角', 0, 30, 1) + btns([['e-hold', '按住馬達 3 秒']]),
-    out: res([['r-tq4', '平均扭力'], ['r-hzc', '懸停時每秒換相']]) + '<canvas id="cv-wv" class="em-wave" style="height:170px" aria-label="感應電壓、電流與扭力"></canvas>' + legend([['#9aa6b4', '感應電壓', 1], [PH[0], '電流'], ['#d9480f', '扭力']]),
-    why: ['既然會損失扭力，為什麼要超前', '線圈的電流需要時間上升。轉速越高，每一段的時間越短，等到轉子就定位才切換，電流還沒升上來就要換下一段，扭力反而更小。提早切換可以補回這段延遲。提早太多，轉子又突然變慢，電變會錯過電壓翻轉的時刻，這種情況叫去同步（desync）。'],
+    out: res([['r-tq4', '平均扭矩'], ['r-hzc', '懸停時每秒換相']]) + '<canvas id="cv-wv" class="em-wave" style="height:170px" aria-label="感應電壓、電流與扭矩"></canvas>' + legend([['#9aa6b4', '感應電壓', 1], [PH[0], '電流'], ['#d9480f', '扭矩']]),
+    why: ['既然會損失扭矩，為什麼要超前', '線圈的電流需要時間上升。轉速越高，每一段的時間越短，等到轉子就定位才切換，電流還沒升上來就要換下一段，扭矩反而更小。提早切換可以補回這段延遲。提早太多，轉子又突然變慢，電變會錯過電壓翻轉的時刻，這種情況叫去同步（desync）。'],
     calc: fx(`θ<sub>換相</sub> = θ<sub>翻轉</sub> + 30° − ${T('e-beta', 'δ', '調整超前角')}`, 'c-tm') + res([['r-dt', '每段時間'], ['r-adv', '提早的時間']]) + gloss([['θ', '電氣角。7 對磁極的馬達轉一圈，電氣角走 7 圈。'], ['δ', '超前角（°）。']]),
-    notes: list(['感應電壓叫反電動勢，翻轉的那一刻叫過零點（zero crossing）。', '跟丟轉子叫去同步（desync），在猛推油門時最容易發生。', '有些高階電變改用磁場導向控制（FOC），電流是平滑的弦波，扭力比較順。', '圖上的曲線沒有算電感造成的延遲（估計值）。']), src: ESC_REFS }); } },
+    notes: list(['感應電壓叫反電動勢，翻轉的那一刻叫過零點（zero crossing）。', '跟丟轉子叫去同步（desync），在猛推油門時最容易發生。', '有些高階電變改用磁場導向控制（FOC），電流是平滑的弦波，扭矩比較順。', '圖上的曲線沒有算電感造成的延遲（估計值）。']), src: ESC_REFS }); } },
   { t: '油門訊號', sig: true, html: () => { const o = ops(); return step3({
     take: '數位訊號把油門寫成數字，還附上檢查碼。傳錯的資料會被丟掉，馬達不會跟著亂轉。',
     p: `飛控用一條${P('sig', '訊號線', '#9aa6b4')}告訴${P('mcu', '處理器', '#d9480f')}油門多大。早期的 PWM 用脈波的長度表示，1 ms 是停，2 ms 是全開。<b>DShot</b> 改送 16 個 0 和 1，高電位維持久一點是 1，短一點是 0，最後 4 個是檢查碼（CRC）。`,
@@ -314,7 +314,7 @@ const STEPS = [
     todo: [{ do: '轉向改成「反轉」', see: '通電順序變成 A → C → B，馬達反過來轉。' }, { do: '對調 A、C 兩條馬達線', see: '順序又被倒一次，馬達回到正轉。' }],
     act: seg('e-dir', [[1, '正轉'], [-1, '反轉']], es.dir) + btns([['e-swap', '對調 A、C 兩條線']]),
     out: res([['r-seq', '電變送出的順序']]),
-    why: ['無人機為什麼需要兩種轉向', '馬達推動螺旋槳旋轉時，機身會受到方向相反的扭力。四顆都朝同一邊轉，機身就會一直打轉。所以兩顆正轉、兩顆反轉，互相抵銷。裝好以後發現轉錯方向，用電腦連上飛控改設定就可以，不必重新焊線。'],
+    why: ['無人機為什麼需要兩種轉向', '馬達推動螺旋槳旋轉時，機身會受到方向相反的扭矩。四顆都朝同一邊轉，機身就會一直打轉。所以兩顆正轉、兩顆反轉，互相抵銷。裝好以後發現轉錯方向，用電腦連上飛控改設定就可以，不必重新焊線。'],
     calc: fx('反轉：A→B→C 改成 A→C→B', 'c-dir'),
     notes: '<table class="steps"><tr><th>韌體</th><th>處理器</th><th>特點</th></tr><tr><td>BLHeli_S</td><td>8 位元</td><td>便宜的電變常見，不能回報轉速</td></tr><tr><td>Bluejay</td><td>8 位元</td><td>裝在 BLHeli_S 的板子上，多了雙向 DShot 和 48、96 kHz</td></tr><tr><td>BLHeli_32</td><td>32 位元</td><td>2024 年 6 月停止更新，舊的還能用</td></tr><tr><td>AM32</td><td>32 位元</td><td>開源，現在的主要替代</td></tr></table>' + list(['通常不用拆電變，電腦接飛控就能改設定、換韌體。', `無人機頁那台用的是 ${PE.fw}。`]), src: ESC_REFS }); } },
   { t: '單顆與四合一', stack: true, html: () => { const o = ops(); return step3({

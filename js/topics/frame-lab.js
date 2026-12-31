@@ -3,14 +3,15 @@
 // 場景 1 單位 = 0.1 m。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { group as quadModel, driveGeo, matOf } from '../drone/quad-model.js?v=1490';
-import { limitZoom } from './zoom-limit.js?v=1490';
-import * as PG from './part-geo.js?v=1490';
-import { droneKit, plastic } from './drone-kit.js?v=1490';
-import { pcb, addPcb } from './pcb-geo.js?v=1490';
-import { BC, flat } from './board-kit.js?v=1490';
-import { droneGrab, proxy } from './drone-grab.js?v=1490';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1490';
+import { group as quadModel, driveGeo, matOf } from '../drone/quad-model.js?v=1500';
+import { limitZoom } from './zoom-limit.js?v=1500';
+import * as PG from './part-geo.js?v=1500';
+import { droneKit, plastic } from './drone-kit.js?v=1500';
+import { pcb, addPcb } from './pcb-geo.js?v=1500';
+import { BC, flat } from './board-kit.js?v=1500';
+import { droneGrab, proxy } from './drone-grab.js?v=1500';
+import { pt as P } from './explain.js?v=1500';
+import { step3, guide, live, refs, list, legend, chart, dress } from './p2-step.js?v=1500';
 
 const $ = id => document.getElementById(id);
 const canvas = $('frcanvas'), stage = canvas.parentElement, info = $('frinfo');
@@ -53,7 +54,7 @@ function setLen(g, len) { const hl = g.userData.r * 6, L = Math.max(0.001, Math.
 const HD = { dead: new Set(), fall: 0, yaw: 0, F: 0, ry: 0, rv: 0, hold: false, amp: 0.05, bat: new THREE.Vector3(), bad: false, thr: false, y: 0, v: 0 };   // 用手操作的狀態
 // ---------- 整機模型 ----------
 const body = new THREE.Group(); scene.add(body);
-const MOTORS = []; let battery = null, batHome = null, wbModel = FRAME.wb;
+const MOTORS = []; let battery = null, batHome = null, MODEL = null, wbModel = FRAME.wb;
 let modelTried = false;
 // 第 1 步可以一層一層拿開：電池、槳、馬達往上，電路板從側面抽出來，剩下的就是機架
 const LAY = { bat: { g: [], y: 0, max: 1.9 }, prop: { g: [], y: 0, max: 1.5 }, motor: { g: [], y: 0, max: 1.0 }, elec: { g: [], y: 0, max: 2.3, side: true } };
@@ -65,7 +66,7 @@ function loadModel() {   // 整機模型由程式產生（js/drone/quad-model.js
 }
 function build(model) {
   model.updateMatrixWorld(true);
-  const c = new THREE.Box3().setFromObject(model).getCenter(new THREE.Vector3());
+  MODEL = model; const c = new THREE.Box3().setFromObject(model).getCenter(new THREE.Vector3());
   const holder = new THREE.Group(); holder.scale.setScalar(10); holder.position.copy(c).multiplyScalar(-10); body.add(holder); holder.add(model);
   const ms = [], mp = [], by = new Map(); model.traverse(o => { if (o.isMesh) ms.push(o); });
   ms.forEach(o => { const ud = sysOf(o); if (ud.part === 'motor' && !ud.wire) mp.push(new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()));
@@ -239,57 +240,75 @@ function armCalc() {
 // ---------- 步驟 ----------
 const REFS = refs(['J. M. Gere, B. J. Goodno, <i>Mechanics of Materials</i>, 9th ed., Cengage, 2018, Ch. 9（懸臂樑撓度）。', 'S. S. Rao, <i>Mechanical Vibrations</i>, 6th ed., Pearson, 2017（含端點質量的等效質量）。', 'PX4 User Guide, “Multicopter Airframe Reference”、“Vibration Isolation.”', 'M. Ashby, <i>Materials Selection in Mechanical Design</i>, 5th ed., Elsevier, 2017（比剛度）。']);
 const STEPS = [
-  { t: '一副骨架', html: () => step({
-    p: ['機架把馬達、電池、電路板固定在一起，重量只佔全機兩成左右，卻決定了很多事。馬達離多遠，槳就能裝多大。機臂夠不夠硬，決定振動會不會傳到飛控。',
-      '圖上的橘色虛線是<b>軸距</b>，從一顆馬達量到對角那顆，買機架時看的就是這個數字。上下兩片板子夾著機臂，中間用鋁柱撐開，電路板裝在夾層裡，摔機時不容易撞到。'],
-    notes: `<table class="steps"><tr><td>軸距</td><td id="t-wb"></td></tr><tr><td>機架重量</td><td>${FRAME.mass} g</td></tr><tr><td>材料</td><td>${FRAME.mat}</td></tr><tr><td>槳</td><td id="t-prop"></td></tr><tr><td>起飛重量</td><td id="t-m"></td></tr></table>` + list(['數字是無人機頁那台的。', 'T700 是一種常見的碳纖維等級，拉不容易斷。']), src: REFS }) },
-  { t: '馬達怎麼排', html: () => step({
-    p: ['切換看看各種排法。藍色的槳順時針轉，橘色的逆時針，隔壁兩顆一定反著轉，機身才不會跟著打轉。FPV 最常見的是 X，左右和前後一樣靈活。死貓把前臂張開，槳就不會拍進畫面。',
-      '四顆馬達壞一顆，飛機就沒辦法穩住，只能摔得輕一點。六顆以上還有機會飛回來，所以載貴重相機的機器常用六軸或八軸。上下疊兩顆可以縮小體積，但是下面那顆吹到的是亂流，比較耗電。'],
-    act: seg('f-type', [['x', 'X'], ['plus', '+'], ['h', 'H'], ['dc', '死貓'], ['hex', '六軸'], ['y6', 'Y6'], ['x8', 'X8']], fs.type),
+  { t: '機架的組成', html: () => step3({
+    take: '機架把馬達、電池和電路板固定在一起，只占全機重量的兩成，卻決定了槳的大小和振動。',
+    p: `${P('bat', '電池', '#e0a21c')}綁在上板，${P('prop', '螺旋槳', '#4a525d')}和${P('motor', '馬達', '#5b6573')}裝在四支機臂的末端，${P('elec', '電路板', '#2f7d62')}放在兩片板子中間，摔機時比較不容易撞壞。全部拿掉以後，剩下的就是${P('frame', '機架', '#343a40')}。橘色虛線是<b>軸距</b>（wheelbase），從一顆馬達量到對角的那一顆。`,
+    todo: [{ do: '抓住電池往上拿開', see: '露出上板。電池重 510 g，是全機最重的零件。' }, { do: '「拆開」拉到 100%', see: '只剩碳板、機臂和鋁柱，215 g，占全機的 18%。' }],
+    act: ctl('f-exp', '拆開', 0, 100, 1),
+    out: `<div class="res"><div><span>軸距</span><b id="t-wb"></b></div><div><span>機架重量</span><b>${FRAME.mass} g</b></div><div><span>起飛重量</span><b id="t-m"></b></div></div>`,
+    why: ['為什麼買機架先看軸距', '軸距決定馬達之間的距離，也就決定能裝多大的槳。槳的大小又決定需要的馬達、電池電壓和飛行時間，後面的零件都要跟著配合。機架選定以後，其他規格的範圍就差不多確定了。上下兩片板子用鋁柱撐開，像盒子一樣互相支撐，比單獨一片板子更不容易扭曲。'],
+    notes: `<table class="steps"><tr><td>材料</td><td>${FRAME.mat}</td></tr><tr><td>槳</td><td id="t-prop"></td></tr></table>` + list(['數字是無人機頁那台的。', 'T700 是一種常見的碳纖維等級，拉不容易斷。']), src: REFS }) },
+  { t: '馬達的排列', html: () => step3({
+    take: '四顆馬達壞一顆就無法控制；六顆以上還有機會平安降落。排列也決定靈活度和空間。',
+    p: `${P('cw', '藍色的槳', '#1c7ed6')}順時針轉，${P('ccw', '橘色的槳', '#f08c00')}逆時針轉，相鄰的兩顆方向相反，機身才不會跟著打轉。FPV 最常用 X 形，前後左右一樣靈活。死貓（deadcat）把前臂往外張開，槳不會拍進畫面。`,
+    todo: [{ do: '點一顆馬達，讓它停止', see: '四軸失去平衡，機身傾倒並且打轉。' }, { do: '排法換成「六軸」', see: '六顆馬達平均分擔重量。隔壁更近，所以軸距要加大。' }, { do: '再停一顆馬達', see: '剩下五顆重新分配，機身只傾斜一點，還能控制。' }],
+    act: seg('f-type', [['x', 'X'], ['plus', '+'], ['h', 'H'], ['dc', '死貓'], ['hex', '六軸'], ['y6', 'Y6'], ['x8', 'X8']], fs.type) + '<div class="ctl-row"><button type="button" class="tool-btn" id="f-kill">停一顆馬達／恢復</button></div>',
     out: res([['r-n', '馬達'], ['r-red', '壞一顆還能控制嗎']]),
+    why: ['四軸為什麼沒有備用的餘地', '飛機要同時控制四件事：總推力、前後傾斜、左右傾斜和機頭方向。四顆馬達剛好對應四件事，少一顆就缺一個控制，通常機頭方向會先失控，機身開始旋轉。六顆馬達多了兩個，可以重新分配推力。Y6 和 X8 把兩顆馬達上下重疊，體積小，但是下面那顆吹到亂流，比較耗電。'],
     calc: res([['r-ovl', '槳會不會打到']]),
     notes: '<table class="steps"><tr><th>排法</th><th>特點</th></tr><tr><td>X</td><td>左右、前後對稱，最常見</td></tr><tr><td>+</td><td>早期常用，前方那顆槳會擋鏡頭</td></tr><tr><td>H</td><td>機身長，好裝東西</td></tr><tr><td>死貓</td><td>前臂外張，槳不入鏡</td></tr><tr><td>六軸</td><td>載得重，比較耗電</td></tr><tr><td>Y6、X8</td><td>上下兩顆對轉；下面那顆少約 15–25% 效率（估計值）</td></tr></table>' + list(['換排法時，<a class="lk" href="#control" data-goto="control:6">飛控分配油門</a>的方式也要跟著改。', '六軸要能飛回來，飛控也得支援。']), src: REFS }) },
-  { t: '槳能裝多大', html: () => step({
-    p: ['大槳比較省電，誰都想裝大一點，可是隔壁兩支槳不能打到。軸距固定時，能裝多大就定了。馬達多的機器，隔壁靠得更近，同樣大小的機架只能用小一點的槳。',
-      '拉大槳徑，圓盤碰在一起會變紅。實際上要再留 5 到 10 公釐，因為槳用力時會彎、機臂也會抖。槳太大還有一個麻煩，馬達要加速它比較慢，機身反應跟著變鈍。'],
-    act: ctl('f-wb', '軸距', 150, 900, 1) + ctl('f-pin', '槳徑', 3, 20, 0.5),
-    out: res([['r-dmax', '最大裝到'], ['r-gap', '槳尖還離多遠']]),
-    calc: fx(`D<sub>最大</sub> = ${T('f-wb', 'W')} · sin(180° ÷ n)`, 'c-dmax') + fx('槳盤佔的比例 = n · π (D/2)² ÷ π (W/2 + D/2)²', 'c-area') + res([['r-disk', '槳盤總面積'], ['r-load', '每平方公尺扛多重']]) + gloss([['W', '軸距（mm）。'], ['n', '一圈有幾個馬達位置，上下疊的算一個。']]),
+  { t: '軸距與槳徑', html: () => step3({
+    take: '相鄰的兩支槳不能碰在一起，所以軸距決定了槳的最大直徑。',
+    p: `四個圓盤是${P('blades', '螺旋槳', '#4a525d')}掃過的範圍。${P('hubs', '馬達', '#5b6573')}的距離由機臂長度決定，直接抓住馬達往外拉，軸距就會變大；抓住槳往外拉，可以改變槳徑。圓盤互相重疊時會變成紅色。`,
+    todo: [{ do: '槳徑加到 11 吋', see: '圓盤變紅，兩支槳重疊 20 mm，會互相打到。' }, { do: '軸距加到 500 mm', see: '馬達分得更開，槳尖之間空出 74 mm。' }, { do: '槳徑再加到 13 吋', see: '還有 23 mm，槳盤面積是 8 吋的 2.6 倍。' }],
+    act: ctl('f-pin', '槳徑', 3, 20, 0.5) + ctl('f-wb', '軸距', 150, 900, 1),
+    out: res([['r-dmax', '最大可裝'], ['r-gap', '槳尖間隔'], ['r-disk', '槳盤總面積']]),
+    why: ['為什麼不直接裝最大的槳', `大槳推動的空氣多，懸停比較<a class="lk" href="#prop" data-goto="prop:0">省電</a>。但是槳用力時會彎曲，機臂也會振動，間隔至少要留 5–10 mm。槳越大，轉動起來越難加速和減速，機身的反應就變慢。長時間飛行的機器選大槳，競速機寧可用小槳換取反應速度。`],
+    calc: fx(`D<sub>最大</sub> = ${T('f-wb', 'W')} · sin(180° ÷ n)`, 'c-dmax') + fx('槳盤佔的比例 = n · π (D/2)² ÷ π (W/2 + D/2)²', 'c-area') + res([['r-load', '每平方公尺扛多重']]) + gloss([['W', '軸距（mm）。'], ['n', '一圈有幾個馬達位置，上下疊的算一個。']]),
     notes: list(['大槳為什麼省電，見<a class="lk" href="#prop" data-goto="prop:0">螺旋槳</a>。']), src: REFS }) },
-  { t: '用什麼材料', html: () => step({
-    p: ['拿一把塑膠尺和一把鋼尺，一端壓在桌邊，另一端掛東西，塑膠尺彎得多。機臂也是這樣，馬達往上拉，它就會彎。碳纖維又輕又硬，所以現在的機架幾乎都用它。',
-      '換成 PLA 看看，同樣的尺寸，彎得比碳纖維多十幾倍。3D 列印的塑膠適合做腳架、天線座這些小零件，拿來做機臂就太軟。鋁也很硬，重量卻多了快一倍，而且撞彎了回不來。'],
-    act: seg('f-mat', [['cf', '碳纖維'], ['al', '鋁'], ['g10', 'G10'], ['pla', 'PLA'], ['pa', '尼龍']], fs.mat),
-    out: res([['r-dM', '滿油門時彎了'], ['r-ma', '一支機臂重']]),
+  { t: '機臂的材料', html: () => step3({
+    take: '機臂要輕又要硬。碳纖維和鋁差不多硬，重量卻只有一半多，所以成為主流。',
+    p: `${P('jaw', '左邊的夾座', '#7f8a97')}固定${P('beam', '機臂', '#343a40')}的根部，末端的${P('tip', '馬達', '#5b6573')}往上拉，機臂就會彎曲。彎曲的程度由材料的硬度決定，叫<b>楊氏模數</b>（Young's modulus）。畫面上的彎曲放大過，實際數值看下方。`,
+    todo: [{ do: '材料換成 PLA', see: '末端彎曲從 2.4 增加到 40.6 mm，大約 17 倍。' }, { do: '材料換成「鋁」', see: '只彎 2.1 mm，但是一支機臂從 17 g 變成 30 g。' }, { do: '扳動末端的馬達再放手', see: '機臂來回彈幾下才停，這就是下一步要講的振動。' }],
+    act: seg('f-mat', [['cf', '碳纖維'], ['al', '鋁'], ['g10', 'G10'], ['pla', 'PLA'], ['pa', '尼龍']], fs.mat) + '<div class="ctl-row"><button type="button" class="tool-btn" id="f-pluck">彈一下機臂</button></div>',
+    out: res([['r-dM', '滿油門時彎曲'], ['r-ma', '一支機臂重']]),
+    why: ['機臂太軟會怎樣', '機臂彎曲時，馬達跟著傾斜，推力的方向就不準。飛控修正姿勢時，力先花在把機臂扳彎，機身慢一步才動，控制因此變得遲鈍。3D 列印的塑膠適合做天線座和腳架，不適合做機臂。鋁夠硬，但是比較重，而且撞彎之後不會恢復。'],
     calc: fx('δ = F L³ ÷ (3 E I)，I = w t³ ÷ 12', 'c-def') + fx('一樣硬時，重量 ∝ ρ ÷ E<sup>1/3</sup>', 'c-eq') + res([['r-dH', '懸停時彎了'], ['r-sig', '根部的應力']]) + gloss([['E', '楊氏模數（GPa），材料本身有多硬。'], ['ρ', '密度（kg/m³）。'], ['I', '截面的形狀效果。厚度變兩倍，硬度變八倍。'], ['δ', '機臂末端彎了多少。']]) + '<table class="steps" id="matt"></table>',
     notes: list(['3D 圖的彎曲放大過。', '碳纖維板的硬度跟編織方向有關，大約 40–70 GPa，這裡取 60（估計值）。', 'G10 是玻璃纖維板，不導電，早期機架常用。碳纖維會導電，裸露的焊點碰到它會短路。']), src: REFS }) },
-  { t: '機臂會抖', html: () => step({
-    p: ['把尺壓在桌邊彈一下，它會用固定的頻率抖動，伸出去長一點，抖得就慢。機臂末端掛著馬達，也有自己的頻率。如果馬達轉動的頻率剛好對上，會像推鞦韆一樣，抖得特別大。',
-      '圖上的尖峰是機臂的頻率，兩條橘線是懸停和滿油門時的馬達。把機臂縮短、加厚，尖峰往右跑，靠近橘線就會抖得厲害。太長太軟也不好，尖峰掉得太低，飛控修正姿勢時機臂會跟著甩。'],
-    act: ctl('f-L', '長度', 80, 300, 1) + ctl('f-w', '寬度', 6, 30, 0.5) + ctl('f-t', '厚度', 2, 10, 0.5),
-    top: true, out: chart('cv-res', 170, '機臂與馬達的頻率') + legend([['#7048e8', '機臂'], ['#f08c00', '馬達（懸停到滿油門）'], ['#e03131', '槳葉通過']]),
-    calc: fx(`f = (1 ÷ 2π) √(k ÷ (M + 0.24 m))，k = 3EI ÷ ${T('f-L', 'L')}³`, 'c-f1') + res([['r-f1', '機臂的頻率'], ['r-fm', '懸停馬達頻率'], ['r-ratio', '機臂 ÷ 懸停馬達'], ['r-k', '末端硬度']]) + gloss([['k', '末端推 1 公尺要多少力（N/m）。'], ['M', `末端的馬達和槳，約 ${TIP * 1000} g（估計值）。`], ['m', '機臂自己的重量，折合 0.24 倍掛在末端。']]),
+  { t: '機臂的共振', html: () => step3({
+    take: '機臂有自己的振動頻率。馬達的轉動頻率剛好和它一樣時，振動會放大很多倍。',
+    p: `${P('beam', '機臂', '#343a40')}的末端裝著${P('tip', '馬達', '#5b6573')}，彈一下就會以固定的頻率振動，這個頻率由長度、厚度和材料決定。圖上紫色尖峰是機臂的頻率，兩條橘線是馬達在懸停和滿油門時的頻率。兩者重合時會產生<b>共振</b>（resonance）。`,
+    todo: [{ do: '厚度加到 9 mm', see: '機臂的頻率升到 117 Hz，對上懸停的馬達，振動變大。' }, { do: '厚度回到 5 mm', see: '頻率降到 50 Hz，離馬達 119 Hz 很遠，振動變小。' }, { do: '長度加到 300 mm', see: '頻率只剩 19 Hz，機臂太軟，修正姿勢時會跟著甩。' }],
+    act: ctl('f-t', '厚度', 2, 10, 0.5) + ctl('f-L', '長度', 80, 300, 1),
+    top: true, out: res([['r-f1', '機臂的頻率'], ['r-fm', '懸停馬達的頻率']]) + chart('cv-res', 140, '機臂與馬達的頻率') + legend([['#7048e8', '機臂'], ['#f08c00', '馬達（懸停、滿油門）', 1], ['#e03131', '槳葉通過', 1]]),
+    why: ['小小的振動為什麼會越來越大', '馬達每轉一圈就推機臂一下。頻率相同時，每次都推在機臂正要往同方向移動的時候，能量一次一次累積，振幅就越來越大。頻率錯開，有時幫忙、有時抵抗，振幅就大不起來。振動傳到飛控，感測器會誤判姿勢，嚴重時馬達會過熱。'],
+    calc: ctl('f-w', '寬度', 6, 30, 0.5) + fx(`f = (1 ÷ 2π) √(k ÷ (M + 0.24 m))，k = 3EI ÷ ${T('f-L', 'L')}³`, 'c-f1') + res([['r-ratio', '機臂 ÷ 懸停馬達'], ['r-k', '末端硬度']]) + gloss([['k', '末端推 1 公尺要多少力（N/m）。'], ['M', `末端的馬達和槳，約 ${TIP * 1000} g（估計值）。`], ['m', '機臂自己的重量，折合 0.24 倍掛在末端。']]),
     notes: list(['推鞦韆推得準時會盪得很高，物理上叫共振。', '這裡只算上下彎的抖動。真的機架還會扭，螺絲鬆了頻率也會變（估計值）。', '剩下的振動由飛控濾掉，見<a class="lk" href="#sensor" data-goto="sensor:7">感測器</a>。']), src: REFS }) },
-  { t: '重心', html: () => step({
-    p: ['電池是整台最重的東西，放偏了，重心就跟著偏。往前移，前面兩顆馬達得多出力才抬得平，後面兩顆輕鬆。懸停時看不出來，猛推油門時，前面那兩顆會先到頂。',
-      '拉動電池，看四支綠色箭頭變長變短，黑黃小球是重心。裝電池前用手指托住機身兩側，前後會平衡就對了。上下偏一點倒沒關係，機身不會因為重心低就自己擺正，平衡全靠飛控。'],
+  { t: '重心的位置', html: () => step3({
+    take: '電池往哪邊移，那一邊的馬達就要多出力。重心在四顆馬達正中央，負擔才會平均。',
+    p: `${P('bat', '電池', '#e0a21c')}最重，它的位置決定<b>重心</b>（center of gravity），也就是${P('cg', '黑黃相間的小球', '#e0a21c')}。綠色箭頭是推力，${P('front', '前面兩支', '#2f9e44')}和${P('rear', '後面兩支', '#2f9e44')}要剛好撐住重量，又不能讓機身轉動。機頭在左邊。`,
+    todo: [{ do: '電池往前移 60 mm', see: '重心往前 26 mm，前面每顆 3.51 N，後面只要 2.35 N。' }, { do: '改成往後移 60 mm', see: '前後對調，後面的馬達比較吃力。' }, { do: '移回 0 mm', see: '四支箭頭一樣長，每顆都是 2.93 N。' }],
     act: ctl('f-shift', '電池往前移', -60, 60, 1),
     out: res([['r-tf', '前面每顆'], ['r-tr', '後面每顆']]),
+    why: ['懸停沒問題，為什麼還要調重心', '懸停只用三成油門，偏一點還撐得住。猛推油門時，比較吃力的兩顆馬達先到達上限，再也無法增加，另外兩顆還有餘力，機身就會往一邊翻。裝好電池以後，用手指托住機身兩側的中間，前後能保持水平就可以。重心高低影響比較小，不會讓機身自己擺正。'],
     calc: fx(`x = m<sub>電池</sub> · ${T('f-shift', 's')} ÷ m`, 'c-cg') + fx('T<sub>前</sub> = W (a + x) ÷ 4a，T<sub>後</sub> = W (a − x) ÷ 4a', 'c-tf') + res([['r-xcg', '重心移了'], ['r-head', '前面馬達的油門']]) + gloss([['a', '馬達到中心的前後距離。'], ['W', '全機重量（N）。']]),
     src: REFS }) },
-  { t: '風被機臂擋住', html: () => step({
-    p: ['槳往下吹的風，有一部分打在正下方的機臂上，把機臂往下推，剛好抵掉一點推力。藍色是往下吹的風，紅色是被擋住的部分。機臂寬，紅色就寬，推力箭頭跟著變短。',
-      '所以槳下面的機臂能窄就窄，寧可做厚一點，一樣夠硬，擋到的風比較少。也有人把馬達倒過來裝在機臂下面，風就不會打到機臂，換成進氣那側被擋一點，損失比較小。'],
-    act: ctl('f-aw', '槳下面的機臂多寬', 6, 40, 1),
-    out: res([['r-loss', '推力少了（估計值）'], ['r-pw', '懸停多耗電']]),
+  { t: '機臂擋住氣流', html: () => step3({
+    take: '槳往下吹的風有一部分打在機臂上，會抵消一些推力。機臂越窄，損失越小。',
+    p: `${P('wash', '藍色氣柱', '#4dabf7')}是槳往下吹的風，${P('strip', '紅色長條', '#e03131')}是被${P('frame', '機臂', '#343a40')}擋住的面積。風推著機臂往下，剛好和槳的推力相反。${P('arrows', '綠色箭頭', '#2f9e44')}是扣掉這部分以後剩下的推力。紅色長條可以直接往旁邊拉寬。`,
+    todo: [{ do: '機臂寬度加倍到 28 mm', see: '推力損失從 3.7% 增加到 7.5%，懸停多耗 12.4% 的電。' }, { do: '縮小到 8 mm', see: '損失降到 2.1%，懸停只多耗 3.3%。' }],
+    act: ctl('f-aw', '槳下面的機臂寬度', 6, 40, 1),
+    out: res([['r-loss', '推力損失（估計值）'], ['r-pw', '懸停多耗電']]),
+    why: ['機臂窄了，硬度怎麼補回來', '機臂的硬度和寬度成正比，和厚度的三次方成正比。寬度減半，硬度剩一半；厚度只要增加 26%，就能補回來。所以槳下面的機臂寧可窄而厚。也有人把馬達倒裝在機臂下面，讓風直接往下吹，改由進氣的一側被擋住，損失比較小。'],
     calc: fx('擋住的比例 = w · (R − r) ÷ (π R²)', 'c-blk') + fx('推力損失 ≈ 擋住的比例 × 1.0（估計值）', 'c-loss') + res([['r-blk', '擋住的比例']]) + gloss([['w', '機臂寬度（mm）。'], ['R', '槳的半徑（mm）。'], ['r', '槳中心不太出力的部分，取 15 mm。']]),
     notes: list(['這是只看面積的簡化算法。下面的風更快，機臂還有形狀的阻力，實際損失可能更大（推測，需實測）。']), src: REFS }) },
-  { t: '推力夠不夠', html: () => step({
-    p: ['四顆馬達一起出全力，能舉起幾台自己，這個倍數叫<b>推重比</b>。剛好一倍只能勉強離地，風一吹就沒有餘力修正。平穩拍攝至少要兩倍，玩花式和競速的常在八倍以上。',
-      '把機架加重，倍數往下掉，飛行時間也變短，因為一路上都得多花力氣撐著。反過來往左拉，照這台的數字，省下 100 克大約可以多飛一成多，所以飛手對重量斤斤計較。'],
-    act: ctl('f-dm', '機架加重', -100, 300, 5),
-    out: res([['r-twr', '推重比'], ['r-ft', '飛行時間']]),
+  { t: '推重比', html: () => step3({
+    take: '推重比是最大推力除以重量。數字越大，加速和修正姿勢的餘力越多。',
+    p: `四顆${P('motor', '馬達', '#5b6573')}一起出全力，能舉起幾倍的自己，就是<b>推重比</b>（thrust-to-weight ratio）。抓住機身往下拉，可以在底下加掛鐵片，增加重量。${P('arrows', '綠色箭頭', '#2f9e44')}是每顆馬達懸停需要的推力。`,
+    todo: [{ do: '加重 300 g', see: '推重比從 4.47 降到 3.57，飛行時間少 28.5%。' }, { do: '改成減輕 100 g', see: '推重比升到 4.88，飛行時間多 14%。' }, { do: '按住馬達，給全油門', see: '推力箭頭拉長，機身往上衝。' }],
+    act: ctl('f-dm', '機架加重', -100, 300, 5) + '<div class="ctl-row"><button type="button" class="tool-btn" id="f-thr">全油門 2 秒</button></div>',
+    out: res([['r-twr', '推重比'], ['r-ft', '飛行時間變化']]),
+    why: ['推重比要多少才夠', '推重比是 1，剛好只能離地，風一吹就沒有多餘的推力可以修正。平穩拍攝至少要 2，花式和競速常在 8 以上。重量增加時，懸停需要的功率增加得更快，大約是重量的 1.5 次方，所以多帶 25% 的重量，飛行時間會減少將近三成。'],
     calc: fx('推重比 = n · T ÷ (m g)', 'c-twr') + fx('懸停功率 ∝ m<sup>1.5</sup>', 'c-ph') + res([['r-mt', '全機重量'], ['r-uh', '懸停油門'], ['r-twrp', '瞬間全開的推重比'], ['r-twri', '電池不掉壓時']]) + gloss([['T', '一顆馬達的推力。電池電流限制在 99 A 以內，也算進內阻造成的壓降（估計值）。'], ['n', '馬達數量。']]),
     notes: list(['瞬間全開時電池電流會超過標示，只能撐一下，所以設計時看限制在 99 A 的那個值。', '飛行時間只算懸停耗電的變化。']), src: REFS }) },
 ];
@@ -335,10 +354,15 @@ function render() {
   info.innerHTML = `<div class="step-body"><h3>${STEPS[k].t}</h3>${STEPS[k].html()}</div>`;
   dress(info, { update, id: 'frame', here: '機架', steps: STEPS.map(s => s.t), k, go, prev: ['vtx', '圖傳', { step: 3 }], next: ['camera', '相機與雲台'] });
   bind([['f-wb', 'wb'], ['f-pin', 'pin'], ['f-L', 'L'], ['f-w', 'w'], ['f-t', 't'], ['f-shift', 'shift'], ['f-aw', 'aw'], ['f-dm', 'dm']], fs, update);
-  segBind('f-type', fs, 'type', () => { update(); }, false); segBind('f-mat', fs, 'mat', () => { update(); }, false);
-  bindTerms(); info.scrollTop = 0; update();
+  segBind('f-type', fs, 'type', () => { fs.wb = START.wb; update(); while (demo.userData.overlap && fs.wb < 700) { fs.wb += 20; update(); } }, false);   // 排得比較擠的，軸距自動放大到槳不會碰在一起
+  segBind('f-mat', fs, 'mat', () => { update(); }, false);
+  const eL = q('f-L'); if (eL) eL.addEventListener('input', followArm);
+  const on = (id, f) => { const e = q(id); if (e) e.addEventListener('click', f); }, ex = q('f-exp'); if (ex) { ex.value = 0; ex.addEventListener('input', () => { for (const l of Object.values(LAY)) l.y = l.max * ex.value / 100; }); }
+  on('f-kill', () => { const d = [...HD.dead]; if (d.length) d.forEach(kill); else kill(0); }); on('f-pluck', () => { HD.rv = -4; HD.plk = true; }); on('f-thr', () => { HD.thr = true; clearTimeout(HD.tm); HD.tm = setTimeout(() => { HD.thr = false; }, 2000); });
+  if (GD) GD.reset(); bindTerms(); info.scrollTop = 0; update();
 }
-function go(k) { fs.step = Math.max(0, Math.min(STEPS.length - 1, k)); render(); goShot(); enterHands(); }
+const START = { type: 'x', wb: 367, pin: 8, mat: 'cf', L: 160, w: 14, t: 5, shift: 0, aw: 14, dm: 0 };   // 每一步都從這裡開始
+function go(k) { fs.step = Math.max(0, Math.min(STEPS.length - 1, k)); Object.assign(fs, START); SHOT[4].t[0] = AX + 1.75; SHOT[4].r = 3.05; for (const l of Object.values(LAY)) l.y = 0; enterHands(); render(); goShot(); }
 
 let demoKey = '', armKey = '', twrNow = 0, arm = null, thrust = null;
 function update() {
@@ -400,10 +424,13 @@ for (const [k, l] of Object.entries(LAY)) { let c = V3(); const pick = k === 'pr
 // 2 按一顆馬達讓它停：四軸翻掉，六軸以上撐得住
 const hubOf = i => (demo.userData.hub || [])[i], coaxN = () => (demo.userData.hub || []).length;
 for (let i = 0; i < 8; i++) { const w = () => (hubOf(i) ? wp(hubOf(i)) : V3()), rad = () => { const h = hubOf(i); return h ? V3(h.position.x, 0, h.position.z).normalize() : V3(1, 0, 0); };
-  G3.add(1, { id: '停馬達 ' + (i + 1), kind: 'press', on: () => !!hubOf(i), objs: () => (hubOf(i) ? [hubOf(i)] : []), glow: () => (hubOf(i) ? [hubOf(i).userData.b] : []), at: w, dir: up3, start() { const S = HD.dead; S.has(i) ? S.delete(i) : S.add(i); hubOf(i).children.forEach(o => { if (o !== hubOf(i).userData.b && o !== hubOf(i).userData.px) o.visible = !S.has(i); }); if (S.size === 1 && coaxN() >= 6) G3.ok(demo.children[0]); } });
+  G3.add(1, { id: '停馬達 ' + (i + 1), kind: 'press', on: () => !!hubOf(i), objs: () => (hubOf(i) ? [hubOf(i)] : []), glow: () => (hubOf(i) ? [hubOf(i).userData.b] : []), at: w, dir: up3, start() { kill(i); } });
   // 3 抓馬達改軸距，抓槳的圓盤改槳徑
   G3.add(2, { id: '拉軸距 ' + (i + 1), kind: 'lin', on: () => !!hubOf(i), objs: () => (hubOf(i) ? [hubOf(i).userData.px] : []), glow: () => (hubOf(i) ? [hubOf(i).userData.px] : []), at: w, dir: rad, r: 0.75, arrow: i === 1, move(d) { G3.slide('f-wb', d * 200); gapBad(); }, end: gapEnd });
   G3.add(2, { id: '拉槳 ' + (i + 1), kind: 'lin', on: () => !!hubOf(i), objs: () => (hubOf(i) ? [hubOf(i)] : []), glow: () => (hubOf(i) ? [hubOf(i).userData.b] : []), at: w, arrowAt: () => w().add(rad().multiplyScalar(demo.userData.Rp || 1)), dir: rad, r: 0.6, arrow: i === 0, move(d) { G3.slide('f-pin', d * 2 / 0.254); gapBad(); }, end: gapEnd }); }
+function kill(i) { const S = HD.dead; S.has(i) ? S.delete(i) : S.add(i); hubOf(i).children.forEach(o => { if (o !== hubOf(i).userData.b && o !== hubOf(i).userData.px) o.visible = !S.has(i); }); if (S.size === 1 && coaxN() >= 6) G3.ok(demo.children[0]); }
+// 第 5 步：機臂拉長時鏡頭跟著退，馬達才不會跑出畫面
+let armT = 0; function followArm() { if (fs.step !== 4) return; const h = fs.L / 1000 * ASC / 2; SHOT[4].t[0] = AX + 0.15 + h; SHOT[4].r = 1.45 + Math.max(1.1, h); clearTimeout(armT); armT = setTimeout(() => { if (fs.step === 4) goShot(); }, 250); }
 function gapBad() { if (demo.userData.overlap) HD.bad = true; }
 function gapEnd() { const P = demo.userData.P; let m = 1e9; P.forEach((p, i) => P.forEach((r, j) => { if (j > i) m = Math.min(m, Math.hypot(p.x - r.x, p.z - r.z) * 1000); })); const g = m - fs.pin * 25.4; if (HD.bad && g >= 5 && g <= 22) { HD.bad = false; G3.ok(demo); } }
 function demoFly(dt, st) { const n = HD.dead.size, bad = st === 1 && n > 0 && (coaxN() < 6 || n > 1); HD.fall += ((bad ? 1 : 0) - HD.fall) * Math.min(1, dt * (bad ? 0.9 : 4)); if (bad) HD.yaw += dt * 3.2 * HD.fall; else HD.yaw *= Math.max(0, 1 - dt * 4);
@@ -430,7 +457,7 @@ function enterHands() { Object.assign(HD, { fall: 0, yaw: 0, F: 0, ry: 0, rv: 0,
 
 // ---------- 每格動畫 ----------
 let tt = 0;
-let dwG = null;
+let dwG = null, GD = null;
 function buildDownwash() {
   dwG = new THREE.Group(); dwG.userData.items = []; body.add(dwG);
   const colM = new THREE.MeshBasicMaterial({ color: '#4dabf7', transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
@@ -438,7 +465,7 @@ function buildDownwash() {
   MOTORS.forEach(m => { const p = m.p.clone(), d = new THREE.Vector3(-p.x, 0, -p.z).normalize();
     const col = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.85, 2.4, 40, 1, true), colM); col.position.set(p.x, p.y - 1.1, p.z); dwG.add(col);
     const strip = new THREE.Mesh(new THREE.BoxGeometry(1, 0.04, 1), stM); strip.rotation.y = -Math.atan2(d.z, d.x); dwG.add(strip);
-    const px = proxy(new THREE.BoxGeometry(1, 0.12, 1), dwG); px.rotation.copy(strip.rotation); dwG.userData.items.push({ p, d, col, strip, px }); });
+    const px = proxy(new THREE.BoxGeometry(1, 0.12, 1), dwG); px.rotation.copy(strip.rotation); dwG.userData.items.push({ p, d, col, strip, px, cx: proxy(col.geometry, col) }); });
 }
 function tick(dt) {
   tt += dt * (reduceMotion ? 0.3 : 1);
@@ -478,17 +505,45 @@ function takeLink() {
   if (!active() || !window.LINK) return;
   loadModel();
   const p = window.LINK.take('frame'); if (p) { fs.ctx = p; if (p.step != null) fs.step = Math.max(0, Math.min(STEPS.length - 1, p.step)); }
-  render(); goShot(true); enterHands();
+  go(fs.step); goShot(true);
 }
 addEventListener('hashchange', () => setTimeout(takeLink, 0));
-render(); goShot(true); takeLink();
+// ---------- 說明欄：零件、即時結果句、打勾 ----------
+const near = (a, b, e) => Math.abs(a - b) <= e, cgP = proxy(new THREE.SphereGeometry(0.2, 18, 12), cgMark);
+const find = id => { const L = k => LAY[k].g, H = demo.userData.hub || [], it = dwG ? dwG.userData.items : [], ar = k => MOTORS.filter(m => !k || m.k[0] === k).map(m => m.arrow);
+  return { bat: L('bat'), prop: L('prop'), motor: L('motor'), elec: L('elec'), frame: MODEL ? MODEL.children.filter(o => !Object.values(LAY).some(l => l.g.includes(o))) : [], cw: spin.filter(x => x.s < 0).map(x => x.m), ccw: spin.filter(x => x.s > 0).map(x => x.m), blades: H.map(h => h.userData.b), hubs: H.map(h => h.userData.px),
+    beam: beam ? [beam.m] : [], tip: tipMotor ? [tipMotor] : [], jaw: [jawT, jawB], cg: [cgP], front: ar('F'), rear: ar('B'), arrows: ar(), wash: it.map(i => i.cx), strip: it.map(i => i.px), load: [load] }[id]; };
+cgP.renderOrder = 14;   // 重心球畫在最上層，光也要
+GD = guide({ info, step: () => fs.step, find, opt: { through: true, alt: '#1c7ed6' },
+  say: [
+    () => { const f = Object.values(LAY).filter(l => l.y > 0.5).length; return f === 4 ? '剩下的就是機架：<b>215 g</b>，全機的 18%。' : f ? `拿開了 ${f} 組零件。` : '組裝完成的樣子，起飛重量 1,195 g。'; },
+    () => { const n = HD.dead.size, m = TYPES[fs.type][1]; return !n ? `${TYPES[fs.type][0]}，${m} 顆馬達都在轉。` : m >= 6 && n === 1 ? `停了 1 顆，剩下 ${m - 1} 顆重新分配推力，<b>還能控制</b>。` : `停了 ${n} 顆，<b>推力不平衡，機身翻倒</b>。`; },
+    () => { const o = demo.userData.overlap; return o ? `${fs.pin} 吋的槳裝在 ${fmt(fs.wb)} mm 的機架上，<b>槳會互相打到</b>。` : `${fs.pin} 吋的槳裝得下，槳尖間隔 <b>${q('r-gap') ? q('r-gap').textContent : ''}</b>。`; },
+    () => `滿油門時，${MATS[fs.mat][0]}機臂的末端彎曲 <b>${fmt(arm.dM * 1000, 1)} mm</b>，${arm.dM * 1000 < 3 ? '夠硬' : arm.dM * 1000 < 10 ? '偏軟' : '太軟，不能用'}。`,
+    () => { const r = arm.f1 / arm.fm; return near(r, 1, 0.2) ? '機臂和懸停的馬達頻率幾乎相同，<b>正在共振</b>。' : near(arm.f1 / (2 * arm.fm), 1, 0.2) ? '機臂對上槳葉通過的頻率，<b>也會共振</b>。' : arm.f1 < 30 ? '頻率太低，<b>機臂太軟</b>，會干擾飛控修正姿勢。' : `機臂的頻率是懸停馬達的 <b>${fmt(r, 2)} 倍</b>，沒有共振。`; },
+    () => { const x = thrust ? thrust.xcg * 1000 : 0; return Math.abs(x) < 1 ? '重心在正中央，<b>四顆馬達出力相同</b>。' : `重心往${x > 0 ? '前' : '後'} ${fmt(Math.abs(x))} mm，<b>${x > 0 ? '前' : '後'}面的馬達</b>比較吃力。`; },
+    () => `機臂寬 ${fmt(fs.aw)} mm，擋掉 <b>${q('r-loss') ? q('r-loss').textContent : ''}</b> 的推力。`,
+    () => HD.thr ? '全油門：推力是重量的好幾倍，<b>機身加速上升</b>。' : `${fs.dm > 0 ? `加掛 ${fs.dm} g 的${P('load', '鐵片', '#8d96a3')}，` : ''}四顆馬達最多能舉起 <b>${fmt(twrNow, 1)} 台</b>自己。`,
+  ],
+  done: [
+    () => [LAY.bat.y > 0.5, Object.values(LAY).every(l => l.y >= l.max * 0.97)],
+    T => { if (!HD.dead.size && fs.type === 'hex') T.six = true; return [TYPES[fs.type][1] === 4 && HD.fall > 0.4, fs.type === 'hex', T.six && fs.type === 'hex' && HD.dead.size === 1]; },
+    () => [fs.pin === 11 && fs.wb < 420, near(fs.wb, 500, 10) && fs.pin >= 10.5, fs.pin === 13 && near(fs.wb, 500, 10)],
+    T => { if (HD.hold && Math.abs(HD.F) > 0.4) T.pull = true; if (HD.plk) { T.pull = true; HD.plk = false; } return [fs.mat === 'pla', fs.mat === 'al', T.pull && !HD.hold]; },
+    T => { if (fs.t >= 9) T.a = true; return [near(fs.t, 9, 0.3) && fs.L < 170, T.a && near(fs.t, 5, 0.3), fs.L >= 295]; },
+    T => { if (fs.shift <= -58) T.a = true; return [fs.shift >= 58, fs.shift <= -58, T.a && Math.abs(fs.shift) <= 1]; },
+    () => [near(fs.aw, 28, 1), near(fs.aw, 8, 1)],
+    () => [fs.dm >= 295, fs.dm <= -95, HD.thr && HD.y > 0.15],
+  ] });
+window.FRAME_LAB = { fs, HD, LAY, camera, renderer, find };   // 測試用
+takeLink(); if (!info.firstChild) { go(0); goShot(true); }
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
   if (document.hidden || !active()) return;
   const dark = document.documentElement.dataset.mode === 'dark';
   renderer.setClearColor(dark ? 0x161b22 : 0xffffff, 1);
-  tick(dt);
+  tick(dt); GD.tick(dt); if (!fs.step) { live(info, 'f-exp', Math.round(100 * Object.values(LAY).reduce((a, l) => a + l.y / l.max, 0) / 4)); put('o-f-exp', fmt(q('f-exp') ? +q('f-exp').value : 0) + '%'); }
   if (tween) { const k = Math.min(1, (performance.now() - tween.s) / 900), e = 1 - Math.pow(1 - k, 3);
     camera.position.lerpVectors(tween.p0, tween.p, e); controls.target.lerpVectors(tween.t0, tween.t, e); if (k >= 1) tween = null; }
   G3.tick(dt); controls.update(); renderer.render(scene, camera); drawLabels(LABELS[fs.step]());

@@ -1,7 +1,7 @@
 // 舊車與新車 6 撞擊：硬車頭、普通安全帶 ↔ 潰縮區、預縮安全帶、氣囊。兩台一樣的方塊車，一起拉、一起放
 // 模型：一維。車子靠車頭壓扁減速（力對壓扁量的曲線），人靠安全帶、氣囊或儀表板減速。每 0.5 毫秒算一步，全部是估計值；假人是方塊，不畫受傷
-import { THREE, PG, V, OLD, NEW, TAU, D, clamp, lerp, go, bad, take, pt, todo, why, NOW, bo } from './carold-kit.js?v=1490';
-import { box, seg, res, gloss, fmt, plot, ctl } from './lab-kit.js?v=1490';
+import { THREE, PG, V, OLD, NEW, TAU, D, clamp, lerp, go, bad, take, pt, todo, why, NOW, bo } from './carold-kit.js?v=1500';
+import { box, seg, res, gloss, fmt, plot, ctl } from './lab-kit.js?v=1500';
 const G = 9.81, XW = 3, TM = 0.2;
 // i：0 舊、1 新；v0 m/s；belt 有沒有繫。回傳每毫秒一格 { d 車頭壓扁 m, r 人相對座艙往前 m, gc 車 g, go 人 g }
 export function crash(i, v0, belt) {

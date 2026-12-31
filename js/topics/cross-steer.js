@@ -1,8 +1,8 @@
 // 原理圖鑑｜Corolla Cross 電動助力轉向：方向盤、柱式馬達與蝸桿、萬向接頭、齒條。沒有任何油壓零件。馬達裝在轉向柱上是推測
 import * as THREE from 'three';
-import { C, PG, TAU, V, bellows, box, clamp, cube, fine, hex, limb, lx, ly, lz, merge } from './cross-geo.js?v=1490';
-import { F } from './cross-rig.js?v=1490';
-import { grp } from './cross-susp.js?v=1490';
+import { C, PG, TAU, V, bellows, box, clamp, cube, fine, hex, limb, lx, ly, lz, merge } from './cross-geo.js?v=1500';
+import { F } from './cross-rig.js?v=1500';
+import { grp } from './cross-susp.js?v=1500';
 const UP = V(0, 1, 0), q = d => new THREE.Quaternion().setFromUnitVectors(UP, d.clone().normalize());
 export const COL = { w: V(9.7, 9.35, 3.75), u1: V(5.7, 7.5, 3.75), u2: V(3.25, 4.25, 2.85), pin: V(2.4, 3.2, 2.35) };
 const fork = (r, up) => merge([-1, 1].map(s => box(r * 0.8, r * 1.7, r * 0.42, 0, r * 0.75, s * r * 0.82, r * 0.3, 0.01)), ly([[0, r * 1.4], [r * 1.05, r * 1.4], [r * 0.8, r * 2.3], [0, r * 2.3]], 16, 0.01)).rotateY(up ? Math.PI / 2 : 0);
@@ -38,7 +38,7 @@ export function createSteer(kit) {
   const hs = merge(tb(-3.05, 1.66), tb(2.98, 3.1), open, [-3.0, 1.62, 2.98].map(z => lz([[0.2, z - 0.05], [0.27, z - 0.05], [0.27, z + 0.05], [0.2, z + 0.05]], 26, 0.015))).translate(F.rack.x, F.rack.y, 0), foot = merge([-2.55, 1.35].map(z => merge(limb([[F.rack.x + 0.1, 3.12, z], [F.rack.x + 0.45, 2.98, z], [F.rack.x + 0.62, 2.9, z]], [[0.26, 0.36], [0.2, 0.36], [0.2, 0.4]]), limb([[F.rack.x - 0.1, 3.12, z], [F.rack.x - 0.45, 2.98, z], [F.rack.x - 0.62, 2.9, z]], [[0.26, 0.36], [0.2, 0.36], [0.2, 0.4]]))));
   const collar = ly([[0.12, 0.3], [0.24, 0.3], [0.24, 0.52], [0.16, 0.6], [0.12, 0.6]], 24, 0.02).applyQuaternion(q(dp)).translate(COL.pin.x, COL.pin.y, COL.pin.z);
   gr.add(M(merge(hs, foot, collar), C.cast), M(merge([-2.55, 1.35].flatMap(z => [-0.6, 0.6].map(x => hex([F.rack.x + x, 2.99, z], [0, 1, 0], 0.18)))), C.steel2, { line: false }));
-  kit.name(rot, '方向盤與轉向柱', 'Steering column', '方向盤轉動，柱上的扭力感測器先量出你用了多少力，再決定馬達幫多少。'); kit.name(fix, '轉向馬達與蝸輪', 'EPS motor', '馬達帶蝸桿推柱上的蝸輪，直接幫忙轉軸，不需要油泵、油壺和方向機油。'); kit.name(rack, '齒條', 'Rack', '小齒輪把轉動變成左右移動，方向盤一圈約推 52 mm（估計值）。'); kit.name(pinG, '小齒輪', 'Pinion', '接在轉向軸最下端，和齒條嚙合。');
+  kit.name(rot, '方向盤與轉向柱', 'Steering column', '方向盤轉動，柱上的扭矩感測器先量出你用了多少力，再決定馬達幫多少。'); kit.name(fix, '轉向馬達與蝸輪', 'EPS motor', '馬達帶蝸桿推柱上的蝸輪，直接幫忙轉軸，不需要油泵、油壺和方向機油。'); kit.name(rack, '齒條', 'Rack', '小齒輪把轉動變成左右移動，方向盤一圈約推 52 mm（估計值）。'); kit.name(pinG, '小齒輪', 'Pinion', '接在轉向軸最下端，和齒條嚙合。');
   // 橫拉桿、球接頭、伸縮防塵套
   const TL = F.tie.distanceTo(F.rack), tie = {}, bG = bellows(0.25, 0.13, 1, 7, 20, 0.02), rodG = ly([[0, 0], [0.09, 0], [0.09, TL - 0.75], [0.075, TL - 0.7], [0.075, TL - 0.2], [0, TL - 0.2]], 14, 0.01), endG = merge(ly([[0.07, TL - 0.72], [0.12, TL - 0.72], [0.12, TL - 0.2], [0.07, TL - 0.2]], 6, 0.01), PG.alongY(PG.nut(0.15, 0)).translate(0, TL - 0.86, 0));
   for (const [k, s] of [['fl', 1], ['fr', -1]]) { const side = grp(gr); side.scale.z = s; const rod = grp(side, M(merge(rodG, endG, new THREE.SphereGeometry(0.13, 14, 10)), C.steel)), boot = M(bG, C.rubber); side.add(boot);

@@ -8,11 +8,9 @@ GROUPS.push({ n: 'fpv', num: '11', name: '影像與圖傳', sys: ['fpv'], parts:
 
 const PAY = {
   cam: { title: 'FPV 相機', code: '19 × 19 mm · 類比 CVBS',
-    role: '鎖在機頭兩片碳板中間，把前方畫面即時送給圖傳，飛手看這個畫面飛。',
     rows: [['感光元件', '1/3″ CMOS（估計值）'], ['視角 FOV', '水平約 105°（估計值）'], ['輸出', '類比 CVBS，延遲約 20 ms（估計值）'], ['供電', '5 V，約 0.6 W（估計值）'], ['重量', '9 g（估計值）']],
     goto: [['camera:4', '相機原理']] },
-  vtx: { title: '圖傳（Video Transmitter, VTX）', code: '5.8 GHz 類比 · 25–600 mW',
-    role: '把相機畫面用 5.8 GHz 無線電傳到 FPV 眼鏡。發射時很燙，所以整片底面都是散熱片。',
+  vtx: { mw: 200, title: '圖傳', code: '5.8 GHz 類比 · 25–600 mW',
     rows: [['頻段', '5.8 GHz，48 頻道（估計值）'], ['功率', '25／200／400／600 mW 可切換（估計值）'], ['輸入電壓', '7–26 V，可直上 6S（估計值）'], ['天線', '右旋圓極化（RHCP），約 2 dBi（估計值）'], ['位置', '吊在上板後段底下，天線從後座斜伸出去'], ['重量', '17 g（含天線，估計值）']],
     goto: [['vtx:0', '圖傳原理']] },
 };
@@ -39,12 +37,12 @@ function renderPayload(part) {
   const P = PAY[part];
   info.innerHTML = headerX(part, P.title, P.code, [['about', '簡介']]) + `
   <div class="pages"><section class="page" data-page="about">
-    <p>${P.role}</p>
-    ${part === 'cam' ? `<p>往前飛的時候機身會低頭，相機要先往上仰，畫面才看得到前方。飛得快的人調到 30° 以上，慢慢拍調 10° 左右。</p>${ctl('s-tilt', '相機仰角', 0, 45, 1)}` : ''}
+    ${part === 'cam' ? ctl('s-tilt', '相機仰角', 0, 45, 1) : `<div class="seg seg4b" role="group" aria-label="發射功率" id="vtxP">${[25, 200, 400, 600].map(m => `<button type="button" data-mw="${m}">${m} mW</button>`).join('')}</div>`}
     <table class="gloss">${P.rows.map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('')}</table>
     ${P.goto.map(([g, n]) => `<button type="button" class="topic-link" data-goto="${g}">深入原理 <b>${n}</b> →</button>`).join('')}
   </section></div>`;
   bindTabs(part);
+  const pw = $i('vtxP'); if (pw) { const show = () => pw.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.mw === P.mw)); show(); pw.addEventListener('click', e => { const b = e.target.closest('[data-mw]'); if (b) { P.mw = +b.dataset.mw; show(); markDirty(); } }); }
   const el = $i('s-tilt'); if (!el) return;
   if (!sim.armed && sim.alt < 0.001 && homeTarget) { controls.autoRotate = false; camera.position.copy(controls.target).add(new THREE.Vector3(-0.26, 0.07, -0.36)); controls.update(); markDirty(); }   // 從前面看，拉仰角才看得到相機轉
   const show = () => { $i('o-s-tilt').textContent = camRig.tilt + '°'; };

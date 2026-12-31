@@ -1,6 +1,6 @@
 // 原理圖鑑｜汽車頁的車殼層：ae86-body.js 的模型（CC BY 4.0，來源寫在 js/data/ae86-body-data.js）。實體 → 透明 → 拿掉，中間淡入淡出
 import * as THREE from 'three';
-import { createBody } from './ae86-body.js?v=1490';
+import { createBody } from './ae86-body.js?v=1500';
 const K = { paint: ['#a6adb6', 0.34], black: ['#1b1d21', 0.38], trim: ['#24272b', 0.6], glass: ['#8fa6b6', 0.06, 0, 0.3], lens: ['#e9eef2', 0.12, 0, 0.4], chrome: ['#c9ced4', 0.22, 0.9], dark: ['#0c0d0f', 0.9], belt: ['#30343a', 0.9], cabin: ['#3a3f46', 0.8], cabin2: ['#565c64', 0.8], seat: ['#6b4a3a', 0.85], tyre: ['#23262a', 0.88], rim: ['#3a3e45', 0.42, 0.55], disc: ['#a9afb6', 0.35, 0.8] };
 const CARD = { hood: ['引擎蓋', 'Hood'], doorL: ['左車門', 'Left Door'], doorR: ['右車門', 'Right Door'], hatch: ['尾門', 'Hatch'], popL: ['跳燈', 'Pop-Up Headlight'], popR: ['跳燈', 'Pop-Up Headlight'], fenderL: ['左前葉子板', 'Front Fender'], fenderR: ['右前葉子板', 'Front Fender'], front: ['前保險桿', 'Front Bumper'], shell: ['車身', 'Body Shell'], cabin: ['內裝', 'Interior'], steer: ['方向盤', 'Steering Wheel', '車上最大的一個操作桿，右駕日規裝在右邊。'] };
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));

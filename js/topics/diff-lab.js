@@ -3,19 +3,20 @@
 // 顏色：橘 = 殼與盤形齒輪（輸入）、黃 = 行星小齒輪、藍 = 左、綠 = 右。車輛左側在畫面左邊，前進方向是 −z（遠離鏡頭）。
 // 3–6 步用曳引機頁的 CAD 零件（tr-cad.js loadDrivetrain）；荷重、附著係數與曳引機 5.2 相同（tractor-lab.js VEH、dlCalc），限滑的扭矩偏配比與汽車 3.3 相同。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1490';
-import { NOW, bo, pt as P, take, todo, tracker, why } from './explain.js?v=1490';
-import { contactShadow } from './mach-light.js?v=1490';
-import { profile } from './gear-geo.js?v=1490';
-import { hydKit, C as HC, TAU, clamp, lerp } from './hyd-kit.js?v=1490';
-import * as PG from './part-geo.js?v=1490';
-import { wheelG } from './lab-parts.js?v=1490';
-import { DIFF_X } from './tractor-drive.js?v=1490';
-import { loadDrivetrain } from './tr-cad.js?v=1490';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1500';
+import { NOW, bo, pt as P, take, todo, tracker, why } from './explain.js?v=1500';
+import { contactShadow } from './mach-light.js?v=1500';
+import { profile } from './gear-geo.js?v=1500';
+import { hydKit, C as HC, TAU, clamp, lerp } from './hyd-kit.js?v=1500';
+import * as PG from './part-geo.js?v=1500';
+import { wheelG } from './lab-parts.js?v=1500';
+import { R_REAR } from './tr-trb.js?v=1500';
+import { DIFF_X } from './tractor-drive.js?v=1500';
+import { loadDrivetrain } from './tr-cad.js?v=1500';
 
 const C = { in: '#f2a33a', in2: '#f6bf73', pl: '#f3d65c', L: '#5b8def', R: '#4dab8c', steel: '#c9d1da', dark: '#8b96a3', ink: '#5a5f68', tyre: '#4a4f57', rim: '#e9b949', bad: '#e8590c', ok: '#2f8f6c', ice: '#cfe6f5', soil: '#b8926c', board: '#eef1f5' };
 // ---------- 規格 ----------
-const VEH = { m: 1420, rear: 0.65, muR: 0.7, need: 0.15, r: 0.66, B: 1.53 }, NW = VEH.rear * VEH.m * 9.81 / 2, NEED = VEH.need * VEH.m * 9.81;   // 同曳引機 5.2；B：後輪距（估計值，曳引機 3.3）
+const VEH = { m: 1420, rear: 0.65, muR: 0.7, need: 0.15, r: R_REAR, B: 1.53 }, NW = VEH.rear * VEH.m * 9.81 / 2, NEED = VEH.need * VEH.m * 9.81;   // 同曳引機 5.2；B：後輪距（估計值，曳引機 3.3）
 const ZS = 14, ZP = 10, BEV = 4;                                        // 半軸齒輪、行星小齒輪齒數，盤形齒輪減速比（同曳引機 3.3）
 const TBR = { open: 1, plate: 2.5, worm: 3 };                           // 扭矩偏配比（估計值）
 const pull = (t, mu) => t === 'lock' ? (mu + VEH.muR) * NW : Math.min((mu + VEH.muR) * NW, mu * NW * (1 + TBR[t]));   // 兩輪合計的最大牽引力
@@ -51,7 +52,7 @@ const TTXT = {
 };
 
 const STEPS = [
-  { s: '轉彎', t: '轉彎時的內輪與外輪', src: ['後輪距 1.53 m、輪胎半徑 0.66 m 為估計值，與曳引機頁相同；兩輪各滑一半為示意', SRC.goe],
+  { s: '轉彎', t: '轉彎時的內輪與外輪', src: ['後輪距 1.53 m、輪胎半徑 0.62 m 為估計值，半徑與曳引機頁相同；兩輪各滑一半為示意', SRC.goe],
     html: () => `${take('轉彎時外側輪走的路比內側長。兩輪鎖在同一根軸上，輪胎就會在地上滑動。')}
       <p>${P('wL', '左輪', C.L)}在內側，${P('wR', '右輪', C.R)}在外側，中間由${P('ax', '車軸', C.in)}連接。地上的橫線是輪子每轉四分之一圈留下的記號，紅色的路徑表示輪胎有滑動。</p>
       ${todo([{ do: '前進距離拉到 4 m', see: '兩輪各滑動 0.77 m。內側滾過頭，外側滾得不夠。' }, { do: '車軸切到「左右分開」', see: '每一輪滾過的長度等於自己的路徑長，不再滑動。' }, { do: '切回「一整根」，半徑拉到 12 m', see: '滑動減到 0.26 m。轉彎半徑大，內外輪的路程差就小。' }])}${NOW}

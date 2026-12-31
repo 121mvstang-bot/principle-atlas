@@ -21,7 +21,7 @@ function renderEsc(id) {
       <p class="small" id="sig-note"></p>
     </section>
     <section class="page" data-page="comm">
-      <canvas id="cv-comm" class="anim" style="height:250px" aria-label="三相全橋與六步換相"></canvas>
+      <canvas id="cv-comm" class="anim" style="height:212px" aria-label="三相全橋與六步換相"></canvas>
       ${ctl('s-csp', '動畫速度', 0, 100, 1)}
       <table class="steps" id="steps"></table>
     </section>

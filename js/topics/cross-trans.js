@@ -1,13 +1,13 @@
 // 原理圖鑑｜Corolla Cross 1.8 Hybrid 的變速驅動（P610，四根平行軸）與上面的變頻器
 // 軸沿 z；w(毫米) = 從引擎接合面往車子左側量的距離。齒數有出處（cross-spec.js），外形、模數、軸向排列是推測。
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1490';
-import { AXIS } from './cross-spec.js?v=1490';
-import { gearSet, gearRim, angles, outline, spec, HELIX, MOD } from './cross-gear.js?v=1490';
-import { planetSet, planetPose, planetRadii } from './planet-geo.js?v=1490';
-import { pcb, addPcb } from './pcb-geo.js?v=1490';
-import { loadSet } from './engine-cad.js?v=1490';
-import { sectionMat, lookMat } from './lab-look.js?v=1490';
+import * as PG from './part-geo.js?v=1500';
+import { AXIS } from './cross-spec.js?v=1500';
+import { gearSet, gearRim, angles, outline, spec, HELIX, MOD } from './cross-gear.js?v=1500';
+import { planetSet, planetPose, planetRadii } from './planet-geo.js?v=1500';
+import { pcb, addPcb } from './pcb-geo.js?v=1500';
+import { loadSet } from './engine-cad.js?v=1500';
+import { sectionMat, lookMat } from './lab-look.js?v=1500';
 const { merge, at, poly, rect, circle, slab, turned, alongZ, plate } = PG, TAU = Math.PI * 2, PI = Math.PI, Z0 = -0.35, w = v => Z0 + v / 100, D2 = PI / 180;
 // 分色：同一個轉速的零件同一色。sun＝太陽齒輪＋MG1、car＝行星架＋輸入軸（引擎）、ring＝環齒輪
 export const TC = { sun: '#e0861a', car: '#3c74c8', ring: '#3d9a5f', planet: '#c9b458', steel: '#b9c1ca', steel2: '#929ca8', dark: '#4a525c', cu: '#c8763a', lam: '#9aa5b1', alu: '#b4bcc5', alu2: '#a7b0ba', N: '#cf4438', S: '#3b6fc4', gold: '#c79a3a' };
@@ -87,7 +87,7 @@ export function createCrossTrans(kit) {
   dm.add(M(merge(lz([[0.93, 19], [1.12, 19], [1.12, 22], [0.93, 22]]), lz([[0.9, 12.8], [1.12, 12.8], [1.12, 18.6], [0.98, 18.6], [0.98, 17.2], [0.9, 17.2]])), TC.dark, S));
   dm.add(M(ring(5, 0.64, a => { const s = PG.spring(0.062, 0.38, 6.5, 0.013, { seg: 9, m: 5 }); s.computeBoundingBox(); return s.translate(-(s.boundingBox.min.x + s.boundingBox.max.x) / 2, 0, w(22)).rotateZ(a + HP()); }), '#4f6f9f', S));
   dm.add(M(merge(lz([[0.135, 14], [0.21, 14], [0.21, 20], [0.5, 20.5], [0.5, 23.5], [0.21, 24], [0.21, 34], [0.135, 34]])), TC.car));
-  kit.name(dm, '輸入減震器', 'Input Damper', '一圈彈簧，把引擎一下一下的扭力磨平，再送進行星架。');
+  kit.name(dm, '輸入減震器', 'Input Damper', '一圈彈簧，把引擎一下一下的扭矩磨平，再送進行星架。');
   // ===== 行星齒輪組 =====
   const gp = grp('tr.psd'), car = sub(gp, I, ['行星架與輸入軸', 'Planet Carrier', '引擎轉動的就是它，四顆行星齒輪裝在上面。']), sun = sub(gp, I, ['太陽齒輪 30 齒', 'Sun Gear', '套在輸入軸外面，和 MG1 同一根空心軸。']), rng = sub(gp, I, ['環齒輪 78 齒', 'Ring Gear', '內側 78 齒接行星齒輪，外圈 65 齒直接推中間軸。']);
   car.add(M(merge(lz([[0, 10], [0.1, 10], [0.1, 14], [0.13, 14], [0.13, 34], [0.12, 36], [0.14, 39], [0.14, 52], [0.2, 54], [0.47, 55.5], [0.47, 61], [0.13, 61], [0.125, 90], [0.125, 104], [0, 104]], 0.006, 48), spline(0.142, 14, 34)), TC.car)); const tail = M(lz([[0, 104], [0.125, 104], [0.115, 180], [0.1, 262], [0.1, 282], [0, 282]], 0.006, 48), TC.car); car.add(tail);
@@ -108,7 +108,7 @@ export function createCrossTrans(kit) {
     const r = rot[k] = sub(g, m.p, [m.n[1] + '的轉子', 'Rotor', '疊片裡埋了 8 對 V 形排列的磁鐵。']), q = rotor(m.rr[0], m.rr[1], m.za, m.zb); r.add(M(q.iron, k === 'mg1' ? '#8f9aa6' : '#a3adb8'), M(q.N, TC.N, S), M(q.S, TC.S, S)); }
   rot.mg1.add(M(merge(lz([[0.145, 89], [0.165, 89], [0.165, 134], [0.2, 135], [0.2, 153], [0.23, 154], [0.23, 172], [0.3, 172.5], [0.3, 226], [0.24, 226], [0.2, 233], [0.2, 249], [0.13, 249], [0.13, 134], [0.145, 133]], 0.008, 48), lz([[0.3, 172], [0.44, 172], [0.44, 175.6], [0.3, 175.6]], 0.006, 48)), TC.sun));
   rot.mg2.add(M(merge(lz([[0, 48], [0.14, 48], [0.14, 58.5], [0.145, 59], [0.145, 94], [0.18, 96], [0.18, 153], [0.22, 154], [0.22, 178], [0.27, 178.5], [0.27, 249], [0.22, 249], [0.18, 254], [0.18, 270], [0.08, 270], [0.08, 262], [0, 262]], 0.008, 48), lz([[0.27, 178], [0.42, 178], [0.42, 181.6], [0.27, 181.6]], 0.006, 48)), TC.steel));
-  const pin2 = M(gearRim(G.mg2, w(60), w(92), 0.12, { n: 2, twist: helix(G.mg2, 'cd', 1) }), TC.steel); rot.mg2.add(pin2); kit.name(pin2, 'MG2 小齒輪 17 齒', 'MG2 Pinion', '推 53 齒的中間齒輪，馬達的扭力放大約 3 倍。');
+  const pin2 = M(gearRim(G.mg2, w(60), w(92), 0.12, { n: 2, twist: helix(G.mg2, 'cd', 1) }), TC.steel); rot.mg2.add(pin2); kit.name(pin2, 'MG2 小齒輪 17 齒', 'MG2 Pinion', '推 53 齒的中間齒輪，馬達的扭矩放大約 3 倍。');
   { const b = [brg(0.2, 0.27, 140, 152, 14), brg(0.2, 0.27, 235, 247, 14)]; parts['tr.mg1'].add(at2(M(merge(b.map(x => x.steel)), TC.steel, S), I), at2(M(merge(b.map(x => x.cage)), TC.gold, S), I)); const c = [brg(0.14, 0.2, 49, 59, 12), brg(0.18, 0.26, 136, 148, 12), brg(0.18, 0.26, 255, 268, 12)]; parts['tr.mg2'].add(at2(M(merge(c.map(x => x.steel)), TC.steel, S), E), at2(M(merge(c.map(x => x.cage)), TC.gold, S), E)); }
   // 三相引線：從線圈端部往後上方接到接線箱（接線箱往上就是變頻器）
   { const cu = [], ins = []; for (let i = 0; i < 3; i++) { const z = w(160 + i * 4.5), x = -1.45 + i * 0.09; cu.push(PG.tubeAlong([[I[0] + 0.7 * Math.cos(0.62 - i * 0.05), I[1] + 0.7 * Math.sin(0.62 - i * 0.05), w(168)], [x + 0.02, 4.34, z], [x, 4.7, z], [x, 6.15, z]], 0.026, 30, 8)); ins.push(PG.tubeAlong([[x, 4.75, z], [x, 5.4, z], [x, 6.05, z]], 0.034, 10, 10)); const x2 = -1.02 - i * 0.02; cu.push(PG.tubeAlong([[E[0] + 0.68 * Math.cos(2.75 + i * 0.06), E[1] + 0.68 * Math.sin(2.75 + i * 0.06), w(171)], [-1.1 + i * 0.06, 5.0, z], [-1.14 + i * 0.09, 5.4, z], [-1.14 + i * 0.09, 6.15, z]], 0.026, 30, 8)); ins.push(PG.tubeAlong([[-1.14 + i * 0.09, 5.45, z], [-1.14 + i * 0.09, 5.75, z], [-1.14 + i * 0.09, 6.05, z]], 0.034, 10, 10)); }
@@ -146,12 +146,12 @@ export function createCrossTrans(kit) {
   pi.add(M(zp(gerotor(8, EC, true), 265, 279, { b: 0.003, holes: [circle(0.098, 0, 0, 24)] }), TC.car)); po.add(M(zp(circle(0.3, 0, 0, 48), 265.4, 279.4, { b: 0.006, holes: [gerotor(8, EC, false)] }), TC.steel2)); gu.add(at2(M(lz([[0.105, 279.5], [0.345, 279.5], [0.345, 281.5], [0.105, 281.5]], 0.004, 48), TC.steel, S), I));
   // ===== 外殼 =====
   const gs = grp('tr.case'), shell = { full: new THREE.Group(), cut: new THREE.Group(), rear: new THREE.Group(), far: new THREE.Group() }; Object.values(shell).forEach(g => gs.add(g)); kit.name(gs, '變速驅動外殼', 'Transaxle Case', '三塊鋁鑄件用螺栓鎖在一起，裡面裝了齒輪、兩顆馬達和油。');
-  let ready = false; Promise.all([loadSet('../data/cross-case.js?v=1490'), import('../data/cross-case.js?v=1490')]).then(([cad, mod]) => { const col = { a: castMat('#a4abb3'), b: castMat('#b2b8bf'), c: castMat('#9ca4ad') }; for (const t of ['full', 'cut', 'rear']) for (const p of ['a', 'b', 'c']) { const n = `${t}_${p}`; shell[t].add(M(cad.geometry(n), col[p])); if (mod.GEOS[n + '_s']) shell[t].add(sec(cad.geometry(n + '_s'))); }
+  let ready = false; Promise.all([loadSet('../data/cross-case.js?v=1500'), import('../data/cross-case.js?v=1500')]).then(([cad, mod]) => { const col = { a: castMat('#a4abb3'), b: castMat('#b2b8bf'), c: castMat('#9ca4ad') }; for (const t of ['full', 'cut', 'rear']) for (const p of ['a', 'b', 'c']) { const n = `${t}_${p}`; shell[t].add(M(cad.geometry(n), col[p])); if (mod.GEOS[n + '_s']) shell[t].add(sec(cad.geometry(n + '_s'))); }
     const X = mod.X, scr = (L, a, d) => merge(L.map(([x, y]) => alongZ(PG.bolt(d)).translate(x, y, w(a)))), above = ([x, y]) => (x < I[0] && y > I[1]) || (x >= I[0] && x < C[0] && y > I[1] + (x - I[0]) * Math.tan(aA)) || (x >= C[0] && x < E[0] && y > C[1] + (x - C[0]) * (E[1] - C[1]) / (E[0] - C[0]));
     for (const [t, f] of [['full', () => true], ['cut', p => !above(p)], ['rear', p => p[0] < F[0]]]) shell[t].add(M(merge(scr(X.B1.filter(f), 110, 0.075), scr(X.B2.filter(f), 254, 0.075)), TC.steel, S)); ready = true; shell.far.add(M(cad.geometry('far'), col.b)); kit.changed && kit.changed(); });
   // ===== 變頻器（疊在變速驅動上面，推測） =====
   const gi = grp('hv.inv'), lid = { full: new THREE.Group(), cut: new THREE.Group() }, core = new THREE.Group(), tray = new THREE.Group(), ifar = new THREE.Group(); gi.add(ifar, lid.full, lid.cut, core, tray); const INV = buildInverter(M, S, sec, core, kit);
-  Promise.all([loadSet('../data/cross-inv.js?v=1490'), import('../data/cross-inv.js?v=1490')]).then(([cad, mod]) => { const a = castMat('#b0b7be'), b = castMat('#9fa7b0'), bolts = f => merge(mod.X.B.filter(f).map(([x, z]) => PG.alongY(PG.bolt(0.055)).translate(x, 7.1, z)));
+  Promise.all([loadSet('../data/cross-inv.js?v=1500'), import('../data/cross-inv.js?v=1500')]).then(([cad, mod]) => { const a = castMat('#b0b7be'), b = castMat('#9fa7b0'), bolts = f => merge(mod.X.B.filter(f).map(([x, z]) => PG.alongY(PG.bolt(0.055)).translate(x, 7.1, z)));
     tray.add(M(cad.geometry('bot'), b)); lid.full.add(M(cad.geometry('top'), a), M(bolts(() => true), TC.steel, S)); lid.cut.add(M(cad.geometry('topc'), a), sec(cad.geometry('topc_s')), M(bolts(p => p[0] > -1.35), TC.steel, S)); ifar.add(M(cad.geometry('far'), a)); kit.changed && kit.changed(); });
   const inner = car.children.filter((c, i) => i > 2 && c !== tail);
   return { parts, hand: { I, C, E, F, w, damper: [dm], carrier: [car, pl], sun: [sun], ring: [rng], mg1: [rot.mg1], mg2: [rot.mg2], counter: [ct, pg], diff: [df], half: df.userData.stub, lid: lid.cut, inv: INV, invG: gi }, anchors: { 'half.l': [F[0], F[1], w(189)], 'half.r': [F[0], F[1], w(30)], 'tr.in': [I[0], I[1] + 1.25, w(20)], 'tr.psdL': [I[0], I[1] + 0.7, w(76)], 'tr.mg1L': [I[0] - 0.3, I[1] + 0.62, w(200)], 'tr.mg2L': [E[0], E[1] + 0.6, w(214)], 'tr.counterL': [C[0] - 0.1, C[1] + 0.56, w(75)], 'tr.diffL': [F[0] + 0.7, F[1] - 0.6, w(123)], 'inv.top': [-1.5, 7.6, 1.36], 'inv.dc': [0.4, 6.64, 1.76], 'inv.wIn': [-3.2, 6.62, 0.95], 'inv.wOut': [-3.2, 6.62, 1.75], 'tr.fill': [1.16, 3.05, w(76)], 'tr.drain': [-0.35, 2.16, w(80)], 'mount.tr': [-0.48, 5.15, 2.6], 'tr.rod': [1.15, 2.7, 1.5], 'inv.out': [-1.27, 6.2, w(166)] },

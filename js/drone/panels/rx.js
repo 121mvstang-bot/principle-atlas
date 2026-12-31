@@ -10,7 +10,7 @@ function renderRX() {
   <div class="pages">
     <section class="page" data-page="ch">
       ${fxBlock('t = 1500 + 500 · s  µs', 'c-ch')}
-      <table class="gloss"><tr><th>s</th><td>搖桿位置 −1 到 +1。動左下遙控器看看。</td></tr></table>
+      <table class="gloss"><tr><th>s</th><td>搖桿位置，−1 到 +1。</td></tr></table>
       <div class="chs" id="chs"></div>
     </section>
     <section class="page" data-page="sbus">

@@ -2,13 +2,15 @@
 // 沿用無人機頁的整機模型（js/drone/quad-model.js）。滾轉軸的串級 PID 以 1 kHz 數值模擬，
 // 3D 機體依模擬結果滾轉，四顆馬達上方的箭頭長度即推力。
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1490';
-import { droneKit } from './drone-kit.js?v=1490';
-import { realQuad, helipad, lat as lathe, SPIN } from './drone-scene.js?v=1490';
+import * as PG from './part-geo.js?v=1500';
+import { droneKit } from './drone-kit.js?v=1500';
+import { realQuad, helipad, lat as lathe, SPIN } from './drone-scene.js?v=1500';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1490';
-import { droneGrab, proxy } from './drone-grab.js?v=1490';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1490';
+import { limitZoom } from './zoom-limit.js?v=1500';
+import { droneGrab, proxy } from './drone-grab.js?v=1500';
+import { step3, guide, refs, list, legend, chart, dress } from './p2-step.js?v=1500';
+import { pt as P } from './explain.js?v=1500';
+import { inOrder } from './ex-seq.js?v=1500';
 
 const $ = id => document.getElementById(id);
 const canvas = $('ctcanvas'), stage = canvas.parentElement, info = $('ctinfo');
@@ -223,57 +225,73 @@ function kalman() {
 // ---------- 步驟 ----------
 const REFS = refs(['PX4 User Guide, “Controller Diagrams,” “Multicopter PID Tuning Guide,” “Control Allocation.”', 'R. Mahony, V. Kumar, P. Corke, “Multirotor Aerial Vehicles,” <i>IEEE Robotics &amp; Automation Magazine</i>, 19(3), 2012.', 'K. J. Åström, R. M. Murray, <i>Feedback Systems</i>, 2nd ed., Princeton Univ. Press, 2021, Ch. 10–11.', 'G. Welch, G. Bishop, “An Introduction to the Kalman Filter,” UNC TR 95-041.']);
 const STEPS = [
-  { t: '一層管一層', html: () => step({
-    p: ['把一根掃把立在手心，手得一直動才不會倒。四旋翼也站不穩，放著不管，一陣風就翻了。飛控每秒看好幾百次機身的狀態，馬上調四顆馬達的轉速。',
-      '它把工作分成幾層。最外層管飛到哪裡，往內決定要傾斜多少，再往內決定轉多快，最裡面才分配給馬達。裡面的更新得比外面快，這種排法叫<b>串級控制</b>（cascade control）。'],
+  { t: '一層管一層', html: () => step3({
+    take: `飛控每秒看幾百次機身的狀態，一歪就改四顆馬達的轉速。`,
+    p: `${P('arr', '綠色箭頭', '#2f9e44')}是每顆馬達的推力，${P('spin', '藍色弧線', '#1c7ed6')}是槳轉的方向。飛控把工作分層：先決定要傾斜幾度，再決定轉多快，最後才算每顆馬達出多少力。`,
+    todo: [{ do: `在 3D 裡抓住 M3，往上扳`, see: `低的那一側綠色箭頭變長，正在把機身推回去。` }, { do: `放手`, see: `約 1 秒回到水平（畫面放慢一半）。` }],
+    why: [`四旋翼為什麼站不穩`, `飛機有尾翼，歪了會被氣流推正。四旋翼沒有這種構造，機身一歪，四個推力也跟著歪，整架往旁邊滑走。飛控只要停幾分之一秒，就可能翻過去，所以馬達的轉速隨時都在小幅改變。`],
     notes: `<table class="steps"><tr><th>哪一層</th><th>收到什麼、送出什麼</th><th>每秒</th></tr>${[['位置', '差多遠 → 要飛多快', '50 次'], ['速度', '快慢差多少 → 要傾多少', '50 次'], ['角度', '歪多少 → 要轉多快', '250 次'], ['轉速', '轉得夠不夠快 → 出多少力', '400 次'], ['混控', '出多少力 → 四顆馬達各多少', '400 次']].map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>` + list(['綠色箭頭是每顆馬達的推力。本頁都拿左右滾轉當例子，前後俯仰的道理一樣。', '表中是 PX4 的預設值，轉速那一層最快可以設到每秒 2000 次。', '飛特技時只留最裡面兩層，飛手的搖桿直接指揮轉多快。']), src: REFS }) },
-  { t: '推力差讓機身轉', html: () => step({
-    p: ['左邊兩顆推得多一點，右邊兩顆少一點，機身就往右倒。推力差得多，倒得就快。只要差還在，機身會一直加速轉下去，不會自己停。',
-      '拉拉看每顆差多少。只差 1 牛頓，傾斜 20 度用不到十分之二秒，人的手根本來不及救。重的東西集中在中間，機身轉起來比較靈活；電池掛在兩端就會變笨重。'],
-    act: ctl('c-dT', '每顆差多少推力', 0, 4, 0.05),
-    out: res([['r-t20', '傾斜 20° 要花'], ['r-alpha', '角加速度']]),
+  { t: '推力差讓機身轉', html: () => step3({
+    take: `左右的推力一有差，機身就開始轉，而且愈轉愈快。`,
+    p: `${P('arL', '左邊兩顆', '#2f9e44')}推得多，${P('arR', '右邊兩顆', '#2f9e44')}推得少，機身就往右倒。力乘上到中線的距離叫<b>力矩</b>（torque）。推力差還在，力矩就在，轉速會一直增加，不會自己停。`,
+    todo: [{ do: `把推力差調到 0.2 N`, see: `只差一點點，0.22 秒也傾斜了 20°。人的手來不及救。` }, { do: `在 3D 裡拉 M3 的箭頭，加到 4 N`, see: `只要 0.05 秒。` }, { do: `把推力差調回 0`, see: `兩邊一樣，機身保持水平。` }],
+    why: [`重的東西為什麼要放中間`, `東西離中心遠一倍，轉起來難四倍。四顆馬達和槳大約是全機重量的四分之一，但裝在機臂末端，佔了轉動慣量的四分之三（估計值）。電池放在中央，機身才反應得快；綁在機頭或機尾，就會變笨重。`],
+    act: ctl('c-dT', '每顆馬達的推力差', 0, 4, 0.05),
+    out: res([['r-t20', '傾斜 20° 的時間'], ['r-alpha', '角加速度']]),
     calc: fx(`J φ̈ = τ，τ = 4 · l · ${T('c-dT', 'δ')}`, 'c-dyn') + fx('T = T<sub>指令</sub> ÷ (τ<sub>m</sub> s + 1)', 'c-lag') + res([['r-J', '轉動慣量 J'], ['r-l', '力臂 l'], ['r-m', '全機質量'], ['r-tmax', '最大力矩']]) + gloss([['J', '轉動慣量（kg·m²）：東西離中心多遠、多重，決定多難轉（估計值）。'], ['l', '馬達到中線的距離，由 3D 模型量出。'], ['δ', '每顆馬達多推或少推的力（N）。'], ['τ<sub>m</sub>', `馬達改變轉速要花的時間，${TM} s（估計值）。`]]),
     notes: list(['力乘上距離叫力矩，見<a class="lk" href="#torque" data-goto="torque:0">力矩與傳動比</a>。', '馬達離滿油門還有多少空間，決定能出多大的力矩。電池快沒電時空間變小，機身會變得沒力。']), src: REFS }) },
-  { t: '差多少，修多少', mode: 'p', html: () => step({
-    p: ['最直覺的修法是差得多就用力修，差得少就輕輕修，這叫<b>比例控制</b>。比例的大小由 K<sub>p</sub> 決定。這一步要求機身每秒轉 60 度，看橘線多快追上虛線。',
-      '把 K<sub>p</sub> 往右拉，追得快，可是會衝過頭再彈回來，太大就晃個不停。往左拉很安穩，卻慢吞吞。畫面裡的機身一直轉是正常的，因為這一層只管轉多快，不管轉到哪裡。'],
+  { t: '差多少，修多少', mode: 'p', html: () => step3({
+    take: `差得多就用力修，差得少就輕輕修。用力太猛，會衝過頭再彈回來。`,
+    p: `這一步要求機身每秒轉 60°，${P('arr', '綠色箭頭', '#2f9e44')}是飛控給的推力。每差 1 度要出多少力，由 K<sub>p</sub> 決定，叫<b>比例控制</b>（proportional control）。這一層只管轉多快，所以機身一直轉是正常的。`,
+    todo: [{ do: `K<sub>p</sub> 調到 0.05`, see: `橘線爬得慢，140 ms 才追上，幾乎不衝過頭。` }, { do: `K<sub>p</sub> 調到 0.4`, see: `25 ms 就追上，但衝過頭 46%，來回彈了幾次。` }, { do: `調回 0.15，在 3D 裡把 M3 扳高再放手`, see: `機身停止轉動，但停在歪的角度，不會回正。` }],
+    why: [`為什麼會衝過頭`, `馬達改變轉速要 0.035 秒左右（估計值）。機身追上目標時，飛控已經要求減力，馬達卻還在推，轉速就超過了。接著往回修，又超過另一邊。K<sub>p</sub> 愈大，每次修得愈多，彈的次數也愈多。`],
     act: ctl('c-kp', 'K<sub>p</sub>', 0.02, 0.6, 0.005),
-    out: chart('cv-p', 180, '轉速追上目標的過程') + legend([['#9aa6b4', '要求每秒 60°', 1], ['#d9480f', '實際轉速'], ['#2f9e44', '出多少力']]),
-    calc: fx(`u = ${T('c-kp', 'K<sub>p</sub>')} · (ω<sub>目標</sub> − ω)，τ = u · τ<sub>最大</sub>`, 'c-pf') + res([['r-tr', '追上要花'], ['r-os', '衝過頭'], ['r-ts', '穩下來要花'], ['r-pm', '相位裕度']]) + gloss([['u', '出力的比例，−1 到 1。'], ['ω', '機身轉速（°/s）。'], ['K<sub>p</sub>', 'PX4 參數 MC_ROLLRATE_P，預設 0.15。']]),
+    out: chart('cv-p', 180, '轉速追上目標的過程') + legend([['#9aa6b4', '要求每秒 60°', 1], ['#d9480f', '實際轉速'], ['#2f9e44', '出力（右側刻度，1＝全力）']]) + res([['r-tr', '追上的時間'], ['r-os', '衝過頭']]),
+    calc: fx(`u = ${T('c-kp', 'K<sub>p</sub>')} · (ω<sub>目標</sub> − ω)，τ = u · τ<sub>最大</sub>`, 'c-pf') + res([['r-ts', '穩下來要花'], ['r-pm', '相位裕度']]) + gloss([['u', '出力的比例，−1 到 1。'], ['ω', '機身轉速（°/s）。'], ['K<sub>p</sub>', 'PX4 參數 MC_ROLLRATE_P，預設 0.15。']]),
     notes: list(['相位裕度是離晃動還有多少距離，通常希望大於 45°。', '畫面每 2.5 秒重播一次，中間會慢慢轉回水平。']), src: REFS }) },
-  { t: '加上 I 和 D', mode: 'pid', html: () => step({
-    p: ['在 0.8 秒的時候，有人往機臂推了一把。只有 P 的話，它頂住了大部分，卻一直留著一點差距。<b>I</b> 會記得已經差了多久，差得久就慢慢多出一點力，把剩下的補齊。',
-      '<b>D</b> 看的是變化有多快，快到目標時先踩煞車，免得衝過頭。把 K<sub>i</sub> 拉到 0，就一直差那麼一點。再把 K<sub>d</sub> 調大，晃動會變小，但是太大會把感測器的雜訊也放大，馬達變燙。'],
-    act: ctl('c-ki', 'K<sub>i</sub>', 0, 1, 0.01) + ctl('c-kd', 'K<sub>d</sub>', 0, 0.01, 0.0002) + ctl('c-dist', '推多大力', -0.4, 0.4, 0.01),
-    top: true, out: chart('cv-pid', 180, '被推一把之後的反應') + legend([['#9aa6b4', '目標', 1], ['#d9480f', '實際轉速'], ['#2f9e44', '出多少力']]),
-    calc: fx(`u = ${T('c-kp', 'K<sub>p</sub>')} e + ${T('c-ki', 'K<sub>i</sub>')} ∫e dt − ${T('c-kd', 'K<sub>d</sub>')} dω/dt`, 'c-pidf') + res([['r-dip', '最多被推離'], ['r-ess2', '恢復要花'], ['r-os2', '衝過頭'], ['r-pm2', '相位裕度'], ['r-ti', 'K<sub>p</sub> ÷ K<sub>i</sub>']]) + gloss([['e', '目標減實際。'], ['K<sub>i</sub>', 'MC_ROLLRATE_I，預設 0.2。'], ['K<sub>d</sub>', 'MC_ROLLRATE_D，預設 0.003；只看量到的轉速，並先濾掉 20 Hz 以上。']]),
-    notes: list(['三個字母是比例（proportional）、積分（integral）、微分（derivative）。', 'I 累積的量有上限（±0.3），免得飛機卡在地上時一直累積，一離地就翻。', '重心偏一點、側風一直吹，都要靠 I 來補。']), src: REFS }) },
-  { t: '要角度，不要轉速', mode: 'ang', html: () => step({
-    p: ['一般飛的時候，飛手推搖桿想要的是傾 20 度。外面這一層先看還差幾度，差得多就叫裡面轉快一點，快到了就放慢，剛好停在 20 度。真正出力的事交給裡面那層。',
-      `把增益調高，機身反應變快。調過頭時，外層下指令的速度追上了內層，兩邊互相搶，機身就開始晃。內層要比外層快三倍以上，兩層才配合得好。`],
+  { t: '加上 I 和 D', mode: 'pid', html: () => step3({
+    take: `I 把一直差的那一點補上。D 在快到目標時先減力，避免衝過頭。`,
+    p: `圖上 0.8 秒開始，有一股力一直推著機臂，${P('arr', '綠色箭頭', '#2f9e44')}要多出力才頂得住。<b>I</b>（積分，integral）把差距一直累加，差得愈久，出力愈多。<b>D</b>（微分，derivative）看轉速變化多快，變太快就減力。`,
+    todo: [{ do: `K<sub>i</sub> 調到 0`, see: `被推之後一直多轉 35 °/s，橘線回不到虛線。` }, { do: `K<sub>i</sub> 調到 1`, see: `0.3 秒就補回來，但一開始衝過頭 26%。` }, { do: `K<sub>i</sub> 調回 0.2，K<sub>d</sub> 調到 0`, see: `沒有 D，一開始衝過頭從 7% 變成 27%。` }],
+    why: [`電池沒放正怎麼辦`, `重心偏向一邊，就像一直有人在推。P 要有差距才會出力，所以機身會一直差一點。I 把這一點慢慢加起來，加到剛好抵消那股力。這時差距是 0，累積的出力仍然留著，機身就能保持水平。`],
+    act: ctl('c-ki', 'K<sub>i</sub>', 0, 1, 0.01) + ctl('c-kd', 'K<sub>d</sub>', 0, 0.01, 0.0002) + ctl('c-dist', '推的力矩', -0.4, 0.4, 0.01),
+    top: true, out: chart('cv-pid', 180, '被推一把之後的反應') + legend([['#9aa6b4', '目標', 1], ['#d9480f', '實際轉速'], ['#2f9e44', '出力（右側刻度，1＝全力）']]) + res([['r-ess2', '被推後恢復的時間'], ['r-os2', '一開始衝過頭']]),
+    calc: fx(`u = ${T('c-kp', 'K<sub>p</sub>')} e + ${T('c-ki', 'K<sub>i</sub>')} ∫e dt − ${T('c-kd', 'K<sub>d</sub>')} dω/dt`, 'c-pidf') + res([['r-dip', '最多被推離'], ['r-pm2', '相位裕度'], ['r-ti', 'K<sub>p</sub> ÷ K<sub>i</sub>']]) + gloss([['e', '目標減實際。'], ['K<sub>i</sub>', 'MC_ROLLRATE_I，預設 0.2。'], ['K<sub>d</sub>', 'MC_ROLLRATE_D，預設 0.003；只看量到的轉速，並先濾掉 20 Hz 以上。']]),
+    notes: list(['K<sub>d</sub> 太大會把感測器的雜訊一起放大，馬達會發燙。', 'I 累積的量有上限（±0.3），免得飛機卡在地上時一直累積，一離地就翻。', '重心偏一點、側風一直吹，都要靠 I 來補。']), src: REFS }) },
+  { t: '要角度，不要轉速', mode: 'ang', html: () => step3({
+    take: `外層看還差幾度，決定要轉多快；內層照著出力。快到時放慢，剛好停住。`,
+    p: `飛手推搖桿，要的是傾斜 20°。外層把角度差換成轉速，差愈多轉愈快；內層照這個轉速改變${P('arr', '綠色箭頭', '#2f9e44')}。外層指揮內層，叫<b>串級控制</b>（cascade control）。`,
+    todo: [{ do: `角度增益調到 2`, see: `約 1 秒才傾斜到 20°，動作很慢。` }, { do: `調到 20`, see: `0.09 秒就到，但衝過頭 24%，來回晃。` }, { do: `調回 6.5，在 3D 裡把 M3 往下扳再放手`, see: `機身自己回到 20°，不會停在別的角度。` }],
+    why: [`外層為什麼要比內層慢`, `外層下了指令，內層要花約 0.05 秒才做得到。如果外層在這之前又改了好幾次，內層永遠追不上，機身就來回晃。一般讓內層比外層快三倍以上，兩層才配合得好。`],
     act: ctl('c-kang', '角度增益', 1, 25, 0.5),
-    out: chart('cv-ang', 190, '角度追上目標的過程') + legend([['#9aa6b4', '目標 20°', 1], ['#d9480f', '傾斜角度'], ['#8e6bd8', '轉速']]),
-    calc: fx(`ω<sub>目標</sub> = ${T('c-kang', 'K')} (φ<sub>目標</sub> − φ)，最多 220 °/s`, 'c-angf') + res([['r-tr3', '追上要花'], ['r-os3', '衝過頭'], ['r-ts3', '穩下來要花'], ['r-wpk', '最高轉速']]) + gloss([['K', 'MC_ROLL_P，預設 6.5：差 1 度就要求每秒轉 6.5 度。'], ['220 °/s', 'MC_ROLLRATE_MAX，轉速的上限。']]),
+    out: chart('cv-ang', 190, '角度追上目標的過程') + legend([['#9aa6b4', '目標 20°', 1], ['#d9480f', '傾斜角度'], ['#8e6bd8', '轉速（右側刻度）']]) + res([['r-tr3', '追上的時間'], ['r-os3', '衝過頭']]),
+    calc: fx(`ω<sub>目標</sub> = ${T('c-kang', 'K')} (φ<sub>目標</sub> − φ)，最多 220 °/s`, 'c-angf') + res([['r-ts3', '穩下來要花'], ['r-wpk', '最高轉速']]) + gloss([['K', 'MC_ROLL_P，預設 6.5：差 1 度就要求每秒轉 6.5 度。'], ['220 °/s', 'MC_ROLLRATE_MAX，轉速的上限。']]),
     src: REFS }) },
-  { t: '慢半拍的後果', mode: 'ang', html: () => step({
-    p: ['洗澡時調水溫，轉了龍頭，水過幾秒才變熱，很容易轉過頭，一下太燙一下太冷。飛控也怕慢。感測器要濾波，馬達加速要時間，它看到的都是一小段時間以前的機身。',
-      '增益都不動，只把延遲往上加。接近 30 毫秒，曲線開始抖；再多幾毫秒，晃動一路放大，停不下來。這時調低增益只是治標，先減少濾波、換反應快的電變，才有空間調高。'],
-    act: ctl('c-delay', '晚了多久', 0, 40, 1),
-    out: chart('cv-del', 180, '延遲對反應的影響') + legend([['#9aa6b4', '目標 20°', 1], ['#d9480f', '傾斜角度'], ['#ced4da', '沒有延遲時']]),
-    calc: fx(`相位裕度少了 ω<sub>c</sub> · ${T('c-delay', 'T<sub>d</sub>')}`, 'c-pmf') + res([['r-pm3', '相位裕度'], ['r-os4', '衝過頭'], ['r-fc', '交越頻率'], ['r-lost', '延遲吃掉的相位']]) + gloss([['T<sub>d</sub>', '延遲（ms）。'], ['ω<sub>c</sub>', '交越頻率：內層還跟得上的最快變化。']]),
-    notes: list(['<a class="lk" href="#sensor" data-goto="sensor:7">感測器的濾波</a>就會造成約 6 毫秒的延遲。預設的 2 毫秒只代表其他部分。']), src: REFS }) },
-  { t: '分配給四顆馬達', html: () => step({
-    p: ['控制器算出來的是往右滾一點、機頭低一點這類要求，馬達聽不懂。最後一步把它們換成四顆各自的油門，叫<b>混控</b>（mixing）。往右滾，左邊兩顆加、右邊兩顆減。',
-      '把油門拉到底，再要求滾轉。馬達已經沒辦法更快，總得犧牲一樣。飛控先顧滾轉和俯仰，寧可把總推力降一點，最後才顧機頭的方向，因為方向偏了不會摔，翻過去就會。'],
+  { t: '慢半拍的後果', mode: 'ang', html: () => step3({
+    take: `飛控看到的是稍早以前的機身。晚得愈多，愈容易修過頭。`,
+    p: `感測器要濾波，資料要計算和傳送，加起來就是<b>延遲</b>（latency）。飛控照著舊資料改變${P('arr', '綠色箭頭', '#2f9e44')}，這時機身已經轉到別的角度。這一步的增益都不變，只改延遲。`,
+    todo: [{ do: `延遲調到 20 ms`, see: `橘線和灰線差不多，還停得住。` }, { do: `調到 30 ms`, see: `橘線開始抖動，要晃好幾次才停。` }, { do: `調到 40 ms`, see: `晃動不再變小，停不下來。` }],
+    why: [`為什麼不直接把增益調低`, `增益低，修得慢，機身確實比較不晃，但風一吹就會歪比較久。先從延遲下手比較有效：裝減振球、減少<a class="lk" href="#sensor" data-goto="sensor:7">濾波</a>、換反應快的電變。延遲變短，增益就能調高。`],
+    act: ctl('c-delay', '延遲', 0, 40, 1),
+    out: chart('cv-del', 180, '延遲對反應的影響') + legend([['#9aa6b4', '目標 20°', 1], ['#d9480f', '傾斜角度'], ['#ced4da', '沒有延遲時']]) + res([['r-pm3', '相位裕度'], ['r-os4', '衝過頭']]),
+    calc: fx(`相位裕度少了 ω<sub>c</sub> · ${T('c-delay', 'T<sub>d</sub>')}`, 'c-pmf') + res([['r-fc', '交越頻率'], ['r-lost', '延遲吃掉的相位']]) + gloss([['T<sub>d</sub>', '延遲（ms）。'], ['ω<sub>c</sub>', '交越頻率：內層還跟得上的最快變化。']]),
+    notes: list(['相位裕度是離停不下來還有多遠，一般希望大於 45°。', '<a class="lk" href="#sensor" data-goto="sensor:7">感測器的濾波</a>就會造成約 6 毫秒的延遲。預設的 2 毫秒只代表其他部分。']), src: REFS }) },
+  { t: '分配給四顆馬達', html: () => step3({
+    take: `要往哪邊歪，就讓那一邊減速、對面加速。馬達到了極限，先放棄轉頭。`,
+    p: `要求只有滾轉、俯仰、偏航（機頭左右轉）三種，馬達有四顆，換算的步驟叫<b>混控</b>（mixing）。${P('arr', '綠色箭頭', '#2f9e44')}是算出來的推力。偏航靠${P('ccw', 'M1、M2', '#1c7ed6')}和${P('cw', 'M3、M4', '#1c7ed6')}的轉速差，因為兩組槳轉的方向相反。`,
+    todo: [{ do: `滾轉調到 0.3`, see: `M2、M3 升到 80%，M1、M4 降到 20%，機身往右歪。` }, { do: `油門拉到 1`, see: `左邊到了 100% 上限，飛控把右邊降到 40%，保住滾轉。` }, { do: `滾轉調回 0，偏航調到 0.3`, see: `四顆都是 100%，機頭的要求被放棄了。` }],
+    why: [`為什麼最後才顧機頭`, `機身翻過去，推力就不再朝上，飛機會掉下來。機頭偏一點只是方向不對，高度還在。所以馬達不夠力時，飛控先保滾轉和俯仰，必要時降低一點總推力，剩下的才給偏航。`],
     act: '<table class="steps" id="mixt"></table>' + ctl('c-mT', '油門', 0, 1, 0.01) + ctl('c-mR', '滾轉', -0.6, 0.6, 0.01) + ctl('c-mP', '俯仰', -0.6, 0.6, 0.01) + ctl('c-mY', '偏航', -0.6, 0.6, 0.01),
     calc: fx(`u<sub>i</sub> = ${T('c-mT', 'T')} + ${T('c-mR', 'R')} r<sub>i</sub> + ${T('c-mP', 'P')} p<sub>i</sub> + ${T('c-mY', 'Y')} y<sub>i</sub>`, 'c-mixf') + res([['r-krp', '滾轉、俯仰留下'], ['r-ky', '偏航留下'], ['r-shift', '油門平移']]) + gloss([['r<sub>i</sub>、p<sub>i</sub>、y<sub>i</sub>', '每顆馬達的正負號（±1）。']]),
-    notes: list(['M1 右前、M2 左後（都逆時針），M3 左前、M4 右後（都順時針）。', '偏航靠槳轉動的反作用力，把同方向轉的兩顆一起加快。力道最弱，所以轉頭總是比較慢。']), src: REFS }) },
-  { t: '估計高度', html: () => step({
-    p: ['飛控要知道自己多高、上升多快。加速度計反應快，累積久了會偏；氣壓計不會偏，讀數卻一直跳。<b>卡爾曼濾波</b>（Kalman filter）先用加速度計猜下一刻的高度，再拿氣壓計對答案。',
-      '猜的和量的對不上時，它看誰比較可靠，就往誰那邊靠。把氣壓計的雜訊拉大，綠色虛線會掉下來，代表它不太理會氣壓計了。橘色的結果比灰色的量測平穩很多，也貼著真正的高度。'],
-    act: ctl('c-sb', '氣壓計有多吵', 0.05, 2, 0.05) + ctl('c-sa', '加速度計有多吵', 0.02, 2, 0.02),
-    out: chart('cv-kf', 190, '高度的估計') + legend([['#ced4da', '氣壓計'], ['#17202b', '真正的高度'], ['#d9480f', '估計'], ['#2f9e44', '多聽氣壓計', 1]]),
-    calc: list(['猜：x⁻ = F x + B a，P⁻ = F P Fᵀ + Q']) + fx('修：K = P⁻Hᵀ (H P⁻ Hᵀ + R)⁻¹，x = x⁻ + K (z − H x⁻)', 'c-kf2') + res([['r-rx', '估計平均差'], ['r-rz', '氣壓計平均差'], ['r-kss', '穩定後的 K']]) + gloss([['x', '估計的狀態：高度和上升速度。'], ['P', '對自己的估計有多沒把握。'], ['Q、R', '加速度計和氣壓計的雜訊大小。'], ['K', '0 是完全相信自己猜的，1 是完全相信量到的。']]),
+    notes: list(['也可以在 3D 裡直接拉任何一顆馬達的箭頭，看四個滑桿一起動。', 'M1 右前、M2 左後（都逆時針），M3 左前、M4 右後（都順時針）。', '偏航靠槳轉動的反作用力，把同方向轉的兩顆一起加快。力道最弱，所以轉頭總是比較慢。']), src: REFS }) },
+  { t: '估計高度', html: () => step3({
+    take: `先用加速度計猜高度，再用氣壓計修正。哪一個比較準，就多聽哪一個。`,
+    p: `高度尺上，${P('mz', '灰色指針', '#9aa4af')}是氣壓計，一直跳；${P('mk', '橘色指針', '#e8590c')}是算出來的高度，移動很平順。這種一邊猜、一邊修正的算法叫<b>卡爾曼濾波</b>（Kalman filter）。`,
+    todo: [{ do: `氣壓計的雜訊調到 2 m`, see: `灰線亂跳約 2 m，橘線平均只差 24 cm。` }, { do: `加速度計的雜訊調到 2 m/s²`, see: `綠線升高，飛控改成多聽氣壓計。` }, { do: `在 3D 裡把飛機往上拿高`, see: `灰色指針亂跳，橘色指針跟著飛機上去。` }],
+    why: [`只用一種感測器會怎樣`, `只用氣壓計，讀數忽高忽低，馬達會跟著忽快忽慢。只用加速度計，短時間很平順，但小誤差一直累加，過一陣子高度就完全不對。一個補短時間，一個補長時間，合起來兩個缺點都變小。`],
+    act: ctl('c-sb', '氣壓計的雜訊', 0.05, 2, 0.05) + ctl('c-sa', '加速度計的雜訊', 0.02, 2, 0.02),
+    out: chart('cv-kf', 190, '高度的估計') + legend([['#ced4da', '氣壓計'], ['#17202b', '真正的高度'], ['#d9480f', '估計'], ['#2f9e44', '多聽氣壓計的比例（右側刻度）', 1]]) + res([['r-rx', '估計平均差'], ['r-rz', '氣壓計平均差']]),
+    calc: list(['猜：x⁻ = F x + B a，P⁻ = F P Fᵀ + Q']) + fx('修：K = P⁻Hᵀ (H P⁻ Hᵀ + R)⁻¹，x = x⁻ + K (z − H x⁻)', 'c-kf2') + res([['r-kss', '穩定後的 K']]) + gloss([['x', '估計的狀態：高度和上升速度。'], ['P', '對自己的估計有多沒把握。'], ['Q、R', '加速度計和氣壓計的雜訊大小。'], ['K', '0 是完全相信自己猜的，1 是完全相信量到的。']]),
     notes: list(['PX4 的 EKF2 做同樣的事，只是一次估二十幾個量，把 GPS、磁力計也合進來。', '模擬裡 3 秒開始爬升，10 秒開始下降。']), src: REFS }) },
 ];
 
@@ -316,7 +334,8 @@ function render() {
   bind([['c-dT', 'dT'], ['c-kp', 'kp'], ['c-ki', 'ki'], ['c-kd', 'kd'], ['c-dist', 'dist'], ['c-kang', 'kang'], ['c-delay', 'delay'], ['c-mT', 'mT'], ['c-mR', 'mR'], ['c-mP', 'mP'], ['c-mY', 'mY'], ['c-sb', 'sb'], ['c-sa', 'sa']], cs, update);
   bindTerms(); info.scrollTop = 0; update();
 }
-function go(k) { cs.step = Math.max(0, Math.min(STEPS.length - 1, k)); replay = 0; render(); goShot(); enter3(); }
+const DEF = { kp: 0.15, ki: 0.2, kd: 0.003, kang: 6.5, delay: 2, dist: 0.15 };   // 換步時回到預設：上一步調壞的增益不會影響這一步的結果
+function go(k) { cs.step = Math.max(0, Math.min(STEPS.length - 1, k)); Object.assign(cs, DEF); replay = 0; render(); goShot(); enter3(); }
 
 let SIM = null, KF = null, mixOut = {}, replay = 0;
 const ms_ = v => v == null ? '—' : fmt(v) + ' ms';
@@ -325,7 +344,7 @@ function update() {
   // 2 動力學
   const tau = 4 * ARM * cs.dT, al = tau / P.J, t20 = Math.sqrt(2 * 20 * D2R / Math.max(al, 1e-6));
   put('o-c-dT', fmt(cs.dT, 2) + ' N'); put('r-m', fmt(P.m * 1000) + ' g' + (P.live ? '' : '（預設）')); put('r-l', fmt(ARM * 1000) + ' mm'); put('r-J', fmt(P.J * 1e4, 1) + ' × 10⁻⁴ kg·m²');
-  put('r-alpha', fmt(al / D2R) + ' °/s²'); put('r-t20', fmt(t20 * 1000) + ' ms'); put('r-tmax', fmt(P.tmax, 2) + ' N·m');
+  put('r-alpha', fmt(al / D2R) + ' °/s²'); put('r-t20', cs.dT < 0.02 ? '不會傾斜' : fmt(t20 * 1000) + ' ms'); put('r-tmax', fmt(P.tmax, 2) + ' N·m');
   put('c-dyn', `τ = 4 × ${fmt(ARM, 3)} × ${fmt(cs.dT, 2)} = <b>${fmt(tau, 3)} N·m</b>；φ̈ = τ ÷ J = <b>${fmt(al / D2R)} °/s²</b>`);
   put('c-lag', `懸停推力 ${fmt(P.Th, 2)} N／顆，最大 ${fmt(P.Tmax, 1)} N／顆；τ<sub>m</sub> = ${TM} s（估計值）`);
   // 模擬
@@ -344,7 +363,7 @@ function update() {
     put('r-os2', fmt(mt.os, 1) + '%', mt.os > 25); put('r-dip', fmt(dip, 1) + ' °/s'); // 擾動後回到 ±5%（±3 °/s）並保持的時間；積分時間 T_i = K_p / K_i 決定恢復快慢
     let tRec = 0.8; SIM.forEach(d => { if (d.t >= 0.8 && Math.abs(d.w - 60) > 3) tRec = d.t; });
     const eEnd = 60 - SIM[SIM.length - 1].w, rec = Math.abs(eEnd) <= 3;
-    put('r-ess2', rec ? fmt((tRec - 0.8) * 1000) + ' ms' : `4 s 內回不去（仍差 ${fmt(Math.abs(eEnd), 1)} °/s）`, !rec);
+    put('r-ess2', rec ? fmt((tRec - 0.8) * 1000) + ' ms' : `回不去，差 ${fmt(Math.abs(eEnd))} °/s`, !rec);
     put('r-ti', cs.ki > 0 ? fmt(cs.kp / cs.ki, 2) + ' s' : '∞（無積分）');
     put('r-pm2', mg.pm == null ? '—' : fmt(mg.pm) + '°', mg.pm != null && mg.pm < 30);
     put('c-pidf', `擾動 ${fmt(cs.dist, 2)} N·m ≈ 最大力矩的 ${fmt(Math.abs(cs.dist) / P.tmax * 100)}%`);
@@ -394,9 +413,32 @@ const G3 = droneGrab({ view: 'control', renderer, scene, camera, controls, info,
 const axis = () => ({ th: 0, w: 0, ta: 0, I: 0, dF: 0, dV: 0, wp: 0, buf: [] });
 function axStep(a, o, P, dt) {   // simulate() 的一格（1 ms）：目標、增益、延遲都相同
   a.buf.push(a.w); const dN = Math.round(o.delay); while (a.buf.length > dN + 1) a.buf.shift(); const wm = a.buf[0], wSp = o.ang ? Math.max(-3.84, Math.min(3.84, o.kang * (o.sp - a.th))) : 0, e = wSp - wm, wD = TAU * DCUT;
-  a.I = Math.max(-0.3, Math.min(0.3, a.I + o.ki * e * dt)); const dr = (wm - a.wp) / dt; a.wp = wm; a.dV += (wD * wD * (dr - a.dF) - Math.SQRT2 * wD * a.dV) * dt; a.dF += a.dV * dt;
+  if (o.free) a.I = Math.max(-0.3, Math.min(0.3, a.I + o.ki * e * dt)); const dr = (wm - a.wp) / dt; a.wp = wm; a.dV += (wD * wD * (dr - a.dF) - Math.SQRT2 * wD * a.dV) * dt; a.dF += a.dV * dt;
   const u = Math.max(-1, Math.min(1, o.kp * e + a.I - o.kd * a.dF)); a.ta += (u * P.tmax - a.ta) * dt / TM; if (o.free) { a.w += a.ta / P.J * dt; a.th += a.w * dt; } else a.w = 0; }
-function enter3() { Object.assign(LV, { on: false, hold: false, idle: 0, ax: null, h: null, okd: false }); G3.enter(cs.step); }
+// ---------- 說明欄 v3：零件、即時結果句、打勾 ----------
+const ofM = (f, k) => MOT.filter(f).map(m => m[k]), PARTS = { arr: () => ofM(() => 1, 'arrow'), arL: () => ofM(m => m.pos.z > 0, 'arrow'), arR: () => ofM(m => m.pos.z < 0, 'arrow'), spin: () => ofM(() => 1, 'spin'), ccw: () => ofM(m => /1|2/.test(m.id), 'spin'), cw: () => ofM(m => /3|4/.test(m.id), 'spin'), mz: () => [markZ], mk: () => [mark] };
+const seq = inOrder(info), txt = id => (q(id) || {}).textContent || '', pc = id => Math.round((mixOut[id] || 0) * 100), near = (a, b, e) => Math.abs(a - b) <= e, let_go = T => { if (LV.hold) T.h = 1; return !!T.h && !LV.hold && LV.idle > 0.3; };
+const LEAN = () => fmt(Math.hypot(LV.ax[0].th, LV.ax[1].th) / D2R);
+const GD = guide({ info, find: id => (PARTS[id] || (() => []))(), step: () => cs.step,
+  say: [
+    () => !LV.on ? '機身是平的，四顆馬達的推力差不多。' : LV.hold ? `你把機身扳歪 <b>${LEAN()}°</b>，低的那側正在加力。` : LV.okd ? '回到水平了。' : `放手了，還歪 <b>${LEAN()}°</b>。`,
+    () => cs.dT < 0.02 ? '兩邊推力相同，沒有力矩。' : `每顆差 ${fmt(cs.dT, 2)} N，傾斜 20° 只要 <b>${txt('r-t20')}</b>。`,
+    () => LV.on ? (LV.hold ? `你把機身扳到 <b>${LEAN()}°</b>。` : `轉動停了，機身留在 <b>${LEAN()}°</b>。`) : `<b>${txt('r-tr')}</b> 追上目標，衝過頭 <b>${txt('r-os')}</b>。`,
+    () => LV.on ? `機身現在歪 <b>${LEAN()}°</b>。` : cs.ki < 0.005 ? '沒有 I，差距一直留著。' : `被推之後，<b>${txt('r-ess2')}</b> 恢復。`,
+    () => LV.on ? (LV.okd ? '回到 20° 了。' : `機身現在 <b>${LEAN()}°</b>，目標 20°。`) : `<b>${txt('r-tr3')}</b> 追上 20°，衝過頭 <b>${txt('r-os3')}</b>。`,
+    () => { const pm = parseFloat(txt('r-pm3')); return `晚 ${fmt(cs.delay)} ms，相位裕度剩 <b>${txt('r-pm3')}</b>${pm < 10 ? '，停不下來。' : pm < 25 ? '，開始晃。' : '，停得住。'}`; },
+    () => `M1 ${pc('M1')}%、M2 ${pc('M2')}%、M3 ${pc('M3')}%、M4 ${pc('M4')}%${cs.mY && parseFloat(txt('r-ky')) < 0.5 ? '，<b>偏航被放棄</b>。' : parseFloat(txt('r-shift')) < -1 ? '，<b>總推力降低了</b>。' : '。'}`,
+    () => LV.h ? `你把飛機拿到 <b>${fmt(LV.h.y, 1)} m</b>，估計 <b>${fmt(LV.h.x[0], 1)} m</b>。` : `氣壓計平均差 ${txt('r-rz')}，算出來只差 <b>${txt('r-rx')}</b>。`],
+  done: [
+    T => seq(T, [() => LV.hold && Math.abs(LV.ax[0].th) > 0.35, () => LV.on && LV.okd]),
+    T => seq(T, [() => cs.dT >= 0.15 && cs.dT <= 0.25, () => cs.dT >= 3.8, () => cs.dT < 0.03]),
+    T => seq(T, [() => cs.kp <= 0.055, () => cs.kp >= 0.38 && cs.kp <= 0.45, () => near(cs.kp, 0.15, 0.02) && let_go(T)]),
+    T => seq(T, [() => cs.ki < 0.005, () => cs.ki >= 0.95, () => near(cs.ki, 0.2, 0.04) && cs.kd < 1e-4]),
+    T => seq(T, [() => cs.kang <= 2.5, () => near(cs.kang, 20, 1), () => { if (LV.hold) T.h = 1; return near(cs.kang, 6.5, 1) && T.h && LV.okd; }]),
+    T => seq(T, [() => near(cs.delay, 20, 1), () => near(cs.delay, 30, 1), () => cs.delay >= 39]),
+    T => seq(T, [() => near(cs.mR, 0.3, 0.03), () => cs.mR > 0.2 && cs.mT >= 0.98, () => near(cs.mR, 0, 0.03) && near(cs.mY, 0.3, 0.04)]),
+    T => seq(T, [() => cs.sb >= 1.95, () => cs.sa >= 1.95, () => LV.h && LV.h.y > (T.y0 ??= LV.h.y) + 1])] });
+function enter3() { GD.reset(); Object.assign(LV, { on: false, hold: false, idle: 0, ax: null, h: null, okd: false }); G3.enter(cs.step); }
 const LIVE = [0, 2, 3, 4, 5];
 function motorHand(m) {
   const px = proxy(new THREE.CylinderGeometry(0.95, 0.95, 0.5, 20), body); px.position.set(m.pos.x, m.pos.y + 0.1, m.pos.z); const main = m.id === 'M3', at = () => body.localToWorld(m.pos.clone().add(new THREE.Vector3(0, 0.35, 0))), up = () => new THREE.Vector3(0, 1, 0);
@@ -467,5 +509,5 @@ renderer.setAnimationLoop(() => {
   tick(dt);
   if (tween) { const k = Math.min(1, (performance.now() - tween.s) / 900), e = 1 - Math.pow(1 - k, 3);
     camera.position.lerpVectors(tween.p0, tween.p, e); controls.target.lerpVectors(tween.t0, tween.t, e); if (k >= 1) tween = null; }
-  controls.update(); G3.tick(dt); renderer.render(scene, camera); drawLabels(LABELS[cs.step]());
+  controls.update(); GD.tick(dt); G3.tick(dt); renderer.render(scene, camera); drawLabels(LABELS[cs.step]());
 });

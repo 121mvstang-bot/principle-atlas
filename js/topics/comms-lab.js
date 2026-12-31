@@ -2,12 +2,14 @@
 // 沿用無人機頁的整機模型（js/drone/quad-model.js）。
 // 場景 1 單位 = 0.1 m；衛星與地面站距離不依比例，只表示方向。
 import * as THREE from 'three';
-import { droneKit } from './drone-kit.js?v=1490';
-import { realQuad, satellite, groundStation, landingPad, turf, SPIN, transmitter } from './drone-scene.js?v=1490';
+import { droneKit } from './drone-kit.js?v=1500';
+import { realQuad, satellite, groundStation, landingPad, turf, SPIN, transmitter } from './drone-scene.js?v=1500';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { limitZoom } from './zoom-limit.js?v=1490';
-import { droneGrab, proxy } from './drone-grab.js?v=1490';
-import { step, refs, list, legend, chart, dress } from './p2-step.js?v=1490';
+import { limitZoom } from './zoom-limit.js?v=1500';
+import { droneGrab, proxy } from './drone-grab.js?v=1500';
+import { step3, guide, refs, list, legend, chart, dress } from './p2-step.js?v=1500';
+import { pt as P } from './explain.js?v=1500';
+import { inOrder } from './ex-seq.js?v=1500';
 
 const $ = id => document.getElementById(id);
 const canvas = $('cmcanvas'), stage = canvas.parentElement, info = $('cminfo');
@@ -171,58 +173,74 @@ const MAV = [['HEARTBEAT', 9, 1], ['SYS_STATUS', 31, 1], ['ATTITUDE', 28, 'att']
 // ---------- 步驟 ----------
 const REFS = refs(['P. Misra, P. Enge, <i>Global Positioning System: Signals, Measurements, and Performance</i>, 2nd ed., Ganga-Jamuna, 2011.', 'Holybro, “SiK Telemetry Radio V3”；RadioLink, “R9DS Manual”。', 'MAVLink Developer Guide, “Packet Serialization”；PX4 User Guide, “Safety Configuration (Failsafes).”', 'Futaba S.BUS 協定（社群整理）：100 kbaud、8E2、反相、25 位元組。']);
 const STEPS = [
-  { t: '三條看不見的線', html: () => step({
-    p: ['飛機在天上，靠三種無線電和外面聯絡。藍色的 GPS 只收不發，聽衛星報時間，算出自己在哪裡。綠色的接收機聽遙控器，把搖桿動了多少轉給飛控。',
-      '紫色的是數傳，兩個方向都通。飛機把高度、電量、姿態傳回地面的電腦，電腦也能把航線傳上去。這三條用的頻率不同，同時開著也不容易互相干擾。'],
+  { t: '三條看不見的線', html: () => step3({
+    take: `飛機靠三種無線電飛行：GPS 定位、接收機聽遙控器、數傳和地面互傳資料。`,
+    p: `藍色的${P('gps', 'GPS', '#1c7ed6')}只收衛星的訊號，算出自己的位置。綠色的${P('rx', '接收機', '#2f9e44')}聽遙控器，把搖桿的位置交給飛控。紫色的${P('tel', '數傳', '#7048e8')}（telemetry）把高度和電量傳回地面，也能收地面傳來的航線。`,
+    todo: [{ do: `在 3D 裡按綠色的接收機`, see: `綠色圈圈只往機身跑，它只收不發。` }, { do: `按紫色的數傳`, see: `圈圈有進有出，兩個方向都通。` }],
+    why: [`為什麼不合成一條`, `三件事的需要不同。遙控的指令要快，晚了就來不及救；數傳要傳得遠，慢一點沒關係；GPS 的訊號來自兩萬公里外的衛星，非常弱。分開使用不同的頻率，彼此比較不干擾，其中一條斷了，其他兩條還能用。`],
     notes: '<table class="steps"><tr><th>裝置</th><th>頻率</th><th>方向</th><th>怎麼接到飛控</th></tr><tr><td>GPS</td><td>1575 MHz</td><td>只收</td><td>序列埠</td></tr><tr><td>接收機</td><td>2.4 GHz</td><td>遙控器 → 飛機</td><td>SBUS</td></tr><tr><td>數傳</td><td>433 或 915 MHz</td><td>雙向</td><td>序列埠、MAVLink</td></tr></table>' + list(['GPS 是美國的系統，模組其實同時收好幾國的衛星，合稱 GNSS。', 'FPV 畫面走的是另一條，見<a class="lk" href="#vtx" data-goto="vtx:0">圖傳</a>。']), src: REFS }) },
-  { t: '用時間量距離', html: () => step({
-    p: ['看到閃電以後數秒，就能猜出打雷的地方有多遠。GPS 用同一招。衛星一直廣播現在幾點，接收機看訊號晚了多久才到，乘上光速，就知道離那顆衛星多遠。',
-      '麻煩在接收機的錶不準，只差百萬分之一秒，距離就差 300 公尺。拉動滑桿猜它差多少，猜對的時候，三個圓會交在同一點。天空是立體的，還要多一顆，所以至少要看到四顆衛星。'],
-    act: ctl('m-bias', '猜錶差了多少', 0, 20, 0.1),
-    out: chart('cv-tri', 230, '三顆衛星的距離圓'),
-    calc: fx('ρ<sub>i</sub> = ‖x<sub>i</sub> − x‖ + c · δt', 'c-rho') + fx('C/N<sub>0</sub> = P<sub>r</sub> − (−174 dBm/Hz)', 'c-cn0') + res([['r-cb', '猜的時間等於多遠'], ['r-spread', '三個圓差多少'], ['r-gpr', '衛星訊號到地面剩下'], ['r-snr', '訊號比雜訊']]) + gloss([['ρ<sub>i</sub>', '量到的距離，混著錶的誤差，叫偽距（pseudorange）。'], ['δt', '接收機的錶差了多少（s）。'], ['c', '光速，299 792 458 m/s。'], ['C/N<sub>0</sub>', '訊號相對每赫茲雜訊的大小。']]),
+  { t: '用時間量距離', html: () => step3({
+    take: `衛星一直報時。飛機看訊號晚了多久才到，就能算出距離。`,
+    p: `訊號以光速前進，晚到多久，換算出來就是多遠。每顆${P('sat', '衛星')}量到的距離畫成一支${P('tip', '橘色箭尖', '#e8590c')}。飛機的錶不準，所以每一支都多出同樣的長度，全都超過了飛機。`,
+    todo: [{ do: `猜的誤差調到 1 µs`, see: `才百萬分之一秒，距離就差了 300 m。` }, { do: `在 3D 裡拉箭尖，拉到都碰到飛機`, see: `圖上三個圓交在同一點。飛機的錶差了 10 µs。` }],
+    why: [`為什麼至少要四顆衛星`, `要算的東西有四個：東西、南北、高低，加上錶差了多少。一顆衛星只給一個條件，所以要四顆。圖是平面的，少了高低，三顆就夠。飛機的錶很便宜，每秒都會跑掉一點，所以每次定位都要重算一次。`],
+    act: ctl('m-bias', '猜飛機的錶差多少', 0, 20, 0.1),
+    out: chart('cv-tri', 230, '三顆衛星的距離圓') + legend([['#1c7ed6', '離衛星 1'], ['#2f9e44', '離衛星 2'], ['#7048e8', '離衛星 3'], ['#d9480f', '真實位置']]) + res([['r-cb', '換算成距離'], ['r-spread', '三個圓的差距']]),
+    calc: fx('ρ<sub>i</sub> = ‖x<sub>i</sub> − x‖ + c · δt', 'c-rho') + fx('C/N<sub>0</sub> = P<sub>r</sub> − (−174 dBm/Hz)', 'c-cn0') + res([['r-gpr', '衛星訊號到地面剩下'], ['r-snr', '訊號比雜訊']]) + gloss([['ρ<sub>i</sub>', '量到的距離，混著錶的誤差，叫偽距（pseudorange）。'], ['δt', '接收機的錶差了多少（s）。'], ['c', '光速，299 792 458 m/s。'], ['C/N<sub>0</sub>', '訊號相對每赫茲雜訊的大小。']]),
     notes: list(['圖裡的錶其實差 10 µs。', '衛星訊號到地面時比雜訊還小約 20 dB。接收機事先知道訊號的花樣，拿來對照，才能從雜訊裡撈出來。']), src: REFS }) },
-  { t: '衛星要散開', html: () => step({
-    p: ['同樣看到八顆衛星，散在天空各處，比全擠在頭頂準得多。兩條幾乎平行的線很難看出交點在哪裡，交叉得開才看得準。定位也一樣，衛星散開，誤差就小。',
-      '把遮罩角調高，低空的衛星不算，剩下的都在頭頂，散布圖就變胖。站在大樓或樹林旁邊，等於被迫這樣做。高度一定比水平位置差，因為腳下沒有衛星，飛控的高度主要靠氣壓計。'],
-    act: ctl('m-nsat', '看得到幾顆', 4, 12, 1) + ctl('m-mask', '低於幾度不算', 0, 30, 1) + ctl('m-uere', '每顆的距離誤差', 0.5, 10, 0.1),
-    out: chart('cv-fix', 190, '每次定位的散布') + legend([['#1c7ed6', '每次定位（示意）'], ['#d9480f', '水平誤差圈']]),
-    calc: fx('Q = (Gᵀ G)⁻¹，HDOP = √(Q<sub>11</sub> + Q<sub>22</sub>)，VDOP = √Q<sub>33</sub>', 'c-dop') + fx(`σ<sub>水平</sub> ≈ HDOP · ${T('m-uere', 'UERE')}`, 'c-sig') + res([['r-sh', '水平誤差'], ['r-sv', '高度誤差'], ['r-nuse', '用到幾顆'], ['r-hdop', 'HDOP'], ['r-vdop', 'VDOP']]) + gloss([['HDOP／VDOP', '幾何造成的放大倍數，水平和垂直各一個（dilution of precision）。'], ['UERE', '每顆衛星的距離誤差（m），單頻接收機約 3–5 m。'], ['G', '每一列是指向一顆衛星的方向，再加一欄給時間。']]) + chart('cv-sky', 210, '天空圖'),
+  { t: '衛星要散開', html: () => step3({
+    take: `衛星散在天空各處，定位才準。擠在一起，誤差就會放大。`,
+    p: `飛機旁的藍色圓盤是水平誤差，紫色直線是高度誤差，都放大過。紅色的低空被大樓或樹擋住，只有上面的${P('use', '衛星')}能用。分布造成的放大倍數叫<b>精度因子</b>（DOP），數字愈小愈準。`,
+    todo: [{ do: `看得到的衛星調到 4 顆`, see: `水平誤差從 3.1 變成 7.8 m，高度誤差到 19 m。` }, { do: `在 3D 裡抓一顆衛星，拖到離其他三顆遠一點`, see: `四顆散得愈開，誤差愈小。擠回一起，誤差又變大。` }, { do: `遮擋角度調到 30°`, see: `低空的衛星不再使用。剩不到 4 顆，就無法定位。` }],
+    why: [`為什麼高度總是比較差`, `東邊有衛星，西邊也有，兩邊的誤差可以互相抵消。高低方向只有頭頂有衛星，腳下的被地球擋住，誤差沒有辦法抵消。所以飛控的高度主要看<a class="lk" href="#sensor" data-goto="sensor:5">氣壓計</a>。`],
+    act: ctl('m-nsat', '看得到的衛星', 4, 12, 1) + ctl('m-mask', '遮擋角度', 0, 30, 1),
+    out: chart('cv-fix', 190, '每次定位的散布') + legend([['#1c7ed6', '每次定位（示意）'], ['#d9480f', '水平誤差圈']]) + res([['r-sh', '水平誤差'], ['r-sv', '高度誤差'], ['r-nuse', '用到的衛星']]),
+    calc: ctl('m-uere', '每顆衛星的距離誤差', 0.5, 10, 0.1) + fx('Q = (Gᵀ G)⁻¹，HDOP = √(Q<sub>11</sub> + Q<sub>22</sub>)，VDOP = √Q<sub>33</sub>', 'c-dop') + fx(`σ<sub>水平</sub> ≈ HDOP · ${T('m-uere', 'UERE')}`, 'c-sig') + res([['r-hdop', 'HDOP'], ['r-vdop', 'VDOP']]) + gloss([['HDOP／VDOP', '幾何造成的放大倍數，水平和垂直各一個（dilution of precision）。'], ['UERE', '每顆衛星的距離誤差（m），單頻接收機約 3–5 m。'], ['G', '每一列是指向一顆衛星的方向，再加一欄給時間。']]) + chart('cv-sky', 210, '天空圖'),
     notes: '<table class="steps"><tr><th>誤差從哪來</th><th>大約（估計值）</th></tr><tr><td>電離層讓訊號變慢</td><td>2–5 m</td></tr><tr><td>衛星的錶和軌道</td><td>1–2 m</td></tr><tr><td>牆面、地面反射</td><td>0.5–3 m</td></tr><tr><td>低層大氣</td><td>0.5 m</td></tr></table>' + list(['地面放一台位置已知的接收機幫忙修正，可以準到公分，叫 RTK。', '3D 裡 GPS 旁的藍色圓盤是水平誤差，紫色直線是高度誤差，都放大過。']), src: REFS }) },
-  { t: '傳得到多遠', html: () => step({
-    p: ['天線裡的電流來回變，<a href="#magnet" data-goto="magnet:1">磁場</a>跟著一鬆一緊往外傳，這就成了無線電。它像燈泡，離遠了就變暗。距離加倍，收到的功率只剩四分之一。收得到的最低限度叫靈敏度，剩下的訊號要比它強十倍以上，天氣變、飛機轉個方向才不會斷線。',
-      '拉遠距離，看中間的連線由綠變紅。換高頻率，同樣距離會少收一點。地面換成指向性天線，等於把燈光集中，餘裕馬上變多，但是要一直對準飛機。'],
-    act: `<div class="ctl"><label>頻率</label>${seg('m-f', [[433, '433 MHz'], [915, '915 MHz'], [2400, '2.4 GHz'], [5800, '5.8 GHz']], ms.f)}</div>` + ctl('m-d', '距離', 0.05, 20, 0.05) + ctl('m-pt', '發射功率', 0, 30, 1) + ctl('m-hg', '地面天線增益', 0, 12, 1),
-    out: res([['r-margin', '餘裕'], ['r-dmax', '理論上最遠']]),
-    calc: fx(`P<sub>收</sub> = ${T('m-pt', 'P<sub>發</sub>')} + G<sub>機上</sub> + ${T('m-hg', 'G<sub>地面</sub>')} − 損耗`, 'c-pr') + fx(`損耗 = 20 log ${T('m-d', 'd')} + 20 log f + 32.44`, 'c-fspl') + fx('r = 17.32 √(d ÷ 4f)', 'c-fres') + res([['r-fspl', '路上的損耗'], ['r-pr', '收到的功率'], ['r-sens', '靈敏度'], ['r-fz', '中間要淨空的半徑']]) + gloss([['dBm', '功率的對數單位：0 dBm 是 1 mW，每多 10 就是 10 倍。'], ['d、f', '距離用 km、頻率用 MHz（最後一條用 GHz）。'], ['r', '發射和接收之間那個橢球的半徑（m），六成以上要沒有遮擋。']]),
-    notes: list(['這是空無一物時的理想值。官方實測 100 mW 約 300–500 公尺，因為有地面反射和干擾，也不可能一直對準天線。', '433 和 915 MHz 給數傳用，2.4 GHz 給遙控器，5.8 GHz 給圖傳。靈敏度分別取各裝置的值，後兩個是估計值。', '橢球叫菲涅耳區。飛太低的時候，它的下半部會碰到地面。', '各國允許的頻率和功率不同，使用前先查當地規定。']), src: REFS }) },
-  { t: '慢一點，傳遠一點', html: () => step({
-    p: ['在吵雜的地方講話，放慢速度、一個字一個字講，對方比較聽得懂。無線電也能這樣做。每秒少送一點資料，每個 0 和 1 分到的能量就多，弱訊號也認得出來。',
-      '把資料率往下拉，曲線告訴你距離變遠多少。不過每秒能送的東西也變少。遙控器還有另一招叫<b>跳頻</b>，每秒換好多次頻道，遇到 Wi-Fi 佔住其中幾個，只丟掉一小部分。'],
-    act: ctl('m-rate', '每秒送多少', 2, 250, 1),
-    out: chart('cv-rate', 170, '資料率與距離'),
-    calc: fx(`S ≈ −121 + 10 log(${T('m-rate', 'R')} ÷ 2 kbps) dBm`, 'c-sens') + fx('d<sub>最遠</sub> ∝ 10<sup>(P + G − S − 10) / 20</sup>', 'c-dm') + res([['r-sens2', '靈敏度 S'], ['r-dm2', '理論上最遠'], ['r-bud', '扣掉包裝後可用'], ['r-hit', '跳頻被干擾的比例']]) + gloss([['R', '在空中傳的資料率（kbps）。SiK 可選 2 到 250，預設 64。']]) + chart('cv-hop', 150, '跳頻示意') + legend([['#2f9e44', '遙控器跳頻'], ['#e03131', '被 Wi-Fi 佔住']]),
+  { t: '傳得到多遠', html: () => step3({
+    take: `離得愈遠，訊號愈弱。距離加倍，收到的功率只剩四分之一。`,
+    p: `飛機上的${P('tel', '數傳', '#7048e8')}發射，${P('gcs', '地面站')}接收，半透明的${P('beam', '波束', '#7048e8')}是地面天線看得到的範圍。訊號比最低限度強多少，叫<b>餘裕</b>（link margin）。每多 10 dB，就是強 10 倍。`,
+    todo: [{ do: `在 3D 裡把地面站拖到 10 km`, see: `餘裕從 38 降到 18 dB。` }, { do: `頻率改成 5.8 GHz`, see: `餘裕變成負的，光點飛到一半就不見。` }, { do: `地面天線增益調到 12 dBi`, see: `波束變得又窄又長，餘裕多 10 dB，但還是不夠。` }],
+    why: [`為什麼算出 26 km，實際不到 1 km`, `算式假設中間空無一物，天線也一直對準。實際上飛機會轉向，樹和房子會擋，地面反射的訊號也會和原來的互相抵消。官方實測 100 mW 約 300–500 公尺。所以規劃時至少留 10 dB 餘裕，再實地測試。`],
+    act: `<div class="ctl"><label>頻率</label>${seg('m-f', [[433, '433 MHz'], [915, '915 MHz'], [2400, '2.4 GHz'], [5800, '5.8 GHz']], ms.f)}</div>` + ctl('m-d', '距離', 0.05, 20, 0.05) + ctl('m-hg', '地面天線增益', 0, 12, 1),
+    out: res([['r-margin', '餘裕'], ['r-dmax', '理論最遠距離']]),
+    calc: ctl('m-pt', '發射功率', 0, 30, 1) + fx(`P<sub>收</sub> = ${T('m-pt', 'P<sub>發</sub>')} + G<sub>機上</sub> + ${T('m-hg', 'G<sub>地面</sub>')} − 損耗`, 'c-pr') + fx(`損耗 = 20 log ${T('m-d', 'd')} + 20 log f + 32.44`, 'c-fspl') + fx('r = 17.32 √(d ÷ 4f)', 'c-fres') + res([['r-fspl', '路上的損耗'], ['r-pr', '收到的功率'], ['r-sens', '靈敏度'], ['r-fz', '中間要淨空的半徑']]) + gloss([['dBm', '功率的對數單位：0 dBm 是 1 mW，每多 10 就是 10 倍。'], ['d、f', '距離用 km、頻率用 MHz（最後一條用 GHz）。'], ['r', '發射和接收之間那個橢球的半徑（m），六成以上要沒有遮擋。']]),
+    notes: list(['無線電由天線裡來回變化的電流產生，見<a class="lk" href="#magnet" data-goto="magnet:1">電磁力</a>。', '這是空無一物時的理想值。', '433 和 915 MHz 給數傳用，2.4 GHz 給遙控器，5.8 GHz 給圖傳。靈敏度分別取各裝置的值，後兩個是估計值。', '橢球叫菲涅耳區。飛太低的時候，它的下半部會碰到地面。', '各國允許的頻率和功率不同，使用前先查當地規定。']), src: REFS }) },
+  { t: '慢一點，傳遠一點', html: () => step3({
+    take: `每秒少送一點資料，就能傳得更遠。`,
+    p: `${P('ring', '紫色圓環', '#7048e8')}是還收得到的最遠距離。每秒送多少叫<b>資料率</b>（data rate），單位是 kbps。送得慢，每個 0 和 1 分到的能量比較多，訊號很弱也認得出來。`,
+    todo: [{ do: `資料率調到 250 kbps`, see: `理論最遠距離從 26 km 縮到 13 km。` }, { do: `在 3D 裡把圓環往外拉到底`, see: `可以到 147 km，但每秒只剩 120 個位元組。` }],
+    why: [`遙控器怎麼躲開 Wi-Fi`, `2.4 GHz 很擁擠，Wi-Fi 會佔住其中一段。遙控器每秒換很多次頻道，叫<b>跳頻</b>（frequency hopping）。碰到被佔住的頻道，只丟掉那一小段資料，換到下一個頻道又通了。「更多」裡有圖，紅色就是撞到的部分。`],
+    act: ctl('m-rate', '資料率', 2, 250, 1),
+    out: chart('cv-rate', 170, '資料率與距離') + legend([['#7048e8', '理論最遠距離'], ['#ff7a1a', '現在的設定']]) + res([['r-dm2', '理論最遠距離'], ['r-bud', '每秒可用']]),
+    calc: fx(`S ≈ −121 + 10 log(${T('m-rate', 'R')} ÷ 2 kbps) dBm`, 'c-sens') + fx('d<sub>最遠</sub> ∝ 10<sup>(P + G − S − 10) / 20</sup>', 'c-dm') + res([['r-sens2', '靈敏度 S'], ['r-hit', '跳頻被干擾的比例']]) + gloss([['R', '在空中傳的資料率（kbps）。SiK 可選 2 到 250，預設 64。']]) + chart('cv-hop', 150, '跳頻示意') + legend([['#2f9e44', '遙控器跳頻'], ['#e03131', '被 Wi-Fi 佔住']]),
     notes: list(['空中的資料率要比飛控送出來的快，不然資料會在數傳裡排隊，到得更晚。', 'R9DS 除了跳頻，也把訊號攤開到比較寬的頻率上（DSSS）。', '包裝約佔四成（估計值）。']), src: REFS }) },
-  { t: '搖桿變成數字', html: () => step({
-    p: ['接收機聽懂遙控器以後，要把十幾個搖桿和開關的位置告訴飛控。如果每個都拉一條線會很亂，所以它把位置換成數字，再排成一長串 0 和 1，從一條線依序送出去，叫 <b>SBUS</b>。',
-      '拉動滑桿，看波形怎麼變。每個搖桿佔 11 個 0 和 1，可以分出兩千多格。十六個通道合成一包，三毫秒就送完，之後隔十幾毫秒再送下一包，手感不到延遲。'],
+  { t: '搖桿變成數字', html: () => step3({
+    take: `接收機把每根搖桿的位置換成數字，排成一長串 0 和 1 交給飛控。`,
+    p: `${P('stick', '搖桿')}的位置換成 11 個 0 和 1，畫成空中的${P('bits', '小方塊', '#2f9e44')}：大的綠色是 1，小的灰色是 0。十六個搖桿和開關接成一包，用一條線送進飛控。這種格式叫 <b>SBUS</b>。`,
+    todo: [{ do: `在 3D 裡扳右邊的搖桿，再放手`, see: `機身跟著歪，方塊一直變。放手後搖桿回到中間。` }, { do: `滾轉搖桿調到 2000 µs`, see: `數字變成 1,792，飛機往右歪。機頭朝著你，看起來是往左。` }],
+    why: [`會不會來不及反應`, `一包有 300 個位元，每秒能送十萬個，3 毫秒就送完。下一包隔 14 毫秒再送，所以飛控最慢 17 毫秒就拿到新的位置。人看到再動手大約要 200 毫秒，這段延遲比手慢的時間短很多。`],
     act: ctl('m-ch', '滾轉搖桿', 1000, 2000, 1),
-    out: chart('cv-uart', 150, 'SBUS 波形') + legend([['#d9480f', '線上的電壓'], ['#9aa6b4', '代表的 0 和 1']]),
-    calc: fx(`v = (${T('m-ch', 't')} − 1500) × 8/5 + 992`, 'c-sb') + fx('一包時間 = 25 × 12 bit ÷ 100 000 bit/s', 'c-ft') + res([['r-val', '換成的數字'], ['r-byte1', '第一個位元組'], ['r-ft', '一包要送'], ['r-lat', '最慢晚多久']]) + gloss([['t', '搖桿位置，習慣上用 1000–2000 µs 表示。'], ['8E2', '每個位元組送 12 個位元：1 個開頭、8 個資料、1 個檢查、2 個結尾。']]),
+    out: chart('cv-uart', 150, 'SBUS 波形') + legend([['#d9480f', '線上的電壓（第一個位元組）'], ['#9aa6b4', '代表的 0 和 1']]) + res([['r-val', '換成的數字']]),
+    calc: fx(`v = (${T('m-ch', 't')} − 1500) × 8/5 + 992`, 'c-sb') + fx('一包時間 = 25 × 12 bit ÷ 100 000 bit/s', 'c-ft') + res([['r-byte1', '第一個位元組'], ['r-ft', '一包要送'], ['r-lat', '最慢晚多久']]) + gloss([['t', '搖桿位置，習慣上用 1000–2000 µs 表示。'], ['8E2', '每個位元組送 12 個位元：1 個開頭、8 個資料、1 個檢查、2 個結尾。']]),
     notes: list(['通道的習慣順序是滾轉、俯仰、油門、偏航。飛控在校準遙控器時會記下來。', 'SBUS 的高低電位和一般序列訊號相反，飛控的接收機插孔已經處理好。', '每包最後有一個記號，告訴飛控遙控器是不是斷線了。']), src: REFS }) },
-  { t: '回報要排隊', html: () => step({
-    p: ['地面站的畫面，是飛機一則一則傳回來的訊息拼出來的。每則訊息前面有編號，後面有檢查碼，少了一則或傳錯都看得出來。這套格式叫 <b>MAVLink</b>，很多無人機都用。',
-      '數傳每秒能送的量有限。把兩個更新率都往上拉，長條就逼近七成的建議線。再塞更多，訊息只好排隊，畫面看到的會是幾秒前的飛機。所以姿態送勤一點，電壓這種變得慢的，一秒一次就夠。'],
-    act: ctl('m-att', '姿態每秒幾次', 1, 50, 1) + ctl('m-pos', '位置每秒幾次', 1, 20, 1),
-    out: chart('cv-bw', 110, '序列埠使用量') + legend([['#f08c00', '姿態'], ['#1c7ed6', '位置'], ['#adb5bd', '其他'], ['#e03131', '容量']]),
-    calc: fx('每秒用量 = 次數 × (12 + 內容) 位元組 × 10 bit', 'c-bw') + res([['r-util', '用掉幾成'], ['r-bps', '需要的量'], ['r-uart', '這條線的容量']]) + chart('cv-mav', 90, 'MAVLink 2 封包結構') + '<table class="steps" id="mavt"></table>',
+  { t: '回報要排隊', html: () => step3({
+    take: `飛機的回報共用一條線。送得太勤，後面的訊息就要排隊。`,
+    p: `飛機把狀態拆成一則一則的訊息傳回地面，格式叫 <b>MAVLink</b>。${P('att', '橘色柱子', '#f08c00')}是姿態每秒送幾次，${P('pos', '藍色柱子', '#1c7ed6')}是位置。每則都有編號和檢查碼，漏掉或傳錯都看得出來。`,
+    todo: [{ do: `在 3D 裡把橘色柱子拉到頂`, see: `每秒 50 次，用量從 18% 升到 46%。` }, { do: `位置調到每秒 20 次`, see: `用量到 67%，接近建議的上限 70%。` }],
+    why: [`塞滿了會怎樣`, `這條線每秒最多送 5,760 個位元組，空中那一段更窄，約 3,840 個（估計值），兩根柱子都拉滿時已經超過。送不完的訊息排在後面，地面看到的就是幾秒前的飛機。所以姿態常送，電壓變得慢，每秒一次就夠。`],
+    act: ctl('m-att', '姿態的更新率', 1, 50, 1) + ctl('m-pos', '位置的更新率', 1, 20, 1),
+    out: chart('cv-bw', 110, '序列埠使用量') + legend([['#f08c00', '姿態'], ['#1c7ed6', '位置'], ['#adb5bd', '其他'], ['#e03131', '容量']]) + res([['r-util', '用量'], ['r-bps', '每秒送出']]),
+    calc: fx('每秒用量 = 次數 × (12 + 內容) 位元組 × 10 bit', 'c-bw') + res([['r-uart', '這條線的容量']]) + chart('cv-mav', 90, 'MAVLink 2 封包結構') + '<table class="steps" id="mavt"></table>',
     notes: list(['最好留三成以上的空檔。', '檢查碼對不上時，整則丟掉不用。', 'PX4 用 MAV_0_RATE 設定這個埠每秒最多送多少。']), src: REFS }) },
-  { t: '斷線之後', html: () => step({
-    p: ['遙控器沒電、飛到山後面，訊號就斷了。飛控一直在等，超過設定的時間沒聽到，就照事先講好的做。最常見的是返航，先爬到安全高度，飛回起飛點，再慢慢降落。',
-      '返航也要用電。拉遠距離、把剩餘電量調低，看落地時還剩多少。飛得遠，就要早點掉頭。PX4 預設遇到低電量只會警告，要不要自動返航得自己設定，起飛前先確認一次。'],
-    act: ctl('m-dist', '離起飛點多遠', 50, 2000, 10) + ctl('m-soc', '斷線時剩多少電', 10, 100, 1),
-    out: chart('cv-soc', 92, '返航前後的電量'),
-    calc: fx('t = Δh ÷ v<sub>上升</sub> + d ÷ v<sub>前進</sub> + h ÷ v<sub>下降</sub>', 'c-rtl') + res([['r-left', '落地時剩下'], ['r-trtl', '返航要花'], ['r-erl', '返航用掉']]) + chart('cv-rtl', 170, '返航過程') + legend([['#d9480f', '高度'], ['#1c7ed6', '離起飛點']]),
+  { t: '斷線之後', html: () => step3({
+    take: `訊號斷了，飛控會自己飛回起飛點。電不夠，就會掉在半路。`,
+    p: `在 3D 裡按${P('gcs', '地面站')}，就能切斷訊號。飛機先爬到安全高度，沿虛線飛回${P('pad', '起飛點', '#e0a800')}，再慢慢降落，叫<b>返航</b>（return to launch）。虛線的顏色代表落地時的電量：綠色夠用，橘色偏低，紅色危險。`,
+    todo: [{ do: `在 3D 裡按地面站，切斷訊號`, see: `飛機先往上爬，再飛回來降落。` }, { do: `把飛機拖到 2,000 m 外`, see: `返航要用掉 37% 的電，落地只剩 3.5%，虛線變紅。` }, { do: `電量調到 20%，再按地面站`, see: `飛不到起飛點就沒電，從半路掉下來。` }],
+    why: [`電量低會不會自動返航`, `PX4 預設只會警告，不會掉頭，要自己在設定裡打開。遙控器斷線則預設返航。回程用的電跟著距離增加，400 m 約 12%，2,000 m 約 37%（估計值），所以飛得愈遠，愈要早一點掉頭。`],
+    act: ctl('m-dist', '離起飛點的距離', 50, 2000, 10) + ctl('m-soc', '斷線時的電量', 10, 100, 1),
+    out: chart('cv-soc', 92, '返航前後的電量') + legend([['#2f9e44', '落地時剩下'], ['#e03131', '返航用掉']]) + res([['r-left', '落地時的電量'], ['r-trtl', '返航的時間']]),
+    calc: fx('t = Δh ÷ v<sub>上升</sub> + d ÷ v<sub>前進</sub> + h ÷ v<sub>下降</sub>', 'c-rtl') + res([['r-erl', '返航用掉']]) + chart('cv-rtl', 170, '返航過程') + legend([['#d9480f', '高度'], ['#1c7ed6', '離起飛點']]),
     notes: '<table class="steps"><tr><th>發生什麼</th><th>PX4 預設</th></tr><tr><td>遙控器斷線</td><td>等 0.5 秒，返航</td></tr><tr><td>數傳斷線</td><td>不動作</td></tr><tr><td>低電量</td><td>剩 15%、7% 時警告</td></tr><tr><td>返航高度</td><td>60 m</td></tr></table>' + list(['假設斷線時高度 30 m，前進 5 m/s、上升 3 m/s、下降 1 m/s，耗電和懸停相同（估計值）。', '3D 虛線是返航路線，黃色圓盤是起飛點。綠色代表電夠，橘色偏低，紅色危險。', '參數：COM_RC_LOSS_T、NAV_RCL_ACT、COM_LOW_BAT_ACT、RTL_RETURN_ALT。']), src: REFS }) },
 ];
 
@@ -340,7 +358,7 @@ function update() {
   const Ih = o ? (o.hover.Itot || o.hover.Ibat) : 9;   // 懸停總電流（含航電），讀無人機頁共用工作點
   const Q = ((window.PARTS && window.PARTS.battery && window.PARTS.battery.mah) || 3300) / 1000, used = Ih * tR / 3600 / Q * 100, left = ms.soc - used;
   put('o-m-dist', fmt(ms.dist) + ' m'); put('o-m-soc', fmt(ms.soc) + '%');
-  put('r-trtl', fmt(tR) + ' s（' + fmt(tR / 60, 1) + ' 分）'); put('r-erl', fmt(used, 1) + '%'); put('r-left', fmt(left, 1) + '%', left < 7);
+  put('r-trtl', fmt(tR) + ' s（' + fmt(tR / 60, 1) + ' 分）'); put('r-erl', fmt(used, 1) + '%'); put('r-left', left > 0 ? fmt(left, 1) + '%' : '到不了', left < 7);
   // 12/11：失聯時電量、距離 → 電量長條（返航耗掉的一段）與 3D 返航路徑顏色
   rtl.material.color.set(left >= 15 ? '#2f9e44' : left >= 7 ? '#f08c00' : '#e03131');
   const cso = q('cv-soc'); if (cso && cso.offsetParent) drawSoc(cso, ms.soc, used);
@@ -470,7 +488,7 @@ const tipAt = i => { const g = wGps(), d = SATS[i].m.position.clone().sub(g).nor
 G3.add(1, { id: '拉箭尖', kind: 'lin', objs: () => tips, glow: () => tips, at: () => tipAt(3).p, dir: () => tipAt(3).d, r: 1.5, pad: 0.9, move(d) { G3.slide('m-bias', d / 1.5 / 0.299792); }, end() { if (Math.abs(ms.bias - 10) < 0.35) { G3.set('m-bias', 10); G3.ok(body); } } });
 // 3：抓一顆衛星在天空裡拖
 const SKY0 = SKY.map(a => a.slice()), setSky = (i, az, el) => { SKY[i][0] = SATS[i].az = az; SKY[i][1] = SATS[i].el = el; };
-SATS.forEach((s, i) => G3.add(2, { id: '衛星 ' + (i + 1), kind: 'free', arrow: false, on: () => i < ms.nsat, objs: () => [s.m], at: () => s.m.position.clone(), dir: () => V3_(0, 1, 0), r: 1.2, pad: 1.3, start() { H.e0 = errH; }, move(d, sum, dx, dy) { const p = s.m.position.clone(), g = wGps(), k = p.distanceTo(camera.position) * 2 * Math.tan(camera.fov * Math.PI / 360) / canvas.clientHeight; p.addScaledVector(V3_(1, 0, 0).applyQuaternion(camera.quaternion), dx * k).addScaledVector(V3_(0, 1, 0).applyQuaternion(camera.quaternion), -dy * k).sub(g).normalize(); setSky(i, (Math.atan2(p.x, -p.z) / D2R + 360) % 360, Math.max(2, Math.asin(Math.min(1, p.y)) / D2R)); aimLinks(); update(); }, end() { if (errH && errH < H.e0 * 0.93) G3.ok(s.m); } }));
+SATS.forEach((s, i) => G3.add(2, { id: '衛星 ' + (i + 1), kind: 'free', arrow: false, on: () => i < ms.nsat, objs: () => [s.m], at: () => s.m.position.clone(), dir: () => V3_(0, 1, 0), r: 1.2, pad: 1.3, start() { H.e0 = Math.hypot(errH, errV); }, move(d, sum, dx, dy) { const p = s.m.position.clone(), g = wGps(), k = p.distanceTo(camera.position) * 2 * Math.tan(camera.fov * Math.PI / 360) / canvas.clientHeight; p.addScaledVector(V3_(1, 0, 0).applyQuaternion(camera.quaternion), dx * k).addScaledVector(V3_(0, 1, 0).applyQuaternion(camera.quaternion), -dy * k).sub(g).normalize(); setSky(i, (Math.atan2(p.x, -p.z) / D2R + 360) % 360, Math.max(2, Math.asin(Math.min(1, p.y)) / D2R)); aimLinks(); update(); }, end() { if (errH && Math.hypot(errH, errV) < H.e0 * 0.93) G3.ok(s.m); } }));
 // 4：地面站拿近、拿遠；5：把「還收得到」的圈往外拉
 const xOfD = d => 8.2 + 8.6 * Math.log(d / 0.05) / Math.log(400), dOfX = x => 0.05 * Math.exp((x - 8.2) / 8.6 * Math.log(400));
 G3.add(3, { id: '搬地面站', kind: 'lin', objs: () => [gcs], at: () => gcs.position.clone().add(V3_(0, 0.5, 0)), arrowAt: () => gcs.position.clone().add(V3_(0, 4.0, 0)), dir: () => V3_(1, 0, 0), r: 1.6, pad: 1.6, start() { H.x = gcs.position.x; }, move(d) { H.x = Math.max(8.2, Math.min(16.8, H.x + d)); G3.set('m-d', dOfX(H.x)); aimLinks(); } });
@@ -485,16 +503,40 @@ const PG_ = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55 }), 
   G3.add(6, { id: k === 'att' ? '姿態' : '位置', kind: 'lin', objs: () => [px], glow: () => [f], at: () => g.localToWorld(V3_(0, f.scale.y, 0)), arrowAt: () => g.localToWorld(V3_(0, f.scale.y + 0.32, 0)), dir: () => V3_(0, 1, 0), r: 0.3, move(d) { G3.slide('m-' + k, d / 1.5 * mx); } }); return { k, mx, f }; });
 // 8：抓飛機拉遠；按地面站（或遙控的人那一端）＝斷線，照設定自己飛回來，電不夠就半路掉下來
 const craft = proxy(new THREE.SphereGeometry(1.7, 16, 12), body);
-G3.add(7, { id: '拉遠飛機', kind: 'lin', on: () => !H.rtl, objs: () => [craft], glow: () => (RQ ? [RQ.root] : []), at: () => HOME.clone(), arrowAt: () => HOME.clone().add(V3_(0, 1.9, 0)), dir: () => V3_(1, 0, 0), r: 1.4, start() { H.x = HOME.x; }, move(d) { H.x = Math.max(0, Math.min(5.9, H.x + d)); G3.set('m-dist', ((9.4 - H.x - 2.4) / 7.0) ** 2 * 2000); } });
-G3.add(7, { id: '斷線', kind: 'press', objs: () => [gcs], at: () => gcs.position.clone().add(V3_(0, 0.7, 0)), dir: () => V3_(0, 1, 0), pad: 1.0, start() { if (H.rtl) { H.rtl = 0; H.fall = 0; return; } H.rtl = 1e-3; H.fall = 0; const o = (() => { try { return window.droneMotorOps && window.droneMotorOps(); } catch (e) { return null; } })(), Ih = o ? (o.hover.Itot || o.hover.Ibat) : 9, Q = ((window.PARTS && window.PARTS.battery && window.PARTS.battery.mah) || 3300) / 1000, t = 10 + ms.dist / 5 + 60; H.cut = Math.min(1, ms.soc / (Ih * t / 3600 / Q * 100)); H.done = false; } });
-function enter3() { SKY0.forEach((a, i) => setSky(i, a[0], a[1])); Object.assign(H, { rtl: 0, fall: 0, back: false, held: false, pt: 0, ping: 'gps' }); G3.enter(ms.step); aimLinks(); update(); }
+G3.add(7, { id: '拉遠飛機', kind: 'lin', objs: () => [craft], glow: () => (RQ ? [RQ.root] : []), at: () => HOME.clone(), arrowAt: () => HOME.clone().add(V3_(0, 1.9, 0)), dir: () => V3_(1, 0, 0), r: 1.4, start() { H.rtl = H.fall = 0; H.x = HOME.x; }, move(d) { H.x = Math.max(0, Math.min(5.9, H.x + d)); G3.set('m-dist', ((9.4 - H.x - 2.4) / 7.0) ** 2 * 2000); } });
+G3.add(7, { id: '斷線', kind: 'press', objs: () => [gcs], at: () => gcs.position.clone().add(V3_(0, 0.7, 0)), dir: () => V3_(0, 1, 0), pad: 1.0, start() { H.rtl = 1e-3; H.fall = 0; const o = (() => { try { return window.droneMotorOps && window.droneMotorOps(); } catch (e) { return null; } })(), Ih = o ? (o.hover.Itot || o.hover.Ibat) : 9, Q = ((window.PARTS && window.PARTS.battery && window.PARTS.battery.mah) || 3300) / 1000, t = 10 + ms.dist / 5 + 60; H.cut = Math.min(1, ms.soc / (Ih * t / 3600 / Q * 100)); H.done = false; } });
+// ---------- 說明欄 v3：零件、即時結果句、打勾 ----------
+const inUse = () => SATS.filter((s, i) => i < ms.nsat && s.el >= ms.mask).map(s => s.m), EXP = { gps: () => [parts3.gps], rx: () => [parts3.rx], tel: () => [telAnt, parts3.telem], sat: inUse, use: inUse, tip: () => tips.filter(t => t.visible), gcs: () => [gcs], beam: () => [beamP], ring: () => [reach.children[0]], stick: () => stick.children.filter(m => m !== knob), bits: () => bits, att: () => [stacks[0].f], pos: () => [stacks[1].f], pad: () => [pad] };
+const seq = inOrder(info), txt = id => (q(id) || {}).textContent || '';
+const GD = guide({ info, find: id => (EXP[id] || (() => []))(), step: () => ms.step,
+  say: [
+    () => ({ gps: '現在看的是 GPS，<b>只收</b>。', rx: '現在看的是接收機，<b>只收</b>。', telem: '現在看的是數傳，<b>有收有發</b>。' })[H.ping],
+    () => Math.abs(ms.bias - 10) < 0.35 ? '三個圓交在一點，<b>位置算出來了</b>。' : `猜 ${fmt(ms.bias, 1)} µs，三個圓還差 <b>${txt('r-spread')}</b>。`,
+    () => errH ? `用到 ${txt('r-nuse')}，水平差 <b>${txt('r-sh')}</b>，高度差 <b>${txt('r-sv')}</b>。` : '用到的衛星不到 4 顆，<b>無法定位</b>。',
+    () => `${fmt(ms.d, 1)} km，餘裕 <b>${txt('r-margin')}</b>${mgNow >= 10 ? '，通訊穩定。' : mgNow >= 0 ? '，隨時可能斷。' : '，收不到。'}`,
+    () => `每秒 ${fmt(ms.rate)} kbps，理論上可以到 <b>${txt('r-dm2')}</b>。`,
+    () => `搖桿 ${fmt(ms.ch)} µs，送出的數字是 <b>${fmt(sbusVal(ms.ch))}</b>。`,
+    () => `每秒送 ${txt('r-bps').replace('/s', '')}，用掉 <b>${txt('r-util')}</b>。`,
+    () => H.fall ? '<b>沒電了，掉在半路。</b>' : H.done && H.rtl ? '平安降落在起飛點。' : H.rtl ? '訊號斷了，正在自己飛回來。' : txt('r-left') === '到不了' ? '這個電量<b>飛不回來</b>。' : `現在斷線，落地時會剩 <b>${txt('r-left')}</b>。`],
+  done: [
+    T => seq(T, [() => H.ping === 'rx', () => H.ping === 'telem']),
+    T => seq(T, [() => Math.abs(ms.bias - 1) <= 0.15, () => Math.abs(ms.bias - 10) < 0.35]),
+    T => seq(T, [() => ms.nsat === 4, () => { if (T.n === 1) T.e ??= Math.hypot(errH, errV); return errH > 0 && ms.nsat === 4 && Math.hypot(errH, errV) < T.e * 0.93; }, () => ms.mask >= 29]),
+    T => seq(T, [() => ms.d >= 9 && ms.d <= 11.5, () => ms.f === 5800, () => ms.hg >= 11.5]),
+    T => seq(T, [() => ms.rate >= 245, () => ms.rate <= 2.5]),
+    T => seq(T, [() => { if (H.held && Math.abs(ms.ch - 1500) > 150) T.s = 1; return !!T.s && !H.held; }, () => !H.back && ms.ch >= 1990]),
+    T => seq(T, [() => ms.att >= 49, () => ms.pos >= 19.5]),
+    T => seq(T, [() => H.rtl > 0.15, () => ms.dist >= 1950, () => H.fall > 0.05])] });
+function enter3() { GD.reset(); SKY0.forEach((a, i) => setSky(i, a[0], a[1])); Object.assign(H, { rtl: 0, fall: 0, back: false, held: false, pt: 0, ping: 'gps' }); G3.enter(ms.step); aimLinks(); update(); }
+const BOW = V3_(0.74, 0.3, 0.88);   // 方塊往畫面右邊繞出來飛，才一顆一顆分得開
 function hands(dt, st) { const g = wGps(); for (const k in parts3) parts3[k].position.copy(PARTS[k]); if (PARTS.telA && !telAnt.userData.set) { const a = PARTS.telA, b = PARTS.telB; telAnt.position.copy(a).add(b).multiplyScalar(0.5); telAnt.quaternion.setFromUnitVectors(V3_(0, 1, 0), b.clone().sub(a).normalize()); telAnt.userData.set = 1; }
   wave.forEach((m, i) => { m.visible = st === 0; if (st !== 0) return; H.pt += i ? 0 : dt; const [dir, ways] = WAY[H.ping], w = ways[i % ways.length], u = ((H.pt * 0.55 + i / 6) % 1), k = w > 0 ? u : 1 - u, d = V3_(...dir).normalize(), p = body.localToWorld(PARTS[H.ping].clone()); m.position.copy(p).addScaledVector(d, 0.15 + k * 1.75); m.quaternion.setFromUnitVectors(V3_(0, 0, 1), d); m.scale.setScalar(0.1 + 0.42 * k); m.material.color.set(COL[H.ping]); m.material.opacity = 0.95 * Math.sin(Math.PI * Math.min(1, u * 1.02)); });
   tips.forEach((t, i) => { const on = st === 1 && i < ms.nsat && SATS[i].el >= ms.mask; t.visible = on; if (!on) return; const { d, p } = tipAt(i); t.position.copy(p); t.quaternion.setFromUnitVectors(V3_(0, 1, 0), d.clone().negate()); const m = t.children[0]; m.material.color.set(Math.abs(over()) < 0.16 ? '#2f9e44' : '#e8590c'); SATS[i].line.geometry.setFromPoints([p, SATS[i].m.position]); SATS[i].line.computeLineDistances(); }); if (hands.st === 1 && st !== 1) aimLinks(); hands.st = st;
   // 封包沿連線飛：餘裕夠就到得了，不夠就半路不見
   DT.m.visible = st === 3 || st === 4; if (DT.m.visible) { const a = body.localToWorld(PARTS.telem.clone()), b = gcs.localToWorld(gcsAnt.clone()), n = st === 3 ? 16 : Math.round(4 + 34 * Math.log(ms.rate / 2) / Math.log(125)), far = st === 3 ? (mgNow >= 10 ? 1 : Math.max(0.12, Math.min(1, 1 + mgNow / 22 - 0.12))) : Math.max(0, Math.min(1, (reach.position.x - a.x) / (b.x - a.x))), c = st === 3 ? (mgNow >= 10 ? '#2f9e44' : mgNow >= 0 ? '#f08c00' : '#e03131') : '#7048e8'; for (let i = 0; i < 40; i++) { const u = (tt * 0.16 + i / n) % 1, p = a.clone().lerp(b, u); DT.set(i, p, i < n ? (st === 3 ? 0.55 + ms.pt / 30 : 1) * Math.max(0, Math.min(1, (far - u) * 9)) * (far > 0.99 ? 1 : 1) : 0, c); } DT.done(); }
   reach.visible = st === 4; if (st === 4) { const a = body.localToWorld(PARTS.telem.clone()), b = gcs.localToWorld(gcsAnt.clone()), x = xOfR(ms.rate); reach.position.copy(a).lerp(b, (x - a.x) / (b.x - a.x)); losLine.material.color.set('#7048e8'); fres.visible = false; }
-  TX.root.visible = st === 5; bits.forEach(b => { b.visible = st === 5; }); if (st === 5) { if (H.back && !H.held) { const v = 1500 + (ms.ch - 1500) * Math.exp(-dt * 9); G3.set('m-ch', v); if (Math.abs(v - 1500) < 2) { G3.set('m-ch', 1500); H.back = false; } } const k = (ms.ch - 1500) / 500; stick.rotation.x = k * 0.42; const v = sbusVal(ms.ch), a = TX.root.localToWorld(TX.tip.clone()), b = body.localToWorld(PARTS.rx.clone()); bits.forEach((m, i) => { const u = 0.12 + 0.72 * ((i / 11 + tt * 0.12) % 1), on = (v >> i) & 1; m.position.copy(a).lerp(b, u); m.position.y += Math.sin(u * Math.PI) * 0.35; m.scale.setScalar(on ? 1.15 : 0.6); m.material.color.set(on ? '#2f9e44' : '#c3c9d1'); }); H.rl = (H.rl || 0) + (k * 0.55 - (H.rl || 0)) * (1 - Math.exp(-dt * 10)); } else H.rl = 0; body.rotation.x = st === 5 ? H.rl : 0;
+  TX.root.visible = st === 5; bits.forEach(b => { b.visible = st === 5; }); if (st === 5) { if (H.back && H.v != null && Math.abs(ms.ch - H.v) > 2) H.back = false;   // 放手回中的途中，讀者去拉滑桿，就聽滑桿的
+    if (!H.back) H.v = null; if (H.back && !H.held) { const v = 1500 + (ms.ch - 1500) * Math.exp(-dt * 9); G3.set('m-ch', v); H.v = ms.ch; if (Math.abs(v - 1500) < 2) { G3.set('m-ch', 1500); H.back = false; } } const k = (ms.ch - 1500) / 500; stick.rotation.x = k * 0.42; const v = sbusVal(ms.ch), a = TX.root.localToWorld(TX.tip.clone()), b = body.localToWorld(PARTS.rx.clone()); bits.forEach((m, i) => { const u = 0.12 + 0.72 * ((i / 11 + tt * 0.12) % 1), on = (v >> i) & 1; m.position.copy(a).lerp(b, u); m.position.addScaledVector(BOW, Math.sin(u * Math.PI)); m.scale.setScalar(on ? 1.15 : 0.6); m.material.color.set(on ? '#2f9e44' : '#c3c9d1'); }); H.rl = (H.rl || 0) + (k * 0.55 - (H.rl || 0)) * (1 - Math.exp(-dt * 10)); } else H.rl = 0; body.rotation.x = st === 5 ? -H.rl : 0;   // 右滾：右側（−z）往下，同飛行控制頁
   stackG.visible = DS.m.visible = st === 6; if (st === 6) { const p = body.localToWorld(PARTS.telem.clone()); stackG.position.set(p.x + 0.95, -0.35, p.z + 0.15); stacks.forEach(s => { s.f.scale.y = Math.max(0.02, ms[s.k] / s.mx * 1.5); }); const na = Math.round(ms.att * 0.6), np = Math.round(ms.pos * 1.2), n = Math.min(60, na + np + 3), a = p.clone().add(V3_(0.05, 0.5, 0)), e = p.clone().add(V3_(1.1, 2.0, -2.2)); for (let i = 0; i < 60; i++) { const r = (i * 7919 % n) / n, c = r < na / n ? '#f08c00' : r < (na + np) / n ? '#1c7ed6' : '#adb5bd', u = (tt * 0.28 + i / n) % 1, q_ = a.clone().lerp(e, u); q_.y += Math.sin(u * Math.PI) * 0.25; DS.set(i, q_, i < n ? Math.min(1, u * 8, (1 - u) * 6) * 1.3 : 0, c); } DS.done(); }
   // 返航
   if (st === 7) { HOME.x = xOfDist(ms.dist); if (H.rtl) { const P = [HOME.clone(), HOME.clone().add(V3_(0, 3.4, 0)), V3_(pad.position.x, HOME.y + 3.4, pad.position.z), pad.position.clone().add(V3_(0, 0.75, 0))], T = [0.14, 0.62, 0.24]; if (!H.fall) H.rtl = Math.min(H.cut, H.rtl + dt / 7); let u = H.rtl, k = 0; while (k < 2 && u > T[k]) { u -= T[k]; k++; } body.position.lerpVectors(P[k], P[k + 1], Math.min(1, u / T[k])); if (H.cut < 1 && H.rtl >= H.cut) { H.fall += dt; body.position.y = Math.max(GND + 0.5, body.position.y - 6 * H.fall * H.fall); body.rotation.x = Math.min(1.1, H.fall * 1.6); } else if (H.rtl >= 1 && !H.done) { H.done = true; if (RQ) G3.ok(RQ.root, pad); } } else body.position.copy(HOME); if (hands.hx !== HOME.x) { hands.hx = HOME.x; aimLinks(); } }
@@ -550,5 +592,5 @@ renderer.setAnimationLoop(() => {
   tick(dt);
   if (tween) { const k = Math.min(1, (performance.now() - tween.s) / 900), e = 1 - Math.pow(1 - k, 3);
     camera.position.lerpVectors(tween.p0, tween.p, e); controls.target.lerpVectors(tween.t0, tween.t, e); if (k >= 1) tween = null; }
-  controls.update(); G3.tick(dt); renderer.render(scene, camera); drawLabels(LABELS[ms.step]());
+  controls.update(); GD.tick(dt); G3.tick(dt); renderer.render(scene, camera); drawLabels(LABELS[ms.step]());
 });

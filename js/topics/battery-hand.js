@@ -1,8 +1,8 @@
 // 原理圖鑑｜電池頁的手：每一步直接抓 3D 零件。數值在 battery-lab.js 的 bs，這裡改它、並跟著動模型
 //   1 移動電表探針、拔外皮  2 壓緊疊層、抽掉隔離膜（短路）  3–5、7 轉電流旋鈕、拔掉負載、搬動鋰  4 充太快長鋰刺  6 轉負載旋鈕，看發熱與鼓脹  8 抽出捲繞極片、鐵釘刺軟包、提出方形的極片
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1490';
-import { grabLab } from './grab-lab.js?v=1490';
+import * as PG from './part-geo.js?v=1500';
+import { grabLab } from './grab-lab.js?v=1500';
 
 const V = (...p) => new THREE.Vector3(...p), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), X1 = V(1, 0, 0), Y1 = V(0, 1, 0), Z1 = V(0, 0, 1), YELL = '#f6c445';
 export function batteryHand(X) {

@@ -18,7 +18,7 @@ const HANDLE = { hood: [[-5.6, 10.3, 0], [-0.3, 1, 0], 9], doorFL: [[14.4, 8.4, 
 const STRUT = [['hood', [-3.9, 9.2, 6.9], [-1.05, 9.7, 6.4], 2.75], ['hatch', [32.9, 8.6, 6.8], [31.9, 12.6, 5.95], 3.9]];
 const TO = { solid: 1, glass: 0.12, off: 0 };
 async function load() {
-  const m = await import('../data/cross-shell-own-data.js?v=1490'), bin = Uint8Array.from(atob(m.DATA), c => c.charCodeAt(0)), B = new Uint8Array(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  const m = await import('../data/cross-shell-own-data.js?v=1500'), bin = Uint8Array.from(atob(m.DATA), c => c.charCodeAt(0)), B = new Uint8Array(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   const r16 = (at, n) => { const o = new Uint16Array(n); let v = 0; for (let i = 0; i < n; i++) { v = (v + B[at + i] + (B[at + n + i] << 8)) & 65535; o[i] = v; } return o; };
   const pos = (at, n, mn, st) => { const p = new Float32Array(n * 3); for (let c = 0; c < 3; c++) { const q = r16(at + c * n * 2, n); for (let i = 0; i < n; i++) p[i * 3 + c] = mn[c] + q[i] * st[c]; } return p; };
   const P = {}, L = {}, add = (k, x) => (P[k] || (P[k] = [])).push(x), V = new THREE.Vector3(), mir = { doorFL: 'doorFR', doorRL: 'doorRR', fenderL: 'body', shellL: 'body' }, home = k => HINGE[k] || /^(seat|dash)$/.test(k) ? k : 'body';

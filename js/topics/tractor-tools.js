@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { loadTools } from './tools-loader.js?v=1490';
+import { loadTools } from './tools-loader.js?v=1500';
 
 // 農具幾何：自製 CAD（3D Builds，js/data/tools-cad.js），第一次裝農具才下載；載入失敗時 buildTool 退回下面的程序化農具
 let CAD = null;
@@ -18,14 +18,14 @@ const U = m => m / 0.1535;
 //    3 鏵阻力約 6.7 kN 會超過抓地上限 → 選 2 鏵 14 吋。
 // 2. 牽引阻力 D = k × d × w（比阻力 × 耕深 × 耕寬）：
 //    k = 35 kPa（砂質壤土，估計值；黏重土可達 70–100 kPa）、d = 0.18 m、w = 2 × 0.356 m = 0.71 m → D = 35,000 × 0.18 × 0.71 ≈ 4.5 kN。
-//    2 檔約 6 km/h（1.7 m/s）時牽引功率 ≈ 4.5 kN × 1.7 m/s ≈ 7.6 kW，約為引擎額定 22 kW 的三分之一。
+//    3 檔約 6.2 km/h（1.7 m/s）時牽引功率 ≈ 4.5 kN × 1.7 m/s ≈ 7.6 kW，約為引擎額定 22 kW 的三分之一。
 const PLOW = { n: 2, bw: 0.356, d: 0.18, k: 35000 };
 PLOW.w = PLOW.n * PLOW.bw; PLOW.draft = Math.round(PLOW.k * PLOW.d * PLOW.w);
 export const TOOLS = {
   plow:   { name: '犁（雙鏵鏵式犁）', en: 'moldboard plow', width: +PLOW.w.toFixed(2), depth: PLOW.d, draft: PLOW.draft, pto: false, field: 'soil', gearMax: 3, bottoms: PLOW.n,
             calc: `D = k·d·w = ${PLOW.k / 1000} kPa × ${PLOW.d} m × ${PLOW.w.toFixed(2)} m（估計值）` },
   tiller: { name: '旋耕機', en: 'rotary tiller', width: 1.49, depth: 0.12, draft: 1200, pto: true, field: 'soil', power: 12, gearMax: 1 },   // 12/10：30 hp 機型，吸收功率改 12 kW（估計值）
-  mower:  { name: '割草機', en: 'rotary mower', width: 1.37, depth: -0.06, draft: 300, pto: true, field: 'grass', power: 6, gearMax: 4 },   // 12/22 trb：改 6 前進檔後，犁 3 檔（6.6 km/h）、割草機 4 檔（10 km/h），車速和原本 4 檔時的 2、3 檔相近
+  mower:  { name: '割草機', en: 'rotary mower', width: 1.37, depth: -0.06, draft: 300, pto: true, field: 'grass', power: 6, gearMax: 4 },   // 12/22 trb：改 6 前進檔後，犁 3 檔（6.2 km/h）、割草機 4 檔（9.4 km/h），車速和原本 4 檔時的 2、3 檔相近
 };
 const cyl = (r, h, n = 16) => new THREE.CylinderGeometry(r, r, h, n);
 const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);

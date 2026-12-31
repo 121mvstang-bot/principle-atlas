@@ -29,7 +29,7 @@ function setMode(mode) {
   document.getElementById('mode-light').setAttribute('aria-pressed', mode === 'light');
   document.getElementById('mode-dark').setAttribute('aria-pressed', mode === 'dark');
   store.set('mode', mode);
-  if (!document.getElementById('panel').hidden) updateProp();
+  if (!document.getElementById('panel').hidden) { updateProp(); if (selected) refreshPart(); }   // 畫好的圖換成新底色的字色
 }
 window.setMode = setMode;
 document.getElementById('mode-light').addEventListener('click', () => setMode('light'));
@@ -71,6 +71,7 @@ renderer.setAnimationLoop(() => {
     else if (p.burst > 0) { w = 10 * p.burst; p.burst -= dt; markDirty(); }
     p.pivot.rotation.y += sign * w * dt;
   }
+  if (window.DEXP) DEXP.tick(dt);   // 說明欄 v3：即時句、打勾、零件發光
   if (window.DHAND) DHAND.tick(dt);   // 說明欄打開時，整機跟著這一分頁的設定動（js/drone/hand.js）
   // 鏡頭跟著飛機
   if (craftBase.lengthSq()) {

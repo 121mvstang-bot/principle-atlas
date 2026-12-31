@@ -1,6 +1,6 @@
 // 原理圖鑑｜AE86 底盤的連桿計算：前麥花臣、整體式後軸。只算位置，不建零件。硬點都是推測，照常見比例排
 import * as THREE from 'three';
-import { CAR } from './car86-names.js?v=1490';
+import { CAR } from './car86-names.js?v=1500';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), X = V(1, 0, 0), Z = V(0, 0, 1), hy = CAR.hub, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 // 前：支柱軸線通過下臂球接頭，轉向時整支跟著轉。齒條在前軸前面，拉桿接轉向節往前伸的短臂
 export const F = { hub: V(0, hy, 6.85), ball: V(-0.05, 2.0, 6.12), pivot: V(0, 2.2, 2.9), top: V(0.35, 7.75, 4.7), tie: V(-1.35, 2.5, 6.5), rack: V(-1.5, 2.45, 2.9), perRev: 0.56, lock: 540 };

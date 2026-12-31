@@ -12,7 +12,7 @@ function renderGPS() {
       </table>
       ${ctl('s-gn', '可見衛星', 4, 24, 1)}${ctl('s-gs', '測距誤差 σ', 0.5, 10, 0.5)}
       <canvas id="cv-gps" class="anim" style="height:220px" aria-label="定位散布"></canvas>
-      <p class="small">規格 CEP 2.0 m：CEP（circular error probable）是一半定位點落在其內的圓半徑，約 1.18σ（σ 為每軸標準差）；這裡的誤差為 1σ 量級；HDOP 用近似式，第 9 節通訊與定位原理步驟 3 有完整的衛星幾何計算。室內或溫室裡衛星被遮擋，GPS 不可靠，常改用視覺或 UWB 定位。</p>
+      <details class="small"><summary>規格的 CEP 與模型</summary><p>規格 CEP 2.0 m：CEP（circular error probable）是包含一半定位點的圓半徑，約 1.18σ（σ 為每軸標準差）。這裡的誤差為 1σ 量級，HDOP 使用近似式；完整的衛星幾何計算見第 9 節通訊與定位原理步驟 3。</p></details>
     </section>
     <section class="page" data-page="range">
       ${fxBlock('ρ = c · Δt', 'c-rng')}
@@ -23,7 +23,6 @@ function renderGPS() {
       </table>
       ${ctl('s-gdt', '時鐘誤差', 0, 100, 1)}
       <canvas id="cv-tri" class="anim" style="height:220px" aria-label="三邊測量"></canvas>
-      <p class="small">至少 4 顆衛星：3 個未知位置 + 1 個接收機時鐘誤差。</p>
     </section>
     <section class="page" data-page="mag">
       ${fxBlock('ψ = atan2(−m<sub>y</sub>, m<sub>x</sub>)', 'c-mag')}
@@ -31,7 +30,6 @@ function renderGPS() {
       ${ctl('s-gm', '馬達電流干擾', 0, 60, 1)}
       <canvas id="cv-mag" class="anim" style="height:200px" aria-label="羅盤"></canvas>
       ${resBox([['r-mh', '真實航向'], ['r-mm', '量到航向'], ['r-me', '誤差']])}
-      <p class="small">所以 GPS 要離電源線越遠越好；這台放在上板最後面，電源線從右側繞過去。</p>
     </section>
   </div>`;
   bindSliders([['s-gn', 'n'], ['s-gs', 'sig'], ['s-gdt', 'dt'], ['s-gm', 'mag']], gpsSpec, updateGPS);
@@ -71,6 +69,6 @@ function updateGPS() {
   if (cm && cm.offsetParent) { const c = cvPrep(cm), { g, w, h, ink, muted, line } = c, cx = w / 2, cy = h / 2, r = Math.min(w, h) / 2 - 14;
     g.strokeStyle = line; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke();
     g.fillStyle = muted; g.font = '11px IBM Plex Mono, monospace'; g.textAlign = 'center'; [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([t, a]) => { const q = (a - 90) * Math.PI / 180; g.fillText(t, cx + Math.cos(q) * (r - 12), cy + Math.sin(q) * (r - 12) + 4); });
-    [[tru, ink], [meas, '#e5484d']].forEach(([a, col]) => { const q = (a - 90) * Math.PI / 180; g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(q) * (r - 24), cy + Math.sin(q) * (r - 24)); g.stroke(); }); }
+    [[tru, '#1971c2'], [meas, '#e5484d']].forEach(([a, col]) => { const q = (a - 90) * Math.PI / 180; g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(q) * (r - 24), cy + Math.sin(q) * (r - 24)); g.stroke(); }); }
 }
 

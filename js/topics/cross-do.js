@@ -1,7 +1,7 @@
 // 原理圖鑑｜油電車頁：說明欄的動手清單（做到自動打勾）與即時結果句，以及零件名稱 → 3D 物件。寫法見 docs/EXPLAIN.md
 // RULE[節].ok(m) 回傳每一條做到了沒（tracker 會記住）；now(m) 是清單下面那一句；m 是這一節的暫存
-import { fmt } from './lab-kit.js?v=1490';
-import { tracker, bo as B } from './explain.js?v=1490';
+import { fmt } from './lab-kit.js?v=1500';
+import { tracker, bo as B } from './explain.js?v=1500';
 const TAU = Math.PI * 2, r10 = v => fmt(Math.round(v / 10) * 10), kW = v => fmt(Math.abs(v));
 export function createDo({ lab, K, s, U, UI, want, sh, hand, mods, play }) {
   const eng = mods.engine.eng, H = mods.trans.hand, PAN = ['hood', 'doorFL', 'doorRL', 'hatch'], PN = { hood: '引擎蓋', doorFL: '左前門', doorRL: '左後門', hatch: '尾門' };

@@ -2,7 +2,7 @@
 // 平面三自由度（前後、左右、轉向）＋四輪轉速。輪胎用摩擦圓：前後與左右的滑動合在一起算，合力不超過 μ × 荷重，滑過頭會掉到約 76%。
 // 荷重隨前後、左右加速度移動。座標：u 往前、v 往左、yaw 逆時針為正。單位 m、kg、s。標「估」的參數是估計值。A＝AE86、Z＝86（ZN6）
 export const RATIO = { A: { g: [3.587, 2.022, 1.384, 1, 0.861], r: 3.484, f: 4.3 }, Z: { g: [3.626, 2.188, 1.541, 1.213, 1, 0.767], r: 3.437, f: 4.3 } };
-export const SPEC = {   // 扭力：AE86 的 149 N·m 是舊算法（gross），這裡打 85 折當作實際能用的（估）
+export const SPEC = {   // 扭矩：AE86 的 149 N·m 是舊算法（gross），這裡打 85 折當作實際能用的（估）
   A: { m: 950, wf: 0.53, L: 2.4, tf: 1.355, tr: 1.345, h: 0.50, R: 0.28, Iz: 1300, T: 127, n0: 5200, red: 7600, lsd: [35, 0.4], rf: 0.56, lock: 38, mu: 0.88, abs: false },
   Z: { m: 1250, wf: 0.53, L: 2.57, tf: 1.52, tr: 1.54, h: 0.46, R: 0.304, Iz: 1900, T: 205, n0: 6500, red: 7400, lsd: [15, 0.32], rf: 0.58, lock: 38, mu: 0.98, abs: true },
 };
@@ -10,7 +10,7 @@ export const ROAD = { dry: 1, wet: 0.62, ice: 0.22 };
 const G = 9.81, B = 12.6, CC = 1.45, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), sgn = x => x < 0 ? -1 : 1;
 export const AS = { free: 0.94, held: 0.74, auth: 0.71, rate: 4, damp: 1 };   // 手感：放開與轉動時前輪自動回正的比例、方向盤的力道、轉速上限、車身轉動的阻尼
 export const curve = s => Math.sin(CC * Math.atan(B * s));                       // 滑動量 → 用掉摩擦圓的幾成；0.15 附近最大
-export function torque(id, n) { const c = SPEC[id], k = clamp(n, 800, 9000) / c.n0; return c.T * clamp(0.62 + 0.76 * k - 0.38 * k * k, 0.45, 1); }   // 全油門扭力（估）
+export function torque(id, n) { const c = SPEC[id], k = clamp(n, 800, 9000) / c.n0; return c.T * clamp(0.62 + 0.76 * k - 0.38 * k * k, 0.45, 1); }   // 全油門扭矩（估）
 export function createSim() {
   const s = { id: 'A', X: 0, Y: 0, yaw: 0, u: 0, v: 0, r: 0, d: 0, ax: 0, ay: 0, w: [0, 0, 0, 0], rot: [0, 0, 0, 0], Fz: [0, 0, 0, 0], F: [[0, 0], [0, 0], [0, 0], [0, 0]], use: [0, 0, 0, 0], sl: [0, 0, 0, 0], gear: 2, rpm: 900, thr: 0, vsc: false, vscOn: false, mu: 1, low: 0, in: { steer: 0, thr: 0, brk: 0, hand: 0 } };
   // 車輪順序 fl fr rl rr

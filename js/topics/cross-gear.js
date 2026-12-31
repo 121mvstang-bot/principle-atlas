@@ -1,7 +1,7 @@
 // 原理圖鑑｜Corolla Cross 變速驅動的齒輪：斜齒漸開線、可指定轉位（含內齒），任意中心距都咬得準
 // 單位跟著模數 m（端面模數）；齒輪軸沿 z。外齒：第 0 齒的中心線在 +x；內齒：第 0「齒槽」的中心線在 +x。
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1490';
+import * as PG from './part-geo.js?v=1500';
 const A = 20 * Math.PI / 180, inv = a => Math.tan(a) - a, TAU = Math.PI * 2;
 // 齒形參數：ra 齒頂、rf 齒根（內齒：ra 較小、rf 較大）；bl = 每側齒隙（m 的倍數）
 export const spec = (m, z, x = 0, o = {}) => ({ m, z, x, r: m * z / 2, rb: m * z / 2 * Math.cos(A), ra: o.ra ?? m * (z / 2 + 1 + x), rf: o.rf ?? m * (z / 2 - 1.25 + x), inner: !!o.inner, bl: o.bl ?? 0.02 });

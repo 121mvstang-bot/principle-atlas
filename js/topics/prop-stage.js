@@ -1,13 +1,13 @@
 // 原理圖鑑｜無人機 2 螺旋槳原理：共用的 3D 舞台
 // 七個步驟都用同一顆螺旋槳。換步驟時只移動攝影機、開關圖層（流管、粒子、剖面卡、槳盤負載、聲波、地面）。
 import * as THREE from 'three';
-import * as PG from './part-geo.js?v=1490';
-import { droneKit } from './drone-kit.js?v=1490';
-import { outrunner } from './motor-geo.js?v=1490';
-import { lat as lathe } from './drone-scene.js?v=1490';
+import * as PG from './part-geo.js?v=1500';
+import { droneKit } from './drone-kit.js?v=1500';
+import { outrunner } from './motor-geo.js?v=1500';
+import { lat as lathe } from './drone-scene.js?v=1500';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { propHand } from './prop-hand.js?v=1490';
-import { limitZoom } from './zoom-limit.js?v=1490';
+import { propHand } from './prop-hand.js?v=1500';
+import { limitZoom } from './zoom-limit.js?v=1500';
 
 const TAU = Math.PI * 2, U = 10;              // 1 m = 10 場景單位
 const COL = { acc: '#e2551b', ink: '#17202b', air: '#3f63c9', v: '#9a4fbf', lift: '#2f9e44', drag: '#e03131', muted: '#5b6573' };
@@ -128,7 +128,7 @@ export function createStage(canvas, api) {
 
   // ---------- 鏡頭與圖層設定（每個步驟一組） ----------
   const SHOT = {
-    0: { pos: [3.2, 1.5, 6.0], tgt: [0, -1.0, 0], spin: true },
+    0: { pos: [3.5, 1.45, 6.6], tgt: [0, -1.15, 0], spin: true }   /* 兩支紫色箭頭都要在畫面裡 */,
     1: { section: true, dist: 1, spin: false },
     2: { section: true, dist: 0.9, spin: false },
     3: { pos: [2.1, 2.7, 4.1], tgt: [0, -0.05, 0], spin: true },
@@ -341,7 +341,7 @@ export function createStage(canvas, api) {
     if (lv > 0.02) { aT.position.set(0, 0.12 * R, 0); aT.setDirection(new THREE.Vector3(0, 1, 0)); aT.setLength(ps.step === 5 ? 1.2 / (1 - (1 / (4 * ps.h)) ** 2) : 0.4 + ps.T * 0.09, 0.18, 0.1); }   // 貼近地面時照同功率的推力比例變長
     if (av > 0.02) {
       aVi.position.set(1.25 * R, -0.05, 0); aVi.setDirection(new THREE.Vector3(0, -1, 0)); aVi.setLength(0.12 * vi, 0.16, 0.09);
-      const yW = -4.6 * R; aV2.position.set(0.71 * R + 0.5, yW + 0.24 * vi, 0); aV2.setDirection(new THREE.Vector3(0, -1, 0)); aV2.setLength(0.24 * vi, 0.16, 0.09);
+      const yW = -2.95 * R; aV2.position.set(0.71 * R + 0.5, yW + 0.24 * vi, 0); aV2.setDirection(new THREE.Vector3(0, -1, 0)); aV2.setLength(0.24 * vi, 0.16, 0.09);
     }
     // 槳尖：顏色依馬赫數，聲波以槳葉通過頻率發射（慢動作）
     const n = ps.rpm / 60, M = Math.PI * ps.D * 0.0254 * n / 343;
@@ -354,7 +354,7 @@ export function createStage(canvas, api) {
     if (av > 0.3) {
       setLabel('T', new THREE.Vector3(0.2, 0.12 * R + 0.5 + ps.T * 0.09, 0), `<b>T</b> ${ps.T.toFixed(1)} N`, 'acc');
       setLabel('vi', new THREE.Vector3(1.25 * R + 0.12, -0.12 * vi - 0.15, 0), `<b>v<sub>i</sub></b> ${vi.toFixed(1)} m/s`, 'v');
-      setLabel('v2', new THREE.Vector3(0.71 * R + 0.62, -4.6 * R, 0), `<b>2v<sub>i</sub></b> ${(2 * vi).toFixed(1)} m/s`, 'v');
+      setLabel('v2', new THREE.Vector3(0.71 * R + 0.62, -2.95 * R, 0), `<b>2v<sub>i</sub></b> ${(2 * vi).toFixed(1)} m/s`, 'v');
       setLabel('top', new THREE.Vector3(1.6 * R, 2.2 * R, 0), '上方空氣幾乎靜止，被慢慢吸進來');
       setLabel('A', new THREE.Vector3(-R, 0.25, 0), `槳盤面積 A = ${(Math.PI * (ps.D * 1.27) ** 2).toFixed(0)} cm²`);
     }

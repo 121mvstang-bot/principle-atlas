@@ -1,8 +1,8 @@
 // 原理圖鑑｜汽車頁（AE86）：章節與各節說明。第 2 章在 car86-eng-text.js
 // n 節號、t 標題、s 短名、c 層級列的共用原理、iso 聚焦的系統或群組、shot 取景、lab 標籤 [文字, 錨點或座標]、shell 車殼 [狀態, 打開的部件, 藏起來的部件]、html()、adv、src。動手清單的判定與即時結果句在 car86-do.js
-import { ITEMS } from './car86-check.js?v=1490';
-import { ctl, box, res, seg, gloss } from './lab-kit.js?v=1490';
-import { take, pt as P, todo, why } from './explain.js?v=1490';
+import { ITEMS } from './car86-check.js?v=1500';
+import { ctl, box, res, seg, gloss } from './lab-kit.js?v=1500';
+import { take, pt as P, todo, why } from './explain.js?v=1500';
 const G = (to, t) => `<a href="#${to.split(':')[0]}" data-goto="${to}">${t}</a>`, A = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
 const S = {
   spec: 'aeu86.org 規格頁：車長 4,180–4,285 mm（依車型）、軸距 2,400 mm、輪距 1,355／1,345 mm、車重 940–970 kg、齒輪比', gra: 'tech-racingcars.wikidot：AE86 Gr.A（變速箱齒數、後懸吊型式）', wiki: 'Wikipedia：Toyota AE86', est: '標「估計值」的是本站自己算的或設定的，標「推測」的是照常見配置畫的，沒有直接出處。',

@@ -29,9 +29,9 @@ window.PHOTOS = {
   // ---- 伺服、步進、電變圖庫 ----
   'motor-servo-2': ['微型伺服 TowerPro SG90', '重 9 g 的微型伺服：透明外殼可隱約看到內部齒輪，白色擺臂套在輸出軸上。三芯線棕、紅、橘分別為地、電源（4.8–6 V）與 PWM 訊號，常用於小型機構與無人機的投放、雲台。', 'Suyash Dwivedi', 'CC BY-SA 4.0', 'Tower_Pro_SG90_micro_servo_motor.jpg'],
   'motor-servo-3': ['標準伺服 Hitec HS-322HD', '標準尺寸 RC 伺服：兩側耳片用螺絲固定在機身，上方圓盤擺臂可接連桿。固定翼的舵面、直升機的十字盤都由這類伺服推動。', 'José Luis Gálvez (Digigalos)', 'CC BY-SA 2.5', 'Servomotor_01.jpg'],
-  'motor-servo-4': ['兩顆尺寸不同的伺服', '左為大扭力伺服，右為標準伺服；尺寸越大，通常內部馬達與齒輪越大、扭力越高，但反應速度相近。接頭都是三芯 PWM 標準介面。', 'Kborer', '公有領域', 'Two_hobby_servo_motors.jpg'],
+  'motor-servo-4': ['兩顆尺寸不同的伺服', '左為大扭矩伺服，右為標準伺服；尺寸越大，通常內部馬達與齒輪越大、扭矩越高，但反應速度相近。接頭都是三芯 PWM 標準介面。', 'Kborer', '公有領域', 'Two_hobby_servo_motors.jpg'],
   'motor-stepper-2': ['步進馬達的轉子', '混合式步進馬達拆出的轉子：外圈一排排細齒是軟鐵齒，兩段齒彼此錯開半個齒距，中間夾著軸向充磁的永久磁鐵。齒數越多，每步角度越小（常見 1.8°／步）。', 'Dolly1010', 'CC BY 3.0', 'Stepper_motor_rotor.jpg'],
-  'motor-stepper-3': ['28BYJ-48 減速步進馬達與 ULN2003 驅動板', '五線單極步進馬達，內建約 1:64 減速齒輪，扭力大但轉速慢；右邊的 ULN2003 達靈頓陣列依序導通各相線圈。常見於教學與小型機構。', 'Kushagra Keshari', 'CC BY-SA 4.0', '28BYJ-48_unipolar_stepper_motor_with_ULN2003_driver.jpg'],
+  'motor-stepper-3': ['28BYJ-48 減速步進馬達與 ULN2003 驅動板', '五線單極步進馬達，內建約 1:64 減速齒輪，扭矩大但轉速慢；右邊的 ULN2003 達靈頓陣列依序導通各相線圈。常見於教學與小型機構。', 'Kushagra Keshari', 'CC BY-SA 4.0', '28BYJ-48_unipolar_stepper_motor_with_ULN2003_driver.jpg'],
   'motor-stepper-4': ['NEMA 17 與 CNC 驅動擴充板', '右為 NEMA 17 步進馬達；左下紅色擴充板插著三片紫色 DRV8825 驅動器（附散熱片），由上方的 Arduino 輸出 STEP、DIR 脈波控制。3D 列印機與 CNC 的典型組合。', 'DotEagle', 'CC BY-SA 4.0', 'Arduino_UNO_compatible_board,_CNC_shield_stepper_motor_controller,_and_a_NEMA_17_stepper_motor.jpg'],
   'motor-stepper-5': ['光碟機的導螺桿步進馬達', '光碟機讀取頭的移動機構：微型兩相步進馬達直接驅動銅色導螺桿，把轉動變成直線移動，每步移動距離 = 螺距 ÷ 每轉步數。', 'Jacopo Werther', 'CC BY-SA 4.0', 'CD_drive_DC_5_V_2-phase_4-wire_Stepper_motor_with_Leadscrew.jpg'],
   'esc-3': ['熱縮套管包覆的電變', '常見的單顆電變外觀：左側三條線接無刷馬達三相，右側粗紅黑線接電池，細的三芯線（訊號、電源、地）接飛控；內建 BEC 時紅線可對外供 5 V。照片上的英文為原作者標註。', '1sfoerster', 'CC BY-SA 3.0', 'Esc2.jpg'],

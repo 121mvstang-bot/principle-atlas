@@ -4,13 +4,12 @@
 function renderMotor(id) {
   const m = MOTORS[id];
   info.innerHTML = header('motor', id, `<span class="dir ${m.dir}">${m.dir === 'ccw' ? '↺' : '↻'} ${DIR_TXT[m.dir]}</span>`, 'ECOII 2807 · 1300 KV',
-    [['spec', '規格'], ['rpm', '轉速'], ['torque', '扭力'], ['build', '構造']]) + `
+    [['spec', '規格'], ['rpm', '轉速'], ['torque', '扭矩'], ['build', '構造']]) + `
   <div class="pages">
     <section class="page" data-page="spec">
       ${ctl('s-md', '定子直徑 d', 18, 40, 1)}${ctl('s-mh', '定子高度 h', 4, 15, 0.5)}
       <canvas id="cv-mspec" class="anim" style="height:170px" aria-label="定子尺寸"></canvas>
-      <p class="small" id="note-m"></p>
-      ${resBox([['r-mvol', '定子體積'], ['r-mscale', '扭力／功率'], ['r-mpmax', '滿油門輸出功率'], ['r-mrpm', '帶槳最高轉速']])}
+      ${resBox([['r-mvol', '定子體積'], ['r-mscale', '扭矩／功率'], ['r-mpmax', '滿油門輸出功率'], ['r-mrpm', '帶槳最高轉速']])}
       <button type="button" class="tool-btn" id="m-reset">回到 2807</button>
     </section>
     <section class="page" data-page="rpm">
@@ -28,14 +27,14 @@ function renderMotor(id) {
       ${fxBlock('<span>τ</span> = <span class="term" data-term="#s-kv">K<sub>t</sub></span> · <span class="term" data-term="#s-I">I</span>', 'c-tq')}
       ${fxBlock('K<sub>t</sub> = 60 / (2π · K<sub>V</sub>)', 'c-kt')}
       <table class="gloss">
-        <tr><th>τ</th><td>輸出扭力（torque，N·m）。<span class="gv" id="g-tq"></span></td></tr>
-        <tr><th>K<sub>t</sub></th><td>扭力常數（torque constant，N·m/A）：每安培電流產生的扭力；K<sub>V</sub> 越低，K<sub>t</sub> 越大。<span class="gv" id="g-kt"></span></td></tr>
+        <tr><th>τ</th><td>輸出扭矩（torque，N·m）。<span class="gv" id="g-tq"></span></td></tr>
+        <tr><th>K<sub>t</sub></th><td>扭矩常數（torque constant，N·m/A）：每安培電流產生的扭矩；K<sub>V</sub> 越低，K<sub>t</sub> 越大。<span class="gv" id="g-kt"></span></td></tr>
         <tr><th>I</th><td>相電流（phase current，A）。<span class="gv" id="g-I"></span></td></tr>
       </table>
       ${ctl('s-I', '電流 I', 0, 60, 0.5)}
-      <canvas id="cv-mtq" class="anim" style="height:150px" aria-label="扭力對電流"></canvas>
-      <div class="legend-row"><span style="--c:#17202b">扭力（隨電流成正比）</span><span style="--c:#3b8fd6">懸停所需</span><span style="--c:#e5484d">滿油門</span></div>
-      ${resBox([['r-qh', '懸停所需扭力'], ['r-ih', '懸停電流'], ['r-qm', '滿油門扭力'], ['r-im', '滿油門電流']])}
+      <canvas id="cv-mtq" class="anim" style="height:150px" aria-label="扭矩對電流"></canvas>
+      <div class="legend-row"><span style="--c:var(--ink)">扭矩</span><span style="--c:#3b8fd6">懸停所需</span><span style="--c:#e5484d">滿油門</span></div>
+      ${resBox([['r-qh', '懸停所需扭矩'], ['r-ih', '懸停電流'], ['r-qm', '滿油門扭矩'], ['r-im', '滿油門電流']])}
     </section>
     <section class="page" data-page="build">
       ${fxBlock('f<sub>e</sub> = <span class="term" data-term="#s-vis">n</span> / 60 · p', 'c-fe')}
@@ -45,7 +44,6 @@ function renderMotor(id) {
       </table>
       <canvas id="cv-motor" class="anim" aria-label="12N14P 外轉子馬達示意"></canvas>
       ${ctl('s-vis', '動畫轉速', 0, 100, 1)}
-      <p class="small">12N14P：12 個定子齒、14 顆磁鐵；亮起的線圈為通電中。</p>
     </section>
   </div>`;
   bindSliders([['s-md', 'd'], ['s-mh', 'h'], ['s-kv', 'kv'], ['s-I', 'I'], ['s-vis', 'vis']], motorSpec, updateMotor);
@@ -75,14 +73,13 @@ function updateMotor() {
 
   setT('r-mvol', statorVol().toFixed(1) + ' cm³'); setT('r-mscale', '×' + motorScale().toFixed(2));
   setT('r-mpmax', fmt(pf.Pmax) + ' W'); setT('r-mrpm', fmt(pf.rpmMax) + ' rpm');
-  const nm = $i('note-m'); if (nm) nm.textContent = `定子越粗、越高，扭力越大；直徑的影響比高度大`;
   // 轉速
   const c1 = $i('c-rpm'); if (c1) c1.innerHTML = `= ${motorSpec.kv} · ${V.toFixed(1)} = <b>${fmt(n0)} rpm</b>`;
   setT('g-n0', fmt(n0) + ' rpm'); setT('g-kv', motorSpec.kv + ' rpm/V'); setT('g-v', V.toFixed(1) + ' V');
   const sag = pf.Vt < 0.5 * V;   // 電流大到電池電壓掉一半以上：KV 對這顆槳太高（推測的模型極限）
   setT('r-n0', fmt(n0) + ' rpm'); setT('r-nmax', fmt(pf.rpmMax) + ' rpm', sag);
   setT('r-lim', sag ? `電池電壓崩落到 ${pf.Vt.toFixed(1)} V：KV 對這顆槳太高，電流遠超電池能力` : '電壓與迴路壓降', sag); setT('r-nh', fmt(L.nH * 60) + ' rpm', L.nH * 60 > pf.rpmMax);
-  // 扭力
+  // 扭矩
   const KT = kt(), tq = KT * motorSpec.I;
   const c2 = $i('c-tq'); if (c2) c2.innerHTML = `= ${KT.toFixed(4)} · ${motorSpec.I} = <b>${fmt(tq * 1000)} mN·m</b>`;
   const c3 = $i('c-kt'); if (c3) c3.innerHTML = `= 60 / (2π · ${motorSpec.kv}) = <b>${KT.toFixed(4)} N·m/A</b>`;
@@ -97,7 +94,7 @@ function updateMotor() {
   const cq = $i('cv-mtq'); if (cq) drawTorqueLine(cq, KT, L.QH, L.QM);
   applyMotorModel();
 }
-// 12/11：轉速頁（K_V、電池）與扭力頁（電流 I）的小圖，滑桿一動圖就變（使用者偏好）
+// 12/11：轉速頁（K_V、電池）與扭矩頁（電流 I）的小圖，滑桿一動圖就變（使用者偏好）
 // 三種轉速長條，橫軸固定 0–70k rpm：K_V、節數改變時空載與最高轉速的長條伸縮；懸停轉速只由槳與重量決定，不隨 K_V 變
 function drawRpmBars(cv, n0, nMax, nH) {
   const c = cvPrep(cv); if (!c) return; const { g, w, h, ink, muted, line } = c;
@@ -109,7 +106,7 @@ function drawRpmBars(cv, n0, nMax, nH) {
     const inside = X(n) - L > 70; g.font = 'bold 10px IBM Plex Mono, monospace'; g.fillStyle = inside ? '#fff' : ink; g.textAlign = inside ? 'right' : 'left'; g.fillText(fmt(n) + ' rpm', inside ? X(n) - 5 : X(n) + 5, y + 13); });
   g.fillStyle = muted; g.font = '10px IBM Plex Mono, monospace'; g.textAlign = 'left'; g.fillText('0', X(0), h - 4); g.textAlign = 'center'; g.fillText('35k', X(35000), h - 4); g.textAlign = 'right'; g.fillText('70k rpm', X(70000), h - 4);
 }
-// 扭力對電流直線：斜率 = K_t（改 K_V 時變陡或變平）；橘點跟著電流滑桿；虛線為懸停、滿油門所需扭力
+// 扭矩對電流直線：斜率 = K_t（改 K_V 時變陡或變平）；橘點跟著電流滑桿；虛線為懸停、滿油門所需扭矩
 function drawTorqueLine(cv, KT, QH, QM) {
   const c = cvPrep(cv); if (!c) return; const { g, w, h, ink, muted, line } = c;
   const L = 56, B = 18, R = 10, yMax = Math.max(KT * 60, QM * 1.15) * 1000, X = I => L + I / 60 * (w - L - R), Y = q => h - B - Math.min(q, yMax) / yMax * (h - B - 10);

@@ -1,11 +1,11 @@
 // 原理圖鑑｜汽車頁（AE86）各節可以直接抓的東西：開車門、踩油門、抬後輪、推後軸
 import * as THREE from 'three';
-import { C, box, clamp, cube, lerp, ly, merge, TAU, V } from './cross-geo.js?v=1490';
-import { createGrab } from './grab.js?v=1490';
-import { U33 } from './car86-text.js?v=1490';
-import { createCheck } from './car86-check.js?v=1490';
-import { F, wheelDeg } from './car86-rig.js?v=1490';
-import { CAR, GEAR, FINAL, TE } from './car86-names.js?v=1490';
+import { C, box, clamp, cube, lerp, ly, merge, TAU, V } from './cross-geo.js?v=1500';
+import { createGrab } from './grab.js?v=1500';
+import { U33 } from './car86-text.js?v=1500';
+import { createCheck } from './car86-check.js?v=1500';
+import { F, wheelDeg } from './car86-rig.js?v=1500';
+import { CAR, GEAR, FINAL, TE } from './car86-names.js?v=1500';
 const D = Math.PI / 180, G9 = 9.81;
 export function createPlay({ lab, kit, s, U, sh, ch, br, dr }) {
   const G = createGrab(lab), root = new THREE.Group(); lab.scene.add(root); const sec = n => s.sec === n, M = (g, c, o) => kit.M(g, c, o), grp = (...k) => { const g = new THREE.Group(); for (const o of k) g.add(o); root.add(g); return g; }, sync = () => lab.sync(), Y = V(0, 1, 0), done = {};
@@ -20,7 +20,7 @@ export function createPlay({ lab, kit, s, U, sh, ch, br, dr }) {
   const arM = new THREE.MeshBasicMaterial({ color: '#1971c2' }), arU = new THREE.MeshBasicMaterial({ color: '#e8590c' }), arG = merge(new THREE.CylinderGeometry(0.16, 0.16, 0.78, 14).translate(0, -0.61, 0), new THREE.ConeGeometry(0.42, 0.24, 18).translate(0, -0.12, 0));
   const ar = [[0, 1], [0, -1], [CAR.wb, 1], [CAR.wb, -1]].map(([x, z], i) => { const g = grp(new THREE.Mesh(arG, i > 1 ? arU : arM)); g.position.set(x, -0.15, z * 7.1); g.children[0].raycast = () => {}; g.children[0].userData.noLod = true; return g; });
   const load = () => { const W = CAR.m * G9, t = CAR.m * U.a * 0.5 / 2.4; return [W * 0.53 - t, W * 0.47 + t]; };
-  function run12(dt) {   // 起步：扭力 → 後輪推力 → 加速度，檔位自動換
+  function run12(dt) {   // 起步：扭矩 → 後輪推力 → 加速度，檔位自動換
     const v = s.v / 3.6, w = v / 0.289 * 60 / TAU; let g = s.gear; const n = k => w * GEAR[k - 1] * FINAL; if (n(g) > 6800 && g < 4) g++; else if (g > 1 && n(g - 1) < 4600) g--; if (g !== s.gear) { s.gear = g; U.shift = 0.28; } U.shift = Math.max(0, (U.shift || 0) - dt); s.clutch = U.shift > 0 ? 0 : 1;
     const e = Math.max(1000 + 1500 * U.thr * (v < 4 ? 1 : 0), n(g)), F = s.clutch * U.thr * 118 * GEAR[g - 1] * FINAL * 0.88 / 0.289, f = Math.min(F, CAR.m * G9 * 0.55 * 0.9), drag = 90 + 0.42 * v * v + (U.thr < 0.03 ? 1500 * Math.min(1, v / 2) : 0), a = v < 0.05 && F < drag ? 0 : (f - drag) / CAR.m, v1 = Math.max(0, v + a * dt); s.v = Math.min(U.hold ? 1e9 : 110, v1 * 3.6); s.rpm.e += (e - s.rpm.e) * Math.min(1, dt * 8); U.a += ((v1 - v) / Math.max(1e-3, dt) - U.a) * Math.min(1, dt * 5); s.thr += (U.thr - s.thr) * Math.min(1, dt * 12); if (U.a > 3) done.sq = 1; return U.thr > 0 || s.v > 0 || Math.abs(U.a) > 0.01 || s.thr > 0.002; }
 

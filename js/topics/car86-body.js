@@ -1,7 +1,7 @@
 // 原理圖鑑｜AE86 車身內部的鈑金：地板與中央通道、防火牆、儀表板橫樑、駕駛座。車殼透明或拿掉時才出現（車殼裝著時看的是模型自己的內裝）
 // 左半邊剖開：通道左牆、防火牆左段拿掉，切口塗紅，才看得到變速箱、傳動軸和踏板。形狀是照一般鋼板車身示意，尺寸是推測
 import * as THREE from 'three';
-import { bold, box, C, clamp, cube, fine, hex, lerp, limb, lx, ly, lz, merge, PG, pipe, solo, TAU, thick, V } from './cross-geo.js?v=1490';
+import { bold, box, C, clamp, cube, fine, hex, lerp, limb, lx, ly, lz, merge, PG, pipe, solo, TAU, thick, V } from './cross-geo.js?v=1500';
 export const FLOOR = 2.26, TUN = 4.74, CUTZ = 0.3;                                                // 地板下緣、通道頂板下緣、通道切口的 z
 const T = 0.07, RED = '#d9806f', SHEET = C.body, mir = f => merge(f(1), f(-1));
 // 沿 x 疊的鈑金：每一站一條 [z, y] 折線，加厚以後放樣

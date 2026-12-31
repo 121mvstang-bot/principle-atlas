@@ -1,8 +1,8 @@
 // 原理圖鑑｜Corolla Cross 車底：地板、門檻、縱樑、橫樑、前副車架、引擎腳、半軸外端、油箱、排氣後段。形狀是一般單體式車身的示意，不是原廠外形
 import * as THREE from 'three';
-import { bold, C, PG, TAU, V, aim, alongX, bellows, box, clamp, cube, fine, flat, flex, hex, solo, lerp, limb, lx, ly, lz, merge, pipe, sheet, shell } from './cross-geo.js?v=1490';
-import { ang, F, R } from './cross-rig.js?v=1490';
-import { follow, grp } from './cross-susp.js?v=1490';
+import { bold, C, PG, TAU, V, aim, alongX, bellows, box, clamp, cube, fine, flat, flex, hex, solo, lerp, limb, lx, ly, lz, merge, pipe, sheet, shell } from './cross-geo.js?v=1500';
+import { ang, F, R } from './cross-rig.js?v=1500';
+import { follow, grp } from './cross-susp.js?v=1500';
 export function createBody(kit) {
   const gb = kit.group('body.floor'), gs = kit.group('body.sub'), M = (g, c, o) => kit.M(g, c, o), mz = f => merge(f(1), f(-1)), t = 0.05;
   // 前半地板：中間隧道、兩側壓出的加強筋
@@ -78,7 +78,7 @@ export function createTank(kit) {
   const nk = merge(pipe(neck, 0.22, 26, 10), pipe(neck.map(([x, y, z], i) => [x + 0.3, y + (i ? 0.05 : 0.12), z - 0.12]), 0.07, 30, 6), aim(ly([[0.18, -0.4], [0.24, -0.4], [0.42, 0], [0.42, 0.14], [0.36, 0.14], [0.34, 0]], 26, 0.01), cap.toArray(), cd)), cp = aim(merge(ly([[0, 0.02], [0.36, 0.02], [0.38, 0.1], [0.38, 0.26], [0.3, 0.34], [0, 0.34]], 26, 0.02), cube(0.62, 0.16, 0.12, 0, 0.4, 0)), cap.toArray(), cd), brk = limb([[23.3, 5.9, 5.0], [23.0, 6.3, 5.8], [22.85, 6.6, 6.7]], [[0.3, 0.06], [0.24, 0.06], [0.3, 0.06]]);
   const fi = kit.anchor('fuel.in'), f = fi.toArray ? fi.toArray() : fi, line = pipe([[px - 0.3, 2.88, pz], [px - 0.5, 2.98, -1.6], [18.4, 2.98, -1.9], [17.6, 2.6, -2.05], [16.8, 2.4, -2.1], [6.2, 2.4, -2.1], [5.0, 2.75, -2.3], [4.35, 4.0, -2.9], [4.2, 6.2, -3.0], [lerp(4.2, f[0], 0.5), Math.max(7.2, f[1] + 0.2), lerp(-3, f[2], 0.6)], f], 0.055, 64, 5);
   g.add(tank, M(merge(seam), '#96a1ad'), solo(M(strap, C.steel2)), pm, ps, pf, M(merge(nk, brk), C.dark), M(cp, C.rubber), M(merge(line), C.steel, { line: false }), M(merge([7, 10, 13, 16].map(x => box(0.24, 0.2, 0.5, x, 2.42, -2.1, 0.03, 0.01))), C.rubber, { line: false }));
-  const lvl = kit.level(inn.clone(), '#e0b25a', 2.0, 2.8); g.add(lvl.mesh);
+  const lvl = kit.level(inn.clone(), '#e0b25a', 2.0, 2.8); g.add(lvl.mesh); for (const m of [...g.children.slice(0, 6), lvl.mesh]) m.userData.low = true;   // 車殼裝著時看不到的（cross-lab.js）
   kit.name(tank, '油箱', 'Fuel tank', '36 公升，藏在後座下面，旁邊就是高壓電池。'); kit.name(pm, '電動汽油泵', 'Fuel pump module', '泡在汽油裡，用汽油散熱，常常把油用到見底對它不好。'); kit.name(g.children[8], '供油管', 'Fuel line', '沿車底右側送到引擎的油軌。'); kit.name(pf, '油量浮筒', 'Level float', '跟著油面上下，儀表的油表看它。');
   return { cap, lvl, update(s) { lvl.set(s.lv.fuel); pf.position.y = -(1 - clamp(s.lv.fuel)) * 0.62; } };
 }

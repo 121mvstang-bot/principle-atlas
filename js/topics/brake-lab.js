@@ -3,11 +3,11 @@
 // 顏色：藍 = 跟車輪轉（會示範發熱的輪緣、鼓、碟用鋼灰，變紅才看得清楚）、紫 = 不轉的操縱件、深灰 = 來令片（發熱時變紅）、綠 = 彈簧、橘 = 力、琥珀 = 煞車油。煞車的軸沿 z（朝讀者）。
 // 鼓煞用曳引機頁的 CAD 零件（tr-cad.js loadMisc），姿態算法與 tr-trc.js pose() 相同。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1490';
-import * as G from './part-geo.js?v=1490';
-import { NOW, bo, pt as P, take, todo, tracker, why } from './explain.js?v=1490';
-import { contactShadow } from './mach-light.js?v=1490';
-import { loadMisc } from './tr-cad.js?v=1490';
+import { createLab, firstVisit, plot, fmt, ctl, box, res, seg, gloss } from './lab-kit.js?v=1500';
+import * as G from './part-geo.js?v=1500';
+import { NOW, bo, pt as P, take, todo, tracker, why } from './explain.js?v=1500';
+import { contactShadow } from './mach-light.js?v=1500';
+import { loadMisc } from './tr-cad.js?v=1500';
 
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, G9 = 9.81;
 const C = { rot: '#5b8def', rot2: '#8fb1f5', hot: '#b4bfcb', op: '#9a8fd0', op2: '#b9b1de', lin: '#5a5f68', spr: '#4dab8c', dark: '#8b96a3', steel: '#c9d1da', force: '#e8590c', heat: '#f08c4a', oil: '#e9b949', shoe: '#c3c9d1', tyre: '#5c6570', wood: '#c79a62', body: '#e9a15a', cast: '#59616c', rub: '#3a3f47', bed: '#aab4bf', brass: '#c79a3c' };
@@ -15,7 +15,7 @@ const C = { rot: '#5b8def', rot2: '#8fb1f5', hot: '#b4bfcb', op: '#9a8fd0', op2:
 const MU = { dry: 0.35 };
 const DR = { R: 0.55, Re: 0.63, b: 0.44, h: 0.88, r: 0.085 };      // 鼓：CAD 內半徑、摩擦合力半徑（110° 來令，估計值）、錨銷到中心、錨銷到凸輪；r：實際半徑 m
 const shoe = (mu, lead) => mu * (DR.Re / DR.R) * DR.h / (DR.b - (lead ? 1 : -1) * mu * DR.Re), drumC = mu => shoe(mu, true) + shoe(mu, false);   // 每片蹄：摩擦力矩 ÷（推力 × 鼓半徑）
-const KP = 10, FINAL = 6, RW = 0.66;                               // 踏板力 → 每片蹄下端推力的倍數；最終減速比；後輪半徑
+const KP = 10, FINAL = 6;                               // 踏板力 → 每片蹄下端推力的倍數；最終減速比
 const drumT = (F, mu = MU.dry) => KP * F * DR.r * drumC(mu);
 const GAP = { c0: 0.5, ped: 50, max: 140, el: 40, turn: 0.24 };    // 新品間隙 mm、間隙→踏板行程倍數、踏板全行程 mm、壓緊後的彈性行程 mm、調整螺帽每圈補回的間隙 mm
 const HT = { m: 1140, share: 0.35, mc: 6 * 460, drum: 9, disc: 22, amb: 25, t0: 250, t1: 500, mu1: 0.18, N: 12 };   // 連續煞停：車重、單輪分擔、熱容 J/K、散熱係數×面積 W/K
@@ -240,4 +240,4 @@ function init() {
   function tick(dt) { track(); EZ = 1 - Math.exp(-12 * Math.max(dt, 0.012)); const k = lab.step, run = s.play ? dt : 0; [tick3, tick4, tick5, s.way === 'rod' ? tick6 : tick7][k](run, dt); const sig = JSON.stringify(s) + [cad ? 1 : 0, st3.a, S6.L.h, S6.R.h, S6.L.a, st4.a, st5.a, S6.L.a, S6.R.a, st7.a].join(); if (sig !== last) { last = sig; settle = 40; } if (settle > 0) { settle--; return true; } return false; }
   lab.start(); window.BRAKE_LAB = { s, lab, tick, S6, side: k => { side6 = k; }, st3, st4, st5, shoe, drumT, get cad() { return cad; } };   // 測試用
 }
-void G9; void RW;
+void G9;

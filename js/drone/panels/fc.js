@@ -3,44 +3,7 @@
 // 05 飛控
 const fcSpec = { T: 0.5, R: 0, P: 0, Y: 0 };
 const MIX = { M1: [-1, 1, 1], M2: [1, -1, 1], M3: [1, 1, -1], M4: [-1, -1, -1] }; // [roll, pitch, yaw]；PX4 Quad X，FRD：正值 = 右滾／抬頭／右轉（與第 1、8 節相同）
-function renderFC_old() {
-  info.innerHTML = headerX('fc', '飛控', 'Pixhawk 6C Mini · STM32H743', [['loop', '控制迴路'], ['mix', '混控'], ['sensor', '感測器']]) + `
-  <div class="pages">
-    <section class="page" data-page="loop">
-      <div class="loop" id="loop"></div>
-      ${fxBlock('u = K<sub>p</sub> · e + K<sub>i</sub> ∫ e + K<sub>d</sub> · ė', 'c-pid')}
-      <table class="gloss">
-        <tr><th>e</th><td>誤差 = 目標 − 實際。</td></tr>
-        <tr><th>K<sub>p</sub></th><td>比例：誤差越大，修越多。</td></tr>
-        <tr><th>K<sub>i</sub></th><td>積分：消除長期偏差。</td></tr>
-        <tr><th>K<sub>d</sub></th><td>微分：抑制過衝。</td></tr>
-      </table>
-    </section>
-    <section class="page" data-page="mix">
-      ${fxBlock('u<sub>i</sub> = <span class="term" data-term="#s-fT">T</span> + <span class="term" data-term="#s-fR">R</span>·r<sub>i</sub> + <span class="term" data-term="#s-fP">P</span>·p<sub>i</sub> + <span class="term" data-term="#s-fY">Y</span>·y<sub>i</sub>', 'c-mix')}
-      ${ctl('s-fT', '油門 T', 0, 1, 0.01)}${ctl('s-fR', '滾轉 R', -0.3, 0.3, 0.01)}${ctl('s-fP', '俯仰 P', -0.3, 0.3, 0.01)}${ctl('s-fY', '偏航 Y', -0.3, 0.3, 0.01)}
-      <table class="steps mixt" id="mixt"></table>
-      <canvas id="cv-mix" class="anim" style="height:190px" aria-label="四顆馬達輸出"></canvas>
-    </section>
-    <section class="page" data-page="sensor">
-      <table class="steps" id="sens"></table>
-      <p class="small">數值來自左下遙控器的飛行模擬。</p>
-    </section>
-  </div>`;
-  bindSliders([['s-fT', 'T'], ['s-fR', 'R'], ['s-fP', 'P'], ['s-fY', 'Y']], fcSpec, updateFC);
-  bindTerms(); bindTabs('fc'); updateFC();
-}
 const mixOut = () => Object.fromEntries(Object.entries(MIX).map(([id, [r, p, y]]) => [id, Math.max(0, Math.min(1, fcSpec.T + fcSpec.R * r + fcSpec.P * p + fcSpec.Y * y))]));
-function updateFC_old() {
-  if (!$i('v-code')) return;
-  [['s-fT', 'T'], ['s-fR', 'R'], ['s-fP', 'P'], ['s-fY', 'Y']].forEach(([id, k]) => { const o = $i('o-' + id); if (o) o.textContent = (+fcSpec[k]).toFixed(2); });
-  const u = mixOut();
-  const cm = $i('c-mix'); if (cm) cm.innerHTML = `M1 = ${fcSpec.T.toFixed(2)} − ${fcSpec.R.toFixed(2)} + ${fcSpec.P.toFixed(2)} + ${fcSpec.Y.toFixed(2)} = <b>${u.M1.toFixed(2)}</b>`;
-  const mt = $i('mixt');
-  if (mt) mt.innerHTML = '<tr><th>馬達</th><th>位置</th><th>r<sub>i</sub></th><th>p<sub>i</sub></th><th>y<sub>i</sub></th><th>u<sub>i</sub></th></tr>' +
-    ['M1', 'M2', 'M3', 'M4'].map(id => `<tr><td>${id}</td><td>${MOTORS[id].pos}</td>${MIX[id].map(v => `<td>${v > 0 ? '+1' : '−1'}</td>`).join('')}<td><b>${u[id].toFixed(2)}</b></td></tr>`).join('');
-  const cv = $i('cv-mix'); if (cv) drawMix(cv, u);
-}
 function drawMix(cv, u) {
   const c = cvPrep(cv); if (!c) return; const { g, w, h, ink } = c;
   const cx = w / 2, cy = h / 2, dx = Math.min(80, w * 0.24), dy = h * 0.3;
@@ -55,22 +18,23 @@ function drawMix(cv, u) {
     g.fillText(id, cx + x, cy + y - 7); g.font = '10px IBM Plex Mono, monospace'; g.fillText(Math.round(u[id] * 100) + '%', cx + x, cy + y + 7);
   }
 }
+const nowAtt = () => sim.armed ? { ph: sim.ph, th: sim.th } : { ph: -craft.rotation.z, th: -craft.rotation.x };   // 沒解鎖時是被手轉歪的角度
 let tickFC = function () {
   const lp = $i('loop');
   if (lp && lp.offsetParent) {
-    const deg = v => (v * 180 / Math.PI).toFixed(1) + '°';
+    const S = nowAtt(), deg = v => (v * 180 / Math.PI).toFixed(1) + '°';
     const tgt = { th: stick.pit * 25 * Math.PI / 180, ph: stick.rol * 25 * Math.PI / 180, r: stick.yaw * 2 };
     lp.innerHTML = `
       <div class="lb">遙控器<br><b>${deg(tgt.ph)} / ${deg(tgt.th)}</b><span>目標角度</span></div><i>↓</i>
-      <div class="lb">角度環<br><b>${deg(tgt.ph - sim.ph)}</b><span>滾轉誤差</span></div><i>↓</i>
+      <div class="lb">角度環<br><b>${deg(tgt.ph - S.ph)}</b><span>滾轉誤差</span></div><i>↓</i>
       <div class="lb">角速度環<br><b>${(sim.r * 180 / Math.PI).toFixed(0)}°/s</b><span>偏航角速度</span></div><i>↓</i>
-      <div class="lb">混控<br><b>${['M1', 'M2', 'M3', 'M4'].map(id => Math.round(sim.u[id] * 100)).join(' ')}</b><span>馬達 %</span></div>`;
+      <div class="lb">混控<br><b>${['M1', 'M2', 'M3', 'M4'].map(id => Math.round((sim.armed || !window.DHAND ? sim.u[id] : DHAND.want[id] / 60) * 100)).join(' ')}</b><span>M1–M4 輸出 %</span></div>`;
   }
   const se = $i('sens');
-  if (se && se.offsetParent) {
-    se.innerHTML = '<tr><th>感測器</th><th>量什麼</th><th>目前</th></tr>' + [
+  if (se && se.offsetParent) { const S = nowAtt();
+    se.innerHTML = '<tr><th>感測器</th><th>量測</th><th>目前值</th></tr>' + [
       ['陀螺儀 ICM-42688-P / BMI055', '角速度', `偏航 ${(sim.r * 180 / Math.PI).toFixed(0)}°/s`],
-      ['加速度計（同上兩顆 IMU）', '重力方向 → 傾角', `滾 ${(sim.ph * 180 / Math.PI).toFixed(1)}° 俯 ${(sim.th * 180 / Math.PI).toFixed(1)}°`],
+      ['加速度計（同上兩顆 IMU）', '重力方向 → 傾角', `滾轉 ${(S.ph * 57.3).toFixed(1)}° 俯仰 ${(S.th * 57.3).toFixed(1)}°`],
       ['氣壓計 MS5611', '高度', `${sim.alt.toFixed(2)} m`],
       ['磁力計 IST8310', '航向', `${(((sim.psi * 180 / Math.PI) % 360 + 360) % 360).toFixed(0)}°`],
       ['GPS u-blox M10', '位置', `${sim.x.toFixed(1)}, ${(-sim.z).toFixed(1)} m`],
@@ -99,20 +63,19 @@ function renderFC() {
       ${fxBlock('u = <span class="term" data-term="#s-kp">K<sub>p</sub></span>·e + <span class="term" data-term="#s-ki">K<sub>i</sub></span>∫e dt + <span class="term" data-term="#s-kd">K<sub>d</sub></span>·de/dt', 'c-pid')}
       <table class="gloss">
         <tr><th>e</th><td>誤差 = 目標 − 實際。</td></tr>
-        <tr><th>K<sub>p</sub></th><td>比例：誤差越大修越多。太大會震。</td></tr>
-        <tr><th>K<sub>i</sub></th><td>積分：消除長期偏差。太大會過衝。</td></tr>
-        <tr><th>K<sub>d</sub></th><td>微分：看變化率踩煞車。太大放大雜訊。</td></tr>
+        <tr><th>K<sub>p</sub></th><td>比例增益：輸出與目前誤差成正比。</td></tr>
+        <tr><th>K<sub>i</sub></th><td>積分增益：累積誤差，消除穩態偏差。</td></tr>
+        <tr><th>K<sub>d</sub></th><td>微分增益：依誤差的變化率提供阻尼。</td></tr>
       </table>
       ${ctl('s-kp', 'K<sub>p</sub>', 0, 20, 0.1)}${ctl('s-ki', 'K<sub>i</sub>', 0, 10, 0.1)}${ctl('s-kd', 'K<sub>d</sub>', 0, 3, 0.02)}
-      <canvas id="cv-pid" class="anim" style="height:170px" aria-label="步階響應"></canvas>
+      <canvas id="cv-pid" class="anim" style="height:98px" aria-label="步階響應"></canvas>
       ${resBox([['r-os', '過衝'], ['r-ts', '穩定時間'], ['r-ess', '穩態誤差']])}
-      <p class="small">此處為無因次的示意受控體，增益數值與 PX4 不同；實機的串級 PID、PX4 預設增益與步階響應見第 8 節飛行控制。</p>
     </section>
     <section class="page" data-page="mix">
       ${fxBlock('u<sub>i</sub> = <span class="term" data-term="#s-fT">T</span> + <span class="term" data-term="#s-fR">R</span>·r<sub>i</sub> + <span class="term" data-term="#s-fP">P</span>·p<sub>i</sub> + <span class="term" data-term="#s-fY">Y</span>·y<sub>i</sub>', 'c-mix')}
       ${ctl('s-fT', '油門 T', 0, 1, 0.01)}${ctl('s-fR', '滾轉 R', -0.3, 0.3, 0.01)}${ctl('s-fP', '俯仰 P', -0.3, 0.3, 0.01)}${ctl('s-fY', '偏航 Y', -0.3, 0.3, 0.01)}
       <table class="steps mixt" id="mixt"></table>
-      <canvas id="cv-mix" class="anim" style="height:190px" aria-label="四顆馬達輸出"></canvas>
+      <canvas id="cv-mix" class="anim" style="height:170px" aria-label="四顆馬達輸出"></canvas>
     </section>
     <section class="page" data-page="imu">
       ${fxBlock('θ<sub>acc</sub> = atan2(a<sub>x</sub>, −a<sub>z</sub>)', 'c-acc')}
@@ -120,11 +83,11 @@ function renderFC() {
       <table class="gloss">
         <tr><th>ω</th><td>陀螺儀角速度：短時間準，積分會漂。</td></tr>
         <tr><th>θ<sub>acc</sub></th><td>加速度計算出的傾角：長期準，但雜訊大、會被振動干擾。</td></tr>
-        <tr><th>α</th><td>互補濾波權重：越接近 1 越信陀螺儀。</td></tr>
+        <tr><th>α</th><td>互補濾波權重，即陀螺儀所佔比例。</td></tr>
       </table>
       ${ctl('s-ia', 'α', 0.8, 1, 0.005)}${ctl('s-ib', '陀螺儀偏差', 0, 10, 0.5)}${ctl('s-in', '加速度計雜訊', 0, 10, 0.5)}
       <canvas id="cv-imu" class="anim" style="height:180px" aria-label="傾角估測"></canvas>
-      <div class="legend-row"><span style="--c:#17202b">真實</span><span style="--c:#9aa6b4">加速度計</span><span style="--c:#8e6bd8">陀螺儀積分</span><span style="--c:#d9480f">融合</span></div>
+      <div class="legend-row"><span style="--c:var(--ink)">真實</span><span style="--c:#9aa6b4">加速度計</span><span style="--c:#8e6bd8">陀螺儀積分</span><span style="--c:#d9480f">融合</span></div>
     </section>
     <section class="page" data-page="baro">
       ${fxBlock('h = 44330 · (1 − (p / p<sub>0</sub>)<sup>1/5.255</sup>)', 'c-baro')}
@@ -134,7 +97,7 @@ function renderFC() {
       </table>
       ${ctl('s-bh', '高度', 0, 3000, 10)}${ctl('s-bn', '氣壓雜訊', 0, 3, 0.1)}
       <canvas id="cv-bnoise" class="anim" style="height:130px" aria-label="靜止懸停時的氣壓高度讀數"></canvas>
-      <div class="legend-row"><span style="--c:#17202b">真實高度</span><span style="--c:#8e6bd8">氣壓計讀數</span><span style="--c:#c9b8f0">± 1 倍雜訊範圍</span></div>
+      <div class="legend-row"><span style="--c:var(--ink)">真實高度</span><span style="--c:#8e6bd8">氣壓計讀數</span><span style="--c:#c9b8f0">± 1 倍雜訊範圍</span></div>
       ${resBox([['r-pp', '氣壓'], ['r-dpm', '每升 1 m'], ['r-hn', '高度雜訊'], ['r-simh', '模擬機高度']])}
       <canvas id="cv-baro" class="anim" style="height:130px" aria-label="氣壓高度"></canvas>
     </section>
@@ -144,10 +107,9 @@ function renderFC() {
       </div>
       <div id="busFx"></div>
       <div id="busCtl"></div>
-      <canvas id="cv-bus" class="anim" style="height:170px" aria-label="訊號波形"></canvas>
+      <canvas id="cv-bus" class="anim" style="height:150px" aria-label="訊號波形"></canvas>
       <table class="steps" id="busT"></table>
-      <h3>這台飛機的接線</h3>
-      <table class="steps ports"><tr><th>接口</th><th>接什麼</th><th>協定</th></tr>
+      <details class="small"><summary>這架飛機的接線</summary><table class="steps ports"><tr><th>接口</th><th>接什麼</th><th>協定</th></tr>
         <tr><td>GPS1</td><td>M10 GPS + IST8310</td><td>UART 115200 + I²C</td></tr>
         <tr><td>TELEM1</td><td>數傳 SiK</td><td>UART · MAVLink</td></tr>
         <tr><td>RC IN</td><td>接收機 R9DS</td><td>SBUS（反相 UART）</td></tr>
@@ -157,7 +119,7 @@ function renderFC() {
         <tr><td>CAN1 / CAN2</td><td>未使用（可接 DroneCAN GPS、電變）</td><td>CAN</td></tr>
         <tr><td>I2C</td><td>未使用（外接感測器）</td><td>I²C</td></tr>
         <tr><td>TELEM2</td><td>未使用（可接機載電腦）</td><td>UART · MAVLink</td></tr>
-      </table>
+      </table></details>
     </section>
   </div>`;
   bindSliders([['s-fT', 'T'], ['s-fR', 'R'], ['s-fP', 'P'], ['s-fY', 'Y']], fcSpec, updateFC);
@@ -319,7 +281,7 @@ tickFC = function () {
   if (ci && ci.offsetParent && imuBuf.length > 2) {
     const t0 = imuBuf[0][0];
     plot(ci, [{ pts: imuBuf.map(r => [r[0] - t0, r[2]]), c: '#9aa6b4', w: 1 }, { pts: imuBuf.map(r => [r[0] - t0, r[3]]), c: '#8e6bd8' },
-      { pts: imuBuf.map(r => [r[0] - t0, r[1]]), c: '#17202b' }, { pts: imuBuf.map(r => [r[0] - t0, r[4]]), c: '#d9480f', w: 2.2 }], { y0: -60, y1: 60, xl: '近 8 秒', fy: v => v.toFixed(0) + '°' });
+      { pts: imuBuf.map(r => [r[0] - t0, r[1]]), c: getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() }, { pts: imuBuf.map(r => [r[0] - t0, r[4]]), c: '#d9480f', w: 2.2 }], { y0: -60, y1: 60, xl: '近 8 秒', fy: v => v.toFixed(0) + '°' });
   }
   const sh = $i('r-simh'); if (sh && sh.offsetParent) sh.textContent = sim.alt.toFixed(2) + ' m';
 };

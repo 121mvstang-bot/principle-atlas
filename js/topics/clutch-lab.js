@@ -3,20 +3,20 @@
 // 顏色：橘 = 跟引擎轉、藍 = 跟變速箱轉、灰紫 = 不轉的分離機構、綠 = 彈簧。軸沿 x，引擎在左。
 // 3–5 步用曳引機頁的 CAD 零件（tr-cad.js），尺寸與計算方式和曳引機 3.1（tr-trb-steps.js）相同；其餘由本檔程序建立。
 import * as THREE from 'three';
-import { createLab, firstVisit, plot, fmt, ctl, box, seg, gloss } from './lab-kit.js?v=1490';
-import { take, pt as P, todo, why } from './explain.js?v=1490';
-import { contactShadow } from './mach-light.js?v=1490';
-import { GEAR_I, CLP, clampK, LEVER } from './tr-trb.js?v=1490';
-import { BEVEL, FINAL } from './tractor-drive.js?v=1490';
-import { loadDrivetrain } from './tr-cad.js?v=1490';
-import * as G from './part-geo.js?v=1490';
+import { createLab, firstVisit, plot, fmt, ctl, box, seg, gloss } from './lab-kit.js?v=1500';
+import { take, pt as P, todo, why } from './explain.js?v=1500';
+import { contactShadow } from './mach-light.js?v=1500';
+import { R_REAR, GEAR_I, CLP, clampK, LEVER } from './tr-trb.js?v=1500';
+import { BEVEL, FINAL } from './tractor-drive.js?v=1500';
+import { loadDrivetrain } from './tr-cad.js?v=1500';
+import * as G from './part-geo.js?v=1500';
 
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 const C = { eng: '#f2a33a', eng2: '#f6bf73', out: '#5b8def', out2: '#8fb1f5', spr: '#4dab8c', rel: '#9a8fd0', steel: '#c9d1da', dark: '#8b96a3', lin: '#5a5f68', force: '#e8590c', oil: '#e9b949', pto: '#3f9d7c', cast: '#59616c', rub: '#3a3f47', brass: '#c79a3c', mot: '#6f8a96', st2: '#aab4bf', st3: '#dfe4ea' };
 // ---------- 規格（與曳引機頁相同；除註明外為估計值） ----------
 const CL = { mu: 0.3, F: 3500, n: 2, rm: 0.10 }, PED = { travel: 140, ratio: 25, kSpr: 360, ret: 20 };
 const ENG = { Tmax: 108, nT: 1500, rated: 2200, kW: 22.4, idle: 750 }, Trated = ENG.kW * 1000 / (ENG.rated * TAU / 60), Tfull = n => ENG.Tmax - (ENG.Tmax - Trated) * ((n - ENG.nT) / (ENG.rated - ENG.nT)) ** 2;
-const VEH = { m: 1420, crr: 0.04, r: 0.66, eta: 0.85 }, LA = { Je: 1.2, droop: 150 };
+const VEH = { m: 1420, crr: 0.04, r: R_REAR, eta: 0.85 }, LA = { Je: 1.2, droop: 150 };
 const s = { F: 0, TL: 40, n: 1, rm: 100, F2: 1600, parts: 1, sel: 0, ex: 0, cut: '1', ped: 0, F4: CL.F, rel: 1.2, gear: '3', n0: 1500, pull: 0, t: 0, type: 'coil', p6: 0, wear: 0, bar: 8, play: true };
 
 const A = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
@@ -83,11 +83,11 @@ const STEPS = [
       ${box(ctl('cl-p', '踏板行程', 0, 1, 0.01))}
       ${cv('cl-cv4', '可傳扭矩與踏板力隨踏板行程變化')}${key([['#e8590c', '可傳扭矩（N·m）'], ['#1971c2', '踏板力（N）']])}
       ${why('為什麼要留自由行程', `<p>沒有這段空隙，軸承會一直頂著槓桿轉，很快磨壞。壓板也會被頂開一點，壓緊力不足，開車時就會打滑。來令片磨薄以後空隙會變小，所以踏板要定期調整。</p>`)}`,
-    adv: { has: '進階：槓桿比、踏板力的算法', html: () => `<p class="small">踏板踩 14 cm，壓板其實只退 2.5 mm 左右（估計值），3D 有放大。</p><p class="small">踏板到壓板的總槓桿比 25、九支彈簧合計剛度 360 N/mm（估計值）。踩下時壓板把彈簧再壓短，所以踏板力越踩越大：踏板力 = 彈簧力 ÷ 25 + 回位彈簧 20 N。</p>` } },
+    adv: { has: '進階：槓桿比、踏板力的算法', html: () => `<p class="small">踏板踩 14 cm，摩擦片只空出 2.5 mm 左右（估計值）。前 2 cm 是空走，接著約 6 cm 用來放鬆壓緊力，最後約 6 cm 才空出間隙。3D 有放大。</p><p class="small">踏板到壓板的總槓桿比 25、九支彈簧合計剛度 360 N/mm（估計值）。踩下時壓板把彈簧再壓短，所以踏板力越踩越大：踏板力 = 彈簧力 ÷ 25 + 回位彈簧 20 N。</p>` } },
   { s: '起步', t: '起步時的打滑', src: [SRC.eng, SRC.own],
     html: () => `${take('起步一定會打滑。踏板放得快，引擎轉速掉得多；放得慢，摩擦片比較熱。')}
       <p>車子停著，引擎已經在 1,500 rpm。踏板放開後，圖上引擎的轉速往下，摩擦片的轉速往上，兩條線相交後就不再打滑。</p>
-      ${todo([{ do: '換 5 檔，放開時間調到 0.3 秒', see: '打滑約 0.5 秒，引擎從 1,500 被拉到約 1,260 rpm。' }, { do: '同樣 5 檔，放開時間調到 3 秒', see: '引擎幾乎沒有掉轉速，但打滑拉長到 1.6 秒，熱也變多。' }, { do: '拖曳阻力加到最大', see: '引擎帶不動，熄火。換回 1 檔再試一次，就能順利起步。' }])}
+      ${todo([{ do: '換 5 檔，放開時間調到 0.3 秒', see: '打滑約 0.5 秒，引擎從 1,500 被拉到約 1,300 rpm。' }, { do: '同樣 5 檔，放開時間調到 3 秒', see: '引擎幾乎沒有掉轉速，但打滑拉長到 1.6 秒，熱也變多。' }, { do: '拖曳阻力加到最大', see: '引擎帶不動，熄火。換回 1 檔再試一次，就能順利起步。' }])}
       <p id="cl-say" class="ex-now" aria-live="polite"></p>
       ${box(ctl('cl-rel', '放開踏板的時間', 0.3, 3, 0.1) + seg('cl-gr', '起步檔位', [['1', '1 檔'], ['3', '3 檔'], ['5', '5 檔']]) + ctl('cl-n0', '引擎轉速', 1000, 2200, 50) + ctl('cl-pl', '拖曳阻力', 0, 8000, 500) + ctl('cl-t', '時間', 0, 1, 0.005))}
       ${cv('cl-cv5', '起步時引擎與摩擦片的轉速')}${key([['#e8890c', '引擎（rpm）'], ['#3b6fd6', '摩擦片（rpm）']])}

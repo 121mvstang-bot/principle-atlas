@@ -121,7 +121,7 @@
       keys: 'steering ackermann worm sector pitman arm drag link tie rod ball joint rack pinion castor kingpin toe crab articulated 阿克曼 方向盤 轉向機 蝸桿 扇形齒 搖臂 拉桿 球頭 齒條 後傾 內傾 前束 蟹行 鉸接 四輪轉向 轉彎半徑' },
     { id: 'torque', layer: 3, name: '力矩與傳動比', en: 'Torque & Gear Ratio', domain: 'physics', status: 'ok', hash: '#torque', thumb: 'img/topics/torque.webp',
       blurb: '從一支扳手的力臂，到兩個齒輪怎麼拿轉速換扭矩，再把幾對齒輪串起來。', meta: '4 小步',
-      keys: 'torque moment lever arm gear ratio reduction power involute 力臂 槓桿 扭矩 扭力 齒輪比 減速比 功率 效率 漸開線' },
+      keys: 'torque moment lever arm gear ratio reduction power involute 力臂 槓桿 扭矩 扭矩 齒輪比 減速比 功率 效率 漸開線' },
     { id: 'friction', layer: 3, name: '摩擦', en: 'Friction', domain: 'physics', status: 'ok', hash: '#friction', thumb: 'img/topics/friction.webp',
       blurb: '用彈簧拉一塊木頭開始，看靜摩擦與動摩擦、真實接觸面積、斜面、滾動、繞繩、發熱，最後用油把表面隔開。', meta: '7 小步',
       keys: 'friction static kinetic coefficient stick-slip asperity rolling resistance capstan belt wear lubrication stribeck 摩擦係數 靜摩擦 動摩擦 打滑 黏滑 滾動阻力 摩擦角 皮帶 絞盤 磨耗 潤滑 油膜' },

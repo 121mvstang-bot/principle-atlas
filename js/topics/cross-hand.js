@@ -2,8 +2,8 @@
 // 骨架接法（cross-lab.js，模組都建好之後）：const hand = createCrossHand({ lab, s, want, U, hand: mods.trans.hand });  tick 裡在 m.update(s) 之前：hand.update(dt)
 // 每個可以抓的零件有一個看不見的簡單形狀當抓取範圍，不必對幾萬個三角形做點選。
 import * as THREE from 'three';
-import { engineHand } from './cross-hand-eng.js?v=1490';
-import { TEETH as Z, RATIO, WHEEL, CAR } from './cross-spec.js?v=1490';
+import { engineHand } from './cross-hand-eng.js?v=1500';
+import { TEETH as Z, RATIO, WHEEL, CAR } from './cross-spec.js?v=1500';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 // 三個零件一組，角度滿足 Σ 係數 × 角度 = 0：抓一個、固定一個，第三個就定下來
 const PSD = { m: { e: { n: '引擎', c: '#3c74c8', k: -(Z.sun + Z.ring) }, r: { n: '環齒輪', c: '#3d9a5f', k: Z.ring }, s: { n: 'MG1', c: '#e0861a', k: Z.sun } }, lock: { e: 'r', r: 'e', s: 'r' },

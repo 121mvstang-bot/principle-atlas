@@ -1,8 +1,8 @@
 // 原理圖鑑｜AE86 底盤：骨架、水箱、油箱、排氣後段、前麥花臣、整體式後軸的懸吊、轉向、車輪。造型與尺寸多是推測；位置由 car86-rig.js 算
 import * as THREE from 'three';
-import { bellows, bold, box, C, clamp, cube, fine, flat, flex, hex, lerp, limb, lod, lx, ly, lz, merge, PG, pipe, solo, TAU, thick, V, alongX, sheet, bush } from './cross-geo.js?v=1490';
-import { AX, F, frontCorner, LT, R, rackTravel, rearAxle } from './car86-rig.js?v=1490';
-import { CAR } from './car86-names.js?v=1490';
+import { bellows, bold, box, C, clamp, cube, fine, flat, flex, hex, lerp, limb, lod, lx, ly, lz, merge, PG, pipe, solo, TAU, thick, V, alongX, sheet, bush } from './cross-geo.js?v=1500';
+import { AX, F, frontCorner, LT, R, rackTravel, rearAxle } from './car86-rig.js?v=1500';
+import { CAR } from './car86-names.js?v=1500';
 const UP = V(0, 1, 0), Z1 = V(0, 0, 1), quat = d => new THREE.Quaternion().setFromUnitVectors(UP, d.clone().normalize());
 export const grp = (parent, ...k) => { const g = new THREE.Group(); for (const o of k) g.add(o); parent.add(g); return g; }, follow = (o, M) => { o.matrixAutoUpdate = false; o.matrix.copy(M); o.matrixWorldNeedsUpdate = true; };
 export const putY = (o, a, b, L) => { const d = b.clone().sub(a), l = d.length(); o.position.copy(a); o.quaternion.setFromUnitVectors(UP, d.normalize()); if (L) o.scale.set(1, l / L, 1); return l; };   // 沿 +y 的零件擺到 a → b

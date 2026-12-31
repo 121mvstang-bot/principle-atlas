@@ -1,6 +1,6 @@
 // 原理圖鑑｜Corolla Cross 車輪：225/50 R18 輻射層輪胎、鋁圈、6.3 用的剖開胎。座標：車輪中心為原點、+z 朝外
 import * as THREE from 'three';
-import { bold, C, PG, fine, TAU, limb, lerp, lz, merge } from './cross-geo.js?v=1490';
+import { bold, C, PG, fine, TAU, limb, lerp, lz, merge } from './cross-geo.js?v=1500';
 export const T = { R: 3.41, w: 2.25, rim: 2.286, tread: 0.08 };                                          // 外徑 682 mm、胎寬 225 mm、18 吋圈、花紋深 8 mm
 const h = T.w / 2, RB = T.rim;
 // 胎側外輪廓（一半，從胎唇到胎肩）

@@ -13,7 +13,6 @@ function renderTelem() {
       </table>
       ${ctl('s-td', '距離 d', 0.1, 10, 0.1)}${ctl('s-tp', '發射功率', 0, 20, 1)}${ctl('s-tg', '天線增益', 0, 6, 0.5)}
       ${resBox([['r-prx', '收到功率'], ['r-sens', '靈敏度'], ['r-marg', '鏈路餘裕']])}
-      <p class="small">靈敏度：−105 dBm @64 kbps（預設）／−121 dBm @2 kbps。</p>
       <canvas id="cv-link" class="anim" style="height:140px" aria-label="距離與餘裕"></canvas>
     </section>
     <section class="page" data-page="mav">

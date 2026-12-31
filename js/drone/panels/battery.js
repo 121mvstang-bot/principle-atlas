@@ -60,7 +60,7 @@ function headerX(part, title, specTxt, tabs) {
     <h2>${title}</h2>
     <div class="spec-line">規格 <span class="code" id="v-code">${specTxt}</span></div>
     ${PART_TOPIC[part] ? `<button type="button" class="topic-link" data-topic="${part}" data-id="main">深入原理 <b>${PART_TOPIC[part][1]}</b> →</button>` : ''}
-    ${part === 'fc' && PART_TOPIC.fcctl ? `<button type="button" class="topic-link" data-topic="fcctl" data-id="main">深入原理 <b>${PART_TOPIC.fcctl[1]}</b> →</button>` : ''}
+    ${part === 'fc' && PART_TOPIC.fcctl ? `<button type="button" class="topic-link" data-topic="fcctl" data-id="main"><b>${PART_TOPIC.fcctl[1]}</b> →</button>` : ''}
     <div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" data-tab="${k}">${l}</button>`).join('')}</div>
   </div>`;
 }

@@ -1,9 +1,9 @@
 // 原理圖鑑｜Corolla Cross 1.8 Hybrid（台灣版）：章節與各節說明。第 1 層只講這台：在哪裡、接到誰、數字、試一次；原理連到元件頁與理論頁
 // 每節：n 節號、t 標題、s 短名、c 層級列用的共用原理、iso 聚焦的系統或群組、shot 取景、lab 標籤 [文字, 錨點]、set 進來時的狀態、html()、adv、src
-import { ctl, box, res, seg, gloss } from './lab-kit.js?v=1490';
-import { take, pt as P_, todo, why, NOW } from './explain.js?v=1490';
-import { MODES } from './cross-spec.js?v=1490';
-import { ITEMS } from './cross-check.js?v=1490';
+import { ctl, box, res, seg, gloss } from './lab-kit.js?v=1500';
+import { take, pt as P_, todo, why, NOW } from './explain.js?v=1500';
+import { MODES } from './cross-spec.js?v=1500';
+import { ITEMS } from './cross-check.js?v=1500';
 const BV = { disc: { c: [-0.75, 3.35, 7.3], w: 3.9, h: 3.3, dir: [-0.6, 1.15, 0.9] }, mc: { c: [4.2, 6.6, 4.3], w: 8, h: 6.6, dir: [-0.25, 0.3, 1] }, all: { c: [12.6, 4.4, 0], w: 36, h: 13, dir: [-0.65, 0.5, 1] }, rear: { c: [26.4, 3.5, 7.2], w: 5.2, h: 4.4, dir: [0.35, 0.35, 1] }, road: { c: [-14, 3, 0], w: 118, h: 46, dir: [0.7, 0.62, 1] } };   // 煞車兩節的取景
 const G = (to, t) => `<a href="#${to.split(':')[0]}" data-goto="${to}">${t}</a>`, B = (t, en) => `<b>${t}</b>${en ? `（${en}）` : ''}`;
 const pt = (id, t, c) => P_(id, t, c || '#868e96');   // 代號見 cross-do.js 的 find
@@ -95,7 +95,7 @@ export const STEPS = [
       ${todo([{ do: '切到「巡航」', see: '引擎運轉，扭矩分成兩路：直接到車輪，以及帶動 MG1 發電。電池幾乎不進不出。' }, { do: '切到「急加速」', see: '引擎輸出不足的部分由電池補上，約 17 kW。' }, { do: '切到「煞車回充」', see: '引擎熄火，電流反向，電池以約 21 kW 充電。' }])}
       ${NOW}${box(modes(['start', 'cruise', 'accel', 'regen', 'charge']))}
       <div class="crx-key"><span style="--c:#d08a1d"><i></i>汽油</span><span style="--c:#3d9a5f"><i></i>扭矩</span><span style="--c:#e8590c"><i></i>電</span></div>${res([['cx-e', '引擎轉速'], ['cx-kw', '電池功率（估計值）']])}
-      ${why('起步為什麼用馬達', `<p>汽油引擎在低轉速、低負載時效率很差，還要靠離合器打滑或扭力轉換器才能帶動靜止的車。馬達從 0 rpm 就有最大扭矩，也不需要怠速。所以起步交給 MG2，引擎等車速和負載升高、進入效率較好的範圍再啟動。</p>`)}`,
+      ${why('起步為什麼用馬達', `<p>汽油引擎在低轉速、低負載時效率很差，還要靠離合器打滑或扭矩轉換器才能帶動靜止的車。馬達從 0 rpm 就有最大扭矩，也不需要怠速。所以起步交給 MG2，引擎等車速和負載升高、進入效率較好的範圍再啟動。</p>`)}`,
     adv: { has: '計算', html: () => `<p>五種情況的車速和引擎轉速是本站設定的例子。MG1、MG2 的轉速由齒數算出來，功率由車重、風阻和扭矩估算。</p>${gloss([['MG1', '目前 <b id="cx-a1"></b>'], ['MG2', '目前 <b id="cx-a2"></b>']])}` }, src: [S.tc, S.pc, S.est] },
 
   { n: '2.1', t: '橫置四缸引擎', s: '引擎', c: ['four-stroke'], iso: ['eng.block', 'eng.head', 'eng.cover', 'eng.crank', 'eng.pistons', 'eng.valves', 'eng.chain', 'eng.oil', 'eng.coil'], shot: { c: [-2.1, 4.55, -2.9], w: 7.4, h: 7.4, dir: [-1, 0.32, -0.6] }, set: { mode: 'cruise', e: 1900 }, ctlE: true, lab: [['正時鏈', 'eng.chainL'], ['曲軸', 'eng.crankL'], ['汽門室蓋', 'eng.top'], ['機油濾芯', 'eng.filter']],
@@ -181,7 +181,7 @@ export const STEPS = [
 
   { n: '5.1', t: '電動助力轉向', s: '轉向', c: ['steering'], iso: ['steer', 'wheel.fl', 'wheel.fr'], shot: { c: [2.6, 5.2, 0.6], w: 23, h: 13, dir: [-0.75, 0.6, 0.8] }, set: { mode: 'cruise', v: 0, e: 0, off: true }, turn: true, lab: [['方向盤', 'steer.wheel'], ['助力馬達（推測）', 'steer.motor'], ['齒條', 'rack.mid']],
     html: () => `${take('轉向柱上的馬達依駕駛出力的大小提供助力。沒有油壓泵，也就沒有方向機油。')}
-      <p>${pt('方向盤與轉向柱', '方向盤', '#b18be0')}經過轉向柱帶動${pt('小齒輪', '小齒輪')}，小齒輪推動${pt('齒條', '齒條')}左右移動，再由${pt('橫拉桿', '橫拉桿')}扳動前輪。柱上的扭力感測器量出手的扭矩，${pt('轉向馬達與蝸輪', '助力馬達')}（位置是推測）補上其餘的部分。</p>
+      <p>${pt('方向盤與轉向柱', '方向盤', '#b18be0')}經過轉向柱帶動${pt('小齒輪', '小齒輪')}，小齒輪推動${pt('齒條', '齒條')}左右移動，再由${pt('橫拉桿', '橫拉桿')}扳動前輪。柱上的扭矩感測器量出手的扭矩，${pt('轉向馬達與蝸輪', '助力馬達')}（位置是推測）補上其餘的部分。</p>
       ${todo([{ do: '抓住方向盤，轉到 450°', see: '前輪轉 30°，地上畫出的轉彎半徑約 4.6 m。' }, { do: '「電動助力」切到「關」，再轉一次', see: '同樣的手勁只轉得動四成，需要的扭矩從 4 升到 30 N·m。' }])}
       ${NOW}${box(ctl('cx-st', '方向盤（正＝左轉）', -480, 480, 10) + seg('cx-eps', '電動助力', [['1', '開'], ['0', '關']]))}${res([['cx-hand', '停車時的手扭矩（估計值）'], ['cx-rad', '轉彎半徑（估計值）']])}
       ${why('停車時為什麼最費力', `<p>車子不動時，輪胎要在原地扭轉，整個接地面和路面<a href="#friction" data-goto="friction:0">摩擦</a>。車子一走，輪胎邊滾邊轉，阻力就小很多。所以電腦在低速給較多助力，高速減少，方向盤才穩定。齒條的構造見${G('steering:4', '齒條齒輪')}。</p>`)}`,

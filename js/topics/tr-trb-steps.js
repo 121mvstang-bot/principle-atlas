@@ -1,7 +1,7 @@
 // 曳引機 3.1 離合器、3.2 變速箱與整串減速：小步說明、操作與小圖（12/23 依 ARCH3 改寫）
 // 第 1 層只留本機的位置、連接、數字與一個操作；拆解、踏板曲線、起步打滑在離合器頁（#clutch），同步器在變速箱頁（#gearbox）。
 // 模型在 tr-trb.js（由 tractor-drive.js 建立）；host 由 tractor-lab.js 提供。數值除註明來源外皆為教學模型估計值；3D 位移為了看得見而放大。
-import { EX, GEAR_I, GEAR_KEYS, GEAR_NAME, SEL, RANGE, MAIN, CLP, clampK } from './tr-trb.js?v=1490';
+import { EX, GEAR_I, GEAR_KEYS, GEAR_NAME, SEL, RANGE, MAIN, CLP, clampK } from './tr-trb.js?v=1500';
 
 const TAU = Math.PI * 2;
 // 離合器（估計值）：踏板總行程 140 mm、踏板 → 壓板總槓桿比 25
@@ -24,7 +24,7 @@ export function createTrbSteps(host) {
   // ---------- 各小步內容 ----------
   const cvs = (id, h, l) => `<canvas class="trb-cv" id="${id}" style="height:${h}px" aria-label="${l}"></canvas>`, X = host.ex;
   const BODY = {   // 文字在 tr-explain.js，這裡只有控制項與圖
-    6: [() => X('6.0', `${labCtl('l-clPed', '離合器踏板行程', 0, 1, 0.01)}${res([['trb-te', '可傳扭矩（估計值）', ''], ['trb-lift', '壓板退開（估計值）', '']])}`),
+    6: [() => X('6.0', `${labCtl('l-clPed', '離合器踏板行程', 0, 1, 0.01)}${res([['trb-te', '可傳扭矩（估計值）', ''], ['trb-lift', '空出的間隙（估計值）', '']])}`),
       () => X('6.1', `${labCtl('l-clMu', '摩擦係數（沾油＝變小）', 0.1, 0.45, 0.01)}${cvs('trb-cv6', 74, '離合器可傳扭矩和引擎最大扭矩比較')}`)],
     7: [() => X('7.0', `${gearSeg(ALL)}${res([['trb-it', '引擎到後輪的總減速比', ''], ['r-vb', '車速（目前轉速）', '']])}<div class="adv-only">${res([['trb-g', '目前檔位', ''], ['trb-ig', '變速箱減速比', ''], ['trb-nc', '副軸轉速', '']])}<table class="steps" id="t-gears"></table></div>`),
       () => X('7.1', `${gearSeg(ALL)}${cvs('trb-cv7t', 158, '引擎到後輪各級的扭矩與轉速')}`),

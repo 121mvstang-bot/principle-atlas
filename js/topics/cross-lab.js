@@ -49,8 +49,8 @@ for (const [n, f] of [['engine', createCrossEngine], ['trans', createCrossTrans]
   try { const m = mods[n] = f(kit); K.setAnchors(m.anchors); } catch (e) { console.error('cross 模型 ' + n, e); } }
 const sh = createShell(kit, () => document.documentElement.dataset.mode === 'dark'), shade = contactShadow(lab.scene, { x: 13, y: -0.04, z: 0, w: 54, d: 28, opacity: 0.8 });
 // 整車遠看：不動的零件併起來畫；包在殼裡、看不到的不畫
-const INNER = /^(eng\.(crank|pistons|valves|chain)|tr\.(psd|mg1|mg2|counter|diff|damper|park|pump)|chk\.mark)$/, batch = createBatch(K.root, K.groups, n => /^(eng\.(block|head|cover|coil|oil)|fuel|exh|cool|hv|lv|body\.(floor|sub)|steer\.rack|susp|brake\.(master|abs|lines|front|rear)|tr\.(case|half))/.test(n), () => false);
-const far = createFar(lab); sh.loaded.then(() => { for (const m of sh.soft()) far.add(m, m.userData.kind === 'paint' ? { wt: 0.4, ok: () => !m.userData.noLod } : { errs: [0.03, 0.05] }); });
+const far = createFar(lab), INNER = /^(eng\.(crank|pistons|valves|chain)|tr\.(psd|mg1|mg2|counter|diff|damper|park|pump)|chk\.mark)$/, batch = createBatch(K.root, K.groups, n => !(s.sec === '5.3' && /^(susp|brake\.(front|rear)|tr\.half|steer)/.test(n)) && /^(eng\.(block|head|cover|coil|oil)|fuel|exh|cool|hv|lv|body\.(floor|sub)|steer\.rack|susp|brake\.(master|abs|lines|front|rear)|tr\.(case|half))/.test(n), () => false, null, far);
+sh.loaded.then(() => { for (const m of sh.soft()) far.add(m, m.userData.kind === 'paint' ? { wt: 0.4, ok: () => !m.userData.noLod } : { errs: [0.03, 0.05] }); });
 K.onChange = () => { batch.drop(); for (const m of Object.values(mods)) if (m && m.anchors) K.setAnchors(m.anchors); K.forget(); placeLabels(); paint(); cutNow = '?'; cut(); };
 
 const hand = mods.trans && mods.trans.hand ? createCrossHand({ lab, s, want, U, hand: mods.trans.hand, eng: mods.engine && mods.engine.eng }) : null;   // 3.1–3.4、4.2 用手轉零件
@@ -86,10 +86,10 @@ const view = () => { placeLabels(); paint(); cut(); lab.frame(); };   // 同一�
 function paint() { batch.drop(); skipEmpty(K.root); const S = STEPS[lab.step]; K.paint(U.look, focus(), !!U.sys || !(S.n[0] === '2' || S.n[0] === '3' && S.n !== '3.4' || S.n === '4.2')); s.look = U.look; mechOn(true); }
 // 車殼裝著、都關上時，看不到的零件不用畫
 const shut = () => sh.ready() && sh.mode() === 'solid' && !sh.opened(); let mech = '';
-const whole = () => s.sec === '1.1' || s.sec === '7.1' && !UI.sub;
+const road = () => s.sec === '5.3' && !UI.park, whole = () => s.sec === '1.1' || s.sec === '7.1' && !UI.sub || road();   // 5.3 在路上跑：前輪、懸吊會動，不併
 function mechOn(force) { const full = sh.ready() && sh.alpha() > 0.995 && !sh.opened('hood'), k = `${full}${sh.alpha() > 0.01}${sh.opened('flap')}${shut()}`; if (!force && k === mech) return; mech = k; if (!force) { placeLabels(); paint(); return; }
   if (full && !focus()) for (const [n, g] of Object.entries(K.groups)) g.visible = /^(wheel|cabin|steer\.col|brake\.(front|rear)|body\.|exh\.rear)/.test(n) && n !== 'body.sub' || sh.opened('flap') && (n === 'fuel.tank' || n === 'chk.mark'); else if (!focus() && whole()) for (const [n, g] of Object.entries(K.groups)) if (INNER.test(n) && !(n === 'chk.mark' && s.sec === '7.1') || sh.mode() === 'solid' && /^(fuel\.tank|susp\.rear|brake\.lines|hv\.(cable|batt)|steer\.rack|body\.sub|tr\.half)$/.test(n) && !(n === 'fuel.tank' && sh.opened('flap'))) g.visible = false;
-  if (!focus() && sh.ready() && whole()) for (const [n, g] of Object.entries(K.groups)) g.traverse(m => { m.castShadow = false; if (m.userData.line && m.isMesh && n !== 'body.shell') { const q = m.geometry; if (!q.attributes.position) return; if (!q.boundingSphere) q.computeBoundingSphere(); if (sh.mode() !== 'off' || q.boundingSphere.radius < 1.7) m.visible = false; } });   // 整車遠看：小零件不描邊，隔著玻璃的都不描
+  if (!focus() && sh.ready() && whole()) for (const [n, g] of Object.entries(K.groups)) g.traverse(m => { if (!road()) m.castShadow = false; if (m.userData.line && m.isMesh && n !== 'body.shell') { const q = m.geometry; if (!q.attributes.position) return; if (!q.boundingSphere) q.computeBoundingSphere(); if (sh.mode() !== 'off' || q.boundingSphere.radius < 1.7) m.visible = false; } });   // 整車遠看：小零件不描邊，隔著玻璃的都不描
   { const t = K.groups['fuel.tank'], solid = whole() && !focus() && sh.mode() === 'solid'; if (t) for (const m of t.children) if (!m.userData.line && m.userData.low) m.visible = !solid; }   // 車殼裝著：只看得到加油口，油箱本體不畫
   lead.visible = labs.length > 0 && !shut();
   batch.set(!focus() && !full && whole() && U.look === 'real');
@@ -122,7 +122,7 @@ function setMode(m, over = {}) { s.mode = m; const M = MODES[m]; Object.assign(w
 function enter(k) { const S = STEPS[k], o = S.set || {}, on = {}; s.k = k; s.sec = S.n; s.sub = 0; s.on = !o.off; for (const p of ['v', 'e']) if (o[p] != null) on[p] = o[p]; setMode(o.mode || 'cruise', on); if (o.off) { want.v = want.e = 0; want.brake = 0; }
   s.steer = 0; s.park = 0; U.bp = 0; U.both = 0; U.sys = null; U.open = chapOf(k); s.v = want.v; if (S.abs) { want.e = 0; s.v = 50; }
   if (S.n === '2.3') want.thr = U.load / 100; if (S.subs) { UI.sub = 0; UI.item = 0; auto = 0; subBody(false); } else mods.check.pick(null);
-  { const [m, o] = S.shell || ['off']; sh.setMode(m); sh.closeAll(o); if (first) sh.jump(); markShell(); }
+  { const [m, o] = S.shell || ['off']; sh.setMode(m); sh.closeAll(o); if (first || S.abs) sh.jump(); markShell(); }
   UI.bv = 'disc'; UI.park = 0; play.enter(S); closeCard(); placeLabels(); markLegend(); paint(); cut();
   const B = lab.bind, G = lab.bindSeg, r = v => `${fmt(v)} rpm`;
   G('cx-shell', () => sh.mode(), v => setShell(v)); G('cx-mode', () => s.mode, v => setMode(v)); G('cx-who', () => U.who, v => { U.who = v; if (v !== 'all' && sh.mode() === 'solid') setShell('glass'); paint(); }); G('cx-loop', () => U.loop, v => { U.loop = v; paint(); });
